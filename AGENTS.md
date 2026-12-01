@@ -26,7 +26,7 @@ This repository follows the shared [Belayline](https://github.com/francoisgn/bel
 ## 1. Project in one paragraph
 
 Kadbix is a free, open-source (MPL-2.0) KeePass password manager for iPhone and iPad, in native Swift and SwiftUI.
-It opens and saves KDBX 3.1/4.0/4.1 files wherever the user keeps them (iCloud Drive, Dropbox, OneDrive, Google
+It will open and save KDBX 4.0/4.1 files (3.1 read-only, LOT-018) wherever the user keeps them (iCloud Drive, Dropbox, OneDrive, Google
 Drive… through the Files app), fills passwords and passkeys in Safari and apps through AutoFill, and never puts a
 feature behind a paywall. The engine, `KDBXKit`, is a UI-free Swift package that builds and tests on Linux.
 

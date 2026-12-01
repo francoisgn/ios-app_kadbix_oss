@@ -31,7 +31,7 @@ reviews:
         Fixtures are synthetic databases with throwaway passwords only.
     - path: "App/**"
       instructions: >-
-        SwiftUI app: Apple HIG and Liquid Glass (docs/PLATFORM.md); native glass APIs over custom materials; layouts
+        SwiftUI app: Apple HIG and Liquid Glass (docs/research/PLATFORM.md, ADR 0006); native glass APIs over custom materials; layouts
         adapt by size class (iPhone, iPad windows, foldable), never by device model. No secret in logs, pasteboard
         entries expire, sensitive screens hidden in the app switcher. Flag logic that belongs in KDBXKit.
     - path: ".github/workflows/**"

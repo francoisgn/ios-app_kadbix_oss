@@ -42,6 +42,13 @@ struct FileSignatureTests {
         }
     }
 
+    @Test("A valid first signature with an unknown second signature is refused")
+    func unknownSecondSignature() {
+        #expect(throws: FileSignatureError.notKeePass) {
+            try FileSignature(bytes: preamble(major: 4, minor: 1, sig2: 0xDEAD_BEEF))
+        }
+    }
+
     @Test("A truncated preamble is refused")
     func truncated() {
         #expect(throws: FileSignatureError.truncated) {
