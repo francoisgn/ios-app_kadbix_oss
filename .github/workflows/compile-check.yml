@@ -1,0 +1,38 @@
+name: Compile check
+
+# Compile-only macOS check for a draft PR that carries the `compile-check` label: lets a Linux-only session get a
+# real compiler verdict on Apple-only code (SwiftUI, AuthenticationServices) without the full test run. Not a
+# required check; a ready PR gets the full ci.yml jobs instead.
+on:
+  pull_request:
+    types: [labeled, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: >-
+    compile-check-${{
+    contains(github.event.pull_request.labels.*.name, 'compile-check')
+    && (github.event.action != 'labeled' || github.event.label.name == 'compile-check')
+    && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile check (iOS simulator, build-for-testing)
+    if: >-
+      ${{ github.event.pull_request.draft
+      && contains(github.event.pull_request.labels.*.name, 'compile-check')
+      && (github.event.action != 'labeled' || github.event.label.name == 'compile-check') }}
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version
+      - name: Compile the engine for iOS, run nothing
+        working-directory: Packages/KDBXKit
+        run: >-
+          xcodebuild build-for-testing -scheme KDBXKit -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet

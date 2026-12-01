@@ -1,0 +1,432 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1240,
+  "height": 640,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Functional flow: save without losing anything",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "sub",
+  "x": 40,
+  "y": 64,
+  "text": "ADR 0004: the remote file is a replica; nothing is reported saved before it is verified",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "rectangle",
+  "id": "s1",
+  "x": 40,
+  "y": 130,
+  "width": 200,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9",
+  "label": {
+   "text": "Edit\nentry / group",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "diamond",
+  "id": "s2",
+  "x": 290,
+  "y": 130,
+  "width": 220,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Remote file\nchanged since\nopened?",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s3",
+  "x": 290,
+  "y": 330,
+  "width": 220,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Load it, merge\nby UUID + times\n(no overwrite)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s4",
+  "x": 560,
+  "y": 130,
+  "width": 220,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Serialise +\nencrypt\n(4.0 / 4.1 rule)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s5",
+  "x": 830,
+  "y": 130,
+  "width": 180,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Decrypt +\ncompare\nin memory",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s6",
+  "x": 1050,
+  "y": 130,
+  "width": 160,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Backup\nprevious\nfile",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s7",
+  "x": 1050,
+  "y": 330,
+  "width": 160,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Coordinated\nreplace",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s8",
+  "x": 830,
+  "y": 330,
+  "width": 180,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Read back\n+ verify",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s9",
+  "x": 560,
+  "y": 330,
+  "width": 220,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "Saved \u2713\nlast-known-good\nupdated",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "s10",
+  "x": 330,
+  "y": 500,
+  "width": 880,
+  "height": 90,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "Any step fails \u2192 original untouched, backup kept, user told what to do",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "c1",
+  "x": 240,
+  "y": 185,
+  "width": 50,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    50,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c2",
+  "x": 400,
+  "y": 240,
+  "width": 0,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    90
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "yes",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "c3",
+  "x": 510,
+  "y": 185,
+  "width": 50,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    50,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "no",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "c4",
+  "x": 510,
+  "y": 385,
+  "width": 50,
+  "height": 185,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    50,
+    -185
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c5",
+  "x": 780,
+  "y": 185,
+  "width": 50,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    50,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c6",
+  "x": 1010,
+  "y": 185,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c7",
+  "x": 1130,
+  "y": 240,
+  "width": 0,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    90
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c8",
+  "x": 1050,
+  "y": 385,
+  "width": 40,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -40,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c9",
+  "x": 830,
+  "y": 385,
+  "width": 50,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -50,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "c10",
+  "x": 920,
+  "y": 440,
+  "width": 70,
+  "height": 60,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -70,
+    60
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "strokeStyle": "dashed"
+ }
+]

@@ -1,0 +1,44 @@
+# CodeRabbit settings seeded by the Belayline harness: created once, then the project's own (never rewritten).
+# Harness rule: one automatic review per ready head, not one per push (.harness/docs/REVIEW-SERVICE.md §3), so the
+# bot and the agent do not loop on each other. A later head is reviewed on request: `@coderabbitai review`, posted by
+# the operator, or by the agent when `.harness/config.json` › `coderabbit.agent_requests_review` is true
+# (/review-round step 7).
+# Keys, defaults and meanings: https://docs.coderabbit.ai/reference/configuration (read 2026-11-15).
+language: en-US            # default en-US: set the project's language (e.g. fr-FR)
+reviews:
+  auto_review:
+    enabled: true          # default true: "Review PRs automatically."
+    drafts: false          # default false: "Include draft PRs." A draft is never reviewed, like the CI.
+    auto_incremental_review: false  # default true: "Re-run the review on each push." Off: no review per push.
+    auto_pause_after_reviewed_commits: 2  # default 5: "Pause automatic reviews after this many reviewed commits
+                                          # since the last pause. Set to 0 to disable." Backstop if the line above
+                                          # is turned back on.
+  profile: assertive
+  high_level_summary: true
+  poem: false
+  path_instructions:
+    - path: "Packages/KDBXKit/Sources/**"
+      instructions: >-
+        Engine code, clean room: every format or crypto fact must cite the official spec section it implements
+        (docs/specs/README.md); flag any logic that looks copied from another KeePass client. Foundation only, no
+        UIKit/SwiftUI, no third-party dependency (ADR 0003). Swift 6 strict concurrency, typed errors, no force
+        unwraps. Crypto: constant-time comparisons for MACs, keys and plaintext never logged, sensitive buffers
+        zeroed when possible, no home-made primitive where CryptoKit provides one. Writing a database must never
+        lose unknown XML elements or attributes. Flag duplicated logic that already exists elsewhere in the package.
+    - path: "Packages/KDBXKit/Tests/**"
+      instructions: >-
+        Tests must fail without the change they cover; check the official test vectors are used where they exist.
+        Fixtures are synthetic databases with throwaway passwords only.
+    - path: "App/**"
+      instructions: >-
+        SwiftUI app: Apple HIG and Liquid Glass (docs/PLATFORM.md); native glass APIs over custom materials; layouts
+        adapt by size class (iPhone, iPad windows, foldable), never by device model. No secret in logs, pasteboard
+        entries expire, sensitive screens hidden in the app switcher. Flag logic that belongs in KDBXKit.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Actions pinned by full commit SHA, least-privilege permissions, no pull_request_target with a checkout of
+        PR code, no secrets reachable from fork PRs, every job has timeout-minutes, macOS only when Linux cannot do it.
+    - path: "docs/**"
+      instructions: "Check consistency with AGENTS.md; every external fact cites its source."
+chat:
+  auto_reply: true

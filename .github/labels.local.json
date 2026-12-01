@@ -1,0 +1,14 @@
+[
+  { "name": "area: format", "color": "1d76db", "axis": "area", "description": "KDBXKit: KDBX container, headers, XML model, serialisation" },
+  { "name": "area: crypto", "color": "b60205", "axis": "area", "description": "KDBXKit: KDF (Argon2, AES-KDF), ciphers, HMAC, key derivation, memory hygiene" },
+  { "name": "area: storage", "color": "0e8a16", "axis": "area", "description": "Files app, security-scoped bookmarks, file coordination, conflicts, backups" },
+  { "name": "area: app", "color": "5319e7", "axis": "area", "description": "SwiftUI app: screens, navigation, Liquid Glass, iPhone/iPad/foldable layouts" },
+  { "name": "area: autofill", "color": "fbca04", "axis": "area", "description": "AutoFill credential provider extension, passkeys, one-time codes" },
+  { "name": "area: security", "color": "d93f0b", "axis": "area", "description": "Threat model, Keychain, biometrics, Secure Enclave, clipboard, screenshots" },
+  { "name": "area: ci", "color": "c5def5", "axis": "area", "description": "Workflows, runners, local checks" },
+  { "name": "area: docs", "color": "0075ca", "axis": "area", "description": "README, specs notes, ADRs, diagrams" },
+  { "name": "external: ready", "color": "7057ff", "description": "Self-contained issue open to third-party contributors (humans or agents): docs/agents/EXTERNAL-AGENTS.md" },
+  { "name": "third-party", "color": "e99695", "description": "Opened by someone outside the maintainers (set by the intake workflow): the maintainer reviews it before any merge or triage" },
+  { "name": "compile-check", "color": "bfdadc", "description": "Draft PR: run the compile-only macOS job (no tests) before asking for review" },
+  { "name": "spec-gap", "color": "f9d0c4", "description": "The official KDBX spec is silent or ambiguous here: the decision is recorded in docs/specs/KDBX-NOTES.md" }
+]

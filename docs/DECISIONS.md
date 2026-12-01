@@ -1,0 +1,23 @@
+# Operator decisions
+
+The operator's **standing** decisions, read by every agent before it acts. Only rows `in force` bind. A decision
+given in a comment or in chat is not one until it is recorded here: the agent that receives it adds the row in its
+next commit, quotes the source (link, date), and until then says "recorded: not yet". A new decision that contradicts
+one in force names it: the old row becomes `replaced by <date>` (a freeze that ends: `lifted <date>`), so a scope key
+has at most one row `in force` (`scripts/decisions-check.py`, run by the docs job; delete this file to switch the
+rule off).
+
+Newest first. Scope key: short and stable (`children.max`, `merge.policy`). One sentence per decision. Status:
+`in force`, `replaced by <date>` or `lifted <date>`. Not here: architecture decisions (`docs/adr/`) and one-off
+answers that are not standing rules.
+
+| Date | Scope key | Decision | Source | Status |
+|---|---|---|---|---|
+| 2026-12-01 | product.name | The app is named **Kadbix**; App Store subtitle "KDBX password manager"; no "KeePass" in the name | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
+| 2026-12-01 | repo.name | The repository is `ios-app_kadbix_oss` (owner's naming scheme) | session above | in force |
+| 2026-12-01 | license | MPL-2.0 for the code, trademark policy for the name (ADR 0001) | session above | in force |
+| 2026-12-01 | product.price | Free on the App Store, no paywall, no ads, no tracking | session above | in force |
+| 2026-12-01 | engine.method | Clean room from the official specifications; other clients read only to audit, critically (ADR 0002) | session above | in force |
+| 2026-12-01 | stack | Swift native (Swift 6, SwiftUI), latest Apple HIG and Liquid Glass; iPhone, iPad and foldable | session above | in force |
+| 2026-12-01 | storage | Databases on iCloud Drive, Dropbox, OneDrive, Google Drive… through the Files app (ADR 0004) | session above | in force |
+| 2026-12-01 | harness | Belayline harness; third-party issues and PRs flagged for the owner's review | session above | in force |

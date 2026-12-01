@@ -1,0 +1,13 @@
+{
+  "language": "en",
+  "exclude": [
+    ".claude/agents/compliance-*"
+  ],
+  "protected_branches": ["master"],
+  "integration_branch": "master",
+  "branch_model": "B",
+  "branch_types": ["lot", "fix", "feat", "chore", "docs"],
+  "labels": { "model_prefixes": [], "size_prefixes": ["difficulty:"] },
+  "compliance": [],
+  "readme": { "badges": true, "image": false, "architecture": "excalidraw", "progress": true, "quickstart": true, "contributing": true }
+}

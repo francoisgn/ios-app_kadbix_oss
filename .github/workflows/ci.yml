@@ -1,0 +1,98 @@
+name: CI
+
+# Tiers (docs/CI.md): Linux first, macOS only when it can tell something Linux cannot.
+#   draft PR  → Linux jobs only (SwiftLint, KDBXKit tests on Linux). The macOS jobs fail fast on a Linux runner.
+#   ready PR  → + KDBXKit on macOS and the iOS build/tests, only when the PR touches the code they cover.
+#   master    → everything, never cancelled.
+# Public repository: GitHub-hosted standard runners cost no minutes here; the budget we protect is the queue time
+# of the macOS pool and the feedback delay, not money.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    # `ready_for_review` starts the macOS jobs; `converted_to_draft` cancels them (same concurrency group).
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# macOS runner label: repository variable MACOS_RUNNER, default `macos-26` (docs/CI.md §Runners).
+jobs:
+  lint:
+    name: SwiftLint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: swiftlint lint --strict --reporter github-actions-logging
+
+  kdbxkit-linux:
+    name: KDBXKit tests (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: swift --version
+      - run: swift test --package-path Packages/KDBXKit --parallel
+
+  changes:
+    name: Detect code changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      kit: ${{ steps.diff.outputs.kit }}
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: diff
+        name: Does this change touch the engine, the app or this workflow?
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "kit=true" >> "$GITHUB_OUTPUT"; echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # No pipe into grep -q: SIGPIPE + pipefail can turn a match into a miss on a large diff.
+          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
+          if grep -qE '^(Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
+
+  kdbxkit-apple:
+    name: KDBXKit tests (macOS) + iOS build
+    needs: changes
+    # Skipped (counts as passed) when the PR leaves the engine alone; runs anyway if change detection failed.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.kit == 'true') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - name: Draft PR (macOS jobs run when the PR is marked ready for review)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (docs/CI.md)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && swift --version
+      - name: Test on macOS
+        run: swift test --package-path Packages/KDBXKit --parallel
+      - name: Build for the iOS simulator SDK
+        working-directory: Packages/KDBXKit
+        run: >-
+          xcodebuild build -scheme KDBXKit -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+
+  # The app job lands with the app target (LOT-020, docs/LOTS.md): `xcodebuild build test` on one iPhone and one
+  # iPad simulator, unsigned, same draft gate and change filter as above.
