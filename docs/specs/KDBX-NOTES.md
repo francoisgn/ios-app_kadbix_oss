@@ -1,0 +1,22 @@
+# KDBX implementation notes: gaps and decisions
+
+Where the official specification ([README.md](README.md)) is silent or ambiguous, the decision is recorded here
+with its reason and how it was established (ADR 0002: forum question, black-box observation, two-person prose).
+Each row has an issue labelled `spec-gap`. Code cites the row (`KDBX-NOTES G3`).
+
+| # | Gap | Decision | How established | Status |
+|---|---|---|---|---|
+| G1 | KDBX 3.1 has no specification page (kdbx_3.1.html is 404); kdbx_4.html gives only the deltas (README §1.8) | Read-only support, after 4.x; the facts of README §1.8 plus black-box observation of files written by KeePass 2.62 for the rest (hashed block layout, stream start bytes) | spec delta + black-box | open |
+| G2 | AES-KDF algorithm not described (only parameters S, R) | Ask on the KeePass forum for a prose statement; meanwhile black-box: derive with candidate algorithm, check it opens KeePass-made files | forum + black-box | open |
+| G3 | XML key file v2.0 layout and `Hash` rule have no prose spec | Ask on the forum; black-box on key files made by KeePass; until settled: 32-byte, 64-hex and hashed key files only | forum + black-box | open |
+| G4 | Unknown XML elements/attributes, unknown header IDs, unknown variant-dictionary items, public custom data | **Preserve all of them** on round trip, byte-exact where possible; a higher minor version opens with a notice | decision (data-loss rule, AGENTS.md §0) | decided |
+| G5 | Outer header field order | Write in ascending ID order, end marker last; read in any order | decision | decided |
+| G6 | Binary pool deduplication | Deduplicate identical content with identical flags; keep unreferenced binaries on round trip | decision | decided |
+| G7 | ChaCha20 outer cipher initial block counter | Black-box on KeePass-made files | black-box | open |
+| G8 | Which version to write | Write 4.0 unless a 4.1 feature is present (KeePass behaviour, kdbx_4.1.html); never downgrade a file opened as 4.1 | spec (kdbx_4.1.html) | decided |
+| G9 | ISO text timestamps in KDBX 4 | Accept on read, write Base64 Int64 | decision (tolerant reader) | decided |
+| G10 | Protected values order and set | Document order; protected = `Protected="True"` attributes, per the XSD | spec (XSD) to confirm in LOT-006 | open |
+| G11 | TOTP attributes (`TimeOtp-*`, KeePassXC `otp`, legacy `TOTP Seed`) | Read all three; write back the form the entry already uses; new entries: decision pending (`status: needs-decision`) | decision | open |
+| G12 | Passkey attributes (KeePassXC `KPEX_PASSKEY_*`, de facto) | Read and preserve; write in the same convention after black-box check with KeePassXC | black-box | open |
+| G13 | Argon2 `M` in bytes vs RFC 9106 in KiB | Convert `M / 1024`; refuse non-multiples of 1024 with a clear error | spec (kdbx.html) | decided |
+| G14 | Twofish is not a built-in KeePass cipher (plugin), but KeePassXC writes it | Read-only, low priority (LOT-019), never offered when creating a database | spec (kdbx.html) | decided |

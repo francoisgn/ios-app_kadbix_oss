@@ -1,0 +1,38 @@
+# CI: what runs where, and why
+
+Principle: **Linux first, macOS only when it tells something Linux cannot**; never pay a macOS run for a draft.
+Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
+
+| Workflow | Trigger | Runner | Checks |
+|---|---|---|---|
+| `ci.yml` › SwiftLint | every PR push, `master` | Linux container | style, `--strict` |
+| `ci.yml` › KDBXKit tests (Linux) | every PR push, `master` | `swift:6.2` container | the whole engine test suite |
+| `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `master` | macOS | Apple crypto backend, iOS SDK build |
+| `ci.yml` › app (from LOT-020) | **ready** PR touching `App/` or `Packages/` | macOS | build + tests, iPhone and iPad simulators |
+| `compile-check.yml` | draft PR with label `compile-check` | macOS | compile only, no tests |
+| `harness.yml` | PRs, issues, schedule | Linux | labels, PR hygiene, docs (markdownlint, links, README, diagrams, actionlint, zizmor), security (Semgrep, Trivy, gitleaks), dashboard |
+| `intake.yml` | issue/PR opened by a non-member | Linux | labels `third-party` + `needs: review` / `status: needs-triage` |
+
+## Runners and minutes
+
+- The repository is **public**: GitHub-hosted *standard* runners (Linux and macOS) cost no minutes. The budget is
+  the macOS queue time and the feedback delay. Larger runners (`-xlarge`) are billed even on public repositories:
+  not used.
+- Default macOS label `macos-26` (Xcode 26.x). Repository variable **`MACOS_RUNNER`** switches every macOS job at
+  once, e.g. to the Xcode 27 label when an iOS 27 SDK API lands (ADR 0006).
+- **No self-hosted runner on this public repository**: a fork's PR could run code on the owner's Mac.
+- Draft PR: the macOS jobs run on Linux and fail in one second (they never report green on a draft); marking the
+  PR ready runs them for real; converting back to draft cancels them.
+- Change detection skips macOS when a PR touches neither `Packages/` nor `App/` (a skipped job counts as passed);
+  if detection fails, the jobs run.
+- `-quiet`, `-skipMacroValidation`, `-skipPackagePluginValidation`, unsigned builds, `concurrency` cancel on PRs.
+
+## Locally
+
+`scripts/local-check.sh` replays the Linux checks; `swift test --package-path Packages/KDBXKit` is the engine
+suite. On the Mac, the same `xcodebuild` lines as `ci.yml`.
+
+## Required checks
+
+Added to the ruleset (`.github/repo-settings.json`) once each job has been green for a week: SwiftLint, KDBXKit
+tests (Linux), KDBXKit tests (macOS) + iOS build, then the app job.

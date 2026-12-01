@@ -1,0 +1,341 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1240,
+  "height": 760,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Kadbix architecture",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "sub",
+  "x": 40,
+  "y": 64,
+  "text": "native Swift; no server, no third-party code in the app; the engine builds and is tested on Linux",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "rectangle",
+  "id": "app",
+  "x": 40,
+  "y": 120,
+  "width": 360,
+  "height": 150,
+  "strokeWidth": 2,
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9",
+  "label": {
+   "text": "Kadbix app (SwiftUI)\nunlock \u00b7 browse \u00b7 search \u00b7 edit\nLiquid Glass, size-class layouts\niPhone \u00b7 iPad \u00b7 iPhone Duo",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "af",
+  "x": 40,
+  "y": 330,
+  "width": 360,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffec99",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "AutoFill extension\npasswords \u00b7 codes \u00b7 passkeys\nmemory guard (KDF pre-flight)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "store",
+  "x": 40,
+  "y": 520,
+  "width": 360,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Storage layer\nFiles app \u00b7 bookmarks\nverified save \u00b7 backup \u00b7 merge",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "kit",
+  "x": 480,
+  "y": 230,
+  "width": 380,
+  "height": 330,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "KDBXKit (Swift package)\n\nFormat: header, variant dict,\nHMAC block stream, inner header,\nstreaming XML read/write, merge\n\nCrypto: Argon2d/id, AES-KDF,\nAES-256, ChaCha20, Salsa20, Twofish\n\nModel: groups, entries, history,\nTOTP, attachments, unknown data kept",
+   "fontSize": 17
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "apple",
+  "x": 900,
+  "y": 110,
+  "width": 310,
+  "height": 170,
+  "strokeWidth": 2,
+  "backgroundColor": "#a5d8ff",
+  "fillStyle": "hachure",
+  "strokeColor": "#1971c2",
+  "label": {
+   "text": "Apple frameworks\nCryptoKit \u00b7 CommonCrypto\nAuthenticationServices\nLocalAuthentication\nKeychain",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "cloud",
+  "x": 900,
+  "y": 330,
+  "width": 310,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "File providers\niCloud Drive \u00b7 Dropbox\nOneDrive \u00b7 Google Drive\nNextcloud \u00b7 local",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "specs",
+  "x": 900,
+  "y": 520,
+  "width": 310,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "Official specs\nkeepass.info KDBX 4.1 + XSD\nRFC 9106, 8439 \u00b7 FIPS 197\n(clean room, ADR 0002)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a1",
+  "x": 400,
+  "y": 200,
+  "width": 80,
+  "height": 100,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    100
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "uses",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a2",
+  "x": 400,
+  "y": 395,
+  "width": 80,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "uses",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a3",
+  "x": 400,
+  "y": 585,
+  "width": 80,
+  "height": 85,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    -85
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "bytes",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a4",
+  "x": 220,
+  "y": 520,
+  "width": 0,
+  "height": 60,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    -60
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "a5",
+  "x": 900,
+  "y": 395,
+  "width": 500,
+  "height": 190,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -500,
+    190
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "Files app",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a6",
+  "x": 860,
+  "y": 300,
+  "width": 40,
+  "height": 100,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    40,
+    -100
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "on device",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "a7",
+  "x": 900,
+  "y": 585,
+  "width": 40,
+  "height": 65,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    -40,
+    -65
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "strokeStyle": "dashed",
+  "label": {
+   "text": "implements",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "text",
+  "id": "n1",
+  "x": 40,
+  "y": 690,
+  "text": "Linux CI: KDBXKit with swift-crypto (test-only backend) \u00b7 macOS CI: Apple backend + iOS build \u00b7 ready PRs only",
+  "fontSize": 16,
+  "strokeColor": "#495057"
+ }
+]

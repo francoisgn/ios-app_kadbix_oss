@@ -1,0 +1,383 @@
+[
+ {
+  "type": "cameraUpdate",
+  "width": 1240,
+  "height": 720,
+  "x": 0,
+  "y": 0
+ },
+ {
+  "type": "text",
+  "id": "title",
+  "x": 40,
+  "y": 20,
+  "text": "Functional flow: open, unlock, fill",
+  "fontSize": 30
+ },
+ {
+  "type": "text",
+  "id": "sub",
+  "x": 40,
+  "y": 64,
+  "text": "what the user does, what Kadbix does; red = the failure we refuse to hide",
+  "fontSize": 18,
+  "strokeColor": "#757575"
+ },
+ {
+  "type": "ellipse",
+  "id": "u1",
+  "x": 40,
+  "y": 130,
+  "width": 220,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "Pick a .kdbx\nin Files\n(once)",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "u2",
+  "x": 320,
+  "y": 130,
+  "width": 240,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffd8a8",
+  "fillStyle": "hachure",
+  "strokeColor": "#e8590c",
+  "label": {
+   "text": "Bookmark kept\ncoordinated read\nlocal copy",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "u3",
+  "x": 620,
+  "y": 130,
+  "width": 260,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9",
+  "label": {
+   "text": "Unlock\npassword \u00b7 key file\nFace ID (Keychain)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "u4",
+  "x": 940,
+  "y": 130,
+  "width": 260,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "KDF + decrypt\nHMAC verified\nstreaming parse",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "u5",
+  "x": 940,
+  "y": 330,
+  "width": 260,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#d0bfff",
+  "fillStyle": "hachure",
+  "strokeColor": "#6741d9",
+  "label": {
+   "text": "Browse & search\ncopy (expires)\nTOTP \u00b7 attachments",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "ellipse",
+  "id": "f1",
+  "x": 30,
+  "y": 320,
+  "width": 260,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#e9ecef",
+  "fillStyle": "hachure",
+  "strokeColor": "#495057",
+  "label": {
+   "text": "Safari or an app\nasks for a login",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "f2",
+  "x": 320,
+  "y": 330,
+  "width": 240,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffec99",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "AutoFill extension\nquick unlock",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "diamond",
+  "id": "f3",
+  "x": 620,
+  "y": 330,
+  "width": 260,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffec99",
+  "fillStyle": "hachure",
+  "strokeColor": "#f08c00",
+  "label": {
+   "text": "KDF memory\npre-flight",
+   "fontSize": 18
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "f4",
+  "x": 620,
+  "y": 520,
+  "width": 260,
+  "height": 110,
+  "strokeWidth": 2,
+  "backgroundColor": "#b2f2bb",
+  "fillStyle": "hachure",
+  "strokeColor": "#2f9e44",
+  "label": {
+   "text": "Fill password,\none-time code\nor passkey",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
+  "id": "f5",
+  "x": 920,
+  "y": 510,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "Clear message:\nKDF too heavy here,\nopen the app",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "b1",
+  "x": 260,
+  "y": 185,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b2",
+  "x": 560,
+  "y": 185,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b3",
+  "x": 880,
+  "y": 185,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b4",
+  "x": 1070,
+  "y": 240,
+  "width": 0,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    90
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b5",
+  "x": 290,
+  "y": 385,
+  "width": 30,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    30,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b6",
+  "x": 560,
+  "y": 385,
+  "width": 60,
+  "height": 0,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    0
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "b7",
+  "x": 750,
+  "y": 440,
+  "width": 0,
+  "height": 80,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    80
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "fits",
+   "fontSize": 15
+  }
+ },
+ {
+  "type": "arrow",
+  "id": "b8",
+  "x": 880,
+  "y": 420,
+  "width": 60,
+  "height": 140,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    60,
+    140
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40",
+  "label": {
+   "text": "too big",
+   "fontSize": 15
+  }
+ }
+]

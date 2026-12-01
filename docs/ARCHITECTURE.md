@@ -1,0 +1,23 @@
+# Architecture
+
+![Kadbix architecture: the SwiftUI app and the AutoFill extension use KDBXKit (format, crypto, model) and a storage layer over the Files app providers; KDBXKit uses Apple frameworks on device and implements the official specs](diagrams/architecture.svg)
+
+| Part | Responsibility | Never |
+|---|---|---|
+| `KDBXKit` (Swift package) | KDBX read/write (3.1 read, 4.0/4.1 read-write), crypto, model, merge, TOTP | imports SwiftUI/UIKit; touches files or the network |
+| Storage layer (app) | Files app access, bookmarks, coordination, verified save, backup, conflict merge | parses or encrypts (delegates to KDBXKit) |
+| App (SwiftUI) | unlock, browse, search, edit, settings; adaptive layouts | holds format or crypto logic |
+| AutoFill extension | fill passwords, one-time codes, passkeys | derives a key that would exceed its memory budget |
+
+Rules: dependencies point inward (app → storage → KDBXKit); the extension reuses the same storage and engine
+code, never a copy; anything testable lives in `KDBXKit` and is tested on Linux.
+
+## Functional flows
+
+![Open, unlock, fill: pick a file once, bookmark and coordinated read, unlock by password, key file or Face ID, derive and decrypt with HMAC verification, browse; in AutoFill, a memory pre-flight either fills or explains that the KDF is too heavy](diagrams/flow-unlock-autofill.svg)
+
+![Save without losing anything: if the remote file changed, merge first; serialise, decrypt and compare in memory, back up the previous file, replace with coordination, read back and verify; any failure leaves the original untouched](diagrams/flow-save-sync.svg)
+
+Diagram sources: `docs/diagrams/*.json` (rendered with `python3 .harness/scripts/diagrams-render.py`), scenes
+`*.excalidraw` (Excalifont, sketch style) to open and edit on excalidraw.com. For a native Excalidraw export: open
+the scene, Export image → SVG, save over the `.svg`, then `diagrams-render.py --stamp <name>`.
