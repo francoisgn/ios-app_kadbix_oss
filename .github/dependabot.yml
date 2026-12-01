@@ -3,6 +3,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    cooldown: { default-days: 7 }  # let a freshly published version age before it is proposed
     labels: ["dependencies", "area: ci"]
     groups:
       actions:

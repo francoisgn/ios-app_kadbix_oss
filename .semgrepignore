@@ -1,0 +1,5 @@
+# Vendored Belayline harness: owned and scanned upstream (francoisgn/belayline-agentic-harness), never edited here.
+# Its GitHub API helpers build https://api.github.com URLs only (urllib finding is a false positive in this context).
+.harness/
+# Build output
+.build/
