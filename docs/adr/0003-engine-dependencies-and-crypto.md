@@ -12,7 +12,7 @@ the block function for AES-KDF), ChaCha20 (raw stream, not the AEAD), Salsa20, T
 |---|---|---|
 | SHA-2, HMAC, secure random | CryptoKit | `swift-crypto` (Apple, Apache-2.0), linked **only** when building for Linux (`condition: .when(platforms: [.linux])`) |
 | AES-256 CBC / block | CommonCrypto (hardware AES) | `swift-crypto` `_CryptoExtras` (verify `AES` block API in LOT-003) |
-| ChaCha20 raw, Salsa20, Twofish | Swift, from RFC 8439 / Salsa20 spec / Twofish paper, with their test vectors | same code |
+| ChaCha20 raw, Salsa20, Twofish (read only: a plugin cipher in KeePass) | Swift, from RFC 8439 / Salsa20 spec / Twofish paper, with their test vectors | same code |
 | Argon2d/id | Swift from RFC 9106 with its vectors, SIMD + parallel lanes; performance budget in `docs/PERFORMANCE.md` | same code |
 | GZip | system zlib (`libz`, part of iOS/macOS) through a system-library target | system zlib |
 | XML | Foundation `XMLParser` (streaming, low memory: required by AutoFill) and our own streaming writer | FoundationXML |

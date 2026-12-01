@@ -44,7 +44,7 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 |---|---|---|
 | M0 Bootstrap: harness, CI, specs, audit, plan | LOT-001 | 🟢 done |
 | M1 Engine reads KDBX 4.x | LOT-002 · LOT-003 · LOT-004 · LOT-005 · LOT-006 · LOT-007 · LOT-008 · LOT-009 · LOT-010 · LOT-011 · LOT-012 | ⚪ to do |
-| M2 Engine writes, merges, proves it | LOT-013 · LOT-014 · LOT-015 · LOT-016 · LOT-017 · LOT-018 | ⚪ to do |
+| M2 Engine writes, merges, proves it | LOT-013 · LOT-014 · LOT-015 · LOT-016 · LOT-017 · LOT-018 · LOT-019 | ⚪ to do |
 | M3 App reads → TestFlight alpha | LOT-020 · LOT-021 · LOT-022 · LOT-023 · LOT-024 · LOT-025 · LOT-026 | ⚪ to do |
 | M4 AutoFill | LOT-030 · LOT-031 · LOT-032 | ⚪ to do |
 | M5 Edit and save safely → TestFlight beta | LOT-040 · LOT-041 · LOT-042 · LOT-043 | ⚪ to do |

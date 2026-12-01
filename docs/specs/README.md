@@ -64,6 +64,25 @@ KeePass XML (the export format "KeePass XML (2.x)") is a separate, plain-XML exp
 - Also relevant: the FIDO Alliance Credential Exchange Format (https://fidoalliance.org/specs/cx/cxf-v1.0-ps-errata-20260309.pdf, appeared in search; not fetched: unverified) is the emerging standard for passkey portability.
 - Clean-room caution: KeePassXC code is GPL; use only the above documentation-level facts, and treat any additional attribute detail as needing confirmation from KeePassXC maintainers or a documented source.
 
+### 1.8 KDBX 3.1, as far as the official pages describe it (re-read 2026-12-01)
+
+From https://keepass.info/help/kb/kdbx_4.html (a delta page; 3.1 has no specification of its own):
+- "Up to KDBX 3.1, header field lengths were 2 bytes wide."
+- AES-KDF seed in header field ID 5 (`TransformSeed`), rounds in ID 6 (`TransformRounds`); "KDBX 3.1 only supports AES-KDF".
+- Encryption IV (ID 7, `EncryptionIV`) "was always 16 bytes (128 bits) long".
+- Header authenticated by "a SHA-256 hash stored in the encrypted part of the database file" (XML `Meta/HeaderHash`).
+- Data blocks: "a data block was authenticated by verifying a SHA-256 hash of the block after decrypting it"
+  (`HashedBlockStream`, MAC-then-Encrypt); no byte layout given.
+- Inner random stream ID and key in the outer header (IDs 8/9 per the legacy list of kdbx.html); Salsa20 was the default.
+- Attachments "encoded using Base64 and stored in the XML part".
+Not given anywhere: the hashed block layout, the stream start bytes, the AES-KDF algorithm, the 3.1 timestamp
+encoding. These stay gaps G1/G2 of [KDBX-NOTES.md](KDBX-NOTES.md), closed by black-box observation.
+
+kdbx.html lists only AES-256 and ChaCha20 as built-in ciphers ("Plugins can provide more encryption algorithms");
+Twofish is a plugin cipher in KeePass (fr.wikipedia.org/wiki/KeePass, KeePassXC supports it natively): read support
+only, after the built-in ones. Current KeePass 2.x release: 2.62 (4 November 2026, per fr.wikipedia.org/wiki/KeePass),
+the version to use as the black-box oracle.
+
 ### 1.7 External primary standards (all URLs fetched, HTTP 200)
 
 | Standard | URL | Version | Kadbix need |

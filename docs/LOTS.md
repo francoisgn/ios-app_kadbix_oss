@@ -33,7 +33,8 @@ session ≈ 0.5 day), excluding the owner's review time.
 | LOT-015 | Round-trip conformance gate with KeePass and KeePassXC (release blocker) | format | medium | 013, 011 | ✓ | | 1.5 |
 | LOT-016 | Merge (synchronisation by UUID and times, deleted objects) | format | hard | 014 | | | 2.5 |
 | LOT-017 | TOTP/HOTP (RFC 6238/4226), the three attribute conventions (G11) | format | easy | 010 | | ✓ | 1 |
-| LOT-018 | KDBX 3.1 read (G1, black-box) | format | medium | 008 | | | 1.5 |
+| LOT-018 | KDBX 3.1 read (G1: kdbx_4.html deltas + black-box) | format | medium | 008 | | | 1.5 |
+| LOT-019 | Twofish read (plugin cipher in KeePass, native in KeePassXC; G14) | crypto | medium | 003 | | ✓ | 1 |
 
 ## M3 — The app opens and reads (TestFlight alpha)
 
@@ -83,12 +84,12 @@ widgets/Control Center · Apple Watch codes · field references `{REF:}`.
 | Milestone | Agent days | Calendar (owner reviewing ~1 h/day, 2–3 parallel sessions) | Confidence |
 |---|---|---|---|
 | M1 engine reads | ≈ 17 | 4–6 weeks | 🟠 Argon2 speed and gaps G2/G3 are the risks |
-| M2 engine writes + merge | ≈ 12 | 3–4 weeks (overlaps M3) | 🟠 byte-preserving writer |
+| M2 engine writes + merge | ≈ 13 | 3–4 weeks (overlaps M3) | 🟠 byte-preserving writer |
 | M3 app reads → TestFlight alpha | ≈ 13 | 3–4 weeks | 🟢 |
 | M4 AutoFill | ≈ 6 | 2 weeks | 🟠 device memory limits |
 | M5 edit + save → TestFlight beta | ≈ 7.5 | 2–3 weeks | 🟠 provider write-back quality |
 | M6 1.0 App Store | ≈ 9.5 + external review | 3–5 weeks + review lead time | 🟠 external audit timing and funding |
-| **Total** | **≈ 65 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
+| **Total** | **≈ 66 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
 
 Assumptions: Mac sessions available for every `Host ✓` lot; no lot runs more than 3 review rounds; the forum
 answers G2/G3 or black-box closes them. Out of pocket: Apple Developer Program (owned); external crypto review
