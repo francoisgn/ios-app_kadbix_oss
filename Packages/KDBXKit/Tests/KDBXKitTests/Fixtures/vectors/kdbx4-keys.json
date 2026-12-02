@@ -1,0 +1,72 @@
+[
+  {
+    "id": "inputs",
+    "group": "input",
+    "source": "synthetic: S[i] = 7i+3, T[i] = 13i+1 (mod 256)",
+    "masterSeed": "030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dc",
+    "transformedKey": "010e1b2835424f5c697683909daab7c4d1deebf805121f2c394653606d7a8794"
+  },
+  {
+    "id": "cipher-key",
+    "group": "key",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-256(S || T)",
+    "hex": "061a1aa7d06ecefea8412074cb608604569cee19f63467e78d9d5e4e5ea20d5b"
+  },
+  {
+    "id": "hmac-base",
+    "group": "key",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-512(S || T || 0x01)",
+    "hex": "bd28bcc7d9cd9f648955de47a2d22bec4c9abd183500481523ce311fdf744c6a6ab914d68364a91195f9a1004659f09b67b4926af28022c6d0edc0a65e8a6c21"
+  },
+  {
+    "id": "header-hmac-key",
+    "group": "key",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-512(0xFFFFFFFFFFFFFFFF || base)",
+    "hex": "54a246d245d2c86d978ae3339d0b5bb204b6d8c5526fc0698f4af970bae71a6bb45c7e5bd751208dea0c75b0d10e58365c92cf28d619dc2a601e2eba7d845a2a"
+  },
+  {
+    "id": "block-key-0",
+    "group": "key",
+    "index": "0",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-512(UInt64 LE i || base)",
+    "hex": "28a508e3dbf15ea0b417ee2f4e011a15e71dbf28c52fa537c8a5d6ab9b76cebe71d9670a5b6cd327822c1b6e4932ac7dc7ae5ee872b999ae416131ad4ed43b15"
+  },
+  {
+    "id": "block-hmac-0",
+    "group": "block",
+    "index": "0",
+    "text": "Kadbix block payload",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: HMAC-SHA-256(block key, UInt64 LE i || Int32 LE size || data)",
+    "hex": "bf757cb04469c6cdf04aa94d0024691d7b5f9366f34c5e3da7a78c0580ef9a1d"
+  },
+  {
+    "id": "block-key-1",
+    "group": "key",
+    "index": "1",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-512(UInt64 LE i || base)",
+    "hex": "9b58fb90c3c3f7842f42be63d6bba5116295d4d4510e36c3836bb7128d084aff559a60fc275fbc6b04c5423ffe519eb60182087d761d7e1555831af3989c02dd"
+  },
+  {
+    "id": "block-hmac-1",
+    "group": "block",
+    "index": "1",
+    "text": "Kadbix block payload",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: HMAC-SHA-256(block key, UInt64 LE i || Int32 LE size || data)",
+    "hex": "bc0ae08994756aec41d5b7712a30c735a579065149ded48264b4fceca2f2105b"
+  },
+  {
+    "id": "block-key-72623859790382856",
+    "group": "key",
+    "index": "72623859790382856",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: SHA-512(UInt64 LE i || base)",
+    "hex": "e449a89617afdbaad5e621c6773165314776f6f937eabdca10543be78fe5c939a55cd6eb57e6a6f628718ece98e84c43fe36dbf0ffa6eb6dcb892745cdec2ee6"
+  },
+  {
+    "id": "block-hmac-72623859790382856",
+    "group": "block",
+    "index": "72623859790382856",
+    "text": "Kadbix block payload",
+    "source": "https://keepass.info/help/kb/kdbx.html (Key computation, HMAC block stream), computed with Python hashlib/hmac: HMAC-SHA-256(block key, UInt64 LE i || Int32 LE size || data)",
+    "hex": "99886498558f7c6e61ad418c1269420b4875669e0b940ea72db197cf3e6205a6"
+  }
+]

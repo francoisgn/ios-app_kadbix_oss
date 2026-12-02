@@ -24,6 +24,8 @@ enum CryptoError: Error, Equatable, Sendable {
     /// The keystream would need a block past the last block counter; refused rather than wrapped, since wrapping
     /// would reuse keystream (RFC 8439 §2.3: 32-bit counter; Salsa20 spec §10: 64-bit counter).
     case keystreamExhausted
+    /// The caller asked a long computation (AES-KDF) to stop.
+    case cancelled
 }
 
 /// Padding applied by AES-256-CBC. KDBX uses PKCS#7 (docs/specs/README.md §1.2, cipher UUID 31C1F2E6…).
