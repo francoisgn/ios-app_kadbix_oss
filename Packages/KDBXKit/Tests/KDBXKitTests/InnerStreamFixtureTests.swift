@@ -40,7 +40,7 @@ struct InnerStreamFixtureTests {
         let ciphertext = try HMACBlockStream.decode(
             data[(header.byteRange.upperBound + KDBXFile.headerAuthenticationLength)...], keys: keys, shouldCancel: { false })
         let plaintext = try Twofish(key: keys.cipherKey).cbcDecrypt(ciphertext, iv: header.encryptionIV)
-        return DecryptedPayload(header: header, bytes: plaintext)
+        return DecryptedPayload(header: header, headerHash: PlatformCrypto.sha256(Array(data[header.byteRange])), bytes: plaintext)
     }
 
     /// Test-only scan: every protected value in document order, as (key, Base64 text); nil if one `Protected="True"`

@@ -171,7 +171,7 @@ struct InnerHeaderTests {
     @Test("DecryptedPayload of a KDBX 3.1 file has no inner header")
     func kdbx31() throws {
         let header = try OuterHeader(bytes: OuterHeaderFixtureTests.fixture("keepassxc-2.7.6/password"))
-        let payload = DecryptedPayload(header: header, bytes: Self.streamID + Self.streamKey + Self.end)
+        let payload = DecryptedPayload(header: header, headerHash: [], bytes: Self.streamID + Self.streamKey + Self.end)
         #expect(throws: InnerHeaderError.notKDBX4(header.version)) { try payload.innerHeader() }
     }
 }
