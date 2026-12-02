@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="Kadbix social preview proposal: K-Key">
+  <title>Kadbix social preview proposal: K-Key</title>
+  <defs><linearGradient id="s-page" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FFBE0B"/></linearGradient></defs>
+  <rect width="1280" height="640" fill="url(#s-page)"/>
+  <circle cx="290" cy="320" r="330" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="116" y="150" width="352" height="352" rx="79" fill="#000000" opacity="0.16"/>
+  <svg x="108" y="136" width="352" height="352" viewBox="0 0 1024 1024"><defs><linearGradient id="s-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FFB703"/></linearGradient><clipPath id="s-mask"><rect width="1024" height="1024" rx="229"/></clipPath></defs>
+  <g id="s-mask-preview" clip-path="url(#s-mask)">
+  <g id="s-background"><rect width="1024" height="1024" fill="url(#s-bg)"/></g>
+  <g id="s-foreground">
+    <g transform="translate(40 0)">
+      <g id="s-bow-glass"><circle cx="400" cy="288" r="196" fill="#17181C" opacity="0.12"/></g>
+      <g id="s-k-key" fill="none" stroke="#17181C" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="400" cy="288" r="112" stroke-width="92"/>
+        <path d="M400 400V850" stroke-width="112"/>
+        <path d="M650 520L412 690L650 850" stroke-width="104"/>
+      </g>
+    </g>
+  </g>
+  </g></svg>
+  <rect x="108" y="136" width="352" height="352" rx="79" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="2"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="536" y="296" font-size="148" font-weight="800" letter-spacing="-4" fill="#17181C">Kadbix</text>
+    <text x="542" y="372" font-size="45" font-weight="700" fill="#3A2F00">Your keys. Your files. Free.</text>
+    <text x="542" y="440" font-size="30" font-weight="500" fill="#5E4D06">Open-source KDBX password manager</text>
+    <text x="542" y="484" font-size="30" font-weight="500" fill="#5E4D06">iPhone · iPad · MPL-2.0 · No tracking</text>
+  </g>
+</svg>

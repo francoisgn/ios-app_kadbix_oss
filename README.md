@@ -10,6 +10,8 @@
 [![Belayline](https://img.shields.io/badge/harness-Belayline%200.5-111111)](https://github.com/francoisgn/belayline-agentic-harness)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
+![Kadbix: a black lowercase k whose ascender ends in a key bow, on a yellow app icon; "Your keys. Your files. Free." Open-source KDBX password manager for iPhone and iPad, MPL-2.0, no tracking](docs/assets/social-preview.png)
+
 **A free, open-source KeePass password manager for iPhone, iPad and iPhone Duo (Mac next). Native Swift, no paywall, no
 tracking, your database stays where you keep it.**
 
