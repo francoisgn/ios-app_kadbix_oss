@@ -18,6 +18,6 @@ code, never a copy; anything testable lives in `KDBXKit` and is tested on Linux.
 
 ![Save without losing anything: if the remote file changed, merge first; serialise, decrypt and compare in memory, back up the previous file, replace with coordination, read back and verify; any failure leaves the original untouched](diagrams/flow-save-sync.svg)
 
-Diagram sources: `docs/diagrams/*.json` (rendered with `python3 .harness/scripts/diagrams-render.py`), scenes
-`*.excalidraw` (Excalifont, sketch style) to open and edit on excalidraw.com. For a native Excalidraw export: open
-the scene, Export image → SVG, save over the `.svg`, then `diagrams-render.py --stamp <name>`.
+Diagram sources: `docs/diagrams/*.json` → scenes `*.excalidraw` (`python3 .harness/scripts/diagrams-render.py --engine
+builtin <name>`), editable on excalidraw.com; the SVGs are native Excalidraw exports (sketch style, Excalifont),
+produced offline by [tooling/diagrams](../tooling/diagrams/README.md) and stamped (`diagrams-render.py --stamp <name>`).

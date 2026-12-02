@@ -13,3 +13,11 @@ Package.resolved
 *.keyx
 !**/Fixtures/**/*.kdbx
 !**/Fixtures/**/*.keyx
+
+# Diagram export tooling
+tooling/diagrams/node_modules/
+tooling/diagrams/bundle.js
+tooling/diagrams/page.html
+tooling/diagrams/*.woff2
+tooling/diagrams/*.ttf
+tooling/diagrams/package-lock.json

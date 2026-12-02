@@ -45,10 +45,10 @@
  {
   "type": "diamond",
   "id": "s2",
-  "x": 290,
-  "y": 130,
-  "width": 220,
-  "height": 110,
+  "x": 262,
+  "y": 110,
+  "width": 276,
+  "height": 150,
   "strokeWidth": 2,
   "backgroundColor": "#ffd8a8",
   "fillStyle": "hachure",
@@ -215,7 +215,7 @@
   "id": "c1",
   "x": 240,
   "y": 185,
-  "width": 50,
+  "width": 22,
   "height": 0,
   "points": [
    [
@@ -223,7 +223,7 @@
     0
    ],
    [
-    50,
+    22,
     0
    ]
   ],
@@ -235,9 +235,9 @@
   "type": "arrow",
   "id": "c2",
   "x": 400,
-  "y": 240,
+  "y": 260,
   "width": 0,
-  "height": 90,
+  "height": 70,
   "points": [
    [
     0,
@@ -245,7 +245,7 @@
    ],
    [
     0,
-    90
+    70
    ]
   ],
   "strokeWidth": 2,
@@ -259,9 +259,9 @@
  {
   "type": "arrow",
   "id": "c3",
-  "x": 510,
+  "x": 538,
   "y": 185,
-  "width": 50,
+  "width": 22,
   "height": 0,
   "points": [
    [
@@ -269,17 +269,22 @@
     0
    ],
    [
-    50,
+    22,
     0
    ]
   ],
   "strokeWidth": 2,
   "endArrowhead": "arrow",
-  "strokeColor": "#343a40",
-  "label": {
-   "text": "no",
-   "fontSize": 15
-  }
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "text",
+  "id": "no",
+  "x": 536,
+  "y": 150,
+  "text": "no",
+  "fontSize": 15,
+  "strokeColor": "#495057"
  },
  {
   "type": "arrow",

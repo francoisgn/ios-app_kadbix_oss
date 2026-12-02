@@ -1,0 +1,15 @@
+{
+  "name": "kadbix-diagrams-export",
+  "private": true,
+  "description": "Native Excalidraw SVG export of docs/diagrams/*.excalidraw (sketch style, Excalifont embedded), fully offline",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=iife --outfile=bundle.js --define:process.env.NODE_ENV='\"production\"' --loader:.woff2=file --loader:.ttf=file --log-level=warning",
+    "export": "node export.js ../../docs/diagrams ../../docs/diagrams"
+  },
+  "dependencies": {
+    "@excalidraw/excalidraw": "0.18.0",
+    "esbuild": "0.24.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

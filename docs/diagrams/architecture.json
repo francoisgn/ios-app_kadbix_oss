@@ -2,7 +2,7 @@
  {
   "type": "cameraUpdate",
   "width": 1240,
-  "height": 760,
+  "height": 790,
   "x": 0,
   "y": 0
  },
@@ -27,7 +27,7 @@
   "type": "rectangle",
   "id": "app",
   "x": 40,
-  "y": 120,
+  "y": 130,
   "width": 360,
   "height": 150,
   "strokeWidth": 2,
@@ -46,7 +46,7 @@
   "type": "rectangle",
   "id": "af",
   "x": 40,
-  "y": 330,
+  "y": 340,
   "width": 360,
   "height": 130,
   "strokeWidth": 2,
@@ -65,7 +65,7 @@
   "type": "rectangle",
   "id": "store",
   "x": 40,
-  "y": 520,
+  "y": 540,
   "width": 360,
   "height": 130,
   "strokeWidth": 2,
@@ -84,9 +84,9 @@
   "type": "rectangle",
   "id": "kit",
   "x": 480,
-  "y": 230,
+  "y": 130,
   "width": 380,
-  "height": 330,
+  "height": 400,
   "strokeWidth": 2,
   "backgroundColor": "#b2f2bb",
   "fillStyle": "hachure",
@@ -102,9 +102,9 @@
  {
   "type": "rectangle",
   "id": "apple",
-  "x": 900,
-  "y": 110,
-  "width": 310,
+  "x": 920,
+  "y": 130,
+  "width": 300,
   "height": 170,
   "strokeWidth": 2,
   "backgroundColor": "#a5d8ff",
@@ -120,10 +120,29 @@
  },
  {
   "type": "rectangle",
+  "id": "specs",
+  "x": 920,
+  "y": 360,
+  "width": 300,
+  "height": 130,
+  "strokeWidth": 2,
+  "backgroundColor": "#ffc9c9",
+  "fillStyle": "hachure",
+  "strokeColor": "#e03131",
+  "label": {
+   "text": "Official specs\nkeepass.info KDBX + XSD\nRFC 9106, 8439 \u00b7 FIPS 197\nclean room (ADR 0002)",
+   "fontSize": 18
+  },
+  "roundness": {
+   "type": 3
+  }
+ },
+ {
+  "type": "rectangle",
   "id": "cloud",
-  "x": 900,
-  "y": 330,
-  "width": 310,
+  "x": 920,
+  "y": 560,
+  "width": 300,
   "height": 130,
   "strokeWidth": 2,
   "backgroundColor": "#e9ecef",
@@ -138,54 +157,10 @@
   }
  },
  {
-  "type": "rectangle",
-  "id": "specs",
-  "x": 900,
-  "y": 520,
-  "width": 310,
-  "height": 130,
-  "strokeWidth": 2,
-  "backgroundColor": "#ffc9c9",
-  "fillStyle": "hachure",
-  "strokeColor": "#e03131",
-  "label": {
-   "text": "Official specs\nkeepass.info KDBX 4.1 + XSD\nRFC 9106, 8439 \u00b7 FIPS 197\n(clean room, ADR 0002)",
-   "fontSize": 18
-  },
-  "roundness": {
-   "type": 3
-  }
- },
- {
   "type": "arrow",
   "id": "a1",
   "x": 400,
-  "y": 200,
-  "width": 80,
-  "height": 100,
-  "points": [
-   [
-    0,
-    0
-   ],
-   [
-    80,
-    100
-   ]
-  ],
-  "strokeWidth": 2,
-  "endArrowhead": "arrow",
-  "strokeColor": "#343a40",
-  "label": {
-   "text": "uses",
-   "fontSize": 15
-  }
- },
- {
-  "type": "arrow",
-  "id": "a2",
-  "x": 400,
-  "y": 395,
+  "y": 205,
   "width": 80,
   "height": 0,
   "points": [
@@ -200,19 +175,15 @@
   ],
   "strokeWidth": 2,
   "endArrowhead": "arrow",
-  "strokeColor": "#343a40",
-  "label": {
-   "text": "uses",
-   "fontSize": 15
-  }
+  "strokeColor": "#343a40"
  },
  {
   "type": "arrow",
-  "id": "a3",
+  "id": "a2",
   "x": 400,
-  "y": 585,
+  "y": 405,
   "width": 80,
-  "height": 85,
+  "height": 0,
   "points": [
    [
     0,
@@ -220,24 +191,41 @@
    ],
    [
     80,
-    -85
+    0
    ]
   ],
   "strokeWidth": 2,
   "endArrowhead": "arrow",
-  "strokeColor": "#343a40",
-  "label": {
-   "text": "bytes",
-   "fontSize": 15
-  }
+  "strokeColor": "#343a40"
+ },
+ {
+  "type": "arrow",
+  "id": "a3",
+  "x": 400,
+  "y": 590,
+  "width": 80,
+  "height": 90,
+  "points": [
+   [
+    0,
+    0
+   ],
+   [
+    80,
+    -90
+   ]
+  ],
+  "strokeWidth": 2,
+  "endArrowhead": "arrow",
+  "strokeColor": "#343a40"
  },
  {
   "type": "arrow",
   "id": "a4",
   "x": 220,
-  "y": 520,
+  "y": 540,
   "width": 0,
-  "height": 60,
+  "height": 70,
   "points": [
    [
     0,
@@ -245,7 +233,7 @@
    ],
    [
     0,
-    -60
+    -70
    ]
   ],
   "strokeWidth": 2,
@@ -255,18 +243,18 @@
  {
   "type": "arrow",
   "id": "a5",
-  "x": 900,
-  "y": 395,
-  "width": 500,
-  "height": 190,
+  "x": 400,
+  "y": 640,
+  "width": 520,
+  "height": 0,
   "points": [
    [
     0,
     0
    ],
    [
-    -500,
-    190
+    520,
+    0
    ]
   ],
   "strokeWidth": 2,
@@ -274,7 +262,7 @@
   "strokeColor": "#343a40",
   "strokeStyle": "dashed",
   "label": {
-   "text": "Files app",
+   "text": "Files app (no cloud SDK)",
    "fontSize": 15
   }
  },
@@ -282,58 +270,59 @@
   "type": "arrow",
   "id": "a6",
   "x": 860,
-  "y": 300,
-  "width": 40,
-  "height": 100,
+  "y": 215,
+  "width": 60,
+  "height": 0,
   "points": [
    [
     0,
     0
    ],
    [
-    40,
-    -100
+    60,
+    0
    ]
   ],
   "strokeWidth": 2,
   "endArrowhead": "arrow",
-  "strokeColor": "#343a40",
-  "label": {
-   "text": "on device",
-   "fontSize": 15
-  }
+  "strokeColor": "#343a40"
  },
  {
   "type": "arrow",
   "id": "a7",
-  "x": 900,
-  "y": 585,
-  "width": 40,
-  "height": 65,
+  "x": 920,
+  "y": 425,
+  "width": 60,
+  "height": 0,
   "points": [
    [
     0,
     0
    ],
    [
-    -40,
-    -65
+    -60,
+    0
    ]
   ],
   "strokeWidth": 2,
   "endArrowhead": "arrow",
   "strokeColor": "#343a40",
-  "strokeStyle": "dashed",
-  "label": {
-   "text": "implements",
-   "fontSize": 15
-  }
+  "strokeStyle": "dashed"
+ },
+ {
+  "type": "text",
+  "id": "n0",
+  "x": 40,
+  "y": 712,
+  "text": "app and extension use KDBXKit \u00b7 KDBXKit uses Apple crypto on device \u00b7 implements the specs (dashed)",
+  "fontSize": 15,
+  "strokeColor": "#495057"
  },
  {
   "type": "text",
   "id": "n1",
   "x": 40,
-  "y": 690,
+  "y": 742,
   "text": "Linux CI: KDBXKit with swift-crypto (test-only backend) \u00b7 macOS CI: Apple backend + iOS build \u00b7 ready PRs only",
   "fontSize": 16,
   "strokeColor": "#495057"
