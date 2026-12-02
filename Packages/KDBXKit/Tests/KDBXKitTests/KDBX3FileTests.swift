@@ -133,6 +133,7 @@ struct KDBX3FileTests {
         #expect(payload.legacyInnerStreamID == 2)
         #expect(payload.legacyInnerStreamKey == header.legacy?.protectedStreamKey)
         #expect(payload.legacyInnerStreamKey?.count == 32)
+        #expect(try payload.makeLegacyInnerRandomStream()?.algorithm == .salsa20)
     }
 
     @Test("Black box, derived G1.3 and G1.4: the plaintext starts with field 9, then one data block and the final block")

@@ -37,7 +37,8 @@ entry point and payload type as KDBX 4, for LOT-009 (inner stream) and LOT-010 (
   each block) → `hashedBlockStream(...)`. Then the shared `KDBXFile.decompress` (GZip ceiling, cancellation).
 - Output: `DecryptedPayload` with `bytes` = the XML (no inner header in 3.1), `headerHash` = SHA-256 of the outer
   header bytes (also set for KDBX 4: the stored hash), `legacyInnerStreamID` / `legacyInnerStreamKey` = fields 10 and
-  8 raw (nil for KDBX 4). No inner stream and no XML parsing here.
+  8 raw (nil for KDBX 4), and `makeLegacyInnerRandomStream()`, LOT-009's `InnerRandomStream(id:key:)` built from
+  them (nil for KDBX 4, which uses `innerHeader().makeInnerRandomStream()`). No XML parsing here.
 - **HeaderHash (K8)**: the comparison with `Meta/HeaderHash` needs the XML; it lands in LOT-010, against
   `DecryptedPayload.headerHash`. Until then, a 3.1 header byte that feeds no key (comment, end-of-header data,
   compression flag) can change without this layer noticing; the test `headerHashCatchesWhatTheKeyDoesNot` pins it.
@@ -51,7 +52,7 @@ entry point and payload type as KDBX 4, for LOT-009 (inner stream) and LOT-010 (
 
 ## Data and compatibility
 None (read only, nothing persisted). Public API added: `KDBXError.hashedBlockStream`, `HashedBlockStreamError`,
-`DecryptedPayload.headerHash`, `legacyInnerStreamID`, `legacyInnerStreamKey`.
+`DecryptedPayload.headerHash`, `legacyInnerStreamID`, `legacyInnerStreamKey`, `makeLegacyInnerRandomStream()`.
 
 ## Tests
 `HashedBlockStreamTests` (synthetic streams: round trip, slice, flipped hash/data, wrong or swapped indices, non-zero
@@ -71,7 +72,8 @@ test target. The suite takes about 55 s of wall time on 4 cores.
 ## Pending
 - Files written by KeePass 2.62 itself (owner, `fixtures.owner`): block size (1 MiB per derived G1.4, unproven since
   each fixture is one block), field sizes, 3.0 files (minor 0, refused for now).
-- `Meta/HeaderHash` comparison: LOT-010 (K8). Salsa20 inner stream from fields 8/10: LOT-009. 3.1 attachments in
+- `Meta/HeaderHash` comparison, mandatory for 3.1: LOT-010 (K8, recorded on #19). Unmasking the 3.1 protected values
+  with the stream (G1.5 black-box): LOT-010. 3.1 attachments in
   `Meta/Binaries` (derived G1.8): LOT-010.
 - Twofish in 3.1: works as soon as the cipher dispatcher (`KDBXFile.checkCipher`/`decrypt`) accepts it (LOT-019).
 

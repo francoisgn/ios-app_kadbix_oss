@@ -87,6 +87,7 @@ struct KDBXFileTests {
         #expect(payload.headerHash == Array(data[header.byteRange.upperBound..<(header.byteRange.upperBound + 32)]))
         #expect(payload.legacyInnerStreamID == nil)
         #expect(payload.legacyInnerStreamKey == nil)
+        #expect(try payload.makeLegacyInnerRandomStream() == nil)
         Self.checkPayload(payload.bytes)
     }
 

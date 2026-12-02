@@ -75,9 +75,9 @@ public struct KDBXOpenOptions: Sendable {
 public struct DecryptedPayload: Sendable {
     /// The parsed outer header.
     public let header: OuterHeader
-    /// SHA-256 of the outer header bytes, first signature byte through the end-of-header field. KDBX 3.1 has no other
-    /// header check: the XML reader (LOT-010) compares it with `Meta/HeaderHash` when present (lesson K8, derived
-    /// G1.6). KDBX 4: the stored hash already checked.
+    /// SHA-256 of the outer header bytes, first signature byte through the end-of-header field. Verified for KDBX 4
+    /// (the stored SHA-256 after the header); unverified for KDBX 3.1 until LOT-010 compares it with `Meta/HeaderHash`
+    /// (lesson K8, derived G1.6).
     public let headerHash: [UInt8]
     private let storage: SecretBytes
 

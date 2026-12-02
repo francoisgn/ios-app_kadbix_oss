@@ -29,12 +29,10 @@ enum KDBX3Payload {
     }
 
     /// T = AES-KDF(R) with the seed of field 5 and the rounds of field 6 (§1.8: "KDBX 3.1 only supports AES-KDF"); the
-    /// rounds are never bounded (K9) and `shouldCancel` is asked as for KDBX 4 (K1). The caller wipes T.
+    /// rounds are never bounded (K9) and `shouldCancel` is asked as for KDBX 4 (K1). The seed's 32 bytes are checked by
+    /// `check`, which runs first on the entry point's path. The caller wipes T.
     static func transformedKey(header: OuterHeader, key: CompositeKey, options: KDBXOpenOptions) throws(KDBXError) -> [UInt8] {
         let legacy = try legacyFields(header)
-        guard legacy.transformSeed.count == transformSeedLength else {
-            throw .header(.invalidField(OuterHeader.FieldID.transformSeed.rawValue))
-        }
         let parameters = KDFParameters.aesKDF(seed: legacy.transformSeed, rounds: legacy.transformRounds)
         return try KDBXFile.transformedKey(key, parameters: parameters, options: options)
     }
@@ -103,4 +101,11 @@ extension DecryptedPayload {
     public var legacyInnerStreamID: UInt32? { header.legacy?.innerRandomStreamID }
     /// KDBX 3.1: the raw inner random stream key (outer header field 8), not yet hashed. Nil for KDBX 4.
     public var legacyInnerStreamKey: [UInt8]? { header.legacy?.protectedStreamKey }
+
+    /// KDBX 3.1: a fresh inner stream from fields 10 and 8 (§1.8), to be used once, in document order. Nil for KDBX 4,
+    /// whose stream comes from `innerHeader().makeInnerRandomStream()`.
+    public func makeLegacyInnerRandomStream() throws(InnerRandomStreamError) -> InnerRandomStream? {
+        guard let legacy = header.legacy else { return nil }
+        return try InnerRandomStream(id: legacy.innerRandomStreamID, key: legacy.protectedStreamKey)
+    }
 }
