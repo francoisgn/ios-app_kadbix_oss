@@ -24,3 +24,4 @@ failing test from it, and the row becomes `decided` when the KeePass-made fixtur
 | G12 | Passkey attributes (KeePassXC `KPEX_PASSKEY_*`, de facto) | Read and preserve; write in the same convention after black-box check with KeePassXC | black-box | derived |
 | G13 | Argon2 `M` in bytes vs RFC 9106 in KiB | Convert `M / 1024`; refuse non-multiples of 1024 with a clear error | spec (kdbx.html) | decided |
 | G14 | Twofish is not a built-in KeePass cipher (plugin), but KeePassXC writes it | Read-only, low priority (LOT-019), never offered when creating a database | spec (kdbx.html) | decided |
+| G15 | Duplicate outer header IDs and duplicate variant-dictionary keys (spec silent) | Refuse a duplicate of a field read typed and a duplicate dictionary key (ambiguous value); unknown header IDs may repeat and are all kept (G4) | decision (unambiguous reading, LOT-002) | decided |
