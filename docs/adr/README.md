@@ -12,3 +12,4 @@ replaces it, never by editing an accepted one.
 | [0005](0005-app-project-file.md) | Plain Xcode project with folder-synchronized groups | Accepted |
 | [0006](0006-platforms-and-design.md) | iOS/iPadOS 26+, SwiftUI with Liquid Glass, size-class layouts | Accepted |
 | [0007](0007-dirty-room-protocol.md) | Dirty-room protocol: a separate auditor reads GPL clients, hands over facts only, confirmed black-box | Accepted |
+| [0008](0008-macos-app.md) | Native SwiftUI macOS app as milestone M7, code kept multiplatform from LOT-020 | Accepted |
