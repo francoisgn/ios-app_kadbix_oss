@@ -7,9 +7,9 @@ import Crypto
 
 /// Why a cryptographic primitive refused its input.
 enum CryptoError: Error, Equatable, Sendable {
-    /// The AES key is not 32 bytes (AES-256, FIPS 197 §5).
+    /// The key is not 32 bytes (AES-256, FIPS 197 §5; Twofish with a 256-bit key, paper §4.3).
     case invalidKeyLength
-    /// The CBC IV is not 16 bytes (NIST SP 800-38A §6.2).
+    /// The CBC IV is not one 16-byte block (NIST SP 800-38A §6.2).
     case invalidIVLength
     /// The data is not a whole number of 16-byte blocks where one is required, or has the wrong size.
     case invalidDataLength
@@ -127,11 +127,7 @@ extension CryptoBackend {
         _ plaintext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
     ) throws(CryptoError) -> [UInt8] {
         try checkKeyAndIV(key: key, iv: iv)
-        var data = plaintext
-        if padding == .pkcs7 {
-            let padLength = aesBlockLength - plaintext.count % aesBlockLength
-            data.append(contentsOf: repeatElement(UInt8(padLength), count: padLength))
-        }
+        let data = padding == .pkcs7 ? PKCS7.padded(plaintext) : plaintext
         guard data.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
         guard !data.isEmpty else { return [] }
         return try rawAES256CBC(.encrypt, data, key: key, iv: iv)
@@ -148,22 +144,35 @@ extension CryptoBackend {
             return []
         }
         let plaintext = try rawAES256CBC(.decrypt, ciphertext, key: key, iv: iv)
-        return padding == .pkcs7 ? try removePKCS7Padding(plaintext) : plaintext
+        return padding == .pkcs7 ? try PKCS7.unpadded(plaintext) : plaintext
     }
 
     private static func checkKeyAndIV(key: [UInt8], iv: [UInt8]) throws(CryptoError) {
         guard key.count == aesKeyLength else { throw .invalidKeyLength }
         guard iv.count == aesBlockLength else { throw .invalidIVLength }
     }
+}
+
+/// PKCS#7 padding (RFC 5652 §6.3) for the 16-byte block ciphers of KDBX: AES-256 (cipher UUID 31C1F2E6…) and
+/// Twofish (G14). One implementation for both, so the padding check cannot drift between ciphers.
+enum PKCS7 {
+    /// The block length both ciphers share (FIPS 197 §3.1; Twofish paper §1: 128-bit block).
+    static let blockLength = 16
+
+    /// Appends 1 to 16 bytes, each equal to their count; a whole block when the input is already aligned.
+    static func padded(_ data: [UInt8]) -> [UInt8] {
+        let padLength = blockLength - data.count % blockLength
+        return data + repeatElement(UInt8(padLength), count: padLength)
+    }
 
     /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`. The whole last block is read
     /// with no early exit, but this is best effort, not a constant-time guarantee. It matters little: KDBX 4 checks
     /// the block HMAC before decrypting; KDBX 3.1 has no MAC, and is read only.
-    private static func removePKCS7Padding(_ data: [UInt8]) throws(CryptoError) -> [UInt8] {
-        guard let padByte = data.last, data.count >= aesBlockLength else { throw .invalidPadding }
+    static func unpadded(_ data: [UInt8]) throws(CryptoError) -> [UInt8] {
+        guard let padByte = data.last, data.count >= blockLength else { throw .invalidPadding }
         let padLength = Int(padByte)
-        var invalid: UInt8 = (padLength == 0 || padLength > aesBlockLength) ? 1 : 0
-        for offset in 1...aesBlockLength {
+        var invalid: UInt8 = (padLength == 0 || padLength > blockLength) ? 1 : 0
+        for offset in 1...blockLength {
             let inPadding: UInt8 = offset <= padLength ? 1 : 0
             let differs: UInt8 = data[data.count - offset] != padByte ? 1 : 0
             invalid |= inPadding & differs
