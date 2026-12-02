@@ -45,24 +45,17 @@ public struct FileSignature: Sendable, Equatable {
 
     /// Parses the preamble from the first bytes of a file; extra bytes are ignored.
     public init(bytes: some Collection<UInt8>) throws(FileSignatureError) {
-        let head = Array(bytes.prefix(Self.byteCount))
-        guard head.count == Self.byteCount else { throw .truncated }
-        guard Self.uint32(head, at: 0) == Self.signature1 else { throw .notKeePass }
-        switch Self.uint32(head, at: 4) {
+        var reader = ByteReader(Array(bytes.prefix(Self.byteCount)))
+        guard let sig1 = reader.read(UInt32.self), let sig2 = reader.read(UInt32.self),
+              let minor = reader.read(UInt16.self), let major = reader.read(UInt16.self) else { throw .truncated }
+        guard sig1 == Self.signature1 else { throw .notKeePass }
+        switch sig2 {
         case Self.signature2KDBX: break
         case Self.signature2KDB: throw .legacyKDB
         default: throw .notKeePass
         }
-        let version = FormatVersion(major: Self.uint16(head, at: 10), minor: Self.uint16(head, at: 8))
+        let version = FormatVersion(major: major, minor: minor)
         guard Self.supportedMajors.contains(version.major) else { throw .unsupportedVersion(version) }
         self.version = version
-    }
-
-    private static func uint32(_ bytes: [UInt8], at offset: Int) -> UInt32 {
-        (0..<4).reduce(UInt32(0)) { $0 | UInt32(bytes[offset + $1]) << (8 * $1) }
-    }
-
-    private static func uint16(_ bytes: [UInt8], at offset: Int) -> UInt16 {
-        UInt16(bytes[offset]) | UInt16(bytes[offset + 1]) << 8
     }
 }
