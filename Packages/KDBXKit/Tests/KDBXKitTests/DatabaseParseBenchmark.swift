@@ -9,7 +9,7 @@ import Testing
 
 /// Open after the KDF and parse a synthetic 5 000-entry KDBX 4 database (docs/PERFORMANCE.md: ≤ 300 ms; peak memory
 /// ≤ 3× the XML). Opt-in: `KDBXKIT_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --filter Benchmark`.
-@Suite("Benchmark: database parse", .enabled(if: ProcessInfo.processInfo.environment["KDBXKIT_BENCHMARK"] != nil))
+@Suite("Benchmark: database parse", .serialized, .enabled(if: ProcessInfo.processInfo.environment["KDBXKIT_BENCHMARK"] != nil))
 struct DatabaseParseBenchmark {
     /// A KeePass-like document: 50 groups of 100 entries, each with Times, five strings (Password protected), an
     /// AutoType block, and one history item for every fifth entry; protected values masked in document order.
@@ -92,6 +92,27 @@ struct DatabaseParseBenchmark {
         print("BENCHMARK database parse peak memory: \(peak) bytes above the start = \(ratio)× the XML; the model alone "
             + "(free pages returned): \(model) bytes; entries \(DatabaseFixtureTests.entries(database.root).count)")
         #expect(peak < 3 * xmlCount)
+    }
+
+    @Test("Pre-scan of 100 MB: a comment, a CDATA section, an unterminated declaration, text; and the 4M `<a/>` flood")
+    func preScan() throws {
+        let filler = [UInt8](repeating: UInt8(ascii: "x"), count: 100_000_000)
+        let minimal = Array(DatabaseXMLReaderTests.document().utf8)
+        let inputs: [(String, [UInt8])] = [
+            ("comment", Array("<!--".utf8) + filler + Array("-->".utf8) + minimal),
+            ("CDATA", Array("<KeePassFile><![CDATA[".utf8) + filler + Array("]]></KeePassFile>".utf8)),
+            ("unterminated declaration", Array("<?xml version=\"".utf8) + filler),
+            ("text", Array("<KeePassFile>".utf8) + filler + Array("</KeePassFile>".utf8))
+        ]
+        for (name, bytes) in inputs {
+            var problem: XMLPreScan.Problem?
+            let elapsed = ContinuousClock().measure { problem = bytes.withUnsafeBufferPointer { XMLPreScan.check($0) } }
+            print("BENCHMARK pre-scan 100 MB \(name): \(KDBXPayloadBenchmark.milliseconds(elapsed)) → \(String(describing: problem))")
+        }
+        let flood = Array(DatabaseXMLReaderTests.document(meta: String(repeating: "<a/>", count: 4_000_000)).utf8)
+        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .init())
+        let elapsed = ContinuousClock().measure { _ = try? DatabaseXMLReader.read(flood[...], configuration: configuration) }
+        print("BENCHMARK 4 000 000 unknown <a/> (16 MB): refused in \(KDBXPayloadBenchmark.milliseconds(elapsed))")
     }
 
     @Test("5 000 entries: open after the KDF + parse ≤ 300 ms; peak memory of the parse ≤ 3× the XML")

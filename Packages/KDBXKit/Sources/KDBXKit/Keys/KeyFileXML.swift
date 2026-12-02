@@ -42,16 +42,17 @@ enum KeyFileXMLScan: Equatable {
         return .keyFile(version: reader.version, data: reader.data, hash: reader.hashAttribute)
     }
 
-    /// The byte checks the database reader runs too (`XMLPreScan`): bytes that are not UTF-8 and processing
-    /// instructions crash the Linux `XMLParser`, so they are never parsed either (KDBX-NOTES G3). False: an arbitrary
+    /// The allowlist the database reader runs too (`XMLPreScan`): what it refuses (bytes that are not UTF-8, NUL
+    /// bytes, a malformed or misplaced declaration, processing instructions, other markup) can crash or stall the
+    /// Linux `XMLParser`, so it is never parsed (KDBX-NOTES G3). False: an arbitrary
     /// file (no `KeyFile` element), to hash; with a `KeyFile` element, an error.
     private static func passesPreScan(_ bytes: [UInt8], body: ArraySlice<UInt8>) throws(KeyFileError) -> Bool {
-        guard let problem = bytes.withUnsafeBufferPointer(XMLPreScan.check) else { return true }
+        guard let problem = bytes.withUnsafeBufferPointer({ XMLPreScan.check($0) }) else { return true }
         guard containsKeyFileTag(body) else { return false }
         switch problem {
         case .doctype: throw .dtdNotAllowed
         case .processingInstruction: throw .processingInstructionNotAllowed
-        case .notUTF8, .encoding: throw .malformedXML
+        case .notUTF8, .encoding, .declaration, .markup, .tooManyAttributes, .cancelled: throw .malformedXML
         }
     }
 

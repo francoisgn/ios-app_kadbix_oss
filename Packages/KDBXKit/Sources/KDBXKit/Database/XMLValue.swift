@@ -67,17 +67,19 @@ enum XMLText {
     }
 
     /// The offset of the first byte that is not well-formed UTF-8 (RFC 3629 §4: no overlong form, no surrogate,
-    /// nothing above U+10FFFF), or nil. ASCII runs are skipped 8 bytes at a time.
+    /// nothing above U+10FFFF) or is NUL (never legal in XML 1.0 §2.2: how UTF-16 and UCS-4 look), or nil. ASCII runs
+    /// are skipped 8 bytes at a time.
     static func firstInvalidUTF8(_ bytes: UnsafeBufferPointer<UInt8>) -> Int? {
         var index = 0
         let count = bytes.count
         while index < count {
             if index + 8 <= count,
-               UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped + index).loadUnaligned(as: UInt64.self) & 0x8080_8080_8080_8080 == 0 {
+               Self.isASCIIWithoutNUL(UnsafeRawPointer(bytes.baseAddress.unsafelyUnwrapped + index).loadUnaligned(as: UInt64.self)) {
                 index += 8
                 continue
             }
             let lead = bytes[index]
+            if lead == 0 { return index }
             guard lead >= 0x80 else {
                 index += 1
                 continue
@@ -86,6 +88,12 @@ enum XMLText {
             index += length
         }
         return nil
+    }
+
+    /// Eight bytes, none above 0x7F and none 0x00 (the classic "has zero byte" test on the word).
+    private static func isASCIIWithoutNUL(_ word: UInt64) -> Bool {
+        let high: UInt64 = 0x8080_8080_8080_8080, ones: UInt64 = 0x0101_0101_0101_0101
+        return word & high == 0 && (word &- ones) & ~word & high == 0
     }
 
     /// The length of the well-formed multi-byte sequence at `index` (RFC 3629 §4 table), or nil.

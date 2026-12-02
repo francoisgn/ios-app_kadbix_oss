@@ -40,9 +40,10 @@ struct DatabaseXMLHostileTests {
         let external = "<!DOCTYPE KeePassFile [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
             + Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>")
         #expect(Self.error(external) == .xml(.doctypeNotAllowed))
-        // Without a DTD, an entity reference is undefined: not well-formed.
-        guard case .xml(.malformed) = Self.error(Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>"))
-        else { Issue.record("undefined entity accepted"); return }
+        // Without a DTD, an entity reference is undefined: refused before parsing (only the five predefined ones pass).
+        let undefined = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>")
+        let offset = Array(undefined.utf8).firstIndex(of: UInt8(ascii: "&")) ?? -1
+        #expect(Self.error(undefined) == .xml(.markupNotAllowed(offset: offset)))
     }
 
     @Test("Nesting deeper than the limit: typed error with the path, default 256 and a custom limit")
@@ -120,7 +121,7 @@ struct DatabaseXMLHostileTests {
         #expect(Self.error(text, options: KDBXOpenOptions(maximumUnknownXMLBytes: 200)) == nil)
         let limits = DatabaseXMLReader.Limits(.init(), xmlLength: 6_000_000)
         #expect(limits.elements == 1_004_096 && limits.textBytes == 6_000_000)
-        #expect(limits.unknownItems == 33_437 && limits.unknownBytes == (1 << 20) + 3_000_000)
+        #expect(limits.unknownItems == 197_500 && limits.unknownBytes == (1 << 20) + 3_000_000)
     }
 
     @Test("Default element limit: the XML length / 6 + 4 096 (every KeePass element takes at least 6 bytes)")
@@ -229,16 +230,19 @@ struct DatabaseXMLHostileTests {
     /// references, namespace prefixes, a DTD.
     static let tokens: [[UInt8]] = ["<?pi?>", "<?xml?>", "<?xml version=\"1.0\"?>", "<?a b?>", "<![CDATA[x]]>", "<!-- c -->",
                                     "&#65;", "&#x1F510;", "&#0;", "&amp;", "&x;", "a:", "xmlns:a=\"u\" ", "<a:b/>", "<!DOCTYPE x>",
-                                    "<!ENTITY e \"v\">", "]]>", "-->"].map { Array($0.utf8) }
+                                    "<!ENTITY e \"v\">", "]]>", "-->", "<?xml version=\"1.0\">", "\u{0}", "\u{FEFF}", "\"",
+                                    "' a='1'",
+                                    "&lt;", "&#x;"].map { Array($0.utf8) }
 
     @Test("Random mutations of a valid document never crash: each one parses or gives a typed error",
           arguments: [10, 11, 12, 13] as [UInt64])
     func mutations(seed: UInt64) throws {
         let masker = try Reader.Masker()
         let secret = try masker.mask("value")
-        let base = Array(Reader.document(meta: "<Generator a=\"1\">G</Generator><X><![CDATA[c]]></X>", group: Reader.entry(
+        let declaration = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n"
+        let base = Array((declaration + Reader.document(meta: "<Generator a=\"1\">G</Generator><X><![CDATA[c]]></X>", group: Reader.entry(
             "<String><Key>Password</Key><Value Protected=\"True\">\(secret)</Value></String><Times><Expires>True</Expires></Times>"
-            + "<!-- note --><Tags>&#65;&amp;</Tags>")).utf8)
+            + "<!-- note --><Tags>&#65;&amp;</Tags>"))).utf8)
         var generator = SplitMix64(seed: seed)
         for _ in 0..<300 {
             var bytes = base

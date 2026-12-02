@@ -45,11 +45,13 @@ KDBX 3.1 `Meta/HeaderHash` checked (acceptance criterion of #19).
   leaf gets its plaintext in the model field and keeps `Protected` as an unknown attribute, so the writer masks it again.
 - **Values** (`XMLValue.swift`): Base64 (one pass, white space anywhere, strict padding), times (Base64 Int64 or ISO text,
   G9), `TBool` and `null` any case, integers with their XSD bounds, UUIDs of 16 bytes.
-- **Hostile input**: byte checks before parsing, shared with the key file reader (`XMLPreScan`): not UTF-8 or another
-  declared encoding, a document type declaration, any processing instruction but the leading declaration (the Linux
-  `XMLParser` crashes on a non-UTF-8 element name and on `<?pi?>`); entity callbacks as a second line; an undefined
+- **Hostile input**: an allowlist checked on the bytes before parsing, shared with the key file reader
+  (`XMLPreScan`, review round 2): UTF-8 without NUL, the declaration only at offset 0 in its strict form, tags with at
+  most 64 attributes, text, the five predefined and character references, comments and CDATA; anything else (DTD,
+  instructions, misplaced or malformed declarations, other `<!`, undeclared entities, UTF-16/UCS-4) is a typed
+  refusal with its offset (the Linux `XMLParser` crashes on several of them); entity callbacks as a second line; an undefined
   entity is malformed; depth (default 256), elements (default n / 6 + 4 096), one text (default n) and kept unknown
-  content (default 10 000 + n / 256 items, 1 MiB + n / 2 bytes; n = the XML length) bounded (`KDBXOpenOptions`, G20); `shouldCancel` every 4 096 elements; `parse()` and
+  content (default 10 000 + n / 32 items, 1 MiB + n / 2 bytes; n = the XML length) bounded (`KDBXOpenOptions`, G20); `shouldCancel` every 4 096 elements; `parse()` and
   `parserError` both checked (LOT-007 quirk); element after the document element refused. Every error is typed with the
   element path (`DatabaseXMLError`, `KDBXError.xml`).
 - **KDBX 3.1**: `Meta/HeaderHash` compared in constant time with `DecryptedPayload.headerHash` when `Meta` ends;
@@ -89,7 +91,11 @@ mutations over 4 seeds with markup tokens (instructions, declarations, CDATA, co
 `XMLPreScanTests`: processing instructions in database documents (8 placements, offsets, end to end through
 `KDBXDatabase.open`) and key files, non-UTF-8 key files. Review round 1 also added: unknown attributes on scalar leaves,
 redacted descriptions of entry fields, 3.1 pool binary attributes, all four KeePassXC 3.1 fixtures with HeaderHash.
-`DatabaseParseBenchmark` (opt-in): 5 000 entries. Expected values in `Fixtures/vectors/xml-model.json`
+Review round 2: `XMLAllowlistTests` (malformed declarations hiding an instruction, leading white space, UTF-16LE/BE
+and UCS-4 with a PI and a DTD for both readers, wide BOMs, long comments/CDATA/declarations, cancellation, 64/65/300 000
+attributes, refused and accepted constructs, 50 000 entries with one plugin element each, key-file fuzz with markup
+tokens over 4 seeds); the database fuzz starts with an XML declaration.
+`DatabaseParseBenchmark` (opt-in): 5 000 entries, 100 MB pre-scans, the unknown flood. Expected values in `Fixtures/vectors/xml-model.json`
 (generator beside it). Seen red: 86 tests against a stub reader; a JSON value altered (Recovery code) turns the field
 test red on every fixture; skipping the unmasking of unknown protected content turns the order test red.
 
@@ -103,5 +109,7 @@ test red on every fixture; skipping the unmasking of unknown protected content t
 
 ## Lessons
 The Linux `XMLParser` also crashes (null pointer in libxml2) on a processing instruction without data, `<?pi?>`
-(found by the adversarial review): a mutation test needs markup tokens, not only bytes. The Linux `XMLParser` crashes (illegal instruction in `_NSXMLParserStartElementNs`) on an element name that is not
+(found by the adversarial review): a mutation test needs markup tokens, not only bytes. A denylist in front of a
+parser that crashes keeps missing cases (a malformed declaration hiding an instruction, UTF-16 hiding everything):
+allowlist what the format's writers emit instead. The Linux `XMLParser` crashes (illegal instruction in `_NSXMLParserStartElementNs`) on an element name that is not
 UTF-8: validate the bytes before parsing (found by the mutation test, not by review).

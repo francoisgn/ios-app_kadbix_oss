@@ -2,6 +2,19 @@
 import Foundation
 
 extension DatabaseXMLReader {
+    /// The typed error of a pre-scan refusal.
+    static func error(_ problem: XMLPreScan.Problem) -> KDBXError {
+        switch problem {
+        case .notUTF8(let offset), .encoding(let offset): .xml(.notUTF8(offset: offset))
+        case .doctype: .xml(.doctypeNotAllowed)
+        case .processingInstruction(let offset): .xml(.processingInstructionNotAllowed(offset: offset))
+        case .declaration(let offset): .xml(.malformedDeclaration(offset: offset))
+        case .markup(let offset): .xml(.markupNotAllowed(offset: offset))
+        case .tooManyAttributes(let offset): .xml(.tooManyAttributes(offset: offset))
+        case .cancelled: .cancelled
+        }
+    }
+
     /// The limits for one document: `KDBXOpenOptions`, nil ones derived from the XML length (justified on each option
     /// and in KDBX-NOTES G20).
     struct Limits {
@@ -13,7 +26,7 @@ extension DatabaseXMLReader {
         init(_ options: KDBXOpenOptions, xmlLength: Int) {
             elements = options.maximumXMLElements ?? xmlLength / 6 + 4_096
             textBytes = options.maximumXMLTextBytes ?? xmlLength
-            unknownItems = options.maximumUnknownXMLItems ?? 10_000 + xmlLength / 256
+            unknownItems = options.maximumUnknownXMLItems ?? 10_000 + xmlLength / 32
             unknownBytes = options.maximumUnknownXMLBytes ?? (1 << 20) + xmlLength / 2
         }
     }

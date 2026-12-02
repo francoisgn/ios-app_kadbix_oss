@@ -6,13 +6,24 @@ import Foundation
 public enum DatabaseXMLError: Error, Equatable, Sendable {
     /// Not well-formed XML (Foundation `XMLParser` error), at a 1-based line and column; also an empty document.
     case malformed(line: Int, column: Int)
-    /// The document is not UTF-8 (kdbx.html: strings are UTF-8): a byte sequence that is not well-formed UTF-8 at
-    /// `offset`, or an XML declaration naming another encoding (its offset). Checked before parsing: Foundation's
-    /// `XMLParser` on Linux (swift-corelibs-foundation, Swift 6.2.4) crashes on an element name that is not UTF-8.
+    /// The document is not UTF-8 (kdbx.html: strings are UTF-8): a byte sequence that is not well-formed UTF-8 or
+    /// a NUL byte (UTF-16, UCS-4) at `offset`, or an XML declaration naming another encoding (its offset). Checked
+    /// before parsing: Foundation's `XMLParser` on Linux (swift-corelibs-foundation, Swift 6.2.4) crashes on an element
+    /// name that is not UTF-8.
     case notUTF8(offset: Int)
     /// A processing instruction other than the leading XML declaration, at `offset`: KeePass writes none, and the Linux
     /// `XMLParser` crashes on one without data (`<?pi?>`); refused before parsing (KDBX-NOTES G20).
     case processingInstructionNotAllowed(offset: Int)
+    /// The XML declaration at `offset` is malformed (a `<` or `>` before its `?>`, an unknown pseudo-attribute, no
+    /// `version`) or not at the start of the document (white space before it included): refused before parsing,
+    /// since libxml2 and the pre-scan would not agree on where it ends (KDBX-NOTES G20).
+    case malformedDeclaration(offset: Int)
+    /// Markup outside what KeePass writes (`XMLPreScan` allowlist) at `offset`: a `<!` other than a comment or a CDATA
+    /// section, an entity reference other than the five predefined ones, a malformed or unterminated tag, comment or
+    /// CDATA section.
+    case markupNotAllowed(offset: Int)
+    /// A start tag at `offset` has more than 64 attributes (`XMLPreScan.maximumAttributes`).
+    case tooManyAttributes(offset: Int)
     /// The document has a document type declaration: refused before parsing, so that no entity is ever declared or
     /// expanded (billion laughs, external entities). KeePass writes none.
     case doctypeNotAllowed

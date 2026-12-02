@@ -77,8 +77,10 @@ public struct KDBXOpenOptions: Sendable {
     /// `DatabaseXMLError.textLimitExceeded`.
     public var maximumXMLTextBytes: Int?
     /// Most unknown items kept for the writer (KDBX-NOTES G4): elements outside the model and attributes the model
-    /// does not read; nil (default): 10 000 + the XML length / 256. Each kept item costs about 100 bytes against a few
-    /// bytes of XML, so this bounds the memory a small (GZip-compressed) file can make the reader hold (lesson K1);
+    /// does not read; nil (default): 10 000 + the XML length / 32 (the smallest entry, `<Entry><UUID>…</UUID></Entry>`,
+    /// takes 49 bytes, so even one unknown element per entry fits; KDBX-NOTES G20). Each kept item costs about 100
+    /// bytes against a few bytes of XML, so this bounds the memory a small (GZip-compressed) file can make the reader
+    /// hold (lesson K1);
     /// KeePass and KeePassXC write none outside the schema. Above it, `DatabaseXMLError.unknownContentLimitExceeded`.
     public var maximumUnknownXMLItems: Int?
     /// Most bytes of names, attribute values and text kept as unknown content; nil (default): 1 MiB + half the XML

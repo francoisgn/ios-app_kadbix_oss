@@ -75,12 +75,9 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
     /// best effort, as everywhere Foundation holds it (AGENTS.md §3.8).
     static func read(_ xml: ArraySlice<UInt8>, configuration: Configuration) throws(KDBXError) -> Document {
         let reader = DatabaseXMLReader(configuration: configuration, xmlLength: xml.count)
-        let parsedCleanly = xml.withUnsafeBufferPointer { buffer -> Result<Void, DatabaseXMLError> in
-            switch XMLPreScan.check(buffer) {
-            case .notUTF8(let offset), .encoding(let offset): return .failure(.notUTF8(offset: offset))
-            case .doctype: return .failure(.doctypeNotAllowed)
-            case .processingInstruction(let offset): return .failure(.processingInstructionNotAllowed(offset: offset))
-            case nil: break
+        let parsedCleanly = xml.withUnsafeBufferPointer { buffer -> Result<Void, KDBXError> in
+            if let problem = XMLPreScan.check(buffer, shouldCancel: configuration.options.shouldCancel) {
+                return .failure(Self.error(problem))
             }
             let data = buffer.baseAddress.map {
                 Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: $0), count: buffer.count, deallocator: .none)
@@ -92,9 +89,9 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
             // swift-corelibs-foundation returns true from `parse()` for some malformed documents (LOT-007): the error
             // callback and `parserError` are checked too.
             let parsed = parser.parse() && parser.parserError == nil
-            return parsed ? .success(()) : .failure(.malformed(line: parser.lineNumber, column: parser.columnNumber))
+            return parsed ? .success(()) : .failure(.xml(.malformed(line: parser.lineNumber, column: parser.columnNumber)))
         }
-        if reader.failure == nil, case .failure(let error) = parsedCleanly { throw .xml(error) }
+        if reader.failure == nil, case .failure(let error) = parsedCleanly { throw error }
         if let failure = reader.failure { throw failure }
         guard var document = reader.document else { throw .xml(.malformed(line: 1, column: 1)) }
         document.binaryPool = try reader.binaryPool()
