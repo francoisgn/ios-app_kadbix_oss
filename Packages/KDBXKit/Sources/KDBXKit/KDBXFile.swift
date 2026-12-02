@@ -37,6 +37,15 @@ public enum KDBXError: Error, Equatable, Sendable {
     case decompression(GZipError)
     /// The platform crypto library failed on valid input.
     case backendFailure
+    /// KDBX 4: the inner header at the start of the payload is unreadable (the key was proven: damage).
+    case innerHeader(InnerHeaderError)
+    /// The inner random stream cannot be set up (unsupported stream ID, KDBX-NOTES G19).
+    case innerStream(InnerRandomStreamError)
+    /// The XML document is refused (malformed, hostile, or not the KeePass schema), with the element path.
+    case xml(DatabaseXMLError)
+    /// KDBX 3.1: `Meta/HeaderHash` does not match the SHA-256 of the outer header: the unkeyed header fields were
+    /// altered (lesson K8).
+    case headerHashMismatch
 }
 
 /// Limits and cancellation for opening a file.
@@ -52,18 +61,50 @@ public struct KDBXOpenOptions: Sendable {
     public var argon2MemoryCeilingBytes: UInt64
     /// Largest GZip output to produce, in bytes (default: 2 GiB - 1): protection against compression bombs.
     public var maximumDecompressedBytes: Int
-    /// Asked during the KDF, before each block, before decompressing and for each GZip chunk; returning true stops the
-    /// open with `KDBXError.cancelled`. Synchronous API: an async caller passes `{ Task.isCancelled }`.
+    /// Asked during the KDF, before each block, before decompressing, for each GZip chunk and every 4 096 XML
+    /// elements; returning true stops the open with `KDBXError.cancelled`. Synchronous API: an async caller passes
+    /// `{ Task.isCancelled }`.
     public var shouldCancel: @Sendable () -> Bool
+    /// Deepest XML element nesting accepted (default 256, the nesting libxml2 itself accepts without its "huge"
+    /// option): above it, `DatabaseXMLError.depthLimitExceeded`. Groups nest one level each.
+    public var maximumXMLDepth: Int
+    /// Most XML elements accepted; nil (default): the decompressed XML length / 6 + 4 096. Every element of the KeePass
+    /// schema takes at least 6 bytes (`<Key/>`, the shortest name), so no document KeePass or KeePassXC writes reaches
+    /// it (lesson K9); elements outside the schema are bounded by `maximumUnknownXMLItems` first. Above it,
+    /// `DatabaseXMLError.elementLimitExceeded`.
+    public var maximumXMLElements: Int?
+    /// Longest text of one XML element, in UTF-8 bytes; nil (default): the decompressed XML length. Above it,
+    /// `DatabaseXMLError.textLimitExceeded`.
+    public var maximumXMLTextBytes: Int?
+    /// Most unknown items kept for the writer (KDBX-NOTES G4): elements outside the model and attributes the model
+    /// does not read; nil (default): 10 000 + the XML length / 32 (the smallest entry, `<Entry><UUID>…</UUID></Entry>`,
+    /// takes 49 bytes, so even one unknown element per entry fits; KDBX-NOTES G20). Each kept item costs about 100
+    /// bytes against a few bytes of XML, so this bounds the memory a small (GZip-compressed) file can make the reader
+    /// hold (lesson K1);
+    /// KeePass and KeePassXC write none outside the schema. Above it, `DatabaseXMLError.unknownContentLimitExceeded`.
+    public var maximumUnknownXMLItems: Int?
+    /// Most bytes of names, attribute values and text kept as unknown content; nil (default): 1 MiB + half the XML
+    /// length. Above it, `DatabaseXMLError.unknownContentLimitExceeded`.
+    public var maximumUnknownXMLBytes: Int?
 
     /// Options; see each property.
     public init(
         argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
         maximumDecompressedBytes: Int = Int(Int32.max),
+        maximumXMLDepth: Int = 256,
+        maximumXMLElements: Int? = nil,
+        maximumXMLTextBytes: Int? = nil,
+        maximumUnknownXMLItems: Int? = nil,
+        maximumUnknownXMLBytes: Int? = nil,
         shouldCancel: @escaping @Sendable () -> Bool = { false }
     ) {
         self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes
         self.maximumDecompressedBytes = maximumDecompressedBytes
+        self.maximumXMLDepth = maximumXMLDepth
+        self.maximumXMLElements = maximumXMLElements
+        self.maximumXMLTextBytes = maximumXMLTextBytes
+        self.maximumUnknownXMLItems = maximumUnknownXMLItems
+        self.maximumUnknownXMLBytes = maximumUnknownXMLBytes
         self.shouldCancel = shouldCancel
     }
 }
@@ -76,8 +117,8 @@ public struct DecryptedPayload: Sendable {
     /// The parsed outer header.
     public let header: OuterHeader
     /// SHA-256 of the outer header bytes, first signature byte through the end-of-header field. Verified for KDBX 4
-    /// (the stored SHA-256 after the header); unverified for KDBX 3.1 until LOT-010 compares it with `Meta/HeaderHash`
-    /// (lesson K8, derived G1.6).
+    /// (the stored SHA-256 after the header); for KDBX 3.1, `Database(payload:)` compares it with `Meta/HeaderHash`
+    /// when present (lesson K8, derived G1.6, KDBX-NOTES G1).
     public let headerHash: [UInt8]
     private let storage: SecretBytes
 

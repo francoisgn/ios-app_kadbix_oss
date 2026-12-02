@@ -22,13 +22,14 @@ enum KeyFileXMLScan: Equatable {
     static func scan(_ bytes: [UInt8]) throws(KeyFileError) -> KeyFileXMLScan {
         // Cheap gate: KeePass writes UTF-8 (optional BOM), so a key file starts with `<` after optional whitespace.
         let body = bytes.starts(with: byteOrderMark) ? bytes.dropFirst(byteOrderMark.count) : bytes[...]
-        guard body.first(where: { !isXMLWhitespace($0) }) == UInt8(ascii: "<") else { return .notKeyFile }
+        guard body.first(where: { !XMLText.isWhitespace($0) }) == UInt8(ascii: "<") else { return .notKeyFile }
         // A DTD is never part of a key file and would let entities expand, so it is never parsed: refused when the
         // document has a `KeyFile` element (a key file the user means, K13), otherwise an arbitrary file.
         if body.firstRange(of: doctype) != nil {
             if containsKeyFileTag(body) { throw .dtdNotAllowed }
             return .notKeyFile
         }
+        if try !passesPreScan(bytes, body: body) { return .notKeyFile }
 
         var document = Data(bytes)
         // The document holds the key: wiped once the parser, which shares its buffer, is gone.
@@ -39,6 +40,20 @@ enum KeyFileXMLScan: Equatable {
         if let duplicate = reader.duplicate { throw .duplicateElement(duplicate) }
         guard reader.wellFormed else { throw .malformedXML }
         return .keyFile(version: reader.version, data: reader.data, hash: reader.hashAttribute)
+    }
+
+    /// The allowlist the database reader runs too (`XMLPreScan`): what it refuses (bytes that are not UTF-8, NUL
+    /// bytes, a malformed or misplaced declaration, processing instructions, other markup) can crash or stall the
+    /// Linux `XMLParser`, so it is never parsed (KDBX-NOTES G3). False: an arbitrary
+    /// file (no `KeyFile` element), to hash; with a `KeyFile` element, an error.
+    private static func passesPreScan(_ bytes: [UInt8], body: ArraySlice<UInt8>) throws(KeyFileError) -> Bool {
+        guard let problem = bytes.withUnsafeBufferPointer({ XMLPreScan.check($0) }) else { return true }
+        guard containsKeyFileTag(body) else { return false }
+        switch problem {
+        case .doctype: throw .dtdNotAllowed
+        case .processingInstruction: throw .processingInstructionNotAllowed
+        case .notUTF8, .encoding, .declaration, .markup, .tooManyAttributes, .cancelled: throw .malformedXML
+        }
     }
 
     /// Runs the parser in its own scope so that it no longer holds `document` when the caller wipes it.
@@ -58,15 +73,10 @@ enum KeyFileXMLScan: Equatable {
         var rest = body
         while let range = rest.firstRange(of: keyFileTag) {
             let next = range.upperBound < rest.endIndex ? rest[range.upperBound] : nil
-            if let next, isXMLWhitespace(next) || next == UInt8(ascii: ">") || next == UInt8(ascii: "/") { return true }
+            if let next, XMLText.isWhitespace(next) || next == UInt8(ascii: ">") || next == UInt8(ascii: "/") { return true }
             rest = rest[range.upperBound...]
         }
         return false
-    }
-
-    /// XML 1.0 §2.3 `S`: space, tab, carriage return, line feed.
-    static func isXMLWhitespace(_ byte: UInt8) -> Bool {
-        byte == 0x20 || byte == 0x09 || byte == 0x0D || byte == 0x0A
     }
 
     /// SAX reader that keeps only the three values of the layout; unknown elements are ignored (later minor versions).

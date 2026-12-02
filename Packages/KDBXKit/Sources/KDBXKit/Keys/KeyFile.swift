@@ -12,7 +12,10 @@ public enum KeyFileError: Error, Equatable, Sendable {
     case unreadable
     /// A document with a DTD (`<!DOCTYPE`) has a `KeyFile` element: refused, the DTD is never parsed.
     case dtdNotAllowed
-    /// The root element is `KeyFile` but the document is not well-formed XML.
+    /// A document with a `KeyFile` element has a processing instruction other than the leading XML declaration:
+    /// refused, never parsed (the Linux `XMLParser` crashes on `<?pi?>`; KDBX-NOTES G3).
+    case processingInstructionNotAllowed
+    /// The root element is `KeyFile` but the document is not well-formed XML (or not UTF-8).
     case malformedXML
     /// `Meta/Version` or `Key/Data` appears more than once, so the key would be ambiguous.
     case duplicateElement(String)
@@ -142,7 +145,7 @@ public struct KeyFile: Sendable, CustomStringConvertible, CustomDebugStringConve
     /// §G3.2: every whitespace character inside Data is removed, then exactly 64 hex digits; `Hash` is the first
     /// 4 bytes of SHA-256 of the key as 8 hex digits, required (K13).
     private static func decodeV2(data: String, hash: String?) throws(KeyFileError) -> [UInt8] {
-        var digits = data.utf8.filter { !KeyFileXMLScan.isXMLWhitespace($0) }
+        var digits = data.utf8.filter { !XMLText.isWhitespace($0) }
         defer { PlatformCrypto.zeroize(&digits) }
         guard digits.count == 64, var key = decodeHex(digits) else { throw .invalidKeyData }
         guard let hash else {
@@ -173,7 +176,7 @@ public struct KeyFile: Sendable, CustomStringConvertible, CustomDebugStringConve
     /// `text` without leading and trailing XML whitespace (XML 1.0 §2.3 `S`).
     private static func trimXMLWhitespace(_ text: String) -> String {
         func isXMLWhitespace(_ scalar: Unicode.Scalar) -> Bool {
-            scalar.isASCII && KeyFileXMLScan.isXMLWhitespace(UInt8(scalar.value))
+            scalar.isASCII && XMLText.isWhitespace(UInt8(scalar.value))
         }
         return String(String.UnicodeScalarView(text.unicodeScalars.drop(while: isXMLWhitespace)
             .reversed().drop(while: isXMLWhitespace).reversed()))
