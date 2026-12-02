@@ -16,6 +16,18 @@
 tracking, your database stays where you keep it.**
 
 > [!NOTE]
+> **Kadbix is free, open source and built on spare time. It still has real costs, and your support keeps it going.**
+> - **Apple Developer Program:** $99 per year, needed for TestFlight and the App Store.
+> - **AI subscription (Claude):** the coding agents that write, test and review the code.
+> - **Time and hardware:** evenings and weekends, a Mac and test devices.
+>
+> Every kind of help counts and is appreciated: a ⭐, a bug report, a test on your device or cloud provider, a review,
+> a translation, or code through a pull request. Start with **[How to contribute](CONTRIBUTING.md)**; coding agents
+> read **[AGENTS.md](AGENTS.md)** and the **[brief for third-party agents](docs/agents/EXTERNAL-AGENTS.md)**.
+>
+> <a href="https://buymeacoffee.com/francoisgn"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-support%20Kadbix-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black" alt="Buy me a coffee: support Kadbix"></a>
+
+> [!IMPORTANT]
 > Early development: the engine is being built, test first. No app to install yet. Watch the repository or
 > [join an issue](https://github.com/francoisgn/ios-app_kadbix_oss/issues) to help.
 
