@@ -1,0 +1,167 @@
+[
+  {
+    "id": "rfc7693-A-abc",
+    "group": "blake2b",
+    "source": "https://www.rfc-editor.org/rfc/rfc7693 Appendix A",
+    "input": "616263",
+    "key": "",
+    "outputLength": "64",
+    "digest": "ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923"
+  },
+  {
+    "id": "rfc7693-E-selftest",
+    "group": "blake2b-selftest",
+    "source": "https://www.rfc-editor.org/rfc/rfc7693 Appendix E (blake2b_selftest, blake2b_res)",
+    "digest": "c23a7800d98123bd10f506c61e29da5603d763b8bbad2e737f5e765a7bccd475"
+  },
+  {
+    "id": "hashlib-blake2b-1",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(b'').hexdigest()",
+    "input": "",
+    "key": "",
+    "outputLength": "64",
+    "digest": "786a02f742015903c6c6fd852552d272912f4740e15847618a86e217f71f5419d25e1031afee585313896444934eb04b903a685b1448b755d56f701afe9be2ce"
+  },
+  {
+    "id": "hashlib-blake2b-2",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(b'abc', digest_size=32).hexdigest()",
+    "input": "616263",
+    "key": "",
+    "outputLength": "32",
+    "digest": "bddd813c634239723171ef3fee98579b94964e3bb1cb3e427262c8c068d52319"
+  },
+  {
+    "id": "hashlib-blake2b-3",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(bytes(range(128))).hexdigest()",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f",
+    "key": "",
+    "outputLength": "64",
+    "digest": "2319e3789c47e2daa5fe807f61bec2a1a6537fa03f19ff32e87eecbfd64b7e0e8ccff439ac333b040f19b0c4ddd11a61e24ac1fe0f10a039806c5dcc0da3d115"
+  },
+  {
+    "id": "hashlib-blake2b-4",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(bytes(i%256 for i in range(129)), digest_size=20).hexdigest()",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f80",
+    "key": "",
+    "outputLength": "20",
+    "digest": "a7bf25f1599102ab631e3052e8303a2c097d1a7e"
+  },
+  {
+    "id": "hashlib-blake2b-5",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(bytes(i*7%256 for i in range(1000)), digest_size=48).hexdigest()",
+    "input": "00070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51585f666d747b828990979ea5acb3bac1c8cfd6dde4ebf2f900070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e0e7eef5fc030a11181f262d343b424950575e656c737a81888f969da4abb2b9c0c7ced5dce3eaf1f8ff060d141b222930373e454c535a61686f767d848b9299a0a7aeb5bcc3cad1d8dfe6edf4fb020910171e252c333a41484f565d646b727980878e959ca3aab1b8bfc6cdd4dbe2e9f0f7fe050c131a21282f363d444b525960676e757c838a91989fa6adb4bbc2c9d0d7dee5ecf3fa01080f161d242b323940474e555c636a71787f868d949ba2a9b0b7bec5ccd3dae1e8eff6fd040b121920272e353c434a51",
+    "key": "",
+    "outputLength": "48",
+    "digest": "6214c3f027a8fe7287e11dda962db16d5f363ca4c7ad940f99bbe25dc2349bfd6b6fb24c03cc4a49019b767cd699707e"
+  },
+  {
+    "id": "hashlib-blake2b-6",
+    "group": "blake2b",
+    "source": "Python 3 hashlib (black box): hashlib.blake2b(b'abc', key=bytes(range(64))).hexdigest()",
+    "input": "616263",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+    "outputLength": "64",
+    "digest": "06bbc3dedf13a31139498655251b7588ccd3bb5aaa071b2d44d8e0a04095579ed590fbfdcf941f4370ce5ce623624e7a76d33e7a8109dcda9b57d72f8f8efa51"
+  },
+  {
+    "id": "hprime-4",
+    "group": "hprime",
+    "source": "RFC 9106 §3.3 Figure 8 evaluated with Python 3 hashlib.blake2b (independent route)",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "4",
+    "digest": "b4971e23"
+  },
+  {
+    "id": "hprime-32",
+    "group": "hprime",
+    "source": "RFC 9106 §3.3 Figure 8 evaluated with Python 3 hashlib.blake2b (independent route)",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "32",
+    "digest": "236c218da6292f785c8fca6b50dddb8920a533c24a796651cd88cc69a28ee6de"
+  },
+  {
+    "id": "hprime-64",
+    "group": "hprime",
+    "source": "RFC 9106 §3.3 Figure 8 evaluated with Python 3 hashlib.blake2b (independent route)",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "64",
+    "digest": "c67eb0f1caa772a5e8be811e3f6acb72294beb02ef0a0ec5a6d77d49341b20d1c6469b76f5970ca9a3a1155e59b3a491b961362f03e7ba68af76d02fce694430"
+  },
+  {
+    "id": "hprime-65",
+    "group": "hprime",
+    "source": "RFC 9106 §3.3 Figure 8 evaluated with Python 3 hashlib.blake2b (independent route)",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "65",
+    "digest": "7d7023ab13d0506d6762f5cdc74ccbca6a3cea64d8162c4ca35ba5834b3de46457321a85e4d267098b1737c830381248a8a1703d8713e81cbe3cdf22168886271c"
+  },
+  {
+    "id": "hprime-100",
+    "group": "hprime",
+    "source": "RFC 9106 §3.3 Figure 8 evaluated with Python 3 hashlib.blake2b (independent route)",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "100",
+    "digest": "14b6b6e7fc9683a9051b6ba7bb5d8f46b0d28f40741bf2b58b43fa777a4b310f346fc33a2c4ee4da3d1e899c1536c4331b7434442a92d94cd5f6f9ae0e171e1290143622a6f907e787ad6feed30d4bb8a8cde36d3003759e0a98481c543ad1a6e2315915"
+  },
+  {
+    "id": "hprime-1024-sha256",
+    "group": "hprime-sha256",
+    "source": "RFC 9106 §3.3 Figure 8 with Python 3 hashlib; digest = SHA-256 of the 1024-byte output",
+    "input": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f3031",
+    "outputLength": "1024",
+    "digest": "8e9f3ae795063e0413fcfa5e2151d19622a70ac05a0a271b8d666310a47de135"
+  },
+  {
+    "id": "rfc9106-5.1-argon2d",
+    "group": "argon2",
+    "source": "https://www.rfc-editor.org/rfc/rfc9106 §5.1",
+    "type": "argon2d",
+    "version": "13",
+    "iterations": "3",
+    "memoryKiB": "32",
+    "parallelism": "4",
+    "tagLength": "32",
+    "password": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt": "02020202020202020202020202020202",
+    "secret": "0303030303030303",
+    "associatedData": "040404040404040404040404",
+    "tag": "512b391b6f1162975371d30919734294f868e3be3984f3c1a13a4db9fabe4acb"
+  },
+  {
+    "id": "rfc9106-5.2-argon2i",
+    "group": "argon2",
+    "source": "https://www.rfc-editor.org/rfc/rfc9106 §5.2",
+    "type": "argon2i",
+    "version": "13",
+    "iterations": "3",
+    "memoryKiB": "32",
+    "parallelism": "4",
+    "tagLength": "32",
+    "password": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt": "02020202020202020202020202020202",
+    "secret": "0303030303030303",
+    "associatedData": "040404040404040404040404",
+    "tag": "c814d9d1dc7f37aa13f0d77f2494bda1c8de6b016dd388d29952a4c4672b6ce8"
+  },
+  {
+    "id": "rfc9106-5.3-argon2id",
+    "group": "argon2",
+    "source": "https://www.rfc-editor.org/rfc/rfc9106 §5.3",
+    "type": "argon2id",
+    "version": "13",
+    "iterations": "3",
+    "memoryKiB": "32",
+    "parallelism": "4",
+    "tagLength": "32",
+    "password": "0101010101010101010101010101010101010101010101010101010101010101",
+    "salt": "02020202020202020202020202020202",
+    "secret": "0303030303030303",
+    "associatedData": "040404040404040404040404",
+    "tag": "0d640df58d78766c08c037a34a8b53c9d01ef0452d75b65eb52520e96b01e659"
+  }
+]

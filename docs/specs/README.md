@@ -88,6 +88,8 @@ the version to use as the black-box oracle.
 | Standard | URL | Version | Kadbix need |
 |---|---|---|---|
 | RFC 9106 Argon2 | https://www.rfc-editor.org/rfc/rfc9106 | Sept 2021 | Argon2d (0x13) and Argon2id; v1.0 (0x10) also permitted by KDBX. Must implement or link an implementation (CryptoKit has none; implementation required) |
+| Argon2 specification v1.3 (PHC release) | https://raw.githubusercontent.com/P-H-C/phc-winner-argon2/master/argon2-specs.pdf (the PDF only; the repository's code is not read) | 2017-03-24 | Appendix C.1: v1.3 XORs new blocks into the old ones on later passes where v1.0 (0x10) overwrote them; the only source for KDBX version 0x10 (KDBX-NOTES G16, LOT-005) |
+| RFC 7693 BLAKE2 | https://www.rfc-editor.org/rfc/rfc7693 | Nov 2015 | BLAKE2b, the hash H of Argon2 (RFC 9106 §3.2); Appendix A and E vectors (LOT-005) |
 | RFC 8439 ChaCha20-Poly1305 | https://www.rfc-editor.org/rfc/rfc8439 | June 2018 | Only the ChaCha20 stream part (96-bit nonce, 32-bit counter). KDBX uses no Poly1305. Check counter start (RFC: block counter 0 unless stated; KDBX spec does not say: unverified) |
 | FIPS 197 AES | https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf | Update 1, 2023 | AES-256, CBC with PKCS#7 (padding comes from the KDBX spec; CBC from NIST SP 800-38A, not fetched), AES-KDF uses AES-256 ECB on a 32-byte block (the KDBX page does not describe the AES-KDF algorithm: unverified, see Section 5) |
 | RFC 2104 HMAC | https://www.rfc-editor.org/rfc/rfc2104 | Feb 1997 | HMAC-SHA-256 for header and blocks |
