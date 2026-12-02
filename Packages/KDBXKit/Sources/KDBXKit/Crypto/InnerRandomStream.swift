@@ -49,24 +49,23 @@ public final class InnerRandomStream {
         }
     }
 
-    /// Unmasks the next protected value: Base64 of (UTF-8 plaintext XOR keystream); returns the plaintext bytes and
-    /// consumes exactly that many keystream bytes. XML whitespace around the Base64 is ignored (KEEFORGE §G10); an
-    /// empty value consumes nothing. Invalid Base64 is refused before any keystream is used.
-    public func unprotect(_ base64: some StringProtocol) throws(InnerRandomStreamError) -> [UInt8] {
-        let text = Array(base64.utf8)
-        let start = text.firstIndex { !Self.isXMLWhitespace($0) } ?? text.endIndex
-        let end = text.lastIndex { !Self.isXMLWhitespace($0) }.map { $0 + 1 } ?? start
-        guard let decoded = Data(base64Encoded: Data(text[start..<max(start, end)])) else { throw .invalidBase64 }
+    /// Unmasks the next protected value: Base64 of (UTF-8 plaintext XOR keystream); returns the plaintext in wipeable
+    /// storage (AGENTS.md §3.8) and consumes exactly that many keystream bytes. ASCII white space anywhere in the Base64
+    /// is ignored, the four characters .NET `Convert.FromBase64String` ignores (KDBX-NOTES G10: tolerant reader); an empty
+    /// value consumes nothing. Invalid Base64 is refused before any keystream is used.
+    public func unprotect(_ base64: some StringProtocol) throws(InnerRandomStreamError) -> SecretBytes {
+        let text = base64.utf8.filter { !Self.isXMLWhitespace($0) }
+        guard let decoded = Data(base64Encoded: Data(text)) else { throw .invalidBase64 }
         var bytes = [UInt8](decoded)
         do {
             try cipher.xor(&bytes)
         } catch {
             throw .keystreamExhausted
         }
-        return bytes
+        return SecretBytes(bytes)
     }
 
-    /// XML 1.0 §2.3 white space: space, tab, carriage return, line feed.
+    /// XML 1.0 §2.3 white space (space, tab, carriage return, line feed), the white space the .NET decoder skips.
     private static func isXMLWhitespace(_ byte: UInt8) -> Bool {
         byte == 0x20 || byte == 0x09 || byte == 0x0D || byte == 0x0A
     }

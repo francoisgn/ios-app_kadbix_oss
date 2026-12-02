@@ -20,6 +20,7 @@ public enum InnerHeaderError: Error, Equatable, Sendable {
     case unsupportedStreamID(UInt32)
 }
 
+// LOT-013: the writer adds a public initialiser (new binaries, flags) and writes the pool deduplicated (G6).
 /// One binary of the inner header (field 3, kdbx.html "Inner header"): a flags byte, then the content. The XML refers
 /// to it by its zero-based index in `InnerHeader.binaries`.
 public struct InnerBinary: Sendable {
@@ -53,6 +54,7 @@ public struct InnerBinary: Sendable {
     }
 }
 
+// LOT-013: the writer builds a fresh inner header (new stream key); the parsed key stays internal.
 /// The inner header at the start of a decrypted KDBX 4 payload (docs/specs/README.md §1.2,
 /// https://keepass.info/help/kb/kdbx.html "Inner header"): `t (UInt8) ‖ s (Int32) ‖ V` fields up to the end field 0;
 /// field 1 the inner stream ID (4 bytes), 2 the inner stream key, 3 a binary. The XML document follows it.

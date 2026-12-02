@@ -96,7 +96,7 @@ struct InnerStreamFixtureTests {
         let stream = try header.makeInnerRandomStream()
         for (value, vector) in zip(values, expected) {
             #expect(value.key == vector.string("key"), "\(vector.string("id"))")
-            let plaintext = try stream.unprotect(value.base64)
+            let plaintext = try stream.unprotect(value.base64).bytes
             #expect(String(bytes: plaintext, encoding: .utf8) == vector.string("text"), "\(vector.string("id"))")
         }
     }
@@ -126,7 +126,7 @@ struct InnerStreamFixtureTests {
         let stream = try header.makeInnerRandomStream()
         // values[0] is empty for pykeepass; skip values[1] and read values[2].
         try #require(values.count > 2 && !values[1].base64.isEmpty)
-        let plaintext = try stream.unprotect(values[2].base64)
+        let plaintext = try stream.unprotect(values[2].base64).bytes
         #expect(String(bytes: plaintext, encoding: .utf8) != expected[2].string("text"))
     }
 
@@ -140,17 +140,34 @@ struct InnerStreamFixtureTests {
         let first = try #require(vectors.first)
         let stream = try InnerRandomStream(id: UInt32(first.int("stream-id")), key: first.hex("key"))
         for vector in vectors {
-            #expect(try stream.unprotect(vector.string("base64")) == Array(utf8: vector.string("text")), "\(vector.string("id"))")
+            #expect(try stream.unprotect(vector.string("base64")).bytes == Array(utf8: vector.string("text")), "\(vector.string("id"))")
         }
     }
 
-    @Test("Whitespace around the Base64 is ignored (XML text content, KEEFORGE §G10)")
+    @Test("ASCII white space around and inside the Base64 is ignored, as the .NET decoder KeePass uses does (G10)")
     func whitespace() throws {
         let vectors = Self.group("synthetic-chacha20")
+        try #require(vectors.count == 5)
+        let stream = try InnerRandomStream(id: UInt32(vectors[0].int("stream-id")), key: vectors[0].hex("key"))
+        let padded = "\n\t  " + vectors[0].string("base64") + " \r\n"
+        #expect(try stream.unprotect(padded).bytes == Array(utf8: vectors[0].string("text")))
+        #expect(try stream.unprotect(" \n ").bytes.isEmpty) // the empty value of vectors[1]
+        // Wrapped every 4 characters, as a writer folding long lines might.
+        let base64 = Array(vectors[2].string("base64"))
+        let wrapped = stride(from: 0, to: base64.count, by: 4).map { String(base64[$0..<min($0 + 4, base64.count)]) }
+            .joined(separator: "\r\n\t ")
+        #expect(try stream.unprotect(wrapped).bytes == Array(utf8: vectors[2].string("text")))
+    }
+
+    @Test("Protected plaintext comes back in wipeable storage (AGENTS.md §3.8)")
+    func plaintextIsWipeable() throws {
+        let vectors = Self.group("synthetic-salsa20")
         let first = try #require(vectors.first)
         let stream = try InnerRandomStream(id: UInt32(first.int("stream-id")), key: first.hex("key"))
-        let padded = "\n\t  " + first.string("base64") + " \r\n"
-        #expect(try stream.unprotect(padded) == Array(utf8: first.string("text")))
+        let secret: SecretBytes = try stream.unprotect(first.string("base64"))
+        #expect(secret.bytes == Array(utf8: first.string("text")))
+        secret.wipe()
+        #expect(secret.bytes.allSatisfy { $0 == 0 })
     }
 
     @Test("Invalid Base64 is a typed error and consumes no keystream")
@@ -159,8 +176,8 @@ struct InnerStreamFixtureTests {
         let first = try #require(vectors.first)
         let stream = try InnerRandomStream(id: UInt32(first.int("stream-id")), key: first.hex("key"))
         #expect(throws: InnerRandomStreamError.invalidBase64) { try stream.unprotect("not base64!") }
-        #expect(throws: InnerRandomStreamError.invalidBase64) { try stream.unprotect("QUJD RA==") }
-        #expect(try stream.unprotect(first.string("base64")) == Array(utf8: first.string("text")))
+        #expect(throws: InnerRandomStreamError.invalidBase64) { try stream.unprotect("QUJD=RA==") }
+        #expect(try stream.unprotect(first.string("base64")).bytes == Array(utf8: first.string("text")))
     }
 
     @Test("Stream IDs other than 2 and 3 are refused, typed", arguments: [UInt32(0), 1, 4, 0xFFFF_FFFF])
