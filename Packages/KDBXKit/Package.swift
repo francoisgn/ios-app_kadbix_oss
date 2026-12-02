@@ -10,7 +10,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "KDBXKit"),
-        .testTarget(name: "KDBXKitTests", dependencies: ["KDBXKit"])
+        .testTarget(name: "KDBXKitTests", dependencies: ["KDBXKit"], resources: [.copy("Fixtures")])
     ],
     swiftLanguageModes: [.v6]
 )

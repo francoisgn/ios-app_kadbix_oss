@@ -13,6 +13,9 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-02 | engine.name | The engine keeps the name `KDBXKit` (KeeForge uses the same name: accepted, descriptive) | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
+| 2026-12-02 | platforms.macos | Native SwiftUI macOS app planned as M7 after iOS 1.0, code kept multiplatform (ADR 0008) | session above | in force |
+| 2026-12-02 | fixtures.owner | The owner provides KeePass-written sample databases later, as the second review of the derived facts | session above | in force |
 | 2026-12-01 | product.name | The app is named **Kadbix**; App Store subtitle "KDBX password manager"; no "KeePass" in the name | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-01 | repo.name | The repository is `ios-app_kadbix_oss` (owner's naming scheme) | session above | in force |
 | 2026-12-01 | license | MPL-2.0 for the code, trademark policy for the name (ADR 0001) | session above | in force |

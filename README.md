@@ -10,7 +10,7 @@
 [![Belayline](https://img.shields.io/badge/harness-Belayline%200.5-111111)](https://github.com/francoisgn/belayline-agentic-harness)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
-**A free, open-source KeePass password manager for iPhone, iPad and iPhone Duo. Native Swift, no paywall, no
+**A free, open-source KeePass password manager for iPhone, iPad and iPhone Duo (Mac next). Native Swift, no paywall, no
 tracking, your database stays where you keep it.**
 
 > [!NOTE]
@@ -49,6 +49,7 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 | M4 AutoFill | LOT-030 · LOT-031 · LOT-032 | ⚪ to do |
 | M5 Edit and save safely → TestFlight beta | LOT-040 · LOT-041 · LOT-042 · LOT-043 | ⚪ to do |
 | M6 1.0 on the App Store | LOT-050 · LOT-051 · LOT-052 · LOT-053 · LOT-054 | ⚪ to do |
+| M7 macOS app (after 1.0) | LOT-070 · LOT-071 · LOT-072 · LOT-073 | ⚪ to do |
 <!-- harness:end progress -->
 
 Plan and estimate: [docs/LOTS.md](docs/LOTS.md). Once the lots have issues, this table is generated from them

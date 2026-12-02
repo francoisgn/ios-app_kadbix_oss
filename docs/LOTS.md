@@ -75,8 +75,17 @@ session ≈ 0.5 day), excluding the owner's review time.
 | LOT-053 | Threat model, security review by a different strong model, external crypto review | security | hard | M5 | | | 2 + external |
 | LOT-054 | App Store: icon (Icon Composer), screenshots iPhone/iPad/Duo, privacy label (no data collected), review notes | app | medium | M5 | ✓ | | 1.5 |
 
+## M7 — macOS app (after 1.0, ADR 0008)
+
+| Lot | What | Area | Diff. | Depends | Host | Ext. | Est. |
+|---|---|---|---|---|---|---|---|
+| LOT-070 | macOS destination of the app target, shared views compile, Mac-specific adapters | app | medium | M6 | ✓ | | 2 |
+| LOT-071 | Mac UI: windows, sidebar, menu bar commands, keyboard shortcuts, Liquid Glass on macOS | app | hard | 070 | ✓ | | 3 |
+| LOT-072 | macOS AutoFill credential provider extension | autofill | hard | 070, M4 | ✓ | | 2.5 |
+| LOT-073 | Mac App Store: icon, screenshots, review notes, notarised build | app | medium | 071, 072 | ✓ | | 1.5 |
+
 ## Later (not planned yet)
-YubiKey challenge-response (NFC/USB-C, needs a dependency decision) · WebDAV/SFTP · Mac app (Catalyst or native) ·
+YubiKey challenge-response (NFC/USB-C, needs a dependency decision) · WebDAV/SFTP ·
 widgets/Control Center · Apple Watch codes · field references `{REF:}`.
 
 ## Estimate
@@ -89,7 +98,8 @@ widgets/Control Center · Apple Watch codes · field references `{REF:}`.
 | M4 AutoFill | ≈ 6 | 2 weeks | 🟠 device memory limits |
 | M5 edit + save → TestFlight beta | ≈ 7.5 | 2–3 weeks | 🟠 provider write-back quality |
 | M6 1.0 App Store | ≈ 9.5 + external review | 3–5 weeks + review lead time | 🟠 external audit timing and funding |
-| **Total** | **≈ 66 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
+| **Total to iOS 1.0** | **≈ 66 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
+| M7 macOS app | ≈ 9 | 3 weeks after 1.0 | 🟢 shared engine and views |
 
 Assumptions: Mac sessions available for every `Host ✓` lot; no lot runs more than 3 review rounds; the forum
 answers G2/G3 or black-box closes them. Out of pocket: Apple Developer Program (owned); external crypto review
