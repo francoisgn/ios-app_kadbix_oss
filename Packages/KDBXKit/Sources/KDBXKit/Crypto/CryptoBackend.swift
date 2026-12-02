@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MPL-2.0
+#if canImport(CryptoKit)
+import CryptoKit
+#else
+import Crypto
+#endif
+
+/// Why a cryptographic primitive refused its input.
+enum CryptoError: Error, Equatable, Sendable {
+    /// The AES key is not 32 bytes (AES-256, FIPS 197 §5).
+    case invalidKeyLength
+    /// The CBC IV is not 16 bytes (NIST SP 800-38A §6.2).
+    case invalidIVLength
+    /// The data is not a whole number of 16-byte blocks where one is required, or has the wrong size.
+    case invalidDataLength
+    /// The PKCS#7 padding of a decrypted message is malformed (RFC 5652 §6.3).
+    case invalidPadding
+    /// The platform library reported a failure the inputs do not explain.
+    case backendFailure
+}
+
+/// Padding applied by AES-256-CBC. KDBX uses PKCS#7 (docs/specs/README.md §1.2, cipher UUID 31C1F2E6…).
+enum CBCPadding: Sendable {
+    /// PKCS#7, RFC 5652 §6.3: 1 to 16 bytes, each equal to the pad length.
+    case pkcs7
+    /// No padding: the data must be whole blocks (NIST SP 800-38A test vectors).
+    case none
+}
+
+/// Direction of a raw AES operation.
+enum AESOperation: Sendable {
+    case encrypt, decrypt
+}
+
+/// The platform's cryptographic primitives, selected at compile time (ADR 0003).
+///
+/// Only AES differs between platforms (CommonCrypto on Apple, swift-crypto `_CryptoExtras` on Linux). SHA-2, HMAC and
+/// randomness are written once in the extension below against the CryptoKit API, which swift-crypto mirrors on Linux.
+/// Requirements receive inputs already validated by the extension: 32-byte key, 16-byte IV, non-empty whole blocks.
+protocol CryptoBackend {
+    /// AES-256-CBC without padding (NIST SP 800-38A §6.2).
+    static func rawAES256CBC(
+        _ operation: AESOperation, _ data: [UInt8], key: [UInt8], iv: [UInt8]
+    ) throws(CryptoError) -> [UInt8]
+
+    /// AES-256 block encryption (FIPS 197 §5.1) of every 16-byte block of `data` independently (ECB, no padding),
+    /// repeated `rounds` times, each round's output being the next round's input.
+    static func rawAES256ECBEncrypt(_ data: inout [UInt8], key: [UInt8], rounds: UInt64) throws(CryptoError)
+}
+
+#if canImport(CryptoKit)
+/// The backend this build uses.
+typealias PlatformCrypto = AppleCryptoBackend
+#else
+/// The backend this build uses.
+typealias PlatformCrypto = LinuxCryptoBackend
+#endif
+
+extension CryptoBackend {
+    static var aesKeyLength: Int { 32 }
+    static var aesBlockLength: Int { 16 }
+
+    /// SHA-256 (FIPS 180-4 §6.2).
+    static func sha256(_ data: [UInt8]) -> [UInt8] {
+        Array(SHA256.hash(data: data))
+    }
+
+    /// SHA-512 (FIPS 180-4 §6.4).
+    static func sha512(_ data: [UInt8]) -> [UInt8] {
+        Array(SHA512.hash(data: data))
+    }
+
+    /// HMAC-SHA-256 (RFC 2104), as used for the KDBX 4 header and block MACs (docs/specs/README.md §1.2).
+    static func hmacSHA256(key: [UInt8], message: [UInt8]) -> [UInt8] {
+        Array(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
+    }
+
+    /// `count` bytes from the system's cryptographically secure generator (a fresh random `SymmetricKey`).
+    static func randomBytes(count: Int) throws(CryptoError) -> [UInt8] {
+        guard count >= 0 else { throw .invalidDataLength }
+        guard count > 0 else { return [] }
+        return SymmetricKey(size: SymmetricKeySize(bitCount: count * 8)).withUnsafeBytes { Array($0) }
+    }
+
+    /// Compares two byte strings in time that depends only on their lengths, for MAC checks (AGENTS.md §3.8).
+    /// Lengths are public (a MAC has a fixed size), so a length mismatch returns at once.
+    @inline(never)
+    static func constantTimeEqual(_ lhs: [UInt8], _ rhs: [UInt8]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        var difference: UInt8 = 0
+        for index in lhs.indices {
+            difference |= lhs[index] ^ rhs[index]
+        }
+        return difference == 0
+    }
+
+    /// Overwrites a buffer that held key material before it is released (AGENTS.md §3.8). Best effort: copies the
+    /// array made earlier are not reached.
+    static func zeroize(_ bytes: inout [UInt8]) {
+        bytes.withUnsafeMutableBytes { _ = $0.initializeMemory(as: UInt8.self, repeating: 0) }
+    }
+
+    /// AES-256 in ECB mode, applied `rounds` times in place; `rounds = 1` is the plain block cipher (FIPS 197).
+    static func aes256ECBEncrypt(_ data: inout [UInt8], key: [UInt8], rounds: UInt64) throws(CryptoError) {
+        guard key.count == aesKeyLength else { throw .invalidKeyLength }
+        guard data.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
+        guard rounds > 0, !data.isEmpty else { return }
+        try rawAES256ECBEncrypt(&data, key: key, rounds: rounds)
+    }
+
+    /// AES-256-CBC encryption (NIST SP 800-38A §6.2), PKCS#7-padded by default.
+    static func aes256CBCEncrypt(
+        _ plaintext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
+    ) throws(CryptoError) -> [UInt8] {
+        try checkKeyAndIV(key: key, iv: iv)
+        var data = plaintext
+        if padding == .pkcs7 {
+            let padLength = aesBlockLength - plaintext.count % aesBlockLength
+            data.append(contentsOf: repeatElement(UInt8(padLength), count: padLength))
+        }
+        guard data.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
+        guard !data.isEmpty else { return [] }
+        return try rawAES256CBC(.encrypt, data, key: key, iv: iv)
+    }
+
+    /// AES-256-CBC decryption (NIST SP 800-38A §6.2); with PKCS#7, the padding is checked and removed.
+    ///
+    /// KDBX 4 checks the block HMAC before decrypting, so a padding error never reaches an attacker as an oracle.
+    static func aes256CBCDecrypt(
+        _ ciphertext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
+    ) throws(CryptoError) -> [UInt8] {
+        try checkKeyAndIV(key: key, iv: iv)
+        guard ciphertext.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
+        guard !ciphertext.isEmpty else {
+            if padding == .pkcs7 { throw .invalidDataLength }
+            return []
+        }
+        let plaintext = try rawAES256CBC(.decrypt, ciphertext, key: key, iv: iv)
+        return padding == .pkcs7 ? try removePKCS7Padding(plaintext) : plaintext
+    }
+
+    private static func checkKeyAndIV(key: [UInt8], iv: [UInt8]) throws(CryptoError) {
+        guard key.count == aesKeyLength else { throw .invalidKeyLength }
+        guard iv.count == aesBlockLength else { throw .invalidIVLength }
+    }
+
+    /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`. The whole last block is
+    /// inspected with no early exit, so the work done does not depend on where the padding goes wrong.
+    private static func removePKCS7Padding(_ data: [UInt8]) throws(CryptoError) -> [UInt8] {
+        guard let padByte = data.last, data.count >= aesBlockLength else { throw .invalidPadding }
+        let padLength = Int(padByte)
+        var invalid: UInt8 = (padLength == 0 || padLength > aesBlockLength) ? 1 : 0
+        for offset in 1...aesBlockLength {
+            let inPadding: UInt8 = offset <= padLength ? 1 : 0
+            let differs: UInt8 = data[data.count - offset] != padByte ? 1 : 0
+            invalid |= inPadding & differs
+        }
+        guard invalid == 0 else { throw .invalidPadding }
+        return Array(data.dropLast(padLength))
+    }
+}

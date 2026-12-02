@@ -11,7 +11,7 @@ failing test from it, and the row becomes `decided` when the KeePass-made fixtur
 | # | Gap | Decision | How established | Status |
 |---|---|---|---|---|
 | G1 | KDBX 3.1 has no specification page (kdbx_3.1.html is 404); kdbx_4.html gives only the deltas (README §1.8) | Read-only support, after 4.x; the facts of README §1.8 plus black-box observation of files written by KeePass 2.62 for the rest (hashed block layout, stream start bytes) | spec delta + black-box | derived |
-| G2 | AES-KDF algorithm not described (only parameters S, R) | Ask on the KeePass forum for a prose statement; meanwhile black-box: derive with candidate algorithm, check it opens KeePass-made files | forum + black-box | derived |
+| G2 | AES-KDF algorithm not described (only parameters S, R) | Ask on the KeePass forum for a prose statement; meanwhile black-box: derive with candidate algorithm, check it opens KeePass-made files. Implemented from the prose fact of derived/KEEFORGE-132966f.md §G2 (`aesKDF(key:seed:rounds:)`, LOT-003), self-consistency tested; black-box pending LOT-008 | forum + black-box | derived (implemented, black-box pending LOT-008) |
 | G3 | XML key file v2.0 layout and `Hash` rule have no prose spec | Ask on the forum; black-box on key files made by KeePass; until settled: 32-byte, 64-hex and hashed key files only | forum + black-box | derived |
 | G4 | Unknown XML elements/attributes, unknown header IDs, unknown variant-dictionary items, public custom data | **Preserve all of them** on round trip, byte-exact where possible; a higher minor version opens with a notice | decision (data-loss rule, AGENTS.md §0) | decided |
 | G5 | Outer header field order | Write in ascending ID order, end marker last; read in any order | decision | decided |
