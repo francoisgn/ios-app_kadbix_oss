@@ -2,6 +2,46 @@
 import Foundation
 
 extension DatabaseXMLReader {
+    /// The limits for one document: `KDBXOpenOptions`, nil ones derived from the XML length (justified on each option
+    /// and in KDBX-NOTES G20).
+    struct Limits {
+        let elements: Int
+        let textBytes: Int
+        let unknownItems: Int
+        let unknownBytes: Int
+
+        init(_ options: KDBXOpenOptions, xmlLength: Int) {
+            elements = options.maximumXMLElements ?? xmlLength / 6 + 4_096
+            textBytes = options.maximumXMLTextBytes ?? xmlLength
+            unknownItems = options.maximumUnknownXMLItems ?? 10_000 + xmlLength / 256
+            unknownBytes = options.maximumUnknownXMLBytes ?? (1 << 20) + xmlLength / 2
+        }
+    }
+
+    /// Attributes the model reads; every other one is kept as unknown content and charged.
+    static let modelledAttributes: Set<String> = ["Protected", "ProtectInMemory", "Ref", "ID", "Compressed"]
+
+    /// Charges the attributes of an element that the model does not read.
+    func chargeAttributes(_ attributes: [String: String], of name: String) throws(KDBXError) {
+        guard !attributes.isEmpty else { return }
+        var items = 0, bytes = 0
+        for (key, value) in attributes where !Self.modelledAttributes.contains(key) {
+            items += 1
+            bytes += key.utf8.count + value.utf8.count
+        }
+        try charge(items: items, bytes: bytes, at: name)
+    }
+
+    /// Counts unknown content kept for the writer against its budget (lesson K1: a small compressed file must not make
+    /// the reader hold hundreds of megabytes).
+    func charge(items: Int, bytes: Int, at name: String?) throws(KDBXError) {
+        unknownItems += items
+        unknownBytes += bytes
+        guard unknownItems <= limits.unknownItems, unknownBytes <= limits.unknownBytes else {
+            throw .xml(.unknownContentLimitExceeded(path: path(name)))
+        }
+    }
+
     /// `KeePassFile` as read: the parts of `Database` the XML holds.
     struct Document: KeepsUnknownXML {
         var meta = Meta()
@@ -34,8 +74,8 @@ extension DatabaseXMLReader {
     }
 
     /// KDBX 3.1 `Meta/Binaries/Binary` (XSD `TProtectedBinaryDef`): `ID`, Base64 content, `Compressed="True"` for GZip,
-    /// `Protected="True"` for the inner stream (in document order, lesson K5). IDs must be unique.
-    func addPoolBinary(_ leaf: XMLLeaf) throws(KDBXError) {
+    /// `Protected="True"` for the inner stream (in document order, lesson K5). IDs must be unique; returns the ID.
+    func addPoolBinary(_ leaf: XMLLeaf) throws(KDBXError) -> Int {
         let binaryPath = path(leaf.name)
         guard let idText = leaf.attributes["ID"], let id = try? XMLValue.integer(idText, minimum: 0) as Int?,
               let compressed = try? XMLValue.bool(leaf.attributes["Compressed"] ?? "") ?? false else {
@@ -65,6 +105,7 @@ extension DatabaseXMLReader {
             }
         }
         pool[id] = InnerBinary(flags: leaf.isProtected ? InnerBinary.protectFlag : 0, content: content)
+        return id
     }
 
     /// The pool as an array: the IDs must be 0 to n - 1 (KeePass writes them so; an index is what entries refer to).

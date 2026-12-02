@@ -45,8 +45,8 @@ struct XMLLeaf {
 protocol XMLNodeBuilder: AnyObject {
     /// What the child `name` of this element (`container` "") or of one of its lists is.
     func child(_ name: String, in container: String, reader: DatabaseXMLReader) throws(KDBXError) -> XMLChildKind
-    /// Takes a leaf child; false when the leaf is not modelled here (the reader keeps it as unknown). A builder that
-    /// returns false must not have consumed the inner stream.
+    /// Takes a leaf child, unmasking it first when it is protected; false when the leaf is not modelled here (the reader
+    /// keeps it as unknown and unmasks it then). A builder that returns false must not have consumed the inner stream.
     func take(_ leaf: XMLLeaf, in container: String, reader: DatabaseXMLReader) throws(KDBXError) -> Bool
     /// Takes a finished child node.
     func attach(_ child: any XMLNodeBuilder, in container: String, reader: DatabaseXMLReader) throws(KDBXError)
@@ -135,11 +135,21 @@ class ModelBuilder<Model: KeepsUnknownXML>: XMLNodeBuilder {
     }
 
     func take(_ leaf: XMLLeaf, in container: String, reader: DatabaseXMLReader) throws(KDBXError) -> Bool {
-        // A protected leaf is never a modelled scalar: kept whole, so the stream is consumed once, by the reader.
-        guard container.isEmpty, !leaf.isProtected, let setter = leaves[leaf.name] else { return false }
+        guard container.isEmpty, let setter = leaves[leaf.name] else { return false }
         try markSeen(leaf.name, reader: reader)
+        var text = leaf.text
+        if leaf.isProtected {
+            // A scalar the schema does not protect (`Group/Notes Protected="True"`): unmasked here, at its end tag, in
+            // document order (K5); the plaintext lands in the field's own type (not `SecretBytes`) and the `Protected`
+            // attribute is kept below, so the writer masks it again (KDBX-NOTES G10).
+            let secret = try reader.unprotect(leaf.text, path: reader.path(leaf.name))
+            guard let plaintext = String(bytes: secret.bytes, encoding: .utf8) else {
+                throw .xml(.invalidValue(path: reader.path(leaf.name)))
+            }
+            text = plaintext
+        }
         do {
-            try setter.set(&model, leaf.text)
+            try setter.set(&model, text)
         } catch {
             throw .xml(.invalidValue(path: reader.path(leaf.name)))
         }

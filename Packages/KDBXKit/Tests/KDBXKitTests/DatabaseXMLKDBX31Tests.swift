@@ -28,6 +28,14 @@ struct DatabaseXMLKDBX31Tests {
         #expect(document.root.entries.first?.field("Password")?.value.text == "after the pool")
     }
 
+    @Test("KDBX 3.1 pool: extra attributes of a Binary are kept on Meta under its ID")
+    func legacyPoolAttributes() throws {
+        let meta = "<Binaries><Binary ID=\"0\" Future=\"x\">AA==</Binary></Binaries>"
+        let document = try Reader.read(Reader.document(meta: meta), pool: true)
+        #expect(document.meta.unknown.attributes == [UnknownXMLAttribute(element: "Binaries/Binary#0", name: "Future", value: "x")])
+        #expect(document.binaryPool.map(\.content) == [[0]])
+    }
+
     @Test("KDBX 3.1 pool errors: duplicate ID, gap, missing ID, bad GZip, bad Base64")
     func legacyPoolErrors() throws {
         let path = "KeePassFile/Meta/Binaries/Binary"

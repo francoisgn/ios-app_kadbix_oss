@@ -12,7 +12,10 @@ public enum KeyFileError: Error, Equatable, Sendable {
     case unreadable
     /// A document with a DTD (`<!DOCTYPE`) has a `KeyFile` element: refused, the DTD is never parsed.
     case dtdNotAllowed
-    /// The root element is `KeyFile` but the document is not well-formed XML.
+    /// A document with a `KeyFile` element has a processing instruction other than the leading XML declaration:
+    /// refused, never parsed (the Linux `XMLParser` crashes on `<?pi?>`; KDBX-NOTES G3).
+    case processingInstructionNotAllowed
+    /// The root element is `KeyFile` but the document is not well-formed XML (or not UTF-8).
     case malformedXML
     /// `Meta/Version` or `Key/Data` appears more than once, so the key would be ambiguous.
     case duplicateElement(String)

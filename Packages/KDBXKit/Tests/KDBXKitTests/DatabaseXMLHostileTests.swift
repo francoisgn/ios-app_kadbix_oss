@@ -18,10 +18,10 @@ struct DatabaseXMLHostileTests {
 
     static let minimal = Reader.document()
 
-    @Test("A document type declaration is refused before parsing: plain, after a comment and a PI, with a BOM")
+    @Test("A document type declaration is refused before parsing: plain, after the declaration and a comment, with a BOM")
     func doctype() {
         let body = Self.minimal
-        for prolog in ["<!DOCTYPE KeePassFile>", "<?xml version=\"1.0\"?>\n<!-- c --><?pi x?>\n<!DOCTYPE KeePassFile []>",
+        for prolog in ["<!DOCTYPE KeePassFile>", "<?xml version=\"1.0\"?>\n<!-- c -->\n<!DOCTYPE KeePassFile []>",
                        "\u{FEFF}<!DOCTYPE KeePassFile>"] {
             #expect(Self.error(prolog + body) == .xml(.doctypeNotAllowed), "\(prolog)")
         }
@@ -72,17 +72,18 @@ struct DatabaseXMLHostileTests {
             == .xml(.textLimitExceeded(path: "KeePassFile/Meta/DatabaseName")))
     }
 
-    /// libxml2 refuses a text node above XML_MAX_TEXT_LENGTH (10 000 000 bytes) unless the caller sets XML_PARSE_HUGE,
-    /// which Foundation's `XMLParser` does not offer (seen on Linux, swift-corelibs-foundation with libxml2 2.9.14):
-    /// a typed error, never a hang. KDBX-NOTES G4 records the limit; #70 tracks a way around it.
-    @Test("Huge text: 9.5 MB parses; above libxml2's 10 MB text limit, a typed error and no hang")
+    /// With the `InputStream` feed, text has no size limit of its own (16 and 32 MiB parse); libxml2 still refuses an
+    /// attribute value above XML_MAX_TEXT_LENGTH (10 000 000 bytes), which Foundation's `XMLParser` cannot lift
+    /// (XML_PARSE_HUGE): a typed error, never a hang (Linux, libxml2 2.9.14; #70, KDBX-NOTES G4).
+    @Test("Huge text parses (16 MiB); a 12 MB attribute is refused, typed, no hang")
     func hugeText() throws {
         let started = ContinuousClock.now
-        #expect(try Reader.read(Self.withName(length: 9_500_000)).meta.databaseName.utf8.count == 9_500_000)
-        switch Self.error(Self.withName(length: 16 << 20), seconds: 20) {
-        case nil: break // a platform libxml2 without the limit
-        case .xml(.malformed): break
-        case let other: Issue.record("unexpected \(String(describing: other))")
+        #expect(try Reader.read(Self.withName(length: 16 << 20)).meta.databaseName.utf8.count == 16 << 20)
+        let attribute = Self.minimal.replacingOccurrences(
+            of: "<Meta>", with: "<Meta><X a=\"" + String(repeating: "y", count: 12_000_000) + "\"/>")
+        guard case .xml(.malformed) = Self.error(attribute, seconds: 20) else {
+            Issue.record("a 12 MB attribute was not refused as malformed")
+            return
         }
         #expect(ContinuousClock.now - started < .seconds(30))
     }
@@ -93,6 +94,52 @@ struct DatabaseXMLHostileTests {
         let xml = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>\(many)")
         #expect(Self.error(xml, options: KDBXOpenOptions(maximumXMLElements: 50))
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/x")))
+    }
+
+    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused fast by the unknown budget (K1)")
+    func unknownFlood() {
+        let flood = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 4_000_000))
+        guard case .xml(.unknownContentLimitExceeded(let path)) = Self.error(flood, seconds: 10) else {
+            Issue.record("the flood was not refused by the unknown-content budget")
+            return
+        }
+        #expect(path == "KeePassFile/Meta/a")
+    }
+
+    @Test("Unknown budget: items (elements and attributes) and bytes, defaults derived from the XML length")
+    func unknownBudget() {
+        let elements = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 20))
+        #expect(Self.error(elements, options: KDBXOpenOptions(maximumUnknownXMLItems: 10))
+            == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/a")))
+        let attributes = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator a=\"1\" b=\"2\" c=\"3\">G</Generator>")
+        #expect(Self.error(attributes, options: KDBXOpenOptions(maximumUnknownXMLItems: 2))
+            == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/Generator")))
+        let text = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><X>" + String(repeating: "t", count: 100) + "</X>")
+        #expect(Self.error(text, options: KDBXOpenOptions(maximumUnknownXMLBytes: 50))
+            == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/X")))
+        #expect(Self.error(text, options: KDBXOpenOptions(maximumUnknownXMLBytes: 200)) == nil)
+        let limits = DatabaseXMLReader.Limits(.init(), xmlLength: 6_000_000)
+        #expect(limits.elements == 1_004_096 && limits.textBytes == 6_000_000)
+        #expect(limits.unknownItems == 33_437 && limits.unknownBytes == (1 << 20) + 3_000_000)
+    }
+
+    @Test("Default element limit: the XML length / 6 + 4 096 (every KeePass element takes at least 6 bytes)")
+    func derivedElementLimit() {
+        let known = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<Color/>", count: 3))
+        // The duplicate is refused only if the element limit lets the parse reach it.
+        #expect(Self.error(known) == .xml(.duplicateElement(path: "KeePassFile/Meta/Color")))
+        #expect(Self.error(known, options: KDBXOpenOptions(maximumXMLElements: 3))
+            == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/Color")))
+    }
+
+    @Test("An element after the document element is malformed, a second KeePassFile included (never a second document)")
+    func afterDocumentElement() {
+        for trailing in ["<x/>", "<KeePassFile/>", Self.minimal] {
+            guard case .xml(.malformed) = Self.error(Self.minimal + trailing) else {
+                Issue.record("accepted or wrong error after the document: \(trailing.prefix(20))")
+                continue
+            }
+        }
     }
 
     @Test("Cancellation is asked every 4 096 elements")
@@ -178,21 +225,30 @@ struct DatabaseXMLHostileTests {
             == .xml(.missingElement(path: "KeePassFile/Meta/CustomIcons/Icon/Data")))
     }
 
-    @Test("Random mutations of a valid document never crash: each one parses or gives a typed error")
-    func mutations() throws {
+    /// Markup fragments the byte mutations alone rarely build: instructions, declarations, CDATA, comments, character
+    /// references, namespace prefixes, a DTD.
+    static let tokens: [[UInt8]] = ["<?pi?>", "<?xml?>", "<?xml version=\"1.0\"?>", "<?a b?>", "<![CDATA[x]]>", "<!-- c -->",
+                                    "&#65;", "&#x1F510;", "&#0;", "&amp;", "&x;", "a:", "xmlns:a=\"u\" ", "<a:b/>", "<!DOCTYPE x>",
+                                    "<!ENTITY e \"v\">", "]]>", "-->"].map { Array($0.utf8) }
+
+    @Test("Random mutations of a valid document never crash: each one parses or gives a typed error",
+          arguments: [10, 11, 12, 13] as [UInt64])
+    func mutations(seed: UInt64) throws {
         let masker = try Reader.Masker()
         let secret = try masker.mask("value")
-        let base = Array(Reader.document(group: Reader.entry(
-            "<String><Key>Password</Key><Value Protected=\"True\">\(secret)</Value></String><Times><Expires>True</Expires></Times>")).utf8)
-        var generator = SplitMix64(seed: 10)
-        for _ in 0..<500 {
+        let base = Array(Reader.document(meta: "<Generator a=\"1\">G</Generator><X><![CDATA[c]]></X>", group: Reader.entry(
+            "<String><Key>Password</Key><Value Protected=\"True\">\(secret)</Value></String><Times><Expires>True</Expires></Times>"
+            + "<!-- note --><Tags>&#65;&amp;</Tags>")).utf8)
+        var generator = SplitMix64(seed: seed)
+        for _ in 0..<300 {
             var bytes = base
             for _ in 0...Int(generator.next() % 4) {
                 let index = Int(generator.next() % UInt64(bytes.count))
-                switch generator.next() % 3 {
+                switch generator.next() % 4 {
                 case 0: bytes[index] = UInt8(truncatingIfNeeded: generator.next())
                 case 1: bytes.remove(at: index)
-                default: bytes.insert(Array("<>/=\"&;".utf8)[Int(generator.next() % 7)], at: index)
+                case 2: bytes.insert(Array("<>/=\"&;?!:".utf8)[Int(generator.next() % 10)], at: index)
+                default: bytes.insert(contentsOf: Self.tokens[Int(generator.next() % UInt64(Self.tokens.count))], at: index)
                 }
             }
             let configuration = DatabaseXMLReader.Configuration(stream: try Reader.stream(), options: .init())

@@ -68,19 +68,32 @@ public struct KDBXOpenOptions: Sendable {
     /// Deepest XML element nesting accepted (default 256, the nesting libxml2 itself accepts without its "huge"
     /// option): above it, `DatabaseXMLError.depthLimitExceeded`. Groups nest one level each.
     public var maximumXMLDepth: Int
-    /// Most XML elements accepted (default: no practical limit); above it, `DatabaseXMLError.elementLimitExceeded`.
-    public var maximumXMLElements: Int
-    /// Longest text of one XML element, in UTF-8 bytes (default 2 GiB - 1, the decompression default); above it,
+    /// Most XML elements accepted; nil (default): the decompressed XML length / 6 + 4 096. Every element of the KeePass
+    /// schema takes at least 6 bytes (`<Key/>`, the shortest name), so no document KeePass or KeePassXC writes reaches
+    /// it (lesson K9); elements outside the schema are bounded by `maximumUnknownXMLItems` first. Above it,
+    /// `DatabaseXMLError.elementLimitExceeded`.
+    public var maximumXMLElements: Int?
+    /// Longest text of one XML element, in UTF-8 bytes; nil (default): the decompressed XML length. Above it,
     /// `DatabaseXMLError.textLimitExceeded`.
-    public var maximumXMLTextBytes: Int
+    public var maximumXMLTextBytes: Int?
+    /// Most unknown items kept for the writer (KDBX-NOTES G4): elements outside the model and attributes the model
+    /// does not read; nil (default): 10 000 + the XML length / 256. Each kept item costs about 100 bytes against a few
+    /// bytes of XML, so this bounds the memory a small (GZip-compressed) file can make the reader hold (lesson K1);
+    /// KeePass and KeePassXC write none outside the schema. Above it, `DatabaseXMLError.unknownContentLimitExceeded`.
+    public var maximumUnknownXMLItems: Int?
+    /// Most bytes of names, attribute values and text kept as unknown content; nil (default): 1 MiB + half the XML
+    /// length. Above it, `DatabaseXMLError.unknownContentLimitExceeded`.
+    public var maximumUnknownXMLBytes: Int?
 
     /// Options; see each property.
     public init(
         argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
         maximumDecompressedBytes: Int = Int(Int32.max),
         maximumXMLDepth: Int = 256,
-        maximumXMLElements: Int = Int.max,
-        maximumXMLTextBytes: Int = Int(Int32.max),
+        maximumXMLElements: Int? = nil,
+        maximumXMLTextBytes: Int? = nil,
+        maximumUnknownXMLItems: Int? = nil,
+        maximumUnknownXMLBytes: Int? = nil,
         shouldCancel: @escaping @Sendable () -> Bool = { false }
     ) {
         self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes
@@ -88,6 +101,8 @@ public struct KDBXOpenOptions: Sendable {
         self.maximumXMLDepth = maximumXMLDepth
         self.maximumXMLElements = maximumXMLElements
         self.maximumXMLTextBytes = maximumXMLTextBytes
+        self.maximumUnknownXMLItems = maximumUnknownXMLItems
+        self.maximumUnknownXMLBytes = maximumUnknownXMLBytes
         self.shouldCancel = shouldCancel
     }
 }

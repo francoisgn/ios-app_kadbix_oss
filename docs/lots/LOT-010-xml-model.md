@@ -41,14 +41,15 @@ KDBX 3.1 `Meta/HeaderHash` checked (acceptance criterion of #19).
   comments, CDATA boundaries are not reported by a SAX parser).
 - **Reader** (`DatabaseXMLReader*.swift`, `XMLNodeBuilder.swift`, `XMLSchemaBuilders.swift`): Foundation `XMLParser`
   (SAX), fed through an `InputStream`; one builder per modelled element, children in any order; leaves set through
-  per-type tables. Protected values are unmasked at their end tag, modelled or not (G10, K5); a protected known leaf is
-  kept as unknown content so it stays protected.
+  per-type tables. Protected values are unmasked at their end tag, modelled or not (G10, K5); a protected known scalar
+  leaf gets its plaintext in the model field and keeps `Protected` as an unknown attribute, so the writer masks it again.
 - **Values** (`XMLValue.swift`): Base64 (one pass, white space anywhere, strict padding), times (Base64 Int64 or ISO text,
   G9), `TBool` and `null` any case, integers with their XSD bounds, UUIDs of 16 bytes.
-- **Hostile input**: document type declaration refused before parsing (prolog scan; entity callbacks as a second line);
-  an undefined entity is malformed; UTF-8 checked before parsing (and an XML declaration naming another encoding
-  refused): the Linux `XMLParser` crashes on a non-UTF-8 element name (found by the mutation test); depth (default 256),
-  element count and text length bounded (`KDBXOpenOptions`); `shouldCancel` every 4 096 elements; `parse()` and
+- **Hostile input**: byte checks before parsing, shared with the key file reader (`XMLPreScan`): not UTF-8 or another
+  declared encoding, a document type declaration, any processing instruction but the leading declaration (the Linux
+  `XMLParser` crashes on a non-UTF-8 element name and on `<?pi?>`); entity callbacks as a second line; an undefined
+  entity is malformed; depth (default 256), elements (default n / 6 + 4 096), one text (default n) and kept unknown
+  content (default 10 000 + n / 256 items, 1 MiB + n / 2 bytes; n = the XML length) bounded (`KDBXOpenOptions`, G20); `shouldCancel` every 4 096 elements; `parse()` and
   `parserError` both checked (LOT-007 quirk); element after the document element refused. Every error is typed with the
   element path (`DatabaseXMLError`, `KDBXError.xml`).
 - **KDBX 3.1**: `Meta/HeaderHash` compared in constant time with `DecryptedPayload.headerHash` when `Meta` ends;
@@ -57,6 +58,12 @@ KDBX 3.1 `Meta/HeaderHash` checked (acceptance criterion of #19).
 - **Entry point** (`KDBXDatabase.swift`): `KDBXDatabase.open(_:key:options:)` and `Database(payload:options:)`.
 - Refactor: `XMLText.isWhitespace` and `XMLText.decodeBase64` are shared by the key-file reader, the inner stream and the
   database reader (the whitespace helper existed twice).
+
+- **For the writer (LOT-013)**: an unknown element's `position` counts every element child of its container, known
+  and unknown, so the writer interleaves it against the number of children it actually writes there (not against the
+  known children alone), and puts one whose position is past the end last; attributes of kept elements come back
+  sorted by name (content, not bytes); unknown attributes of a 3.1 pool binary are on `Meta` under
+  "Binaries/Binary#<ID>". The same note is in `UnknownXML.swift` (`// LOT-013:`).
 
 ## Intended differences
 - Strict reading of what the XSD does not allow (duplicates, invalid values, 3.1 pool IDs, inline binaries, non-UTF-8):
@@ -77,17 +84,24 @@ values and time vectors, Base64, the full model with 4.1 items, any child order,
 protected order across unknown content and history, protection attributes, 3.1 pool and its errors, HeaderHash, dangling
 reference. `DatabaseXMLHostileTests`: DOCTYPE, billion laughs, external entity, undefined entity, depth, text, element
 limits, cancellation, malformed documents, non-UTF-8 bytes and declared encodings, schema errors with paths, 500 random
-mutations. `DatabaseParseBenchmark` (opt-in): 5 000 entries. Expected values in `Fixtures/vectors/xml-model.json`
+mutations over 4 seeds with markup tokens (instructions, declarations, CDATA, comments, character references, prefixes),
+4 000 000 unknown elements refused by the budget, budgets and derived limits, elements after the document element.
+`XMLPreScanTests`: processing instructions in database documents (8 placements, offsets, end to end through
+`KDBXDatabase.open`) and key files, non-UTF-8 key files. Review round 1 also added: unknown attributes on scalar leaves,
+redacted descriptions of entry fields, 3.1 pool binary attributes, all four KeePassXC 3.1 fixtures with HeaderHash.
+`DatabaseParseBenchmark` (opt-in): 5 000 entries. Expected values in `Fixtures/vectors/xml-model.json`
 (generator beside it). Seen red: 86 tests against a stub reader; a JSON value altered (Recovery code) turns the field
 test red on every fixture; skipping the unmasking of unknown protected content turns the order test red.
 
 ## Pending
 - KeePass 2.62 files (owner fixtures): G10 set, G20 refusals (#71), HeaderHash absent/present.
-- Text above 10 MB refused by libxml2 (#70): 3.1 attachments above ~7.5 MB.
+- libxml2 refuses an attribute value above 10 MB (#70); text has no such limit through the `InputStream` (16 and 32 MiB
+  parse; the first measurement through `XMLParser(data:)` had refused 16 MiB of text, corrected in review round 1).
 - Twofish in `KDBXFile.decryptPayload` (#64): the Twofish file is parsed through the test payload helper.
 - macOS/iOS figures of the benchmark (Mac session).
 - Writer (LOT-013): public initialisers, re-masking, unknown content written back at its positions.
 
 ## Lessons
-The Linux `XMLParser` crashes (illegal instruction in `_NSXMLParserStartElementNs`) on an element name that is not
+The Linux `XMLParser` also crashes (null pointer in libxml2) on a processing instruction without data, `<?pi?>`
+(found by the adversarial review): a mutation test needs markup tokens, not only bytes. The Linux `XMLParser` crashes (illegal instruction in `_NSXMLParserStartElementNs`) on an element name that is not
 UTF-8: validate the bytes before parsing (found by the mutation test, not by review).

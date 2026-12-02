@@ -29,6 +29,7 @@ enum KeyFileXMLScan: Equatable {
             if containsKeyFileTag(body) { throw .dtdNotAllowed }
             return .notKeyFile
         }
+        if try !passesPreScan(bytes, body: body) { return .notKeyFile }
 
         var document = Data(bytes)
         // The document holds the key: wiped once the parser, which shares its buffer, is gone.
@@ -39,6 +40,19 @@ enum KeyFileXMLScan: Equatable {
         if let duplicate = reader.duplicate { throw .duplicateElement(duplicate) }
         guard reader.wellFormed else { throw .malformedXML }
         return .keyFile(version: reader.version, data: reader.data, hash: reader.hashAttribute)
+    }
+
+    /// The byte checks the database reader runs too (`XMLPreScan`): bytes that are not UTF-8 and processing
+    /// instructions crash the Linux `XMLParser`, so they are never parsed either (KDBX-NOTES G3). False: an arbitrary
+    /// file (no `KeyFile` element), to hash; with a `KeyFile` element, an error.
+    private static func passesPreScan(_ bytes: [UInt8], body: ArraySlice<UInt8>) throws(KeyFileError) -> Bool {
+        guard let problem = bytes.withUnsafeBufferPointer(XMLPreScan.check) else { return true }
+        guard containsKeyFileTag(body) else { return false }
+        switch problem {
+        case .doctype: throw .dtdNotAllowed
+        case .processingInstruction: throw .processingInstructionNotAllowed
+        case .notUTF8, .encoding: throw .malformedXML
+        }
     }
 
     /// Runs the parser in its own scope so that it no longer holds `document` when the caller wipes it.

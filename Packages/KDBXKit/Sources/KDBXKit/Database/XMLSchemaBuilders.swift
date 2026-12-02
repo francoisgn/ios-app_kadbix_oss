@@ -64,7 +64,7 @@ final class MetaBuilder: ModelBuilder<Meta> {
         case ("CustomIcons", "Icon"):
             return .node(ModelBuilder(CustomIcon(uuid: zeroUUID, data: []), leaves: XMLSchema.customIcon, required: ["UUID", "Data"]))
         case ("CustomData", "Item"):
-            return .node(ModelBuilder(CustomDataItem(key: "", value: ""), leaves: XMLSchema.customDataItem, required: ["Key"]))
+            return .node(XMLSchema.customDataItemBuilder())
         default:
             return .leaf
         }
@@ -72,7 +72,9 @@ final class MetaBuilder: ModelBuilder<Meta> {
 
     override func take(_ leaf: XMLLeaf, in container: String, reader: DatabaseXMLReader) throws(KDBXError) -> Bool {
         if container == "Binaries", leaf.name == "Binary" {
-            try reader.addPoolBinary(leaf)
+            let id = try reader.addPoolBinary(leaf)
+            // Like every other element's: kept for the writer, under the binary's ID.
+            keep(attributes: leaf.attributes, of: "Binaries/Binary#" + String(id), known: ["ID", "Compressed", "Protected"])
             return true
         }
         return try super.take(leaf, in: container, reader: reader)
@@ -107,7 +109,7 @@ final class GroupBuilder: ModelBuilder<Group> {
         switch (container, name) {
         case ("", "Times"):
             try markSeen(name, reader: reader)
-            return .node(ModelBuilder(Times(), leaves: XMLSchema.times))
+            return .node(XMLSchema.timesBuilder())
         case ("", "CustomData"):
             try markSeen(name, reader: reader)
             return .list(name)
@@ -116,7 +118,7 @@ final class GroupBuilder: ModelBuilder<Group> {
         case ("", "Group"):
             return .node(GroupBuilder())
         case ("CustomData", "Item"):
-            return .node(ModelBuilder(CustomDataItem(key: "", value: ""), leaves: XMLSchema.customDataItem, required: ["Key"]))
+            return .node(XMLSchema.customDataItemBuilder())
         default:
             return .leaf
         }
@@ -145,7 +147,7 @@ final class EntryBuilder: ModelBuilder<Entry> {
         switch (container, name) {
         case ("", "Times"):
             try markSeen(name, reader: reader)
-            return .node(ModelBuilder(Times(), leaves: XMLSchema.times))
+            return .node(XMLSchema.timesBuilder())
         case ("", "AutoType"):
             try markSeen(name, reader: reader)
             return .node(AutoTypeBuilder())
@@ -157,7 +159,7 @@ final class EntryBuilder: ModelBuilder<Entry> {
         case ("", "Binary"):
             return .node(BinaryReferenceBuilder())
         case ("CustomData", "Item"):
-            return .node(ModelBuilder(CustomDataItem(key: "", value: ""), leaves: XMLSchema.customDataItem, required: ["Key"]))
+            return .node(XMLSchema.customDataItemBuilder())
         case ("History", "Entry"):
             return .node(EntryBuilder())
         default:
@@ -248,6 +250,16 @@ final class AutoTypeBuilder: ModelBuilder<AutoType> {
 
 /// The leaf elements of each schema type, with how each one sets its field.
 enum XMLSchema {
+    /// `Times` of a group or an entry.
+    static func timesBuilder() -> ModelBuilder<Times> {
+        ModelBuilder(Times(), leaves: times)
+    }
+
+    /// A `CustomData/Item` of Meta, a group or an entry.
+    static func customDataItemBuilder() -> ModelBuilder<CustomDataItem> {
+        ModelBuilder(CustomDataItem(key: "", value: ""), leaves: customDataItem, required: ["Key"])
+    }
+
     static let meta: [String: LeafSetter<Meta>] = [
         "Generator": .text(\.generator), "HeaderHash": .optionalBytes(\.headerHash),
         "SettingsChanged": .timestamp(\.settingsChanged),

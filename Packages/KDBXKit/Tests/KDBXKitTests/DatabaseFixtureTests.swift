@@ -178,6 +178,26 @@ struct DatabaseFixtureTests {
         #expect(database.binaries.first?.protectInMemory == false)
     }
 
+    @Test("All four KeePassXC 3.1 fixtures parse with HeaderHash present and checked; full ones hold every field",
+          arguments: KDBX3FileTests.all)
+    func kdbx31Fixtures(fixture: KDBX3FileTests.Fixture) throws {
+        let data = try fixture.data()
+        // The password and empty fixtures reuse the cached transformed key; the key-file ones run their KDF once.
+        let payload = KDBX3FileTests.cached.contains { $0.name == fixture.name }
+            ? try KDBX3FileTests.open(data, fixture: fixture).get()
+            : try KDBXFile.decryptPayload(from: data, key: fixture.key())
+        let database = try Database(payload: payload)
+        #expect(database.meta.headerHash != nil && database.meta.headerHash == payload.headerHash)
+        guard fixture.fullContent else {
+            #expect(Self.entries(database.root).isEmpty)
+            return
+        }
+        for record in Self.records("field", writer: "keepassxc31") {
+            let field = try Self.entry(database, title: record.string("title")).field(record.string("key"))
+            #expect(field?.value.text == record.string("text"), "\(record.string("id"))")
+        }
+    }
+
     @Test("KDBX 3.1 tamper: an unkeyed header field changed (KDF rounds, field 6) is refused by HeaderHash (K8)")
     func kdbx31HeaderHashMismatch() throws {
         let data = try KDBX3FileTests.password.data()

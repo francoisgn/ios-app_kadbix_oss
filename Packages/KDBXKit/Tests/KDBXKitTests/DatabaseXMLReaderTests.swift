@@ -270,8 +270,9 @@ struct DatabaseXMLReaderTests {
         #expect(entry.history.first?.field("Password")?.value.text == values[2])
         #expect(entry.field("Empty")?.value.isProtected == true && entry.field("Empty")?.value.text == "")
         #expect(secret(entry.unknown.elements.first?.fragment.content.first) == values[4])
-        // A protected known leaf is kept whole (it stays protected for the writer), not modelled as plain notes.
-        #expect(document.root.notes.isEmpty && secret(document.root.unknown.elements.first?.fragment.content.first) == values[5])
+        // A protected known scalar: its plaintext lands in the field, and `Protected` is kept for the writer (G10).
+        #expect(document.root.notes == values[5] && document.root.unknown.elements.isEmpty)
+        #expect(document.root.unknown.attributes == [UnknownXMLAttribute(element: "Notes", name: "Protected", value: "True")])
         #expect(document.root.entries.last?.field("Password")?.value.text == values[6])
     }
 

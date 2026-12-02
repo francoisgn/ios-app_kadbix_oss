@@ -10,6 +10,9 @@ public enum DatabaseXMLError: Error, Equatable, Sendable {
     /// `offset`, or an XML declaration naming another encoding (its offset). Checked before parsing: Foundation's
     /// `XMLParser` on Linux (swift-corelibs-foundation, Swift 6.2.4) crashes on an element name that is not UTF-8.
     case notUTF8(offset: Int)
+    /// A processing instruction other than the leading XML declaration, at `offset`: KeePass writes none, and the Linux
+    /// `XMLParser` crashes on one without data (`<?pi?>`); refused before parsing (KDBX-NOTES G20).
+    case processingInstructionNotAllowed(offset: Int)
     /// The document has a document type declaration: refused before parsing, so that no entity is ever declared or
     /// expanded (billion laughs, external entities). KeePass writes none.
     case doctypeNotAllowed
@@ -28,6 +31,9 @@ public enum DatabaseXMLError: Error, Equatable, Sendable {
     case depthLimitExceeded(path: String)
     /// More elements than `KDBXOpenOptions.maximumXMLElements`.
     case elementLimitExceeded(path: String)
+    /// More unknown content (elements outside the model, attributes it does not read, their text) than
+    /// `KDBXOpenOptions.maximumUnknownXMLItems` or `maximumUnknownXMLBytes` (lesson K1).
+    case unknownContentLimitExceeded(path: String)
     /// An element's text is longer than `KDBXOpenOptions.maximumXMLTextBytes`.
     case textLimitExceeded(path: String)
     /// A `Protected="True"` value cannot be unmasked (not Base64, or the keystream ran out).

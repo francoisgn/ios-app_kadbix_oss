@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 
+// LOT-013: the writer interleaves each unknown element by its `position` against the number of children it actually
+// writes in that container (known and unknown together), not against the known children alone; an unknown element
+// whose position is past the end goes last. Attributes of kept elements come back sorted by name (the parser does not
+// report their order), so a kept element is equal in content, not in bytes. Unknown attributes of a 3.1 pool binary
+// are kept on `Meta` under "Binaries/Binary#<ID>" (3.1 is never written back as 3.1: K10).
 /// What the model does not know about one modelled element, kept so that a writer (LOT-013) can put it back
 /// (KDBX-NOTES G4: preserve unknown elements and attributes; AGENTS.md §0: losing them is data loss).
 ///

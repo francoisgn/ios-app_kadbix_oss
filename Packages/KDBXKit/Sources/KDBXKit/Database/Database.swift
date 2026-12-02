@@ -272,22 +272,41 @@ public struct Entry: Sendable {
 }
 
 /// A `String` of an entry (XSD `TProtectedString`).
-public struct EntryField: Sendable {
+public struct EntryField: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     /// `Key`.
     public var key: String
     /// `Value`.
     public var value: EntryValue
     /// Unknown content of `String` (attributes of `Key` and `Value` under their names).
     public var unknown = UnknownXML()
+
+    /// The key and a redacted value: the value may be a password (AGENTS.md §3.8).
+    public var description: String { "EntryField(" + key + ": " + value.description + ")" }
+    /// Same as `description`.
+    public var debugDescription: String { description }
+    /// Only the key, so `dump` and debuggers that use the mirror do not show the value.
+    public var customMirror: Mirror { Mirror(self, children: ["key": key], displayStyle: .struct) }
 }
 
 /// The value of an entry field.
-public enum EntryValue: Sendable {
+public enum EntryValue: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     /// Stored in clear (no `Protected` attribute, or "False").
     case plain(String)
     /// `Protected="True"` (inner stream, unmasked in document order) or `ProtectInMemory="True"` (plain XML): the UTF-8
     /// plaintext in wipeable storage (AGENTS.md §3.8).
     case protected(SecretBytes)
+
+    /// Never the value: plain values can be secrets too (custom fields, TOTP seeds).
+    public var description: String {
+        switch self {
+        case .plain(let text): "plain(" + String(text.utf8.count) + " bytes)"
+        case .protected(let secret): "protected(" + String(secret.bytes.count) + " bytes)"
+        }
+    }
+    /// Same as `description`.
+    public var debugDescription: String { description }
+    /// No children, so `dump` and debuggers that use the mirror do not show the value.
+    public var customMirror: Mirror { Mirror(self, children: [], displayStyle: .enum) }
 
     /// True when the file protects the value.
     public var isProtected: Bool {

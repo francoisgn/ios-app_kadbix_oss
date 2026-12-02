@@ -52,16 +52,21 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
     private var levels: [Level] = []
     private var text = ""
     private var elementCount = 0
+    /// The limits in force for this document (`KDBXOpenOptions`, nil ones derived from its length).
+    let limits: Limits
+    /// Unknown items and bytes kept so far (`charge(items:bytes:)`).
+    var unknownItems = 0, unknownBytes = 0
     private var failure: KDBXError?
     private var document: Document?
     /// KDBX 3.1 pool binaries by `ID` (`addPoolBinary`).
     var pool: [Int: InnerBinary] = [:]
 
-    private init(configuration: Configuration) {
+    private init(configuration: Configuration, xmlLength: Int) {
         self.configuration = configuration
+        limits = Limits(configuration.options, xmlLength: xmlLength)
     }
 
-    /// Reads a whole document: prolog check, UTF-8 check, then one SAX pass.
+    /// Reads a whole document: byte checks (`XMLPreScan`), then one SAX pass.
     ///
     /// The parser reads the bytes through an `InputStream`, so libxml2 holds only one chunk at a time: with
     /// `XMLParser(data:)` libxml2 copies the whole document and the parse peaked at 3.6× the XML, against 2.6× here
@@ -69,14 +74,14 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
     /// (measured), and neither that copy nor libxml2's buffers can be wiped: the plaintext outside `SecretBytes` is
     /// best effort, as everywhere Foundation holds it (AGENTS.md §3.8).
     static func read(_ xml: ArraySlice<UInt8>, configuration: Configuration) throws(KDBXError) -> Document {
-        do {
-            try XMLProlog.check(xml)
-        } catch {
-            throw .xml(error)
-        }
-        let reader = DatabaseXMLReader(configuration: configuration)
+        let reader = DatabaseXMLReader(configuration: configuration, xmlLength: xml.count)
         let parsedCleanly = xml.withUnsafeBufferPointer { buffer -> Result<Void, DatabaseXMLError> in
-            if let offset = XMLText.firstInvalidUTF8(buffer) { return .failure(.notUTF8(offset: offset)) }
+            switch XMLPreScan.check(buffer) {
+            case .notUTF8(let offset), .encoding(let offset): return .failure(.notUTF8(offset: offset))
+            case .doctype: return .failure(.doctypeNotAllowed)
+            case .processingInstruction(let offset): return .failure(.processingInstructionNotAllowed(offset: offset))
+            case nil: break
+            }
             let data = buffer.baseAddress.map {
                 Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: $0), count: buffer.count, deallocator: .none)
             } ?? Data()
@@ -89,9 +94,8 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
             let parsed = parser.parse() && parser.parserError == nil
             return parsed ? .success(()) : .failure(.malformed(line: parser.lineNumber, column: parser.columnNumber))
         }
-        if case .failure(.notUTF8(let offset)) = parsedCleanly { throw .xml(.notUTF8(offset: offset)) }
+        if reader.failure == nil, case .failure(let error) = parsedCleanly { throw .xml(error) }
         if let failure = reader.failure { throw failure }
-        if case .failure(let error) = parsedCleanly { throw .xml(error) }
         guard var document = reader.document else { throw .xml(.malformed(line: 1, column: 1)) }
         document.binaryPool = try reader.binaryPool()
         return document
@@ -161,7 +165,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         }
     }
 
-    // A document type declaration is refused before parsing (`XMLProlog`); these are a second line of defence.
+    // A document type declaration is refused before parsing (`XMLPreScan`); these are a second line of defence.
     func parser(_ parser: XMLParser, foundElementDeclarationWithName elementName: String, model: String) {
         fail(parser, .xml(.doctypeNotAllowed))
     }
@@ -185,11 +189,12 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
 
     private func start(_ name: String, attributes: [String: String]) throws(KDBXError) {
         elementCount += 1
-        guard elementCount <= configuration.options.maximumXMLElements else {
+        guard elementCount <= limits.elements else {
             throw .xml(.elementLimitExceeded(path: path(name)))
         }
         if elementCount.isMultiple(of: Self.cancelInterval), configuration.options.shouldCancel() { throw .cancelled }
         guard levels.count < configuration.options.maximumXMLDepth else { throw .xml(.depthLimitExceeded(path: path(name))) }
+        try chargeAttributes(attributes, of: name)
         guard let parentIndex = levels.indices.last else {
             guard name == "KeePassFile" else { throw .xml(.notKeePassFile(name)) }
             let builder = DocumentBuilder()
@@ -208,11 +213,14 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         case .leaf(let leafAttributes):
             // A child element: the "leaf" is unknown content after all; its text so far is kept in order.
             let fragment = FragmentBuilder(name: levels[parentIndex].name, attributes: leafAttributes)
-            flushText(into: fragment)
+            try charge(items: 1, bytes: levels[parentIndex].name.utf8.count, at: name)
+            try flushText(into: fragment)
             levels[parentIndex].kind = .unknown(fragment)
+            try charge(items: 1, bytes: name.utf8.count, at: name)
             kind = .unknown(FragmentBuilder(name: name, attributes: attributes))
         case .unknown(let fragment):
-            flushText(into: fragment)
+            try flushText(into: fragment)
+            try charge(items: 1, bytes: name.utf8.count, at: name)
             kind = .unknown(FragmentBuilder(name: name, attributes: attributes))
         }
         levels.append(Level(name: name, kind: kind, position: position))
@@ -268,6 +276,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         case .list(let container, let owner): if try owner.take(leaf, in: container, reader: self) { return }
         case .leaf, .unknown, nil: break
         }
+        try charge(items: 1, bytes: leaf.name.utf8.count + leaf.text.utf8.count, at: leaf.name)
         let fragment = FragmentBuilder(name: leaf.name, attributes: leaf.attributes)
         if !leaf.text.isEmpty { fragment.fragment.content.append(.text(leaf.text)) }
         try finishFragment(fragment, protected: leaf.isProtected, path: path(leaf.name))
@@ -276,7 +285,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
 
     /// Unknown protected content: its text is unmasked as one value (KDBX-NOTES G10); with child elements it is refused.
     private func finishFragment(_ fragment: FragmentBuilder, protected: Bool, path: String) throws(KDBXError) {
-        flushText(into: fragment)
+        try flushText(into: fragment)
         guard protected else { return }
         var masked = ""
         for piece in fragment.fragment.content {
@@ -303,7 +312,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         switch levels.last?.kind {
         case .leaf, .unknown:
             text += string
-            guard text.utf8.count <= configuration.options.maximumXMLTextBytes else {
+            guard text.utf8.count <= limits.textBytes else {
                 throw .xml(.textLimitExceeded(path: path()))
             }
         case .node, .list, nil:
@@ -312,8 +321,9 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         }
     }
 
-    private func flushText(into fragment: FragmentBuilder) {
+    private func flushText(into fragment: FragmentBuilder) throws(KDBXError) {
         guard !text.isEmpty else { return }
+        try charge(items: 0, bytes: text.utf8.count, at: nil)
         fragment.fragment.content.append(.text(text))
         text = ""
     }
