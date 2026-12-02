@@ -51,6 +51,23 @@ struct GZipTests {
         #expect(Self.error(compressed, ceiling: 99_999) == .outputAboveCeiling(99_999))
     }
 
+    @Test("Growth never reserves more than the ceiling (no doubling past it)")
+    func capacityBoundedByCeiling() throws {
+        let data = [UInt8](repeating: 0x42, count: 300_000)
+        let output = try GZip.decompress(GZip.compress(data), maximumOutputBytes: 300_000)
+        #expect(output == data)
+        // Doubling from 64 KiB would reach 512 KiB; the cap keeps the buffer at the ceiling (allocator rounding aside).
+        #expect(output.capacity < 300_000 + 4096)
+    }
+
+    @Test("shouldCancel is asked for each output chunk: cancelled")
+    func cancellation() throws {
+        let compressed = try GZip.compress([UInt8](repeating: 1, count: 1 << 20))
+        #expect(throws: GZipError.cancelled) {
+            try GZip.decompress(compressed, maximumOutputBytes: .max, shouldCancel: { true })
+        }
+    }
+
     @Test("A compression bomb (64 MiB of zeros, ~64 KiB compressed) stops at the ceiling")
     func bomb() throws {
         let compressed = try GZip.compress([UInt8](repeating: 0, count: 64 << 20))

@@ -87,6 +87,15 @@ struct HMACBlockStreamTests {
         #expect(try Self.decodeError(negative) == .negativeBlockSize(blockIndex: 0))
     }
 
+    @Test("shouldCancel is asked before each block: cancelled")
+    func cancellation() throws {
+        let keys = try Self.keys()
+        let encoded = HMACBlockStream.encode(Self.payload(300), keys: keys, blockSize: 128)
+        #expect(throws: HMACBlockStreamError.cancelled) {
+            try HMACBlockStream.decode(encoded, keys: keys, shouldCancel: { true })
+        }
+    }
+
     @Test("A huge declared size is refused from the remaining length, before anything is allocated")
     func hugeSize() throws {
         var bytes = [UInt8](repeating: 0, count: 32)

@@ -11,6 +11,8 @@ public enum GZipError: Error, Equatable, Sendable {
     case outputAboveCeiling(Int)
     /// zlib failed for a reason the input does not explain (out of memory, version mismatch).
     case backendFailure
+    /// The caller asked to stop (`shouldCancel`, asked before each output chunk).
+    case cancelled
 }
 
 /// GZip (RFC 1952) through the system zlib, for KDBX compression flag 1 (docs/specs/README.md §1.2, header field 3).
@@ -24,8 +26,13 @@ enum GZip {
     private static let chunkSize = 1 << 16
 
     /// The decompressed bytes, never more than `maximumOutputBytes`: the ceiling is checked before each chunk is
-    /// appended, so a bomb costs at most the ceiling plus one chunk. Buffers that held plaintext are zeroed.
-    static func decompress(_ input: [UInt8], maximumOutputBytes: Int) throws(GZipError) -> [UInt8] {
+    /// appended, and the output buffer never reserves more than the ceiling. Peak memory is therefore the input, one
+    /// 64 KiB chunk and the output buffer, which is at most the ceiling, plus, while it grows, the previous buffer
+    /// (at most the ceiling too): under 2 × ceiling + 64 KiB besides the input. Buffers that held plaintext are
+    /// zeroed. `shouldCancel` is asked before each chunk.
+    static func decompress(
+        _ input: [UInt8], maximumOutputBytes: Int, shouldCancel: () -> Bool = { false }
+    ) throws(GZipError) -> [UInt8] {
         // Empty input needs no special case: zlib reports Z_BUF_ERROR with nothing left to give, so `.truncated`.
         var stream = z_stream()
         guard inflateInit2_(&stream, gzipWindowBits, ZLIB_VERSION, Int32(MemoryLayout<z_stream>.size)) == Z_OK else {
@@ -38,19 +45,19 @@ enum GZip {
         var feeder = Feeder(count: input.count)
         let result: Result<Void, GZipError> = input.withUnsafeBufferPointer { inputBuffer in
             while true {
+                if shouldCancel() { return .failure(.cancelled) }
                 feeder.refill(&stream, from: inputBuffer)
                 let status = chunk.withUnsafeMutableBufferPointer { outputBuffer in
                     stream.next_out = outputBuffer.baseAddress
                     stream.avail_out = uInt(outputBuffer.count)
                     return inflate(&stream, Z_NO_FLUSH)
                 }
-                let produced = chunkSize - Int(stream.avail_out)
-                if produced > 0 {
-                    guard produced <= maximumOutputBytes - output.count else {
-                        return .failure(.outputAboveCeiling(maximumOutputBytes))
-                    }
-                    append(chunk[0..<produced], to: &output)
+                let produced = chunk[0..<(chunkSize - Int(stream.avail_out))]
+                // The ceiling is checked before the chunk is kept, so the output never exceeds it.
+                guard produced.count <= maximumOutputBytes - output.count else {
+                    return .failure(.outputAboveCeiling(maximumOutputBytes))
                 }
+                append(produced, to: &output, limit: maximumOutputBytes)
                 switch status {
                 case Z_OK:
                     continue
@@ -101,7 +108,7 @@ enum GZip {
                     stream.avail_out = uInt(outputBuffer.count)
                     return deflate(&stream, flush)
                 }
-                append(chunk[0..<(chunkSize - Int(stream.avail_out))], to: &output)
+                append(chunk[0..<(chunkSize - Int(stream.avail_out))], to: &output, limit: .max)
                 switch status {
                 case Z_STREAM_END: return .success(())
                 case Z_OK, Z_BUF_ERROR: continue
@@ -113,12 +120,14 @@ enum GZip {
         return output
     }
 
-    /// Appends, growing the buffer by doubling and zeroing the old storage, so no stale plaintext copy is freed
-    /// unwiped (best effort, AGENTS.md §3.8).
-    private static func append(_ bytes: ArraySlice<UInt8>, to output: inout [UInt8]) {
+    /// Appends, growing the buffer by doubling (capped at `limit`, which the caller has checked the result fits) and
+    /// zeroing the old storage, so no stale plaintext copy is freed unwiped (best effort, AGENTS.md §3.8).
+    private static func append(_ bytes: ArraySlice<UInt8>, to output: inout [UInt8], limit: Int) {
         if output.count + bytes.count > output.capacity {
             var larger = [UInt8]()
-            larger.reserveCapacity(max(2 * output.capacity, output.count + bytes.count, chunkSize))
+            let needed = output.count + bytes.count
+            let doubled = output.capacity > limit / 2 ? limit : max(2 * output.capacity, chunkSize)
+            larger.reserveCapacity(max(needed, min(doubled, limit)))
             larger += output
             PlatformCrypto.zeroize(&output)
             output = larger

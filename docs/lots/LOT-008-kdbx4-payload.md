@@ -43,13 +43,18 @@ Nothing is decrypted before it is authenticated.
 - `KDBXOpenOptions`: `argon2MemoryCeilingBytes` (default the KDBX maximum), `maximumDecompressedBytes` (default
   2 GiB − 1), `shouldCancel`. The defaults refuse nothing legitimate; real callers pass what they can afford (K1).
 - Secrets: composite key copy, T, header and block keys, cipher key and the compressed plaintext are zeroed after use;
-  `DecryptedPayload` keeps the payload in `SecretBytes` (best effort, F-L1).
+  `DecryptedPayload` keeps the payload in `SecretBytes` (best effort, F-L1). PKCS#7 padding is removed in place and
+  the plaintext is wiped when the padding is bad (`PKCS7.removePadding`, shared with Twofish).
+- Cancellation: `shouldCancel` is asked during the KDF, before each block, before decompressing and before each
+  64 KiB of GZip output. Each block is hashed in place (incremental HMAC) and copied once.
+- Memory: the GZip output buffer never reserves more than the ceiling; peak while growing is under 2 × ceiling +
+  64 KiB besides the input. Defaults are for trusted files; the keyless cost of a hostile header is accepted under
+  K9 (KDBX-NOTES G18).
 
 ## Intended differences
-- Bytes after the final empty block are refused (KDBX-NOTES G17, #62), where KeeForge ignored them (F-L6).
+- Bytes after the final empty block, and non-GZip bytes after a GZip member, are refused (KDBX-NOTES G17, #62),
+  where KeeForge ignored them (F-L6).
 - GZip reads every member; KeeForge read only the first (F-L6).
-- Known residue: `CryptoBackend.aes256CBCDecrypt` returns the unpadded copy and frees the padded one unwiped (existing
-  code, LOT-003); to fix with an in-place padding removal when the writer lot touches it.
 
 ## Data and compatibility
 None (no persisted data). New public API only.

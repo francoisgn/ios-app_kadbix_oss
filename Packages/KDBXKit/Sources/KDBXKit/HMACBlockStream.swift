@@ -12,6 +12,8 @@ public enum HMACBlockStreamError: Error, Equatable, Sendable {
     case missingFinalBlock(blockIndex: UInt64)
     /// Bytes follow the final empty block: they are authenticated by nothing and could not be written back.
     case trailingBytes
+    /// The caller asked to stop (`shouldCancel`, asked before each block).
+    case cancelled
 }
 
 /// The KDBX 4 HMAC block stream (docs/specs/README.md §1.2, https://keepass.info/help/kb/kdbx.html "HMAC block
@@ -26,26 +28,29 @@ enum HMACBlockStream {
 
     /// The concatenated data of every block, each block authenticated in constant time before its bytes are kept.
     ///
-    /// Hostile input: a size is checked against the bytes that remain before anything is read or allocated, so
-    /// memory never exceeds the input's own size.
+    /// Hostile input: a size is checked against the bytes that remain before anything is read, and each block is
+    /// hashed where it lies and copied once, into the output; the output never exceeds the input's size.
+    /// `shouldCancel` is asked before each block.
     static func decode<Bytes: RandomAccessCollection<UInt8>>(
-        _ bytes: Bytes, keys: KDBX4Keys
+        _ bytes: Bytes, keys: KDBX4Keys, shouldCancel: () -> Bool = { false }
     ) throws(HMACBlockStreamError) -> [UInt8] where Bytes.Index == Int {
         var reader = ByteReader(bytes)
         var output = [UInt8]()
         var index: UInt64 = 0
         while true {
+            if shouldCancel() { throw .cancelled }
             guard reader.remaining > 0 else { throw .missingFinalBlock(blockIndex: index) }
             guard let storedMAC = reader.readBytes(hmacLength), let size = reader.read(Int32.self) else {
                 throw .truncated(blockIndex: index)
             }
             guard size >= 0 else { throw .negativeBlockSize(blockIndex: index) }
-            guard let data = reader.readBytes(Int(size)) else { throw .truncated(blockIndex: index) }
+            guard let range = reader.readRange(Int(size)) else { throw .truncated(blockIndex: index) }
+            let data = bytes[range]
             guard PlatformCrypto.constantTimeEqual(keys.blockHMAC(index: index, data: data), storedMAC) else {
                 throw .authenticationFailed(blockIndex: index)
             }
             if data.isEmpty { break }
-            output += data
+            output.append(contentsOf: data)
             // Cannot overflow: every block takes at least 36 input bytes.
             index += 1
         }

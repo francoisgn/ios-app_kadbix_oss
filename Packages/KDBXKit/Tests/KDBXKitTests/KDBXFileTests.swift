@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import Synchronization
 import Testing
 @testable import KDBXKit
 
@@ -82,6 +83,15 @@ struct KDBXFileTests {
         let payload = try KDBXFile.decryptPayload(from: data, key: fixture.key())
         #expect(payload.header == (try OuterHeader(bytes: data)))
         Self.checkPayload(payload.bytes)
+    }
+
+    @Test("A Data slice that does not start at index 0 opens the same", arguments: all)
+    func dataSlice(fixture: Fixture) throws {
+        let data = try fixture.data()
+        let slice = (Data(repeating: 0xEE, count: 5) + data + Data(repeating: 0xEE, count: 3)).dropFirst(5).dropLast(3)
+        #expect(slice.startIndex == 5)
+        let payload = try KDBXFile.decryptPayload(from: slice, key: fixture.key())
+        #expect(payload.bytes == (try KDBXFile.decryptPayload(from: data, key: fixture.key())).bytes)
     }
 
     @Test("ChaCha20 outer cipher starts at block counter 0 (G7): counter 1 does not give the inner header")
@@ -275,5 +285,42 @@ struct KDBXFileTests {
         #expect(try Self.error(badPadding, fixture: Self.argon2dAES) == .payloadCorrupted)
         let notGZip = try Self.rebuilt(plaintext: Array(utf8: "<KeePassFile/>"))
         #expect(try Self.error(notGZip, fixture: Self.argon2dAES) == .decompression(.corrupted))
+    }
+}
+
+/// Cancellation points of the open (`KDBXOpenOptions.shouldCancel`).
+extension KDBXFileTests {
+    @Test("Cancellation is honoured at every check point: cancelling at call n gives cancelled until the open completes",
+          arguments: [aesKDF, argon2idChaCha])
+    func cancellationPoints(fixture: Fixture) throws {
+        let data = try fixture.data()
+        let key = try fixture.key()
+        var cancelledOpens = 0
+        for limit in 1...10_000 {
+            let calls = Atomic<Int>(0)
+            let options = KDBXOpenOptions(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= limit })
+            switch Self.open(data, key: key, options: options) {
+            case .success(let payload):
+                Self.checkPayload(payload.bytes)
+                // KDF (before and during), each block, then before inflate or after decryption: several points.
+                #expect(cancelledOpens >= 4, "only \(cancelledOpens) cancellation points")
+                return
+            case .failure(let error):
+                #expect(error == .cancelled, "call \(limit): \(error)")
+                cancelledOpens += 1
+            }
+        }
+        Issue.record("never completed")
+    }
+
+    @Test("Cancellation after the KDF: the block stream and GZip stages stop with cancelled")
+    func cancellationAfterKDF() throws {
+        let fixture = Self.argon2dAES
+        let data = try fixture.data()
+        let header = try OuterHeader(bytes: data)
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .init())
+        #expect(throws: KDBXError.cancelled) {
+            try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: KDBXOpenOptions(shouldCancel: { true }))
+        }
     }
 }

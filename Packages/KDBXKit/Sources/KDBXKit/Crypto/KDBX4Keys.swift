@@ -44,14 +44,13 @@ struct KDBX4Keys: Sendable {
 
     /// The MAC stored before block i: HMAC-SHA-256(K_i, UInt64 LE i ‖ Int32 LE size ‖ data). The size is the data's
     /// count; a block never holds more than Int32.max bytes (the writer splits, the reader read the size as Int32).
-    func blockHMAC(index: UInt64, data: some RandomAccessCollection<UInt8>) -> [UInt8] {
-        var message = [UInt8]()
-        message.reserveCapacity(12 + data.count)
-        message.appendLittleEndian(index)
-        message.appendLittleEndian(Int32(truncatingIfNeeded: data.count))
-        message.append(contentsOf: data)
+    /// The data is hashed in place, not copied.
+    func blockHMAC<Block: Collection<UInt8>>(index: UInt64, data: Block) -> [UInt8] {
+        var prefix = [UInt8]()
+        prefix.appendLittleEndian(index)
+        prefix.appendLittleEndian(Int32(truncatingIfNeeded: data.count))
         var key = blockHMACKey(index: index)
         defer { PlatformCrypto.zeroize(&key) }
-        return PlatformCrypto.hmacSHA256(key: key, message: message)
+        return PlatformCrypto.hmacSHA256(key: key, prefix: prefix, message: data)
     }
 }

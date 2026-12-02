@@ -29,6 +29,15 @@ struct ByteReader<Bytes: RandomAccessCollection<UInt8>> where Bytes.Index == Int
         return T(truncatingIfNeeded: value)
     }
 
+    /// Skips `count` bytes and returns their indices in the collection (no copy), or nil when `count` is negative or
+    /// more than remain.
+    mutating func readRange(_ count: Int) -> Range<Int>? {
+        guard count >= 0, count <= remaining else { return nil }
+        let start = bytes.startIndex + offset
+        offset += count
+        return start..<(start + count)
+    }
+
     /// Reads `count` bytes, or nil when `count` is negative or more than remain (checked before allocating).
     mutating func readBytes(_ count: Int) -> [UInt8]? {
         guard count >= 0, count <= remaining else { return nil }

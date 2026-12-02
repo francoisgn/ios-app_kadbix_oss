@@ -34,15 +34,21 @@ public enum KDBXError: Error, Equatable, Sendable {
     case backendFailure
 }
 
-/// Limits and cancellation for opening a file. The defaults refuse nothing KeePass may write (lesson K9); every
-/// real caller passes what it can afford instead (lesson K1: an AutoFill extension is killed above its memory limit).
+/// Limits and cancellation for opening a file.
+///
+/// The defaults (2 GiB − 1 for the Argon2 matrix and for the GZip output; AES-KDF rounds never bounded) refuse nothing
+/// KeePass may write (lesson K9): they are for files the caller trusts, such as tests and tools. The app and the AutoFill
+/// extension must pass the memory they can really afford and a `shouldCancel` wired to the user or to a deadline
+/// (lesson K1: an AutoFill extension is killed above its memory limit). Before the key is checked, a file can cost
+/// whatever these limits allow: the header SHA-256 is unkeyed, so anyone can write a valid header with a huge KDF
+/// cost; that denial of service is accepted under K9 (KDBX-NOTES G18) and bounded only by these options.
 public struct KDBXOpenOptions: Sendable {
     /// Largest Argon2 memory matrix to allocate, in bytes (default: the KDBX maximum, 2 GiB - 1).
     public var argon2MemoryCeilingBytes: UInt64
     /// Largest GZip output to produce, in bytes (default: 2 GiB - 1): protection against compression bombs.
     public var maximumDecompressedBytes: Int
-    /// Asked during the KDF; returning true stops the open with `KDBXError.cancelled`. Synchronous API: an async
-    /// caller passes `{ Task.isCancelled }`.
+    /// Asked during the KDF, before each block, before decompressing and for each GZip chunk; returning true stops the
+    /// open with `KDBXError.cancelled`. Synchronous API: an async caller passes `{ Task.isCancelled }`.
     public var shouldCancel: @Sendable () -> Bool
 
     /// Options; see each property.
@@ -151,14 +157,17 @@ public enum KDBXFile {
         return KDBX4Keys(seed: header.masterSeed, transformedKey: transformed)
     }
 
-    /// The stages after the header HMAC: authenticate every block, decrypt, decompress (§1.2).
+    /// The stages after the header HMAC: authenticate every block, decrypt, decompress (§1.2). `shouldCancel` is asked
+    /// before each block, before decompressing and before each 64 KiB of GZip output.
     static func decryptPayload(
         from data: Data, header: OuterHeader, keys: KDBX4Keys, options: KDBXOpenOptions
     ) throws(KDBXError) -> [UInt8] {
         let streamStart = header.byteRange.upperBound + headerAuthenticationLength
         var plaintext: [UInt8]
         do {
-            plaintext = try HMACBlockStream.decode(data[streamStart...], keys: keys)
+            plaintext = try HMACBlockStream.decode(data[streamStart...], keys: keys, shouldCancel: options.shouldCancel)
+        } catch .cancelled {
+            throw .cancelled
         } catch {
             throw .blockStream(error)
         }
@@ -168,8 +177,12 @@ public enum KDBXFile {
             return plaintext
         case .gzip:
             defer { PlatformCrypto.zeroize(&plaintext) }
+            if options.shouldCancel() { throw .cancelled }
             do {
-                return try GZip.decompress(plaintext, maximumOutputBytes: options.maximumDecompressedBytes)
+                return try GZip.decompress(
+                    plaintext, maximumOutputBytes: options.maximumDecompressedBytes, shouldCancel: options.shouldCancel)
+            } catch .cancelled {
+                throw .cancelled
             } catch {
                 throw .decompression(error)
             }

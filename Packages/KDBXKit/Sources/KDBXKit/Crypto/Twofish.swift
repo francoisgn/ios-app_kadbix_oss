@@ -70,7 +70,8 @@ final class Twofish: @unchecked Sendable {
         guard try PKCS7.checkCBCDecryptionInput(ciphertext, iv: iv, padding: padding) else { return [] }
         var data = ciphertext
         process(&data, chainingFrom: iv, encrypt: false)
-        return padding == .pkcs7 ? try PKCS7.unpadded(data) : data
+        if padding == .pkcs7 { try PKCS7.removePadding(&data) }
+        return data
     }
 
     /// CBC encryption (SP 800-38A §6.2), PKCS#7-padded by default. Kadbix never writes Twofish (G14): this serves the

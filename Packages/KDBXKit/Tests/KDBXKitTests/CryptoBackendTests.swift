@@ -161,6 +161,21 @@ struct CryptoBackendTests {
         }
     }
 
+    @Test("PKCS#7 removal works in place and wipes the plaintext when the padding is bad (AGENTS.md §3.8)", arguments: [
+        "000102030405060708090a0b0c0d0e00", "000102030405060708090a0b0c0d0503", "0102"
+    ])
+    func pkcs7RemovalWipes(lastBlock: String) {
+        var data = [UInt8](hex: lastBlock)
+        #expect(throws: CryptoError.invalidPadding) { try PKCS7.removePadding(&data) }
+        #expect(data.allSatisfy { $0 == 0 })
+        var valid = [UInt8](hex: "41424344") + [UInt8](repeating: 12, count: 12)
+        let storage = valid.withUnsafeBufferPointer { $0.baseAddress }
+        #expect(throws: Never.self) { try PKCS7.removePadding(&valid) }
+        #expect(valid == [0x41, 0x42, 0x43, 0x44])
+        // Same storage: no unpadded copy, so no padded copy is left behind unwiped.
+        #expect(valid.withUnsafeBufferPointer { $0.baseAddress } == storage)
+    }
+
     @Test("AES-256-CBC refuses a wrong key, IV or ciphertext length")
     func cbcInvalidSizes() {
         let key = Self.sp80038aKey, iv = Self.sp80038aIV
