@@ -1,0 +1,209 @@
+[
+  {
+    "id": "provenance",
+    "group": "header",
+    "source": "Builds inner-stream.json (this folder) for LOT-009: the inner header binary and the inner-stream protected values of the fixtures, and synthetic inner-stream vectors made with an independent stream cipher implementation.  Fixture values come from black-box reads, not from Kadbix: pykeepass/MANIFEST.md (password, Recovery code, history password) and keepassxc-cli 2.7.6 (`show -s --all`, `show -a otp`, `attachment-export --stdout`; QT_QPA_PLATFORM=offscreen). The order is the document order of the `<Value Protected=\"True\">` elements in each file's XML, read from the element names around them (`<Key>`, `History`), never from decrypted bytes.  Synthetic vectors: pycryptodome 3.21.0 (`Crypto.Cipher.Salsa20`, `Crypto.Cipher.ChaCha20`, used as black-box tools in a throwaway venv) keyed as kdbx.html \"Inner encryption\" says: Salsa20 key SHA-256(K), nonce E8 30 09 4B 97 20 5D 2A; ChaCha20 H = SHA-512(K), key H[0:32], nonce H[32:44] (12-byte nonce: pycryptodome's RFC 7539 variant, counter 0). The values are encrypted as one continuous stream, in order."
+  },
+  {
+    "id": "attachment-note.txt",
+    "group": "binary",
+    "source": "keepassxc-cli 2.7.6 attachment-export --stdout <file> 'Sample login' note.txt; MANIFEST.md (protect-in-memory flag 0x01 as pykeepass and KeePassXC wrote it)",
+    "flags": "1",
+    "content": "4174746163686d656e74207061796c6f61643a2073796e7468657469632c2031206c696e652e0a"
+  },
+  {
+    "id": "pykeepass-0",
+    "group": "protected-pykeepass",
+    "source": "pykeepass/MANIFEST.md (Empty password entry: empty, consumes no keystream)",
+    "key": "Password",
+    "text": ""
+  },
+  {
+    "id": "pykeepass-1",
+    "group": "protected-pykeepass",
+    "source": "pykeepass/MANIFEST.md (Sample login)",
+    "key": "Password",
+    "text": "correct-horse-battery-staple"
+  },
+  {
+    "id": "pykeepass-2",
+    "group": "protected-pykeepass",
+    "source": "keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "otp",
+    "text": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Example"
+  },
+  {
+    "id": "pykeepass-3",
+    "group": "protected-pykeepass",
+    "source": "pykeepass/MANIFEST.md and keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "Recovery code",
+    "text": "RC-0001-0002"
+  },
+  {
+    "id": "pykeepass-4",
+    "group": "protected-pykeepass",
+    "source": "pykeepass/MANIFEST.md (history item of KeePass TOTP fields)",
+    "key": "Password",
+    "text": "first-password-before-edit"
+  },
+  {
+    "id": "pykeepass-5",
+    "group": "protected-pykeepass",
+    "source": "pykeepass/MANIFEST.md (KeePass TOTP fields)",
+    "key": "Password",
+    "text": "p@ss w0rd with spaces"
+  },
+  {
+    "id": "pykeepass-6",
+    "group": "protected-pykeepass",
+    "source": "keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "TimeOtp-Secret-Base32",
+    "text": "JBSWY3DPEHPK3PXP"
+  },
+  {
+    "id": "keepassxc-0",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md (Sample login)",
+    "key": "Password",
+    "text": "correct-horse-battery-staple"
+  },
+  {
+    "id": "keepassxc-1",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md and keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "Recovery code",
+    "text": "RC-0001-0002"
+  },
+  {
+    "id": "keepassxc-2",
+    "group": "protected-keepassxc",
+    "source": "keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "otp",
+    "text": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Example"
+  },
+  {
+    "id": "keepassxc-3",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md (KeePass TOTP fields)",
+    "key": "Password",
+    "text": "p@ss w0rd with spaces"
+  },
+  {
+    "id": "keepassxc-4",
+    "group": "protected-keepassxc",
+    "source": "keepassxc-cli 2.7.6 show -s --all / show -a otp",
+    "key": "TimeOtp-Secret-Base32",
+    "text": "JBSWY3DPEHPK3PXP"
+  },
+  {
+    "id": "keepassxc-5",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md (history item of KeePass TOTP fields)",
+    "key": "Password",
+    "text": "first-password-before-edit"
+  },
+  {
+    "id": "keepassxc-6",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md Twofish section (Added by keepassxc-cli, no password)",
+    "key": "Password",
+    "text": ""
+  },
+  {
+    "id": "keepassxc-7",
+    "group": "protected-keepassxc",
+    "source": "pykeepass/MANIFEST.md (Empty password entry: empty, consumes no keystream)",
+    "key": "Password",
+    "text": ""
+  },
+  {
+    "id": "synthetic-salsa20-0",
+    "group": "synthetic-salsa20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "2",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "first value",
+    "base64": "K+78Nv2+s6wOxZo="
+  },
+  {
+    "id": "synthetic-salsa20-1",
+    "group": "synthetic-salsa20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "2",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "",
+    "base64": ""
+  },
+  {
+    "id": "synthetic-salsa20-2",
+    "group": "synthetic-salsa20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "2",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "é à ü ß 日本語 🔐",
+    "base64": "kqKovub46As+A+eKEYPdPKSex9AxzTD0slo="
+  },
+  {
+    "id": "synthetic-salsa20-3",
+    "group": "synthetic-salsa20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "2",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "base64": "QvoNRlcCpycD2PEokBVJZ//3ArjPUIhgTPY0oUj93ocyJEcRy2kahQeTswLSLUEzZHIz1Dm/0oWwAwAegIIahgE4Xv21B4G9JLPIzQoSpS+yGZFcLKGTSsRQBPrDnX+vCyzjPQ=="
+  },
+  {
+    "id": "synthetic-salsa20-4",
+    "group": "synthetic-salsa20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "2",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "last",
+    "base64": "EoQhUg=="
+  },
+  {
+    "id": "synthetic-chacha20-0",
+    "group": "synthetic-chacha20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "3",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "first value",
+    "base64": "kLL2iH8vzgTTYxw="
+  },
+  {
+    "id": "synthetic-chacha20-1",
+    "group": "synthetic-chacha20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "3",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "",
+    "base64": ""
+  },
+  {
+    "id": "synthetic-chacha20-2",
+    "group": "synthetic-chacha20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "3",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "é à ü ß 日本語 🔐",
+    "base64": "9Eh3c0mc1m+2DgUnEBzbUWK7cVhqoE1tZww="
+  },
+  {
+    "id": "synthetic-chacha20-3",
+    "group": "synthetic-chacha20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "3",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "base64": "Dp7uYMWo4qpsHHZ/4gRB87F4o9WIGiqyheVRx9Ue0OmuNJKOzfgCfGJVgT1kSfLCDJhkpXyuUeIjtavDMfFymZXe+jhctPPf02yroiGWtxVzsCItnMJOmF6dsWdrtYNAbHM9XQ=="
+  },
+  {
+    "id": "synthetic-chacha20-4",
+    "group": "synthetic-chacha20",
+    "source": "pycryptodome 3.21.0, one continuous stream (see provenance)",
+    "stream-id": "3",
+    "key": "d56a48894a2f36acadf16011ee45e6dde9c6932c769fb007f5441da0f3abc31a87b6225d1ac5ecbd0dd42ea5d12bf25e0c999a44f6b4fc6711b5ba07d2f1b0c9",
+    "text": "last",
+    "base64": "udyGYw=="
+  }
+]

@@ -5,8 +5,8 @@ extension CryptoBackend {
     /// H = SHA-512(K), key = H[0..<32], nonce = H[32..<44], K being the inner header's key (ID 2, "should" be 64 bytes;
     /// any length is read).
     ///
-    /// The initial block counter is not in the spec: 0 is the derived fact of docs/specs/KDBX-NOTES.md G7 ("inner stream
-    /// variant", docs/specs/derived/KEEFORGE-132966f.md §G7), to confirm on KeePass-made files in LOT-009.
+    /// The initial block counter is not in the spec: 0 (docs/specs/KDBX-NOTES.md G7), confirmed black-box in LOT-009 on
+    /// files written by pykeepass 4.2.0 and KeePassXC 2.7.6 (`InnerStreamFixtureTests`: every protected value decodes).
     static func innerStreamChaCha20(key: [UInt8]) throws(CryptoError) -> ChaCha20 {
         var hash = sha512(key)
         defer { zeroize(&hash) }
