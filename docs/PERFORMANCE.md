@@ -9,6 +9,7 @@ Initial values are targets, to be confirmed by measurement in the lots that buil
 |---|---|---|
 | Argon2id, 64 MiB, 2 iterations, parallelism 2 | ≤ 1.5× the reference C implementation on the same machine | LOT-005 |
 | ChaCha20 / Salsa20 keystream (inner stream, ChaCha20 outer cipher), 1 MiB | No threshold yet: protected values must never show in an unlock profile. Measured: 390 MB/s ChaCha20, 386 MB/s Salsa20 (Linux x86-64 Xeon 2.1 GHz, release, best of 10; `KDBXKIT_BENCHMARK=1`) | LOT-004 |
+| Twofish-CBC decryption (outer cipher of Twofish files, G14), 1 MiB | No threshold: read-only legacy cipher. Measured: 177 MB/s (Linux x86-64 Xeon 2.1 GHz, Swift 6.2.4, release, best of 10; `KDBXKIT_BENCHMARK=1`) | LOT-019 |
 | Open + decrypt + parse a 5 000-entry database (after KDF) | ≤ 300 ms | LOT-010 |
 | Peak memory while parsing that database | ≤ 3× the decrypted XML size; streaming, no DOM | LOT-010, LOT-012 |
 | Search across 5 000 entries | ≤ 16 ms per keystroke | LOT-024 |

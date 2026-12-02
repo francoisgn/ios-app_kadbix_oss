@@ -1,0 +1,3538 @@
+[
+  {
+    "id": "provenance",
+    "group": "header",
+    "source": "https://www.schneier.com/wp-content/uploads/2015/12/twofish-kat.zip (sha256 b2d05566e5651585a45b06648b4bede3cd0703e05316db2c047f1e2d188875e5, files dated 1998-06-09)",
+    "description": "Twofish KAT and Monte Carlo values, KEYSIZE=256 sections only; hex strings as printed (bytes in file order); subkeys and S-box key words as the 8-digit words printed by ECB_IVAL.TXT",
+    "paper": "B. Schneier, J. Kelsey, D. Whiting, D. Wagner, C. Hall, N. Ferguson, \"Twofish: A 128-Bit Block Cipher\", 15 June 1998, https://www.schneier.com/wp-content/uploads/2016/02/paper-twofish-paper.pdf",
+    "mct": "Monte Carlo procedure: NIST, \"Description of Known Answer Tests and Monte Carlo Tests for AES Candidate Algorithm Submissions\", 1998, §4.3 (CBC encrypt) and §4.4 (CBC decrypt); first 3 outer iterations kept"
+  },
+  {
+    "id": "ecb-tbl-1",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=1",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "57ff739d4dc92c1bd7fc01700cc8216f"
+  },
+  {
+    "id": "ecb-tbl-2",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=2",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "57ff739d4dc92c1bd7fc01700cc8216f",
+    "ct": "d43bb7556ea32e46f2a282b7d45b4e0d"
+  },
+  {
+    "id": "ecb-tbl-3",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=3",
+    "key": "57ff739d4dc92c1bd7fc01700cc8216f00000000000000000000000000000000",
+    "pt": "d43bb7556ea32e46f2a282b7d45b4e0d",
+    "ct": "90afe91bb288544f2c32dc239b2635e6"
+  },
+  {
+    "id": "ecb-tbl-4",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=4",
+    "key": "d43bb7556ea32e46f2a282b7d45b4e0d57ff739d4dc92c1bd7fc01700cc8216f",
+    "pt": "90afe91bb288544f2c32dc239b2635e6",
+    "ct": "6cb4561c40bf0a9705931cb6d408e7fa"
+  },
+  {
+    "id": "ecb-tbl-5",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=5",
+    "key": "90afe91bb288544f2c32dc239b2635e6d43bb7556ea32e46f2a282b7d45b4e0d",
+    "pt": "6cb4561c40bf0a9705931cb6d408e7fa",
+    "ct": "3059d6d61753b958d92f4781c8640e58"
+  },
+  {
+    "id": "ecb-tbl-6",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=6",
+    "key": "6cb4561c40bf0a9705931cb6d408e7fa90afe91bb288544f2c32dc239b2635e6",
+    "pt": "3059d6d61753b958d92f4781c8640e58",
+    "ct": "e69465770505d7f80ef68ca38ab3a3d6"
+  },
+  {
+    "id": "ecb-tbl-7",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=7",
+    "key": "3059d6d61753b958d92f4781c8640e586cb4561c40bf0a9705931cb6d408e7fa",
+    "pt": "e69465770505d7f80ef68ca38ab3a3d6",
+    "ct": "5ab67a5f8539a4a5fd9f0373ba463466"
+  },
+  {
+    "id": "ecb-tbl-8",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=8",
+    "key": "e69465770505d7f80ef68ca38ab3a3d63059d6d61753b958d92f4781c8640e58",
+    "pt": "5ab67a5f8539a4a5fd9f0373ba463466",
+    "ct": "dc096bcd99fc72f79936d4c748e75af7"
+  },
+  {
+    "id": "ecb-tbl-9",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=9",
+    "key": "5ab67a5f8539a4a5fd9f0373ba463466e69465770505d7f80ef68ca38ab3a3d6",
+    "pt": "dc096bcd99fc72f79936d4c748e75af7",
+    "ct": "c5a3e7cee0f1b7260528a68fb4ea05f2"
+  },
+  {
+    "id": "ecb-tbl-10",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=10",
+    "key": "dc096bcd99fc72f79936d4c748e75af75ab67a5f8539a4a5fd9f0373ba463466",
+    "pt": "c5a3e7cee0f1b7260528a68fb4ea05f2",
+    "ct": "43d5cec327b24ab90ad34a79d0469151"
+  },
+  {
+    "id": "ecb-tbl-11",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=11",
+    "key": "c5a3e7cee0f1b7260528a68fb4ea05f2dc096bcd99fc72f79936d4c748e75af7",
+    "pt": "43d5cec327b24ab90ad34a79d0469151",
+    "ct": "05ba7be9be5274fbeb4ac5fd5faafa10"
+  },
+  {
+    "id": "ecb-tbl-12",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=12",
+    "key": "43d5cec327b24ab90ad34a79d0469151c5a3e7cee0f1b7260528a68fb4ea05f2",
+    "pt": "05ba7be9be5274fbeb4ac5fd5faafa10",
+    "ct": "89d513b989e3cece4d2e3e4c15d4e01c"
+  },
+  {
+    "id": "ecb-tbl-13",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=13",
+    "key": "05ba7be9be5274fbeb4ac5fd5faafa1043d5cec327b24ab90ad34a79d0469151",
+    "pt": "89d513b989e3cece4d2e3e4c15d4e01c",
+    "ct": "e56e462ae2e66f800ce2224c4cafacbe"
+  },
+  {
+    "id": "ecb-tbl-14",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=14",
+    "key": "89d513b989e3cece4d2e3e4c15d4e01c05ba7be9be5274fbeb4ac5fd5faafa10",
+    "pt": "e56e462ae2e66f800ce2224c4cafacbe",
+    "ct": "f5dbee5414d79ca46be17346fdc72bf5"
+  },
+  {
+    "id": "ecb-tbl-15",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=15",
+    "key": "e56e462ae2e66f800ce2224c4cafacbe89d513b989e3cece4d2e3e4c15d4e01c",
+    "pt": "f5dbee5414d79ca46be17346fdc72bf5",
+    "ct": "c780fc28815e667b3d224ecf1f4a7d65"
+  },
+  {
+    "id": "ecb-tbl-16",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=16",
+    "key": "f5dbee5414d79ca46be17346fdc72bf5e56e462ae2e66f800ce2224c4cafacbe",
+    "pt": "c780fc28815e667b3d224ecf1f4a7d65",
+    "ct": "2ef17a0d75440ecec9af18d29aba3cda"
+  },
+  {
+    "id": "ecb-tbl-17",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=17",
+    "key": "c780fc28815e667b3d224ecf1f4a7d65f5dbee5414d79ca46be17346fdc72bf5",
+    "pt": "2ef17a0d75440ecec9af18d29aba3cda",
+    "ct": "d653fdff96bcf89a929f6377ab41967a"
+  },
+  {
+    "id": "ecb-tbl-18",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=18",
+    "key": "2ef17a0d75440ecec9af18d29aba3cdac780fc28815e667b3d224ecf1f4a7d65",
+    "pt": "d653fdff96bcf89a929f6377ab41967a",
+    "ct": "36bbad8838380c8793a7aea0a11d04d2"
+  },
+  {
+    "id": "ecb-tbl-19",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=19",
+    "key": "d653fdff96bcf89a929f6377ab41967a2ef17a0d75440ecec9af18d29aba3cda",
+    "pt": "36bbad8838380c8793a7aea0a11d04d2",
+    "ct": "034efecfc0efc00d82c3345a8708ae78"
+  },
+  {
+    "id": "ecb-tbl-20",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=20",
+    "key": "36bbad8838380c8793a7aea0a11d04d2d653fdff96bcf89a929f6377ab41967a",
+    "pt": "034efecfc0efc00d82c3345a8708ae78",
+    "ct": "ea38887307337a2934a9eb802f6cfddd"
+  },
+  {
+    "id": "ecb-tbl-21",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=21",
+    "key": "034efecfc0efc00d82c3345a8708ae7836bbad8838380c8793a7aea0a11d04d2",
+    "pt": "ea38887307337a2934a9eb802f6cfddd",
+    "ct": "7c279d47775ab4c26442e8a117943dd8"
+  },
+  {
+    "id": "ecb-tbl-22",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=22",
+    "key": "ea38887307337a2934a9eb802f6cfddd034efecfc0efc00d82c3345a8708ae78",
+    "pt": "7c279d47775ab4c26442e8a117943dd8",
+    "ct": "e3cf581056ebc1169cf451e930308726"
+  },
+  {
+    "id": "ecb-tbl-23",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=23",
+    "key": "7c279d47775ab4c26442e8a117943dd8ea38887307337a2934a9eb802f6cfddd",
+    "pt": "e3cf581056ebc1169cf451e930308726",
+    "ct": "65527b29d489c8cddc62e5e7ffc4e924"
+  },
+  {
+    "id": "ecb-tbl-24",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=24",
+    "key": "e3cf581056ebc1169cf451e9303087267c279d47775ab4c26442e8a117943dd8",
+    "pt": "65527b29d489c8cddc62e5e7ffc4e924",
+    "ct": "3b491f930230a0170819cacb48f9030c"
+  },
+  {
+    "id": "ecb-tbl-25",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=25",
+    "key": "65527b29d489c8cddc62e5e7ffc4e924e3cf581056ebc1169cf451e930308726",
+    "pt": "3b491f930230a0170819cacb48f9030c",
+    "ct": "a7c8193f35af63b51d7f9dedcec85866"
+  },
+  {
+    "id": "ecb-tbl-26",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=26",
+    "key": "3b491f930230a0170819cacb48f9030c65527b29d489c8cddc62e5e7ffc4e924",
+    "pt": "a7c8193f35af63b51d7f9dedcec85866",
+    "ct": "009a48f9a1c27f9aa5f9bd909c848b60"
+  },
+  {
+    "id": "ecb-tbl-27",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=27",
+    "key": "a7c8193f35af63b51d7f9dedcec858663b491f930230a0170819cacb48f9030c",
+    "pt": "009a48f9a1c27f9aa5f9bd909c848b60",
+    "ct": "3b507e987b3f827a093b26c85cdff6c6"
+  },
+  {
+    "id": "ecb-tbl-28",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=28",
+    "key": "009a48f9a1c27f9aa5f9bd909c848b60a7c8193f35af63b51d7f9dedcec85866",
+    "pt": "3b507e987b3f827a093b26c85cdff6c6",
+    "ct": "eafb3ba6c78e37214fe908669bc24f6f"
+  },
+  {
+    "id": "ecb-tbl-29",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=29",
+    "key": "3b507e987b3f827a093b26c85cdff6c6009a48f9a1c27f9aa5f9bd909c848b60",
+    "pt": "eafb3ba6c78e37214fe908669bc24f6f",
+    "ct": "2b09f10d7f2b62a4d0daffb9f882b980"
+  },
+  {
+    "id": "ecb-tbl-30",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=30",
+    "key": "eafb3ba6c78e37214fe908669bc24f6f3b507e987b3f827a093b26c85cdff6c6",
+    "pt": "2b09f10d7f2b62a4d0daffb9f882b980",
+    "ct": "e6b9fe907009b2dc649412dd630ae576"
+  },
+  {
+    "id": "ecb-tbl-31",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=31",
+    "key": "2b09f10d7f2b62a4d0daffb9f882b980eafb3ba6c78e37214fe908669bc24f6f",
+    "pt": "e6b9fe907009b2dc649412dd630ae576",
+    "ct": "f2e4dc89724cd58f85847bd09ed4500f"
+  },
+  {
+    "id": "ecb-tbl-32",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=32",
+    "key": "e6b9fe907009b2dc649412dd630ae5762b09f10d7f2b62a4d0daffb9f882b980",
+    "pt": "f2e4dc89724cd58f85847bd09ed4500f",
+    "ct": "dc650444fcebc2bd6e450ef4605fcabe"
+  },
+  {
+    "id": "ecb-tbl-33",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=33",
+    "key": "f2e4dc89724cd58f85847bd09ed4500fe6b9fe907009b2dc649412dd630ae576",
+    "pt": "dc650444fcebc2bd6e450ef4605fcabe",
+    "ct": "b7cfb31755fda2ab0a67fba09901a73e"
+  },
+  {
+    "id": "ecb-tbl-34",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=34",
+    "key": "dc650444fcebc2bd6e450ef4605fcabef2e4dc89724cd58f85847bd09ed4500f",
+    "pt": "b7cfb31755fda2ab0a67fba09901a73e",
+    "ct": "9c7e7578f3d2923dcdabfed0a5ef86ee"
+  },
+  {
+    "id": "ecb-tbl-35",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=35",
+    "key": "b7cfb31755fda2ab0a67fba09901a73edc650444fcebc2bd6e450ef4605fcabe",
+    "pt": "9c7e7578f3d2923dcdabfed0a5ef86ee",
+    "ct": "9465e9ae176483bd398c8033aa136f68"
+  },
+  {
+    "id": "ecb-tbl-36",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=36",
+    "key": "9c7e7578f3d2923dcdabfed0a5ef86eeb7cfb31755fda2ab0a67fba09901a73e",
+    "pt": "9465e9ae176483bd398c8033aa136f68",
+    "ct": "8551279de9991805fcfc1937c52ae9d4"
+  },
+  {
+    "id": "ecb-tbl-37",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=37",
+    "key": "9465e9ae176483bd398c8033aa136f689c7e7578f3d2923dcdabfed0a5ef86ee",
+    "pt": "8551279de9991805fcfc1937c52ae9d4",
+    "ct": "a830eb8da52ecff7f93b7627322cf9d7"
+  },
+  {
+    "id": "ecb-tbl-38",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=38",
+    "key": "8551279de9991805fcfc1937c52ae9d49465e9ae176483bd398c8033aa136f68",
+    "pt": "a830eb8da52ecff7f93b7627322cf9d7",
+    "ct": "ec89f0e5155425d4b92bd4b200c1a6e0"
+  },
+  {
+    "id": "ecb-tbl-39",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=39",
+    "key": "a830eb8da52ecff7f93b7627322cf9d78551279de9991805fcfc1937c52ae9d4",
+    "pt": "ec89f0e5155425d4b92bd4b200c1a6e0",
+    "ct": "8af76a782061d38360c6c3cddcbe1516"
+  },
+  {
+    "id": "ecb-tbl-40",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=40",
+    "key": "ec89f0e5155425d4b92bd4b200c1a6e0a830eb8da52ecff7f93b7627322cf9d7",
+    "pt": "8af76a782061d38360c6c3cddcbe1516",
+    "ct": "d4eeaa6a069659d5d88590de75515631"
+  },
+  {
+    "id": "ecb-tbl-41",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=41",
+    "key": "8af76a782061d38360c6c3cddcbe1516ec89f0e5155425d4b92bd4b200c1a6e0",
+    "pt": "d4eeaa6a069659d5d88590de75515631",
+    "ct": "259c021d37b077197b80fcdb07ea1af2"
+  },
+  {
+    "id": "ecb-tbl-42",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=42",
+    "key": "d4eeaa6a069659d5d88590de755156318af76a782061d38360c6c3cddcbe1516",
+    "pt": "259c021d37b077197b80fcdb07ea1af2",
+    "ct": "300cc8b4171f0e9bd75710fad033c570"
+  },
+  {
+    "id": "ecb-tbl-43",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=43",
+    "key": "259c021d37b077197b80fcdb07ea1af2d4eeaa6a069659d5d88590de75515631",
+    "pt": "300cc8b4171f0e9bd75710fad033c570",
+    "ct": "5cfa5bd213a74f02e65390a4c14a1df6"
+  },
+  {
+    "id": "ecb-tbl-44",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=44",
+    "key": "300cc8b4171f0e9bd75710fad033c570259c021d37b077197b80fcdb07ea1af2",
+    "pt": "5cfa5bd213a74f02e65390a4c14a1df6",
+    "ct": "a443ea1b2c5747ce7ec5f21d4fe0c147"
+  },
+  {
+    "id": "ecb-tbl-45",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=45",
+    "key": "5cfa5bd213a74f02e65390a4c14a1df6300cc8b4171f0e9bd75710fad033c570",
+    "pt": "a443ea1b2c5747ce7ec5f21d4fe0c147",
+    "ct": "d2ded73e59319a8138e0331f0ea149ea"
+  },
+  {
+    "id": "ecb-tbl-46",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=46",
+    "key": "a443ea1b2c5747ce7ec5f21d4fe0c1475cfa5bd213a74f02e65390a4c14a1df6",
+    "pt": "d2ded73e59319a8138e0331f0ea149ea",
+    "ct": "2e2158bc3e5fc714c1eeeca0ea696d48"
+  },
+  {
+    "id": "ecb-tbl-47",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=47",
+    "key": "d2ded73e59319a8138e0331f0ea149eaa443ea1b2c5747ce7ec5f21d4fe0c147",
+    "pt": "2e2158bc3e5fc714c1eeeca0ea696d48",
+    "ct": "248a7f3528b168acfdd1386e3f51e30c"
+  },
+  {
+    "id": "ecb-tbl-48",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=48",
+    "key": "2e2158bc3e5fc714c1eeeca0ea696d48d2ded73e59319a8138e0331f0ea149ea",
+    "pt": "248a7f3528b168acfdd1386e3f51e30c",
+    "ct": "431058f4dbc7f734da4f02f04cc4f459"
+  },
+  {
+    "id": "ecb-tbl-49",
+    "group": "ecb-tbl",
+    "source": "ECB_TBL.TXT KEYSIZE=256 I=49",
+    "key": "248a7f3528b168acfdd1386e3f51e30c2e2158bc3e5fc714c1eeeca0ea696d48",
+    "pt": "431058f4dbc7f734da4f02f04cc4f459",
+    "ct": "37fe26ff1cf66175f5ddf4c33b97a205"
+  },
+  {
+    "id": "ecb-vk-1",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=1",
+    "key": "8000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "785229b51b515f30a1fcc88b969a4e47"
+  },
+  {
+    "id": "ecb-vk-2",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=2",
+    "key": "4000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b095e0619e70cdf5f4bc6e88079cf22f"
+  },
+  {
+    "id": "ecb-vk-3",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=3",
+    "key": "2000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "44f32aeae82516ac8857c1985b7109ec"
+  },
+  {
+    "id": "ecb-vk-4",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=4",
+    "key": "1000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b2bbe93b433c8f0415b90282e788c071"
+  },
+  {
+    "id": "ecb-vk-5",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=5",
+    "key": "0800000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "9e953ebaa3b13f43f90908b53daa0c09"
+  },
+  {
+    "id": "ecb-vk-6",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=6",
+    "key": "0400000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4579140290095fb25b3144444505d203"
+  },
+  {
+    "id": "ecb-vk-7",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=7",
+    "key": "0200000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5fd5f687596a9aa9ea105a2f7cf59a94"
+  },
+  {
+    "id": "ecb-vk-8",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=8",
+    "key": "0100000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "005ea3af8aff3dda323148690537853c"
+  },
+  {
+    "id": "ecb-vk-9",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=9",
+    "key": "0080000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cd8e33c4f06fc0586e821522b2feb08d"
+  },
+  {
+    "id": "ecb-vk-10",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=10",
+    "key": "0040000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cabec07e46d11086778c3e1937cd0797"
+  },
+  {
+    "id": "ecb-vk-11",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=11",
+    "key": "0020000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "56ba650835e125201400380c4d2d5d99"
+  },
+  {
+    "id": "ecb-vk-12",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=12",
+    "key": "0010000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "eb48a1b279e95ebf8faac13d70f8f452"
+  },
+  {
+    "id": "ecb-vk-13",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=13",
+    "key": "0008000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e52435c29f7c9687b268c539bf6598b1"
+  },
+  {
+    "id": "ecb-vk-14",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=14",
+    "key": "0004000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "27785bdf6f6258eac396bfd0f56bee82"
+  },
+  {
+    "id": "ecb-vk-15",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=15",
+    "key": "0002000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ca16b1969fa373f43ef09d19b3379f3f"
+  },
+  {
+    "id": "ecb-vk-16",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=16",
+    "key": "0001000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "6d1b6f14090368034e10cf0c1e4f5744"
+  },
+  {
+    "id": "ecb-vk-17",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=17",
+    "key": "0000800000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5ae3aba331c5d765e3d112b1da09e7bc"
+  },
+  {
+    "id": "ecb-vk-18",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=18",
+    "key": "0000400000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "767f9cbda1ba9914eba40d7a172a4077"
+  },
+  {
+    "id": "ecb-vk-19",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=19",
+    "key": "0000200000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8fae713f677a82075d773db73d58763e"
+  },
+  {
+    "id": "ecb-vk-20",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=20",
+    "key": "0000100000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "616ca9a15d710ca38fca9a8e0b16a21c"
+  },
+  {
+    "id": "ecb-vk-21",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=21",
+    "key": "0000080000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d36754729db34eca1ecac2ce2b381713"
+  },
+  {
+    "id": "ecb-vk-22",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=22",
+    "key": "0000040000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e68e3a421462a49af8d7e544f7789301"
+  },
+  {
+    "id": "ecb-vk-23",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=23",
+    "key": "0000020000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "69b24511df9be48cfdb416f08908315f"
+  },
+  {
+    "id": "ecb-vk-24",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=24",
+    "key": "0000010000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "1329ea7551ce6c335db924d563694058"
+  },
+  {
+    "id": "ecb-vk-25",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=25",
+    "key": "0000008000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "74da788fb7a6172b65fbb62c7ed4fecc"
+  },
+  {
+    "id": "ecb-vk-26",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=26",
+    "key": "0000004000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "862703854f75f433135601000cd9363b"
+  },
+  {
+    "id": "ecb-vk-27",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=27",
+    "key": "0000002000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "824d4c002c401677d5785d6c6da96c68"
+  },
+  {
+    "id": "ecb-vk-28",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=28",
+    "key": "0000001000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7f9f21e8c45d1e8a843060b963cc628b"
+  },
+  {
+    "id": "ecb-vk-29",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=29",
+    "key": "0000000800000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3f6f7b1157906913b09bd2ae2627c6b0"
+  },
+  {
+    "id": "ecb-vk-30",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=30",
+    "key": "0000000400000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a1b7e0cc8b69b3c0c6f635f962d0a22f"
+  },
+  {
+    "id": "ecb-vk-31",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=31",
+    "key": "0000000200000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "6fc34ddff0c74674ce124d85e8a3447f"
+  },
+  {
+    "id": "ecb-vk-32",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=32",
+    "key": "0000000100000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "436a5d315af443dea9bef8d1e817e7e0"
+  },
+  {
+    "id": "ecb-vk-33",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=33",
+    "key": "0000000080000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8b0434c9c98cda4b313dad6f1e64a943"
+  },
+  {
+    "id": "ecb-vk-34",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=34",
+    "key": "0000000040000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "af9bd15ef1535259c63d688bf67119c4"
+  },
+  {
+    "id": "ecb-vk-35",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=35",
+    "key": "0000000020000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f61ef2509d173e348e01839a26d033ff"
+  },
+  {
+    "id": "ecb-vk-36",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=36",
+    "key": "0000000010000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "9d37d036c8568d2173654423cc7aab39"
+  },
+  {
+    "id": "ecb-vk-37",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=37",
+    "key": "0000000008000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a93d98c055ddaa592390cadb0f0c468d"
+  },
+  {
+    "id": "ecb-vk-38",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=38",
+    "key": "0000000004000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f19cb2a5067e9fbadbd4f0d103007a54"
+  },
+  {
+    "id": "ecb-vk-39",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=39",
+    "key": "0000000002000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "83c5d584511836263d8b0de7cef0ad16"
+  },
+  {
+    "id": "ecb-vk-40",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=40",
+    "key": "0000000001000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e09206eb6a5e8ac933baab46547e4cd9"
+  },
+  {
+    "id": "ecb-vk-41",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=41",
+    "key": "0000000000800000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "0a0eba6aced7899aa633ce67e8923936"
+  },
+  {
+    "id": "ecb-vk-42",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=42",
+    "key": "0000000000400000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "c93968ec0ee02dacd3f3ee9ac2320b88"
+  },
+  {
+    "id": "ecb-vk-43",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=43",
+    "key": "0000000000200000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "64d62934d409f36505eec3b925be914d"
+  },
+  {
+    "id": "ecb-vk-44",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=44",
+    "key": "0000000000100000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bbadb03d5f0fcf375e671f8b009f3af1"
+  },
+  {
+    "id": "ecb-vk-45",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=45",
+    "key": "0000000000080000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "dac60b05a1c3a203c6b4fe882e780079"
+  },
+  {
+    "id": "ecb-vk-46",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=46",
+    "key": "0000000000040000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8b650ec280be261cced5b5fc7f8a9ba7"
+  },
+  {
+    "id": "ecb-vk-47",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=47",
+    "key": "0000000000020000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "35eb82f0bb6735e2de661ae4e9e9ee57"
+  },
+  {
+    "id": "ecb-vk-48",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=48",
+    "key": "0000000000010000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "40b1042cbe87d64ddbea4bac8cf1f08c"
+  },
+  {
+    "id": "ecb-vk-49",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=49",
+    "key": "0000000000008000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "13d46ae35d868401d23c891ed92621ee"
+  },
+  {
+    "id": "ecb-vk-50",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=50",
+    "key": "0000000000004000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d2c6e9c239b4fa5a1e76d038ea4660f3"
+  },
+  {
+    "id": "ecb-vk-51",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=51",
+    "key": "0000000000002000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "de3bc7cdfaf9ab7143e255dc87645f3e"
+  },
+  {
+    "id": "ecb-vk-52",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=52",
+    "key": "0000000000001000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8fb6ca966b5acfb180a296ea5d93711f"
+  },
+  {
+    "id": "ecb-vk-53",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=53",
+    "key": "0000000000000800000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "59f622acbba15e522717a9eaf7047949"
+  },
+  {
+    "id": "ecb-vk-54",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=54",
+    "key": "0000000000000400000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bb2939ffbd77b308da93220ad68a21ac"
+  },
+  {
+    "id": "ecb-vk-55",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=55",
+    "key": "0000000000000200000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cebe5edd9bacf0a0fb75b259de7097cd"
+  },
+  {
+    "id": "ecb-vk-56",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=56",
+    "key": "0000000000000100000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3448844e63ac2bd809e254ac3baa6b3b"
+  },
+  {
+    "id": "ecb-vk-57",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=57",
+    "key": "0000000000000080000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "49c27499eec1989626b1e50435ba0273"
+  },
+  {
+    "id": "ecb-vk-58",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=58",
+    "key": "0000000000000040000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "39e97018f547a8a802578b80952f2457"
+  },
+  {
+    "id": "ecb-vk-59",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=59",
+    "key": "0000000000000020000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "9934453fbaae1cb362a0012204967ae8"
+  },
+  {
+    "id": "ecb-vk-60",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=60",
+    "key": "0000000000000010000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e9c98a03713835eb4497346866791190"
+  },
+  {
+    "id": "ecb-vk-61",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=61",
+    "key": "0000000000000008000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e026c858938b47d28a8758ccfaef0fa8"
+  },
+  {
+    "id": "ecb-vk-62",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=62",
+    "key": "0000000000000004000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3a84b0a26cea6a8d8a94d5b791a0d3e8"
+  },
+  {
+    "id": "ecb-vk-63",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=63",
+    "key": "0000000000000002000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b054259980b45b9d2d7cd6c13200bafc"
+  },
+  {
+    "id": "ecb-vk-64",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=64",
+    "key": "0000000000000001000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "13645dbede21ff7c79c06141ad9e4cd1"
+  },
+  {
+    "id": "ecb-vk-65",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=65",
+    "key": "0000000000000000800000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f29b1370ba8d8cc19ac8df5df77f7319"
+  },
+  {
+    "id": "ecb-vk-66",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=66",
+    "key": "0000000000000000400000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "6a2c94c488d5bd32742f143b2e8d0659"
+  },
+  {
+    "id": "ecb-vk-67",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=67",
+    "key": "0000000000000000200000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "27a0bf748f513f18d4f7831527a3608f"
+  },
+  {
+    "id": "ecb-vk-68",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=68",
+    "key": "0000000000000000100000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "0b0d61e162a88e04c38c19ca668c2ddc"
+  },
+  {
+    "id": "ecb-vk-69",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=69",
+    "key": "0000000000000000080000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4055ba24216ef49fe36e6145a5cd31d4"
+  },
+  {
+    "id": "ecb-vk-70",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=70",
+    "key": "0000000000000000040000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "99699b31ebbe6abe1f7b2afec86dc7e2"
+  },
+  {
+    "id": "ecb-vk-71",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=71",
+    "key": "0000000000000000020000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "c8d70448cba770cd94088f60cbf8c5ac"
+  },
+  {
+    "id": "ecb-vk-72",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=72",
+    "key": "0000000000000000010000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "56c89f1ba6d3ab20465f01f81d00a894"
+  },
+  {
+    "id": "ecb-vk-73",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=73",
+    "key": "0000000000000000008000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "919fc5bbfab8c31f8b2a346fbc2ab282"
+  },
+  {
+    "id": "ecb-vk-74",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=74",
+    "key": "0000000000000000004000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ff57e3ab8751daa252dd0dd917bead8b"
+  },
+  {
+    "id": "ecb-vk-75",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=75",
+    "key": "0000000000000000002000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "90b94853b317ffa8d41f2a32a3a061ab"
+  },
+  {
+    "id": "ecb-vk-76",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=76",
+    "key": "0000000000000000001000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f4a0257d0cf6c8c87d154746c2c94b52"
+  },
+  {
+    "id": "ecb-vk-77",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=77",
+    "key": "0000000000000000000800000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "03666f848f252b501754773cb68cf3b2"
+  },
+  {
+    "id": "ecb-vk-78",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=78",
+    "key": "0000000000000000000400000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f3d0941ddc7412a981c5f6ccab082dc2"
+  },
+  {
+    "id": "ecb-vk-79",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=79",
+    "key": "0000000000000000000200000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "21edd2a11c57ee97aeadfacec20a8691"
+  },
+  {
+    "id": "ecb-vk-80",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=80",
+    "key": "0000000000000000000100000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "577cf09b5606f1443e8b57952004c68d"
+  },
+  {
+    "id": "ecb-vk-81",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=81",
+    "key": "0000000000000000000080000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "0cf408a2fbda07068bdb13a371867fcc"
+  },
+  {
+    "id": "ecb-vk-82",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=82",
+    "key": "0000000000000000000040000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "88542c9e680c27fe8fbe090ad73410b9"
+  },
+  {
+    "id": "ecb-vk-83",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=83",
+    "key": "0000000000000000000020000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7a8ba6dc89a1ad4385d0696afdd89496"
+  },
+  {
+    "id": "ecb-vk-84",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=84",
+    "key": "0000000000000000000010000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b84fa0fa046d5d77ea94cf3e8fded147"
+  },
+  {
+    "id": "ecb-vk-85",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=85",
+    "key": "0000000000000000000008000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d73cb079fb7101c933176352a93bb028"
+  },
+  {
+    "id": "ecb-vk-86",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=86",
+    "key": "0000000000000000000004000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a7c8c1a59e141d608bc91bb69e7b2859"
+  },
+  {
+    "id": "ecb-vk-87",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=87",
+    "key": "0000000000000000000002000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b2da67afe49b33e5edfaf148a17bf06b"
+  },
+  {
+    "id": "ecb-vk-88",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=88",
+    "key": "0000000000000000000001000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ac2db35ed86d358616648d22b52df012"
+  },
+  {
+    "id": "ecb-vk-89",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=89",
+    "key": "0000000000000000000000800000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "662ea9d88a9a2c89581502eaaad074d5"
+  },
+  {
+    "id": "ecb-vk-90",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=90",
+    "key": "0000000000000000000000400000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "773a30dfda8ebce50edfb925343c9ecc"
+  },
+  {
+    "id": "ecb-vk-91",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=91",
+    "key": "0000000000000000000000200000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "10b7242d9c7ca610c20f1183bb949514"
+  },
+  {
+    "id": "ecb-vk-92",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=92",
+    "key": "0000000000000000000000100000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b7df971f9c3444efcc13210292126942"
+  },
+  {
+    "id": "ecb-vk-93",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=93",
+    "key": "0000000000000000000000080000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "13f7406746c6e0cd5666ec04c0e540e2"
+  },
+  {
+    "id": "ecb-vk-94",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=94",
+    "key": "0000000000000000000000040000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "9382384dcaf80cf537e24fc5f2f71a8a"
+  },
+  {
+    "id": "ecb-vk-95",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=95",
+    "key": "0000000000000000000000020000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3d5819934619e09f10e90c4ea7f30f40"
+  },
+  {
+    "id": "ecb-vk-96",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=96",
+    "key": "0000000000000000000000010000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "710446d0a254f68975cd6aaae92212fd"
+  },
+  {
+    "id": "ecb-vk-97",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=97",
+    "key": "0000000000000000000000008000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "0a44fdeaa17e5f3e536a08d7a5b3267b"
+  },
+  {
+    "id": "ecb-vk-98",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=98",
+    "key": "0000000000000000000000004000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bac72f53ee39296d3a23b126f8d8b20b"
+  },
+  {
+    "id": "ecb-vk-99",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=99",
+    "key": "0000000000000000000000002000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "88c342961d0ee83902cb78c29539923d"
+  },
+  {
+    "id": "ecb-vk-100",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=100",
+    "key": "0000000000000000000000001000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cf3b48a6351c4561752d6a209f93a30f"
+  },
+  {
+    "id": "ecb-vk-101",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=101",
+    "key": "0000000000000000000000000800000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "957b107d23f3694f3ffd9957bbe13168"
+  },
+  {
+    "id": "ecb-vk-102",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=102",
+    "key": "0000000000000000000000000400000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "23675e18c1c66b483d55e14ac7f9cc80"
+  },
+  {
+    "id": "ecb-vk-103",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=103",
+    "key": "0000000000000000000000000200000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "955b8619f99f7609201ceeb338f32795"
+  },
+  {
+    "id": "ecb-vk-104",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=104",
+    "key": "0000000000000000000000000100000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "9f2bcb0c28768da3b76206979b14ebc2"
+  },
+  {
+    "id": "ecb-vk-105",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=105",
+    "key": "0000000000000000000000000080000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "258f95a0e86ee0ee8fc020b4a01900f2"
+  },
+  {
+    "id": "ecb-vk-106",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=106",
+    "key": "0000000000000000000000000040000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "fd7b1dd7c7fe279e6a5e2926dd890b5e"
+  },
+  {
+    "id": "ecb-vk-107",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=107",
+    "key": "0000000000000000000000000020000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "59cf38a7c863c623991b5392944cb43c"
+  },
+  {
+    "id": "ecb-vk-108",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=108",
+    "key": "0000000000000000000000000010000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "27bcc9206aec78da48c1e9ab8d1a7a07"
+  },
+  {
+    "id": "ecb-vk-109",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=109",
+    "key": "0000000000000000000000000008000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "62d8460820b18811debb617de7b8ec8c"
+  },
+  {
+    "id": "ecb-vk-110",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=110",
+    "key": "0000000000000000000000000004000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "782d8a4d30ee841edb2e7e88c63b851a"
+  },
+  {
+    "id": "ecb-vk-111",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=111",
+    "key": "0000000000000000000000000002000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4d10d177334397f49211bcb10f207905"
+  },
+  {
+    "id": "ecb-vk-112",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=112",
+    "key": "0000000000000000000000000001000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "c8e608bafe61254a0ddf866bb4d063dd"
+  },
+  {
+    "id": "ecb-vk-113",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=113",
+    "key": "0000000000000000000000000000800000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "05ddab3daea0c64c1077be22da7acdd4"
+  },
+  {
+    "id": "ecb-vk-114",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=114",
+    "key": "0000000000000000000000000000400000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "951388f2be1dd7013a00327fc6db7905"
+  },
+  {
+    "id": "ecb-vk-115",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=115",
+    "key": "0000000000000000000000000000200000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "62f8283651efdf475de8511ea7256ad6"
+  },
+  {
+    "id": "ecb-vk-116",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=116",
+    "key": "0000000000000000000000000000100000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5b259eee6b19ee12d4ce20d2f38d4bcf"
+  },
+  {
+    "id": "ecb-vk-117",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=117",
+    "key": "0000000000000000000000000000080000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "704414e13dcad9df7f593f630e68e13c"
+  },
+  {
+    "id": "ecb-vk-118",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=118",
+    "key": "0000000000000000000000000000040000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "41ad9daac24eccbb454dbaf75d5b9989"
+  },
+  {
+    "id": "ecb-vk-119",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=119",
+    "key": "0000000000000000000000000000020000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "919c54c126b54d7a570d8aba9fce5d08"
+  },
+  {
+    "id": "ecb-vk-120",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=120",
+    "key": "0000000000000000000000000000010000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bc665541ff0f2e86dbdf4444c01ac0ea"
+  },
+  {
+    "id": "ecb-vk-121",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=121",
+    "key": "0000000000000000000000000000008000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "fd30e2d851211506c112d5701b859bc6"
+  },
+  {
+    "id": "ecb-vk-122",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=122",
+    "key": "0000000000000000000000000000004000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7db7b15e4acbdbb0bff4c4eaedc2231e"
+  },
+  {
+    "id": "ecb-vk-123",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=123",
+    "key": "0000000000000000000000000000002000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f0afded56ad72d4c1e57a66eedf4816e"
+  },
+  {
+    "id": "ecb-vk-124",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=124",
+    "key": "0000000000000000000000000000001000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e53b053d9b2e06656138d4a1efa58888"
+  },
+  {
+    "id": "ecb-vk-125",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=125",
+    "key": "0000000000000000000000000000000800000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4dabe13a3e656e95150440f81dd92666"
+  },
+  {
+    "id": "ecb-vk-126",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=126",
+    "key": "0000000000000000000000000000000400000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "175d44dfde1ead6e0e6862b511aa7007"
+  },
+  {
+    "id": "ecb-vk-127",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=127",
+    "key": "0000000000000000000000000000000200000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "09b690f493f5c779e8b6acd09667a997"
+  },
+  {
+    "id": "ecb-vk-128",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=128",
+    "key": "0000000000000000000000000000000100000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "68d0e4cca0119eed57abf3c7574bda8b"
+  },
+  {
+    "id": "ecb-vk-129",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=129",
+    "key": "0000000000000000000000000000000080000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "12c00618da7eba5efa5e58d2696d891f"
+  },
+  {
+    "id": "ecb-vk-130",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=130",
+    "key": "0000000000000000000000000000000040000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5dce21af0d23bc5aefd4ea331b16219a"
+  },
+  {
+    "id": "ecb-vk-131",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=131",
+    "key": "0000000000000000000000000000000020000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a5d7135a053b904d44b40e4e21693751"
+  },
+  {
+    "id": "ecb-vk-132",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=132",
+    "key": "0000000000000000000000000000000010000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3257cec675bf755fee67a44d7edf2731"
+  },
+  {
+    "id": "ecb-vk-133",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=133",
+    "key": "0000000000000000000000000000000008000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "324d30ddc6979f17a3beaea3a76ad44c"
+  },
+  {
+    "id": "ecb-vk-134",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=134",
+    "key": "0000000000000000000000000000000004000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a1aa0e04e2b61861796fd2aa30fbeb05"
+  },
+  {
+    "id": "ecb-vk-135",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=135",
+    "key": "0000000000000000000000000000000002000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "90ca81df4000404b567f5cfa9d193cb3"
+  },
+  {
+    "id": "ecb-vk-136",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=136",
+    "key": "0000000000000000000000000000000001000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a2e6864259483d059b57bb921b7fbd99"
+  },
+  {
+    "id": "ecb-vk-137",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=137",
+    "key": "0000000000000000000000000000000000800000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "545690c09c8c396f1273510da9065c12"
+  },
+  {
+    "id": "ecb-vk-138",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=138",
+    "key": "0000000000000000000000000000000000400000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "16d86fcc5910e2dd0cea4dd5219b2d03"
+  },
+  {
+    "id": "ecb-vk-139",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=139",
+    "key": "0000000000000000000000000000000000200000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ec4114c19dd5711cd927b0dbe34aab4b"
+  },
+  {
+    "id": "ecb-vk-140",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=140",
+    "key": "0000000000000000000000000000000000100000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a78c62d8fd439e5b10a7ef436714ac22"
+  },
+  {
+    "id": "ecb-vk-141",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=141",
+    "key": "0000000000000000000000000000000000080000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ba5d708cba34f782da00c7643c971db9"
+  },
+  {
+    "id": "ecb-vk-142",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=142",
+    "key": "0000000000000000000000000000000000040000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7db9adcfa26c1e784e7f485bd0a0a52c"
+  },
+  {
+    "id": "ecb-vk-143",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=143",
+    "key": "0000000000000000000000000000000000020000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8a025ced99af1047c5345358a291cdbb"
+  },
+  {
+    "id": "ecb-vk-144",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=144",
+    "key": "0000000000000000000000000000000000010000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "187a1824d390ad2798e4f2264e5f1f21"
+  },
+  {
+    "id": "ecb-vk-145",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=145",
+    "key": "0000000000000000000000000000000000008000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ba28de5c32353c65b97a59889e7a7a40"
+  },
+  {
+    "id": "ecb-vk-146",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=146",
+    "key": "0000000000000000000000000000000000004000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5d486ab86a883029ec74916851fffa11"
+  },
+  {
+    "id": "ecb-vk-147",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=147",
+    "key": "0000000000000000000000000000000000002000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f9c79d54ceee6170b195f4d30fa63fe0"
+  },
+  {
+    "id": "ecb-vk-148",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=148",
+    "key": "0000000000000000000000000000000000001000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "96b8429f476485f8cc2e204534a8b64e"
+  },
+  {
+    "id": "ecb-vk-149",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=149",
+    "key": "0000000000000000000000000000000000000800000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "13061d65fef26f5acaaf3b55fdb98c36"
+  },
+  {
+    "id": "ecb-vk-150",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=150",
+    "key": "0000000000000000000000000000000000000400000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "c72dc86f70b40169b3456783a611dae9"
+  },
+  {
+    "id": "ecb-vk-151",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=151",
+    "key": "0000000000000000000000000000000000000200000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "82aa2db6fee9212968d8282a1bf3242b"
+  },
+  {
+    "id": "ecb-vk-152",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=152",
+    "key": "0000000000000000000000000000000000000100000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "220c8b197f54f8e86dae575b07a570ef"
+  },
+  {
+    "id": "ecb-vk-153",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=153",
+    "key": "0000000000000000000000000000000000000080000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "873c47f6f75be9f710f91f2c54a69a7a"
+  },
+  {
+    "id": "ecb-vk-154",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=154",
+    "key": "0000000000000000000000000000000000000040000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "0392fa7bb908fef23774772f74ac968d"
+  },
+  {
+    "id": "ecb-vk-155",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=155",
+    "key": "0000000000000000000000000000000000000020000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a94203746a266c5744c16bf4e8dfa6d7"
+  },
+  {
+    "id": "ecb-vk-156",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=156",
+    "key": "0000000000000000000000000000000000000010000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d3ba78ad6b01cc7221fa7778699c8316"
+  },
+  {
+    "id": "ecb-vk-157",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=157",
+    "key": "0000000000000000000000000000000000000008000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "994fdcc09c25400d14c05117b936eecd"
+  },
+  {
+    "id": "ecb-vk-158",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=158",
+    "key": "0000000000000000000000000000000000000004000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4012f67b2a0bef2623ca6ac5b054be62"
+  },
+  {
+    "id": "ecb-vk-159",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=159",
+    "key": "0000000000000000000000000000000000000002000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "1134af65e6d3d5e3d3c23a499ee2f677"
+  },
+  {
+    "id": "ecb-vk-160",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=160",
+    "key": "0000000000000000000000000000000000000001000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "6b35a344bd8dfd4002f5f22ea288f8e6"
+  },
+  {
+    "id": "ecb-vk-161",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=161",
+    "key": "0000000000000000000000000000000000000000800000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d293d438c563b8eb3ff26e23a7323b74"
+  },
+  {
+    "id": "ecb-vk-162",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=162",
+    "key": "0000000000000000000000000000000000000000400000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8085b7a7b939fa37bc4e1d746e9f9b37"
+  },
+  {
+    "id": "ecb-vk-163",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=163",
+    "key": "0000000000000000000000000000000000000000200000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d628ad150e15f413010be15e391d3f48"
+  },
+  {
+    "id": "ecb-vk-164",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=164",
+    "key": "0000000000000000000000000000000000000000100000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a5c2ac88b6fd4c57cb4f2c2920a584ef"
+  },
+  {
+    "id": "ecb-vk-165",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=165",
+    "key": "0000000000000000000000000000000000000000080000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d7f5183f6bab04b87a1abaa3914da848"
+  },
+  {
+    "id": "ecb-vk-166",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=166",
+    "key": "0000000000000000000000000000000000000000040000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3b2116bd2e362fc8985a0f0c618df58a"
+  },
+  {
+    "id": "ecb-vk-167",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=167",
+    "key": "0000000000000000000000000000000000000000020000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bf31e8de8342a32bbd80a8f91507bada"
+  },
+  {
+    "id": "ecb-vk-168",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=168",
+    "key": "0000000000000000000000000000000000000000010000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "aa04a56c13507ae5137657546766ae2d"
+  },
+  {
+    "id": "ecb-vk-169",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=169",
+    "key": "0000000000000000000000000000000000000000008000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "72b9d7628ab21df89666e50517c50574"
+  },
+  {
+    "id": "ecb-vk-170",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=170",
+    "key": "0000000000000000000000000000000000000000004000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "2b8de8d2d3332e6a30215acc10a69847"
+  },
+  {
+    "id": "ecb-vk-171",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=171",
+    "key": "0000000000000000000000000000000000000000002000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ac421c73a789d79b452623dafd3d6d0b"
+  },
+  {
+    "id": "ecb-vk-172",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=172",
+    "key": "0000000000000000000000000000000000000000001000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "995207d8cf8c10904c0f47652c9c4287"
+  },
+  {
+    "id": "ecb-vk-173",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=173",
+    "key": "0000000000000000000000000000000000000000000800000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f83bd19a357bd7901c0e8fbefcf857ed"
+  },
+  {
+    "id": "ecb-vk-174",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=174",
+    "key": "0000000000000000000000000000000000000000000400000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f42bb427c894a072c861c1425cbd71bc"
+  },
+  {
+    "id": "ecb-vk-175",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=175",
+    "key": "0000000000000000000000000000000000000000000200000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3d1ec73b166dc0120ddf24267907c0f9"
+  },
+  {
+    "id": "ecb-vk-176",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=176",
+    "key": "0000000000000000000000000000000000000000000100000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8ef136af5d7d1b513fb59fa21f7837a1"
+  },
+  {
+    "id": "ecb-vk-177",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=177",
+    "key": "0000000000000000000000000000000000000000000080000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "eb4bba7f94ce9429255a583d2f9810cd"
+  },
+  {
+    "id": "ecb-vk-178",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=178",
+    "key": "0000000000000000000000000000000000000000000040000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5fe1c3bcd24818948514cb5a32ffd0a1"
+  },
+  {
+    "id": "ecb-vk-179",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=179",
+    "key": "0000000000000000000000000000000000000000000020000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a990117e78d1c5bd7833b96a4a180744"
+  },
+  {
+    "id": "ecb-vk-180",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=180",
+    "key": "0000000000000000000000000000000000000000000010000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e63684cdc37e6768c45012ea00d008e4"
+  },
+  {
+    "id": "ecb-vk-181",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=181",
+    "key": "0000000000000000000000000000000000000000000008000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "78b711f290da924caf1e4f1e11a08f4f"
+  },
+  {
+    "id": "ecb-vk-182",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=182",
+    "key": "0000000000000000000000000000000000000000000004000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "85b7f0d391af9268643d9c0b72433a99"
+  },
+  {
+    "id": "ecb-vk-183",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=183",
+    "key": "0000000000000000000000000000000000000000000002000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f51410475b33fbd3db2117b5c17c82d4"
+  },
+  {
+    "id": "ecb-vk-184",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=184",
+    "key": "0000000000000000000000000000000000000000000001000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a3c5bf72f39940dc7dafb474a77a6114"
+  },
+  {
+    "id": "ecb-vk-185",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=185",
+    "key": "0000000000000000000000000000000000000000000000800000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4efb0e18fb2f96fb6f81514bce0a7bbd"
+  },
+  {
+    "id": "ecb-vk-186",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=186",
+    "key": "0000000000000000000000000000000000000000000000400000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "10112f5abbf246996860b843fc7159f5"
+  },
+  {
+    "id": "ecb-vk-187",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=187",
+    "key": "0000000000000000000000000000000000000000000000200000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "94a91373701569b8c21487a7bdb164b6"
+  },
+  {
+    "id": "ecb-vk-188",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=188",
+    "key": "0000000000000000000000000000000000000000000000100000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a466821bd64f552c0610adb737c562cd"
+  },
+  {
+    "id": "ecb-vk-189",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=189",
+    "key": "0000000000000000000000000000000000000000000000080000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "511be2ba9f2a272ca2f5c1d0f3e249c1"
+  },
+  {
+    "id": "ecb-vk-190",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=190",
+    "key": "0000000000000000000000000000000000000000000000040000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5578ccf8b92d48363eed4601661eb56e"
+  },
+  {
+    "id": "ecb-vk-191",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=191",
+    "key": "0000000000000000000000000000000000000000000000020000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bf90e87173a45115c811b6319c24fc4a"
+  },
+  {
+    "id": "ecb-vk-192",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=192",
+    "key": "0000000000000000000000000000000000000000000000010000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8029ee840d130319330b432d95db9aa7"
+  },
+  {
+    "id": "ecb-vk-193",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=193",
+    "key": "0000000000000000000000000000000000000000000000008000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "19d6d9f45582481a573d77917e778f3c"
+  },
+  {
+    "id": "ecb-vk-194",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=194",
+    "key": "0000000000000000000000000000000000000000000000004000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "556d552fde7c64227e2b72776488d6c1"
+  },
+  {
+    "id": "ecb-vk-195",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=195",
+    "key": "0000000000000000000000000000000000000000000000002000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3e81b51a214cc1f1cf6f35f9106a84bc"
+  },
+  {
+    "id": "ecb-vk-196",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=196",
+    "key": "0000000000000000000000000000000000000000000000001000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4e48243857ecb700f8f16872e0bb4fa9"
+  },
+  {
+    "id": "ecb-vk-197",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=197",
+    "key": "0000000000000000000000000000000000000000000000000800000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "681654df6668cddf1d3d604483ab483b"
+  },
+  {
+    "id": "ecb-vk-198",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=198",
+    "key": "0000000000000000000000000000000000000000000000000400000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "bd6ceefd85a336e4f12d42076573eca2"
+  },
+  {
+    "id": "ecb-vk-199",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=199",
+    "key": "0000000000000000000000000000000000000000000000000200000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7488f9790fec8aae2aaddf6a600629b3"
+  },
+  {
+    "id": "ecb-vk-200",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=200",
+    "key": "0000000000000000000000000000000000000000000000000100000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "669c36695c33b63f16077cae9aa940aa"
+  },
+  {
+    "id": "ecb-vk-201",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=201",
+    "key": "0000000000000000000000000000000000000000000000000080000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7ce998a357384159c9b34a9a8ac7df78"
+  },
+  {
+    "id": "ecb-vk-202",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=202",
+    "key": "0000000000000000000000000000000000000000000000000040000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "51be07ba8106a19ccc2005b8b3932fbf"
+  },
+  {
+    "id": "ecb-vk-203",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=203",
+    "key": "0000000000000000000000000000000000000000000000000020000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "2634245a6ec3f17a35b7fe1d3e17f769"
+  },
+  {
+    "id": "ecb-vk-204",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=204",
+    "key": "0000000000000000000000000000000000000000000000000010000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "24d4114760bce04c0109c06cce199f6c"
+  },
+  {
+    "id": "ecb-vk-205",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=205",
+    "key": "0000000000000000000000000000000000000000000000000008000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3f055452fcd596c6d588bd48bb5d5080"
+  },
+  {
+    "id": "ecb-vk-206",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=206",
+    "key": "0000000000000000000000000000000000000000000000000004000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "a1d97f66def90de14cc2bfaff09286bb"
+  },
+  {
+    "id": "ecb-vk-207",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=207",
+    "key": "0000000000000000000000000000000000000000000000000002000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "80442dc4ebfb53b86e232d886ca166b9"
+  },
+  {
+    "id": "ecb-vk-208",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=208",
+    "key": "0000000000000000000000000000000000000000000000000001000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "76a593802c6a691152e8a04e5de2d05a"
+  },
+  {
+    "id": "ecb-vk-209",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=209",
+    "key": "0000000000000000000000000000000000000000000000000000800000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f923a147e00807d58fb9c686e01f7e07"
+  },
+  {
+    "id": "ecb-vk-210",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=210",
+    "key": "0000000000000000000000000000000000000000000000000000400000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8ea3b396d561a3cfce729a0b59647760"
+  },
+  {
+    "id": "ecb-vk-211",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=211",
+    "key": "0000000000000000000000000000000000000000000000000000200000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "4aa735d710704790c060bad696dacabe"
+  },
+  {
+    "id": "ecb-vk-212",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=212",
+    "key": "0000000000000000000000000000000000000000000000000000100000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7f7c322d82557737f5407a797069b711"
+  },
+  {
+    "id": "ecb-vk-213",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=213",
+    "key": "0000000000000000000000000000000000000000000000000000080000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5094418c55b7d591efdb7097cb95b16d"
+  },
+  {
+    "id": "ecb-vk-214",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=214",
+    "key": "0000000000000000000000000000000000000000000000000000040000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cc014984abdfb760a835846668340929"
+  },
+  {
+    "id": "ecb-vk-215",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=215",
+    "key": "0000000000000000000000000000000000000000000000000000020000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "18f86ea6c633228579c5728ff070ac21"
+  },
+  {
+    "id": "ecb-vk-216",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=216",
+    "key": "0000000000000000000000000000000000000000000000000000010000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "afcf921e4fa24fdef85edac12cd479f1"
+  },
+  {
+    "id": "ecb-vk-217",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=217",
+    "key": "0000000000000000000000000000000000000000000000000000008000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "684085d0be8ae0d617b2efef62caac93"
+  },
+  {
+    "id": "ecb-vk-218",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=218",
+    "key": "0000000000000000000000000000000000000000000000000000004000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "04c7b0268eaefed098c815935d868cf9"
+  },
+  {
+    "id": "ecb-vk-219",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=219",
+    "key": "0000000000000000000000000000000000000000000000000000002000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "39ae859d255487a68093a376d358bbc2"
+  },
+  {
+    "id": "ecb-vk-220",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=220",
+    "key": "0000000000000000000000000000000000000000000000000000001000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f1218b59e947816041b21ac28685ef36"
+  },
+  {
+    "id": "ecb-vk-221",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=221",
+    "key": "0000000000000000000000000000000000000000000000000000000800000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b9be024d06447f8965e480b33975e36f"
+  },
+  {
+    "id": "ecb-vk-222",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=222",
+    "key": "0000000000000000000000000000000000000000000000000000000400000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "24ecd5b3178150233bd38a4b9f8ebc86"
+  },
+  {
+    "id": "ecb-vk-223",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=223",
+    "key": "0000000000000000000000000000000000000000000000000000000200000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "7ad12485e896037a8d1a4abe8a80b9bb"
+  },
+  {
+    "id": "ecb-vk-224",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=224",
+    "key": "0000000000000000000000000000000000000000000000000000000100000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cec561c6f4c45cc944371e5d1c18edf1"
+  },
+  {
+    "id": "ecb-vk-225",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=225",
+    "key": "0000000000000000000000000000000000000000000000000000000080000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "f4b1088b0858a3737df2c90fd919d1d4"
+  },
+  {
+    "id": "ecb-vk-226",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=226",
+    "key": "0000000000000000000000000000000000000000000000000000000040000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5ea6d1b9881ce230b8eabac59b7f5393"
+  },
+  {
+    "id": "ecb-vk-227",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=227",
+    "key": "0000000000000000000000000000000000000000000000000000000020000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8023134fac8bf5fda86368bda618aef7"
+  },
+  {
+    "id": "ecb-vk-228",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=228",
+    "key": "0000000000000000000000000000000000000000000000000000000010000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "d37285234a927061bec9f8aae0e796c8"
+  },
+  {
+    "id": "ecb-vk-229",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=229",
+    "key": "0000000000000000000000000000000000000000000000000000000008000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "68ac18db2fbf0a4a095a4b3344bf035d"
+  },
+  {
+    "id": "ecb-vk-230",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=230",
+    "key": "0000000000000000000000000000000000000000000000000000000004000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "563868079c5df91e3b47b370b0bbb820"
+  },
+  {
+    "id": "ecb-vk-231",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=231",
+    "key": "0000000000000000000000000000000000000000000000000000000002000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "86c3bb221834f7507505434e4f98dc92"
+  },
+  {
+    "id": "ecb-vk-232",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=232",
+    "key": "0000000000000000000000000000000000000000000000000000000001000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "fd8220818731607d8b69ac5963d0fac9"
+  },
+  {
+    "id": "ecb-vk-233",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=233",
+    "key": "0000000000000000000000000000000000000000000000000000000000800000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "550726375abb0f9a7c010dc4e47833f9"
+  },
+  {
+    "id": "ecb-vk-234",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=234",
+    "key": "0000000000000000000000000000000000000000000000000000000000400000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8ab5e8973a5d6648517d151295091c0e"
+  },
+  {
+    "id": "ecb-vk-235",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=235",
+    "key": "0000000000000000000000000000000000000000000000000000000000200000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "338bb4b5569aa06411b9911381f350b2"
+  },
+  {
+    "id": "ecb-vk-236",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=236",
+    "key": "0000000000000000000000000000000000000000000000000000000000100000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "332d696ec49df4b58c5fa9cc84773f47"
+  },
+  {
+    "id": "ecb-vk-237",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=237",
+    "key": "0000000000000000000000000000000000000000000000000000000000080000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "deb5ac8f895aff45ba5815d4912d8371"
+  },
+  {
+    "id": "ecb-vk-238",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=238",
+    "key": "0000000000000000000000000000000000000000000000000000000000040000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "89a49d3ab772d0fdae05fc692eaf6c7b"
+  },
+  {
+    "id": "ecb-vk-239",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=239",
+    "key": "0000000000000000000000000000000000000000000000000000000000020000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "02116e6aefc21a4d4d64ca27ab7af31e"
+  },
+  {
+    "id": "ecb-vk-240",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=240",
+    "key": "0000000000000000000000000000000000000000000000000000000000010000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "58f79ff1810ca4b0e0178f7d9c24a581"
+  },
+  {
+    "id": "ecb-vk-241",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=241",
+    "key": "0000000000000000000000000000000000000000000000000000000000008000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "686fb1ed659d9bf17da2bb79ac636c93"
+  },
+  {
+    "id": "ecb-vk-242",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=242",
+    "key": "0000000000000000000000000000000000000000000000000000000000004000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "1c5c176c4f5796b2c34d2a12858eb511"
+  },
+  {
+    "id": "ecb-vk-243",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=243",
+    "key": "0000000000000000000000000000000000000000000000000000000000002000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "2a94b92cc9c4776817c0a77d49e24f22"
+  },
+  {
+    "id": "ecb-vk-244",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=244",
+    "key": "0000000000000000000000000000000000000000000000000000000000001000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "890583a6c9549a3dcafbd54bf391bc8f"
+  },
+  {
+    "id": "ecb-vk-245",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=245",
+    "key": "0000000000000000000000000000000000000000000000000000000000000800",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ea88a883197e483b4aa16316ea97ccbb"
+  },
+  {
+    "id": "ecb-vk-246",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=246",
+    "key": "0000000000000000000000000000000000000000000000000000000000000400",
+    "pt": "00000000000000000000000000000000",
+    "ct": "cc5732ceb99a0a0353baba6432bcbe9f"
+  },
+  {
+    "id": "ecb-vk-247",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=247",
+    "key": "0000000000000000000000000000000000000000000000000000000000000200",
+    "pt": "00000000000000000000000000000000",
+    "ct": "88811b506d565779f09de9bdf8702bd8"
+  },
+  {
+    "id": "ecb-vk-248",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=248",
+    "key": "0000000000000000000000000000000000000000000000000000000000000100",
+    "pt": "00000000000000000000000000000000",
+    "ct": "e11fee3ad4a9a03956704b58720c92dd"
+  },
+  {
+    "id": "ecb-vk-249",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=249",
+    "key": "0000000000000000000000000000000000000000000000000000000000000080",
+    "pt": "00000000000000000000000000000000",
+    "ct": "644555dfb9ce8edaf888ee142b5577f1"
+  },
+  {
+    "id": "ecb-vk-250",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=250",
+    "key": "0000000000000000000000000000000000000000000000000000000000000040",
+    "pt": "00000000000000000000000000000000",
+    "ct": "716e2bbcbd8ff7e7335784b767f27ca9"
+  },
+  {
+    "id": "ecb-vk-251",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=251",
+    "key": "0000000000000000000000000000000000000000000000000000000000000020",
+    "pt": "00000000000000000000000000000000",
+    "ct": "83588863f183ece04e95629a322f9a09"
+  },
+  {
+    "id": "ecb-vk-252",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=252",
+    "key": "0000000000000000000000000000000000000000000000000000000000000010",
+    "pt": "00000000000000000000000000000000",
+    "ct": "5e2833ec95ace6b93af28c6fcdbce5d5"
+  },
+  {
+    "id": "ecb-vk-253",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=253",
+    "key": "0000000000000000000000000000000000000000000000000000000000000008",
+    "pt": "00000000000000000000000000000000",
+    "ct": "b3efcf17f0e1b275d413dd4d3a5cae68"
+  },
+  {
+    "id": "ecb-vk-254",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=254",
+    "key": "0000000000000000000000000000000000000000000000000000000000000004",
+    "pt": "00000000000000000000000000000000",
+    "ct": "3c943e1a2e7e56e4b185302d2d5c5dbd"
+  },
+  {
+    "id": "ecb-vk-255",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=255",
+    "key": "0000000000000000000000000000000000000000000000000000000000000002",
+    "pt": "00000000000000000000000000000000",
+    "ct": "8cb4e2498382b523dce6f7c17c91400b"
+  },
+  {
+    "id": "ecb-vk-256",
+    "group": "ecb-vk",
+    "source": "ECB_VK.TXT KEYSIZE=256 I=256",
+    "key": "0000000000000000000000000000000000000000000000000000000000000001",
+    "pt": "00000000000000000000000000000000",
+    "ct": "85f345366155d13f8f257734d2cbd6d9"
+  },
+  {
+    "id": "ecb-vt-1",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=1",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "80000000000000000000000000000000",
+    "ct": "23a385f617f313dac05bcb7eabd61807"
+  },
+  {
+    "id": "ecb-vt-2",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=2",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "40000000000000000000000000000000",
+    "ct": "35be2b4738602a1da3de5c9e7e871923"
+  },
+  {
+    "id": "ecb-vt-3",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=3",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "20000000000000000000000000000000",
+    "ct": "03e8bb7a568e95ba792dce77d5523c2b"
+  },
+  {
+    "id": "ecb-vt-4",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=4",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "10000000000000000000000000000000",
+    "ct": "d3acbe92c482d2e806fd837e41dbb288"
+  },
+  {
+    "id": "ecb-vt-5",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=5",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "08000000000000000000000000000000",
+    "ct": "dc3b1c37c69b4059eaadf03fcd016eb4"
+  },
+  {
+    "id": "ecb-vt-6",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=6",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "04000000000000000000000000000000",
+    "ct": "3c9d9bd904e0e6916089a4bac35e5368"
+  },
+  {
+    "id": "ecb-vt-7",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=7",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "02000000000000000000000000000000",
+    "ct": "c47da045701b93a388e76fcbcd349f22"
+  },
+  {
+    "id": "ecb-vt-8",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=8",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "01000000000000000000000000000000",
+    "ct": "52f264b196925a345ca5adc57c234b96"
+  },
+  {
+    "id": "ecb-vt-9",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=9",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00800000000000000000000000000000",
+    "ct": "c923754c5ad2e3f842d01705a716be8a"
+  },
+  {
+    "id": "ecb-vt-10",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=10",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00400000000000000000000000000000",
+    "ct": "630075c7563cdbacdfeadb781cc9467c"
+  },
+  {
+    "id": "ecb-vt-11",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=11",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00200000000000000000000000000000",
+    "ct": "cb4f69bcc76a2499c6fcfbbe4ceb8cfb"
+  },
+  {
+    "id": "ecb-vt-12",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=12",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00100000000000000000000000000000",
+    "ct": "0442f15ea2bd6d9eb773f9b99804df56"
+  },
+  {
+    "id": "ecb-vt-13",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=13",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00080000000000000000000000000000",
+    "ct": "9ce6896c15c3cc00e2aa1944d7117b98"
+  },
+  {
+    "id": "ecb-vt-14",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=14",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00040000000000000000000000000000",
+    "ct": "e934066740023616b349f45582442647"
+  },
+  {
+    "id": "ecb-vt-15",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=15",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00020000000000000000000000000000",
+    "ct": "d08ef37a59d94ed645b1d1b160e3e816"
+  },
+  {
+    "id": "ecb-vt-16",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=16",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00010000000000000000000000000000",
+    "ct": "e91891cac17fe493c7167c6cb59dcb69"
+  },
+  {
+    "id": "ecb-vt-17",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=17",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00008000000000000000000000000000",
+    "ct": "b27a42d2c870dc96bc6c551218c44cc4"
+  },
+  {
+    "id": "ecb-vt-18",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=18",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00004000000000000000000000000000",
+    "ct": "ce8d23e64e6bc18208ceeb282e387326"
+  },
+  {
+    "id": "ecb-vt-19",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=19",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00002000000000000000000000000000",
+    "ct": "36f76678a27f2f5a436073d5ada4ab3b"
+  },
+  {
+    "id": "ecb-vt-20",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=20",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00001000000000000000000000000000",
+    "ct": "d0eaa36f9a648905b277f0bd24b1a339"
+  },
+  {
+    "id": "ecb-vt-21",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=21",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000800000000000000000000000000",
+    "ct": "82be0e3673e7872bf79bbe2a45f4bd93"
+  },
+  {
+    "id": "ecb-vt-22",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=22",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000400000000000000000000000000",
+    "ct": "013cae3986083f8d321273d68ca9784d"
+  },
+  {
+    "id": "ecb-vt-23",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=23",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000200000000000000000000000000",
+    "ct": "0a7fcf71dac023718153ffb761baebef"
+  },
+  {
+    "id": "ecb-vt-24",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=24",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000100000000000000000000000000",
+    "ct": "c784c5ea8ce3897f153336047d2fe3e0"
+  },
+  {
+    "id": "ecb-vt-25",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=25",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000080000000000000000000000000",
+    "ct": "fe776b4476a4f029e5ea9293e3c1bca1"
+  },
+  {
+    "id": "ecb-vt-26",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=26",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000040000000000000000000000000",
+    "ct": "302a5f9a73b07d83699eb9de1d86db7b"
+  },
+  {
+    "id": "ecb-vt-27",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=27",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000020000000000000000000000000",
+    "ct": "e6c43f6f62f1eee0bdb3484f325053b6"
+  },
+  {
+    "id": "ecb-vt-28",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=28",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000010000000000000000000000000",
+    "ct": "c5579556f710eacfad9319aa85b89f6f"
+  },
+  {
+    "id": "ecb-vt-29",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=29",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000008000000000000000000000000",
+    "ct": "96c88e46c1c2ba0b583f30fe0248a794"
+  },
+  {
+    "id": "ecb-vt-30",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=30",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000004000000000000000000000000",
+    "ct": "287d27fb1ca40821294b1afc868f3a6f"
+  },
+  {
+    "id": "ecb-vt-31",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=31",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000002000000000000000000000000",
+    "ct": "f4602df76a24010de5a1353043cf178e"
+  },
+  {
+    "id": "ecb-vt-32",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=32",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000001000000000000000000000000",
+    "ct": "47f98aa9df5e7314d3d5571ef6b95284"
+  },
+  {
+    "id": "ecb-vt-33",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=33",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000800000000000000000000000",
+    "ct": "77cbf7dca60f913fd9c82ac65212ebb2"
+  },
+  {
+    "id": "ecb-vt-34",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=34",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000400000000000000000000000",
+    "ct": "beb1c2bc4b5c363fcf5a0466883079a9"
+  },
+  {
+    "id": "ecb-vt-35",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=35",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000200000000000000000000000",
+    "ct": "2ab8b9254adbdce17f0a719815deff7e"
+  },
+  {
+    "id": "ecb-vt-36",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=36",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000100000000000000000000000",
+    "ct": "75a30ceaa03af66e44a85dc66deb20c9"
+  },
+  {
+    "id": "ecb-vt-37",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=37",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000080000000000000000000000",
+    "ct": "c37e64ce86b615573c4c42bbe71dacd8"
+  },
+  {
+    "id": "ecb-vt-38",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=38",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000040000000000000000000000",
+    "ct": "284cb50259a96cced1c1c64d8b603024"
+  },
+  {
+    "id": "ecb-vt-39",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=39",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000020000000000000000000000",
+    "ct": "be346b07869425cbca54f93d7a1f4035"
+  },
+  {
+    "id": "ecb-vt-40",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=40",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000010000000000000000000000",
+    "ct": "60ee2023b03033a972e28e4a21c7005f"
+  },
+  {
+    "id": "ecb-vt-41",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=41",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000008000000000000000000000",
+    "ct": "4e1fd4bc99aea3bcc6b9066ec6329d43"
+  },
+  {
+    "id": "ecb-vt-42",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=42",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000004000000000000000000000",
+    "ct": "079bdf2dad2ce6fb7d21bbd76a7abf48"
+  },
+  {
+    "id": "ecb-vt-43",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=43",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000002000000000000000000000",
+    "ct": "6b933d9914169c2a704e52ec6d7e4e1d"
+  },
+  {
+    "id": "ecb-vt-44",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=44",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000001000000000000000000000",
+    "ct": "fd854a50372e5d301367d8e98cc88028"
+  },
+  {
+    "id": "ecb-vt-45",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=45",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000800000000000000000000",
+    "ct": "8ce94a2c43b01825ce5f271135481bb2"
+  },
+  {
+    "id": "ecb-vt-46",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=46",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000400000000000000000000",
+    "ct": "73a43c713898ba7d7d2b6bc8673a7aaa"
+  },
+  {
+    "id": "ecb-vt-47",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=47",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000200000000000000000000",
+    "ct": "13873cfbded482c0b7b435025a9f1cf4"
+  },
+  {
+    "id": "ecb-vt-48",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=48",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000100000000000000000000",
+    "ct": "3f168cd782896f22c56a92a09ea7e162"
+  },
+  {
+    "id": "ecb-vt-49",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=49",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000080000000000000000000",
+    "ct": "bcdf1c8686e68810fe90b16ecab46147"
+  },
+  {
+    "id": "ecb-vt-50",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=50",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000040000000000000000000",
+    "ct": "95c18eba59e3cb6359de7cce9e8751f9"
+  },
+  {
+    "id": "ecb-vt-51",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=51",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000020000000000000000000",
+    "ct": "03cfea7d36d56552cdef806215ea7596"
+  },
+  {
+    "id": "ecb-vt-52",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=52",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000010000000000000000000",
+    "ct": "cc189a2e8f529eb139dca2033109f40b"
+  },
+  {
+    "id": "ecb-vt-53",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=53",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000008000000000000000000",
+    "ct": "453912532144ced54b7d4049bc8b8cf2"
+  },
+  {
+    "id": "ecb-vt-54",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=54",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000004000000000000000000",
+    "ct": "c6dbbf405a056a80ca788267538fe8f0"
+  },
+  {
+    "id": "ecb-vt-55",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=55",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000002000000000000000000",
+    "ct": "2eb5e272874ce244a328ba6410480b4c"
+  },
+  {
+    "id": "ecb-vt-56",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=56",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000001000000000000000000",
+    "ct": "263bfb611cbd9d9c7ff6b1a9e3276696"
+  },
+  {
+    "id": "ecb-vt-57",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=57",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000800000000000000000",
+    "ct": "9cc3eb61a9907f5f22251239a9eb38ed"
+  },
+  {
+    "id": "ecb-vt-58",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=58",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000400000000000000000",
+    "ct": "726a3ee922edfe52206c2191e1f045f4"
+  },
+  {
+    "id": "ecb-vt-59",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=59",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000200000000000000000",
+    "ct": "1344c1e04a9d97668a240d82396ac021"
+  },
+  {
+    "id": "ecb-vt-60",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=60",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000100000000000000000",
+    "ct": "9067baa44c264e9a2aec292390a6f492"
+  },
+  {
+    "id": "ecb-vt-61",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=61",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000080000000000000000",
+    "ct": "1176621bd24d35670b08d6a065806b02"
+  },
+  {
+    "id": "ecb-vt-62",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=62",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000040000000000000000",
+    "ct": "df0d31d14d81fd086e8e32479919fdbc"
+  },
+  {
+    "id": "ecb-vt-63",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=63",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000020000000000000000",
+    "ct": "44bad80b0ba01e971adc4139d6de0c36"
+  },
+  {
+    "id": "ecb-vt-64",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=64",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000010000000000000000",
+    "ct": "76c59131effae14058d99e22698b602d"
+  },
+  {
+    "id": "ecb-vt-65",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=65",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000008000000000000000",
+    "ct": "7604d9f3110f8440917abcea49710ada"
+  },
+  {
+    "id": "ecb-vt-66",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=66",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000004000000000000000",
+    "ct": "4584fcbb487171176c4318082efefdf7"
+  },
+  {
+    "id": "ecb-vt-67",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=67",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000002000000000000000",
+    "ct": "019d3b42fa31a9f9175759e6c3193a07"
+  },
+  {
+    "id": "ecb-vt-68",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=68",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000001000000000000000",
+    "ct": "c324ff5f71a974f13f5d83226441e3bd"
+  },
+  {
+    "id": "ecb-vt-69",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=69",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000800000000000000",
+    "ct": "d9df41408dff80de7c9571706b39038f"
+  },
+  {
+    "id": "ecb-vt-70",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=70",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000400000000000000",
+    "ct": "fbb99a524ac23d74047d814ec0aedbe2"
+  },
+  {
+    "id": "ecb-vt-71",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=71",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000200000000000000",
+    "ct": "877c855e25345f6c7db4237ecf64c874"
+  },
+  {
+    "id": "ecb-vt-72",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=72",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000100000000000000",
+    "ct": "206500f822c1305f9d61f49fc57afbf2"
+  },
+  {
+    "id": "ecb-vt-73",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=73",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000080000000000000",
+    "ct": "c7538d97a78844c3c00740865e26755b"
+  },
+  {
+    "id": "ecb-vt-74",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=74",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000040000000000000",
+    "ct": "fadbc4a6e4564041ada094c603cabaa4"
+  },
+  {
+    "id": "ecb-vt-75",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=75",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000020000000000000",
+    "ct": "04c482e0707de6dc1917727d00c4fa6b"
+  },
+  {
+    "id": "ecb-vt-76",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=76",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000010000000000000",
+    "ct": "ee36b8996aff98bea6e2115b9d173321"
+  },
+  {
+    "id": "ecb-vt-77",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=77",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000008000000000000",
+    "ct": "dba4a5f38b104985d796ecddd812b605"
+  },
+  {
+    "id": "ecb-vt-78",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=78",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000004000000000000",
+    "ct": "1dc0f910cd5af1e5734169459e170192"
+  },
+  {
+    "id": "ecb-vt-79",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=79",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000002000000000000",
+    "ct": "c3b7d6914052503d377b01db4e3a630d"
+  },
+  {
+    "id": "ecb-vt-80",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=80",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000001000000000000",
+    "ct": "54d807506602ecf7d6b8c4d923317738"
+  },
+  {
+    "id": "ecb-vt-81",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=81",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000800000000000",
+    "ct": "ace4949143d4d1441aa854331e7f511b"
+  },
+  {
+    "id": "ecb-vt-82",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=82",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000400000000000",
+    "ct": "f7ba140aed4756b26789498a17ebf62d"
+  },
+  {
+    "id": "ecb-vt-83",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=83",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000200000000000",
+    "ct": "f23e08b81acb75fe2326a94ecc5968ac"
+  },
+  {
+    "id": "ecb-vt-84",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=84",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000100000000000",
+    "ct": "4cf26f088604368b17ddc09ff9d0146d"
+  },
+  {
+    "id": "ecb-vt-85",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=85",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000080000000000",
+    "ct": "e93aeb7ad76a6ad0af4092f363421f1b"
+  },
+  {
+    "id": "ecb-vt-86",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=86",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000040000000000",
+    "ct": "3d234c0f78ecbefccdce1ea6ec98c145"
+  },
+  {
+    "id": "ecb-vt-87",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=87",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000020000000000",
+    "ct": "ba300b0234f0c96125d33123cdd7d6a4"
+  },
+  {
+    "id": "ecb-vt-88",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=88",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000010000000000",
+    "ct": "1cf1a160fad7e744f08ba1454a999211"
+  },
+  {
+    "id": "ecb-vt-89",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=89",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000008000000000",
+    "ct": "59a9e8c14acbcec235529425cf86998e"
+  },
+  {
+    "id": "ecb-vt-90",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=90",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000004000000000",
+    "ct": "22d29cfef3a6dc0ec67a9ea8523d6158"
+  },
+  {
+    "id": "ecb-vt-91",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=91",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000002000000000",
+    "ct": "513971f979fc906fadd982d7f08e4f05"
+  },
+  {
+    "id": "ecb-vt-92",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=92",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000001000000000",
+    "ct": "6a95c07d7facf2cd36df362116a2dd5f"
+  },
+  {
+    "id": "ecb-vt-93",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=93",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000800000000",
+    "ct": "cd62ad57393a38607436faf0985c2d50"
+  },
+  {
+    "id": "ecb-vt-94",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=94",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000400000000",
+    "ct": "5209ade137b93ba0963528e3e1a40f2a"
+  },
+  {
+    "id": "ecb-vt-95",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=95",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000200000000",
+    "ct": "545bde9d1c11239ed70d93060f24e397"
+  },
+  {
+    "id": "ecb-vt-96",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=96",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000100000000",
+    "ct": "720622f5194578b3c24b5dddc7e30327"
+  },
+  {
+    "id": "ecb-vt-97",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=97",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000080000000",
+    "ct": "9e12338bf484106249754eaa6c441192"
+  },
+  {
+    "id": "ecb-vt-98",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=98",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000040000000",
+    "ct": "f13303dc759ca65097ec87f8d854163c"
+  },
+  {
+    "id": "ecb-vt-99",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=99",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000020000000",
+    "ct": "4a2a6eb6845723c1c790d693b596cde3"
+  },
+  {
+    "id": "ecb-vt-100",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=100",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000010000000",
+    "ct": "ef3d7c67417ca1feef03ef71441bddfe"
+  },
+  {
+    "id": "ecb-vt-101",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=101",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000008000000",
+    "ct": "214fb38a7511a87cf160f59cca2b8e33"
+  },
+  {
+    "id": "ecb-vt-102",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=102",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000004000000",
+    "ct": "dcffdb5e44574d0d593a70ada4c79474"
+  },
+  {
+    "id": "ecb-vt-103",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=103",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000002000000",
+    "ct": "ac9d55d4a4fbb80c9b79c9077ba381b1"
+  },
+  {
+    "id": "ecb-vt-104",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=104",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000001000000",
+    "ct": "05c6d61b75312924e0bcedcb4b8d55dd"
+  },
+  {
+    "id": "ecb-vt-105",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=105",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000800000",
+    "ct": "e650cb445af48a77e8db6e2efbce6fa7"
+  },
+  {
+    "id": "ecb-vt-106",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=106",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000400000",
+    "ct": "4c9902e89253d7a172babfa87db94816"
+  },
+  {
+    "id": "ecb-vt-107",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=107",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000200000",
+    "ct": "5af4f5e8491ee7f87eb809d82aec12db"
+  },
+  {
+    "id": "ecb-vt-108",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=108",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000100000",
+    "ct": "1c11730d62bca6f847b1457b5287bd12"
+  },
+  {
+    "id": "ecb-vt-109",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=109",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000080000",
+    "ct": "bef65a32ff7383cfdb5a90c2f3b93837"
+  },
+  {
+    "id": "ecb-vt-110",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=110",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000040000",
+    "ct": "2f3aa68ffe3b99dc92621782f3f9ed67"
+  },
+  {
+    "id": "ecb-vt-111",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=111",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000020000",
+    "ct": "18bd598bfa2c77e21dbd594ee0e5cdcb"
+  },
+  {
+    "id": "ecb-vt-112",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=112",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000010000",
+    "ct": "248cf533016a6ab1f84f85b2c5cd41a7"
+  },
+  {
+    "id": "ecb-vt-113",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=113",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000008000",
+    "ct": "a3b12f578353514ccc500add6c495a6c"
+  },
+  {
+    "id": "ecb-vt-114",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=114",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000004000",
+    "ct": "ee2dc099b37d200b4d3930a6de07208e"
+  },
+  {
+    "id": "ecb-vt-115",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=115",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000002000",
+    "ct": "412c9f198d58a0f01f66df07cf211636"
+  },
+  {
+    "id": "ecb-vt-116",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=116",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000001000",
+    "ct": "5b3532ba46716b02e761339dbafbaab0"
+  },
+  {
+    "id": "ecb-vt-117",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=117",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000800",
+    "ct": "0148187ca72ec46b522e4fe7e1261522"
+  },
+  {
+    "id": "ecb-vt-118",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=118",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000400",
+    "ct": "84c529cc4e23683ab90a24a6690662ed"
+  },
+  {
+    "id": "ecb-vt-119",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=119",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000200",
+    "ct": "0d1ef0481593a3d95f0361c776d9a4d2"
+  },
+  {
+    "id": "ecb-vt-120",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=120",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000100",
+    "ct": "d622171c73726db6620ffda6540d510e"
+  },
+  {
+    "id": "ecb-vt-121",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=121",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000080",
+    "ct": "f218d92aed363c6829f7fa3ba346e0fb"
+  },
+  {
+    "id": "ecb-vt-122",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=122",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000040",
+    "ct": "40cd83a5f0bfd0e1d7fe14299cecfb7c"
+  },
+  {
+    "id": "ecb-vt-123",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=123",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000020",
+    "ct": "512f022157aef0015e93f3737911a35e"
+  },
+  {
+    "id": "ecb-vt-124",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=124",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000010",
+    "ct": "c7a5a88356152e95f36739ab5ef9f63f"
+  },
+  {
+    "id": "ecb-vt-125",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=125",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000008",
+    "ct": "8fd0f15e2504a8f4fd751ca7799ffb1d"
+  },
+  {
+    "id": "ecb-vt-126",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=126",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000004",
+    "ct": "0137c87257a8cbd18c218a867b3ab5f8"
+  },
+  {
+    "id": "ecb-vt-127",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=127",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000002",
+    "ct": "3db0f1674f187df1cb036db33a05a0d7"
+  },
+  {
+    "id": "ecb-vt-128",
+    "group": "ecb-vt",
+    "source": "ECB_VT.TXT KEYSIZE=256 I=128",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "pt": "00000000000000000000000000000001",
+    "ct": "23d1247eff4ca8cbb378df118369821e"
+  },
+  {
+    "id": "ecb-ival-256",
+    "group": "ecb-ival",
+    "source": "ECB_IVAL.TXT KEYSIZE=256",
+    "key": "0123456789abcdeffedcba987654321000112233445566778899aabbccddeeff",
+    "pt": "00000000000000000000000000000000",
+    "ct": "37527be0052334b89f0cfccae87cfa20",
+    "sboxKeyWords": "b89ff6f2 b255bc4b 45661061 8e4447f7",
+    "subkeyWords": "5ec769bf 44d13c60 76cd39b1 16750474 349c294b ec21f6d6 4fbd10b4 578da0ed c3479695 9b6958fb 6a7fbc4e 0bf1830b 61b5e0fb d78d9730 7c6cf0c4 2f9109c8 e69ea8d1 ed99bdff 35dc0bbd a03e5018 fb18ea0b 38bd43d3 76191781 37a9a0d3 72427bea 911cc0b8 f1689449 71009ca9 b6363e89 494d9855 590bbc63 f95a28b5 fb72b4e1 2a43505c bfd34176 5c133d12 3a9247f7 9a3331dd ee7515e6 f0d54dcd"
+  },
+  {
+    "id": "cbc-encrypt-mct-0",
+    "group": "cbc-encrypt-mct",
+    "source": "CBC_E_M.TXT KEYSIZE=256 I=0",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "iv": "00000000000000000000000000000000",
+    "pt": "00000000000000000000000000000000",
+    "ct": "ea7162e65490b03b1ae4871fb35ef23b"
+  },
+  {
+    "id": "cbc-encrypt-mct-1",
+    "group": "cbc-encrypt-mct",
+    "source": "CBC_E_M.TXT KEYSIZE=256 I=1",
+    "key": "d0a260eb41755b19374babf259a79db3ea7162e65490b03b1ae4871fb35ef23b",
+    "iv": "ea7162e65490b03b1ae4871fb35ef23b",
+    "pt": "d0a260eb41755b19374babf259a79db3",
+    "ct": "549ff6c6274f034211c31fadf3f22571"
+  },
+  {
+    "id": "cbc-encrypt-mct-2",
+    "group": "cbc-encrypt-mct",
+    "source": "CBC_E_M.TXT KEYSIZE=256 I=2",
+    "key": "8d55e4849a4ded08d89881e6708edd26beee942073dfb3790b2798b240acd74a",
+    "iv": "549ff6c6274f034211c31fadf3f22571",
+    "pt": "5df7846fdb38b611efd32a1429294095",
+    "ct": "cf222616b0e4f8e48967d769456b916b"
+  },
+  {
+    "id": "cbc-decrypt-mct-0",
+    "group": "cbc-decrypt-mct",
+    "source": "CBC_D_M.TXT KEYSIZE=256 I=0",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "iv": "00000000000000000000000000000000",
+    "pt": "2cba6271a1044f90c30ba8fe91e1c163",
+    "ct": "00000000000000000000000000000000"
+  },
+  {
+    "id": "cbc-decrypt-mct-1",
+    "group": "cbc-decrypt-mct",
+    "source": "CBC_D_M.TXT KEYSIZE=256 I=1",
+    "key": "1b1fe8f5a911cd4c0d800edce8ed0a942cba6271a1044f90c30ba8fe91e1c163",
+    "iv": "1b1fe8f5a911cd4c0d800edce8ed0a94",
+    "pt": "05f05148ef495836ab0da226b2e9d0c2",
+    "ct": "2cba6271a1044f90c30ba8fe91e1c163"
+  },
+  {
+    "id": "cbc-decrypt-mct-2",
+    "group": "cbc-decrypt-mct",
+    "source": "CBC_D_M.TXT KEYSIZE=256 I=2",
+    "key": "eba31ff8d2a24fdd769a937353e23257294a33394e4d17a668060ad8230811a1",
+    "iv": "f0bcf70d7bb382917b1a9dafbb0f38c3",
+    "pt": "a792ac61e7110c434bc2bbcab6e53cae",
+    "ct": "05f05148ef495836ab0da226b2e9d0c2"
+  }
+]

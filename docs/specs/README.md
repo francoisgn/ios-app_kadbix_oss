@@ -80,7 +80,7 @@ encoding. These stay gaps G1/G2 of [KDBX-NOTES.md](KDBX-NOTES.md), closed by bla
 
 kdbx.html lists only AES-256 and ChaCha20 as built-in ciphers ("Plugins can provide more encryption algorithms");
 Twofish is a plugin cipher in KeePass (fr.wikipedia.org/wiki/KeePass, KeePassXC supports it natively): read support
-only, after the built-in ones. Current KeePass 2.x release: 2.62 (4 November 2026, per fr.wikipedia.org/wiki/KeePass),
+only, after the built-in ones. Its cipher UUID is in no specification: KDBX-NOTES G14 (black-box, #60). Current KeePass 2.x release: 2.62 (4 November 2026, per fr.wikipedia.org/wiki/KeePass),
 the version to use as the black-box oracle.
 
 ### 1.7 External primary standards (all URLs fetched, HTTP 200)
@@ -92,6 +92,7 @@ the version to use as the black-box oracle.
 | RFC 7693 BLAKE2 | https://www.rfc-editor.org/rfc/rfc7693 | Nov 2015 | BLAKE2b, the hash H of Argon2 (RFC 9106 §3.2); Appendix A and E vectors (LOT-005) |
 | RFC 8439 ChaCha20-Poly1305 | https://www.rfc-editor.org/rfc/rfc8439 | June 2018 | Only the ChaCha20 stream part (96-bit nonce, 32-bit counter). KDBX uses no Poly1305. Check counter start (RFC: block counter 0 unless stated; KDBX spec does not say: unverified) |
 | FIPS 197 AES | https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf | Update 1, 2023 | AES-256, CBC with PKCS#7 (padding comes from the KDBX spec; CBC from NIST SP 800-38A, not fetched), AES-KDF uses AES-256 ECB on a 32-byte block (the KDBX page does not describe the AES-KDF algorithm: unverified, see Section 5) |
+| Twofish paper | https://www.schneier.com/wp-content/uploads/2016/02/paper-twofish-paper.pdf (SHA-256 de899d0c…62a3); test values: https://www.schneier.com/wp-content/uploads/2015/12/twofish-kat.zip (data files only; SHA-256 b2d05566…75e5) | B. Schneier et al., 15 June 1998; KAT diskette 1998-06-09 | Twofish-256 block cipher (§4), read-only outer cipher (G14, LOT-019). Monte Carlo procedure: NIST "Description of Known Answer Tests and Monte Carlo Tests for AES Candidate Algorithm Submissions" §4.3–4.4 (katmct.pdf, mirror wiretapped.mirrorservice.org; csrc.nist.gov returns 404) |
 | RFC 2104 HMAC | https://www.rfc-editor.org/rfc/rfc2104 | Feb 1997 | HMAC-SHA-256 for header and blocks |
 | RFC 6238 TOTP | https://www.rfc-editor.org/rfc/rfc6238 | May 2011 | TOTP with SHA-1/256/512 |
 | RFC 4226 HOTP | https://www.rfc-editor.org/rfc/rfc4226 | Dec 2005 | Dynamic truncation, HOTP |
