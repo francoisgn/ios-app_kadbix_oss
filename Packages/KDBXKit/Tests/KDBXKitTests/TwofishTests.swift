@@ -243,6 +243,7 @@ struct TwofishFixtureTests {
         #expect(headerMAC == Backend.hmacSHA256(key: blockKey(.max), message: headerBytes))
 
         // HMAC block stream: HMAC-SHA-256(i ‖ s ‖ M) ‖ s ‖ M, ending with an empty block.
+        // Test-only; replaced by LOT-008's payload decryption.
         var ciphertext: [UInt8] = []
         for index in UInt64(0)... {
             guard let mac = reader.readBytes(32), let size = reader.read(Int32.self), size >= 0,

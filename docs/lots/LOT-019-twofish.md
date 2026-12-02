@@ -46,6 +46,7 @@ block HMACs, CBC, PKCS#7, inner header, XML). Vectors are data (`Fixtures/vector
 
 ## Pending
 - #60 (G14): a file written by KeePass 2.62 with the TwofishCipher plugin, to confirm the plugin's UUID and padding.
+- `TwofishFixtureTests` walks the HMAC block stream itself: test-only; replaced by LOT-008's payload decryption.
 - Benchmark on the Mac (Apple silicon) when the ready PR runs there.
 
 ## Lessons

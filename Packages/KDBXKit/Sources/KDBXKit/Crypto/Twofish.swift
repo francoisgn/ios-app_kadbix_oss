@@ -58,7 +58,8 @@ final class Twofish: @unchecked Sendable {
         PlatformCrypto.zeroize(&keyMaterial)
     }
 
-    /// A copy of the key material, for the zeroisation test only.
+    /// A copy of the key material, for the zeroisation test only: internal (reached through `@testable import`),
+    /// never public. Not `#if DEBUG`: the release benchmark build (`swift test -c release`) compiles that test too.
     var keyMaterialWords: [UInt32] { keyMaterial }
 
     // MARK: Modes
@@ -66,12 +67,7 @@ final class Twofish: @unchecked Sendable {
     /// CBC decryption (SP 800-38A §6.2: P1 = D(C1) ⊕ IV, Pj = D(Cj) ⊕ Cj-1); with PKCS#7 the padding is checked and
     /// removed. This is what a KDBX reader calls for Twofish (G14).
     func cbcDecrypt(_ ciphertext: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7) throws(CryptoError) -> [UInt8] {
-        guard iv.count == Self.blockLength else { throw .invalidIVLength }
-        guard ciphertext.count.isMultiple(of: Self.blockLength) else { throw .invalidDataLength }
-        guard !ciphertext.isEmpty else {
-            if padding == .pkcs7 { throw .invalidDataLength }
-            return []
-        }
+        guard try PKCS7.checkCBCDecryptionInput(ciphertext, iv: iv, padding: padding) else { return [] }
         var data = ciphertext
         process(&data, chainingFrom: iv, encrypt: false)
         return padding == .pkcs7 ? try PKCS7.unpadded(data) : data

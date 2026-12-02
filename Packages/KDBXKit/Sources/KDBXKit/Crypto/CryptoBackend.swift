@@ -137,12 +137,8 @@ extension CryptoBackend {
     static func aes256CBCDecrypt(
         _ ciphertext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
     ) throws(CryptoError) -> [UInt8] {
-        try checkKeyAndIV(key: key, iv: iv)
-        guard ciphertext.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
-        guard !ciphertext.isEmpty else {
-            if padding == .pkcs7 { throw .invalidDataLength }
-            return []
-        }
+        guard key.count == aesKeyLength else { throw .invalidKeyLength }
+        guard try PKCS7.checkCBCDecryptionInput(ciphertext, iv: iv, padding: padding) else { return [] }
         let plaintext = try rawAES256CBC(.decrypt, ciphertext, key: key, iv: iv)
         return padding == .pkcs7 ? try PKCS7.unpadded(plaintext) : plaintext
     }
@@ -158,6 +154,21 @@ extension CryptoBackend {
 enum PKCS7 {
     /// The block length both ciphers share (FIPS 197 §3.1; Twofish paper §1: 128-bit block).
     static let blockLength = 16
+
+    /// The input checks every 16-byte CBC decryption shares (SP 800-38A §6.2), after the cipher has checked its key:
+    /// the IV is one block, the ciphertext whole blocks, and an empty ciphertext is refused when padded (PKCS#7 always
+    /// adds at least one byte). Returns false when there is nothing to decrypt (empty, no padding).
+    static func checkCBCDecryptionInput(
+        _ ciphertext: [UInt8], iv: [UInt8], padding: CBCPadding
+    ) throws(CryptoError) -> Bool {
+        guard iv.count == blockLength else { throw .invalidIVLength }
+        guard ciphertext.count.isMultiple(of: blockLength) else { throw .invalidDataLength }
+        guard !ciphertext.isEmpty else {
+            if padding == .pkcs7 { throw .invalidDataLength }
+            return false
+        }
+        return true
+    }
 
     /// Appends 1 to 16 bytes, each equal to their count; a whole block when the input is already aligned.
     static func padded(_ data: [UInt8]) -> [UInt8] {
