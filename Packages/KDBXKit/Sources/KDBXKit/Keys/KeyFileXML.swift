@@ -22,7 +22,7 @@ enum KeyFileXMLScan: Equatable {
     static func scan(_ bytes: [UInt8]) throws(KeyFileError) -> KeyFileXMLScan {
         // Cheap gate: KeePass writes UTF-8 (optional BOM), so a key file starts with `<` after optional whitespace.
         let body = bytes.starts(with: byteOrderMark) ? bytes.dropFirst(byteOrderMark.count) : bytes[...]
-        guard body.first(where: { !isXMLWhitespace($0) }) == UInt8(ascii: "<") else { return .notKeyFile }
+        guard body.first(where: { !XMLText.isWhitespace($0) }) == UInt8(ascii: "<") else { return .notKeyFile }
         // A DTD is never part of a key file and would let entities expand, so it is never parsed: refused when the
         // document has a `KeyFile` element (a key file the user means, K13), otherwise an arbitrary file.
         if body.firstRange(of: doctype) != nil {
@@ -58,15 +58,10 @@ enum KeyFileXMLScan: Equatable {
         var rest = body
         while let range = rest.firstRange(of: keyFileTag) {
             let next = range.upperBound < rest.endIndex ? rest[range.upperBound] : nil
-            if let next, isXMLWhitespace(next) || next == UInt8(ascii: ">") || next == UInt8(ascii: "/") { return true }
+            if let next, XMLText.isWhitespace(next) || next == UInt8(ascii: ">") || next == UInt8(ascii: "/") { return true }
             rest = rest[range.upperBound...]
         }
         return false
-    }
-
-    /// XML 1.0 §2.3 `S`: space, tab, carriage return, line feed.
-    static func isXMLWhitespace(_ byte: UInt8) -> Bool {
-        byte == 0x20 || byte == 0x09 || byte == 0x0D || byte == 0x0A
     }
 
     /// SAX reader that keeps only the three values of the layout; unknown elements are ignored (later minor versions).

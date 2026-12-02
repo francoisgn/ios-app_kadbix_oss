@@ -1,0 +1,308 @@
+[
+  {
+    "id": "provenance",
+    "group": "header",
+    "source": "Builds xml-model.json (this folder) for LOT-010: the content each fixture's XML model must hold.  Every value comes from a black-box description of the fixtures, never from Kadbix: pykeepass/MANIFEST.md (content written with pykeepass 4.2.0, read back with keepassxc-cli 2.7.6), its Twofish section (the KeePassXC 2.7.6 re-save adds the entry \"Added by keepassxc-cli\", user dave), keepassxc-2.7.6/MANIFEST.md and keepassxc-2.7.6/password.expected.xml (`keepassxc-cli export` of password.kdbx: root group name, tag spelling, the history item of \"Sample login\"), inner-stream.json (otp URI, TimeOtp secret, attachment bytes, read with keepassxc-cli 2.7.6 by LOT-009).  Writers: \"pykeepass\" (the four pykeepass 4.0 files), \"keepassxc-twofish\" (the KeePassXC 4.0 re-save), \"keepassxc31\" (the KeePassXC 2.7.6 KDBX 3.1 file password.kdbx). A record applies to the writers listed in its `writers` field. Group paths are relative to the root group, joined with \"/\"; \"\" is the root group itself."
+  },
+  {
+    "id": "root-name-0",
+    "group": "root-name",
+    "writers": "pykeepass,keepassxc-twofish",
+    "source": "pykeepass/MANIFEST.md (keepassxc-cli ls -R shows Root)",
+    "text": "Root"
+  },
+  {
+    "id": "root-name-1",
+    "group": "root-name",
+    "writers": "keepassxc31",
+    "source": "keepassxc-2.7.6/password.expected.xml (keepassxc-cli 2.7.6 export)",
+    "text": "Passwords"
+  },
+  {
+    "id": "groups-0",
+    "group": "groups",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md; keepassxc-2.7.6/MANIFEST.md",
+    "paths": "Banking;Banking/Nested"
+  },
+  {
+    "id": "entries-0",
+    "group": "entries",
+    "writers": "pykeepass,keepassxc31",
+    "source": "pykeepass/MANIFEST.md; keepassxc-2.7.6/MANIFEST.md",
+    "path": "",
+    "titles": "KeePass TOTP fields;Sample login"
+  },
+  {
+    "id": "entries-1",
+    "group": "entries",
+    "writers": "keepassxc-twofish",
+    "source": "pykeepass/MANIFEST.md, Twofish section",
+    "path": "",
+    "titles": "Added by keepassxc-cli;KeePass TOTP fields;Sample login"
+  },
+  {
+    "id": "entries-2",
+    "group": "entries",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md; keepassxc-2.7.6/MANIFEST.md",
+    "path": "Banking",
+    "titles": "Empty password entry"
+  },
+  {
+    "id": "entries-3",
+    "group": "entries",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md; keepassxc-2.7.6/MANIFEST.md",
+    "path": "Banking/Nested",
+    "titles": ""
+  },
+  {
+    "id": "field-0",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "Sample login",
+    "key": "UserName",
+    "text": "alice@example.invalid",
+    "protected": "false"
+  },
+  {
+    "id": "field-1",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "Sample login",
+    "key": "Password",
+    "text": "correct-horse-battery-staple",
+    "protected": "true"
+  },
+  {
+    "id": "field-2",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "Sample login",
+    "key": "URL",
+    "text": "https://example.invalid/login",
+    "protected": "false"
+  },
+  {
+    "id": "field-3",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md (Unicode notes) and keepassxc-2.7.6/password.expected.xml (keepassxc-cli 2.7.6 export)",
+    "title": "Sample login",
+    "key": "Notes",
+    "text": "Unicode check: é à ü ß 日本語 🔐",
+    "protected": "false"
+  },
+  {
+    "id": "field-4",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "Sample login",
+    "key": "Recovery code",
+    "text": "RC-0001-0002",
+    "protected": "true"
+  },
+  {
+    "id": "field-5",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "inner-stream.json (keepassxc-cli 2.7.6 show -s --all, show -a otp, attachment-export)",
+    "title": "Sample login",
+    "key": "otp",
+    "text": "otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Example",
+    "protected": "true"
+  },
+  {
+    "id": "field-6",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "key": "UserName",
+    "text": "bob",
+    "protected": "false"
+  },
+  {
+    "id": "field-7",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "key": "Password",
+    "text": "p@ss w0rd with spaces",
+    "protected": "true"
+  },
+  {
+    "id": "field-8",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "inner-stream.json (keepassxc-cli 2.7.6 show -s --all, show -a otp, attachment-export)",
+    "title": "KeePass TOTP fields",
+    "key": "TimeOtp-Secret-Base32",
+    "text": "JBSWY3DPEHPK3PXP",
+    "protected": "true"
+  },
+  {
+    "id": "field-9",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "key": "TimeOtp-Length",
+    "text": "8",
+    "protected": "false"
+  },
+  {
+    "id": "field-10",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "key": "TimeOtp-Period",
+    "text": "60",
+    "protected": "false"
+  },
+  {
+    "id": "field-11",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "key": "TimeOtp-Algorithm",
+    "text": "HMAC-SHA-256",
+    "protected": "false"
+  },
+  {
+    "id": "field-12",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "Empty password entry",
+    "key": "UserName",
+    "text": "carol",
+    "protected": "false"
+  },
+  {
+    "id": "field-13",
+    "group": "field",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md (empty password, stored protected and empty)",
+    "title": "Empty password entry",
+    "key": "Password",
+    "text": "",
+    "protected": "true"
+  },
+  {
+    "id": "field-14",
+    "group": "field",
+    "writers": "keepassxc-twofish",
+    "source": "pykeepass/MANIFEST.md, Twofish section",
+    "title": "Added by keepassxc-cli",
+    "key": "UserName",
+    "text": "dave",
+    "protected": "false"
+  },
+  {
+    "id": "tags-0",
+    "group": "tags",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md; keepassxc-2.7.6/password.expected.xml (keepassxc-cli 2.7.6 export)",
+    "title": "Sample login",
+    "tags": "sample;web"
+  },
+  {
+    "id": "attachment-0",
+    "group": "attachment",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "inner-stream.json (keepassxc-cli 2.7.6 show -s --all, show -a otp, attachment-export)",
+    "title": "Sample login",
+    "key": "note.txt",
+    "content": "4174746163686d656e74207061796c6f61643a2073796e7468657469632c2031206c696e652e0a"
+  },
+  {
+    "id": "history-0",
+    "group": "history",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "pykeepass/MANIFEST.md",
+    "title": "KeePass TOTP fields",
+    "count": "1",
+    "password": "first-password-before-edit"
+  },
+  {
+    "id": "history-1",
+    "group": "history",
+    "writers": "pykeepass,keepassxc-twofish",
+    "source": "pykeepass/MANIFEST.md (no history on Sample login)",
+    "title": "Sample login",
+    "count": "0",
+    "password": ""
+  },
+  {
+    "id": "history-2",
+    "group": "history",
+    "writers": "keepassxc31",
+    "source": "keepassxc-2.7.6/password.expected.xml (keepassxc-cli 2.7.6 export) (KeePassXC kept a history item of Sample login)",
+    "title": "Sample login",
+    "count": "1",
+    "password": "correct-horse-battery-staple"
+  },
+  {
+    "id": "timestamp-0",
+    "group": "timestamp",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime",
+    "iso": "0001-01-01T00:00:00Z",
+    "seconds": "0",
+    "base64": "AAAAAAAAAAA="
+  },
+  {
+    "id": "timestamp-1",
+    "group": "timestamp",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime",
+    "iso": "1970-01-01T00:00:00Z",
+    "seconds": "62135596800",
+    "base64": "APeRdw4AAAA="
+  },
+  {
+    "id": "timestamp-2",
+    "group": "timestamp",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime",
+    "iso": "2001-01-01T00:00:00Z",
+    "seconds": "63113904000",
+    "base64": "gL/hsQ4AAAA="
+  },
+  {
+    "id": "timestamp-3",
+    "group": "timestamp",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime",
+    "iso": "2026-12-02T09:15:40Z",
+    "seconds": "63931799740",
+    "base64": "vNih4g4AAAA="
+  },
+  {
+    "id": "timestamp-4",
+    "group": "timestamp",
+    "writers": "pykeepass,keepassxc-twofish,keepassxc31",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime",
+    "iso": "9999-12-31T23:59:59Z",
+    "seconds": "315537897599",
+    "base64": "fziGd0kAAAA="
+  },
+  {
+    "id": "timestamp-5",
+    "group": "timestamp",
+    "writers": "pykeepass",
+    "source": "Python 3 datetime (proleptic Gregorian), XSD TDateTime; value pykeepass wrote in every Times field of the Banking group of kdbx40-argon2d-aes.kdbx",
+    "iso": "2026-12-02T09:18:24Z",
+    "seconds": "63931799904",
+    "base64": "YNmh4g4AAAA="
+  }
+]

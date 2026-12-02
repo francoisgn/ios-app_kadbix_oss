@@ -54,19 +54,12 @@ public final class InnerRandomStream {
     /// is ignored, the four characters .NET `Convert.FromBase64String` ignores (KDBX-NOTES G10: tolerant reader); an empty
     /// value consumes nothing. Invalid Base64 is refused before any keystream is used.
     public func unprotect(_ base64: some StringProtocol) throws(InnerRandomStreamError) -> SecretBytes {
-        let text = base64.utf8.filter { !Self.isXMLWhitespace($0) }
-        guard let decoded = Data(base64Encoded: Data(text)) else { throw .invalidBase64 }
-        var bytes = [UInt8](decoded)
+        guard var bytes = XMLText.decodeBase64(base64) else { throw .invalidBase64 }
         do {
             try cipher.xor(&bytes)
         } catch {
             throw .keystreamExhausted
         }
         return SecretBytes(bytes)
-    }
-
-    /// XML 1.0 §2.3 white space (space, tab, carriage return, line feed), the white space the .NET decoder skips.
-    private static func isXMLWhitespace(_ byte: UInt8) -> Bool {
-        byte == 0x20 || byte == 0x09 || byte == 0x0D || byte == 0x0A
     }
 }
