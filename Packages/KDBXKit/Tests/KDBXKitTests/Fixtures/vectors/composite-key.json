@@ -38,19 +38,19 @@
   {
     "id": "r-keyfile-only",
     "group": "composite",
-    "source": "Python hashlib: sha256(keyfile-only-key); opens keepassxc-2.7.6/keyfile-only.kdbx, proven in LOT-008",
+    "source": "Python hashlib: sha256(keyfile-only-key); opens keepassxc-2.7.6/keyfile-only.kdbx (KDBX 3.1), to prove in LOT-018",
     "hex": "4b06b078b2423e1f40acb15bf3346abf78ff54f52ad20a2b6af19b827101962f"
   },
   {
     "id": "r-password-and-keyx",
     "group": "composite",
-    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + password-and-keyfile-key); opens keepassxc-2.7.6/password-and-keyfile.kdbx, proven in LOT-008",
+    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + password-and-keyfile-key); opens keepassxc-2.7.6/password-and-keyfile.kdbx (KDBX 3.1), to prove in LOT-018",
     "hex": "fbfb6a55425bab33905fae44b59aae5feac91e0287d954ae423c152662102a74"
   },
   {
     "id": "r-password-and-raw",
     "group": "composite",
-    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + bytes of pykeepass/kdbx40-argon2d-chacha20-keyfile.key); opens pykeepass/kdbx40-argon2d-chacha20-keyfile.kdbx, proven in LOT-008",
+    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + bytes of pykeepass/kdbx40-argon2d-chacha20-keyfile.key); opens pykeepass/kdbx40-argon2d-chacha20-keyfile.kdbx, proven by KDBXFileTests (LOT-008)",
     "hex": "e815d7ecafcaa7f4dc11392ba758a46ae66bd0e458e25839e67f9b0bf3f9eaf1"
   }
 ]

@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+
+/// Why a KDBX file cannot be opened.
+///
+/// A wrong key and a tampered header are one case (`wrongKeyOrCorrupted`): the header HMAC cannot tell them apart.
+/// Once that HMAC matches, the key is right, so later failures are damage to the file, never a wrong key.
+public enum KDBXError: Error, Equatable, Sendable {
+    /// The outer header is unreadable (preamble, fields, KDF dictionary).
+    case header(OuterHeaderError)
+    /// A version this library will read but does not yet: KDBX 3.1 arrives with LOT-018 (KDBX-NOTES G1).
+    case versionNotSupportedYet(FormatVersion)
+    /// The file ends before the header's SHA-256 and HMAC.
+    case truncated
+    /// The stored SHA-256 of the header does not match: the file is damaged (no key involved).
+    case headerCorrupted
+    /// The header HMAC does not match: the key is wrong, or the header was altered.
+    case wrongKeyOrCorrupted
+    /// The outer cipher UUID (field 2) is neither AES-256 nor ChaCha20.
+    case unknownCipher(UUID)
+    /// The encryption IV (field 7) does not have the cipher's length: 16 bytes for AES-256, 12 for ChaCha20.
+    case invalidEncryptionIV(length: Int)
+    /// The KDF parameters are unusable or above the caller's limits.
+    case kdf(KDFError)
+    /// The caller asked to stop.
+    case cancelled
+    /// The block stream is damaged, cut or altered.
+    case blockStream(HMACBlockStreamError)
+    /// The authenticated ciphertext does not decrypt (bad padding): the file was written wrongly.
+    case payloadCorrupted
+    /// The GZip payload is damaged or larger than the caller's ceiling.
+    case decompression(GZipError)
+    /// The platform crypto library failed on valid input.
+    case backendFailure
+}
+
+/// Limits and cancellation for opening a file.
+///
+/// The defaults (2 GiB − 1 for the Argon2 matrix and for the GZip output; AES-KDF rounds never bounded) refuse nothing
+/// KeePass may write (lesson K9): they are for files the caller trusts, such as tests and tools. The app and the AutoFill
+/// extension must pass the memory they can really afford and a `shouldCancel` wired to the user or to a deadline
+/// (lesson K1: an AutoFill extension is killed above its memory limit). Before the key is checked, a file can cost
+/// whatever these limits allow: the header SHA-256 is unkeyed, so anyone can write a valid header with a huge KDF
+/// cost; that denial of service is accepted under K9 (KDBX-NOTES G18) and bounded only by these options.
+public struct KDBXOpenOptions: Sendable {
+    /// Largest Argon2 memory matrix to allocate, in bytes (default: the KDBX maximum, 2 GiB - 1).
+    public var argon2MemoryCeilingBytes: UInt64
+    /// Largest GZip output to produce, in bytes (default: 2 GiB - 1): protection against compression bombs.
+    public var maximumDecompressedBytes: Int
+    /// Asked during the KDF, before each block, before decompressing and for each GZip chunk; returning true stops the
+    /// open with `KDBXError.cancelled`. Synchronous API: an async caller passes `{ Task.isCancelled }`.
+    public var shouldCancel: @Sendable () -> Bool
+
+    /// Options; see each property.
+    public init(
+        argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
+        maximumDecompressedBytes: Int = Int(Int32.max),
+        shouldCancel: @escaping @Sendable () -> Bool = { false }
+    ) {
+        self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes
+        self.maximumDecompressedBytes = maximumDecompressedBytes
+        self.shouldCancel = shouldCancel
+    }
+}
+
+/// A KDBX 4 file's verified, decrypted and decompressed payload, and its outer header.
+///
+/// The payload is secret (the inner stream key, every unprotected field): it is held in wipeable storage, zeroed when
+/// the last copy of this value goes (AGENTS.md §3.8, AUDIT-KeeForge F-L1). Best effort, as for `SecretBytes`.
+public struct DecryptedPayload: Sendable {
+    /// The parsed outer header.
+    public let header: OuterHeader
+    private let storage: SecretBytes
+
+    init(header: OuterHeader, bytes: consuming [UInt8]) {
+        self.header = header
+        self.storage = SecretBytes(bytes)
+    }
+
+    /// The inner header followed by the XML document (kdbx.html), for the inner-header and XML readers (LOT-009,
+    /// LOT-010). Read it without keeping a copy: a copy alive when this value goes is not wiped.
+    public var bytes: [UInt8] { storage.bytes }
+}
+
+/// Opening a KDBX file (docs/specs/README.md §1.2, https://keepass.info/help/kb/kdbx.html).
+public enum KDBXFile {
+    /// Outer cipher UUIDs (§1.2): AES-256-CBC with PKCS#7 (FIPS 197) and ChaCha20 (RFC 8439).
+    static let aes256 = UUID(uuid: (0x31, 0xC1, 0xF2, 0xE6, 0xBF, 0x71, 0x43, 0x50, 0xBE, 0x58, 0x05, 0x21, 0x6A, 0xFC, 0x5A, 0xFF))
+    static let chaCha20 = UUID(uuid: (0xD6, 0x03, 0x8A, 0x2B, 0x8B, 0x6F, 0x4C, 0xB5, 0xA5, 0x24, 0x33, 0x9A, 0x31, 0xDB, 0xB5, 0x9A))
+    /// Bytes of the header's SHA-256 and of its HMAC-SHA-256, which follow the header.
+    static let headerAuthenticationLength = 64
+
+    /// Verifies and decrypts a KDBX 4 file with `key`.
+    ///
+    /// Order (cheap checks before the KDF, nothing decrypted before it is authenticated): parse the outer header;
+    /// refuse KDBX 3.1; check the header's SHA-256; check the cipher, IV and KDF parameters; run the KDF; check the
+    /// header HMAC in constant time; authenticate every block, then decrypt and decompress.
+    public static func decryptPayload(
+        from data: Data, key: CompositeKey, options: KDBXOpenOptions = .init()
+    ) throws(KDBXError) -> DecryptedPayload {
+        // Offsets below are from the first byte: a slice of a larger `Data` is rebased first.
+        let data = data.startIndex == 0 ? data : Data(data)
+        let header: OuterHeader
+        do {
+            header = try OuterHeader(bytes: data)
+        } catch {
+            throw .header(error)
+        }
+        guard header.version.major >= 4 else { throw .versionNotSupportedYet(header.version) }
+        let headerBytes = data[header.byteRange]
+        let authenticationEnd = header.byteRange.upperBound + headerAuthenticationLength
+        guard data.count >= authenticationEnd else { throw .truncated }
+        let storedHash = Array(data[header.byteRange.upperBound..<(header.byteRange.upperBound + 32)])
+        let storedHMAC = Array(data[(header.byteRange.upperBound + 32)..<authenticationEnd])
+        // kdbx.html: the SHA-256 detects corruption; it is not secret, but compared like every MAC anyway.
+        guard PlatformCrypto.constantTimeEqual(PlatformCrypto.sha256(Array(headerBytes)), storedHash) else {
+            throw .headerCorrupted
+        }
+        try checkCipher(header)
+        let keys = try deriveKeys(header: header, key: key, options: options)
+        var headerKey = keys.headerHMACKey()
+        defer { PlatformCrypto.zeroize(&headerKey) }
+        let headerHMAC = PlatformCrypto.hmacSHA256(key: headerKey, message: Array(headerBytes))
+        guard PlatformCrypto.constantTimeEqual(headerHMAC, storedHMAC) else { throw .wrongKeyOrCorrupted }
+        let payload = try decryptPayload(from: data, header: header, keys: keys, options: options)
+        return DecryptedPayload(header: header, bytes: payload)
+    }
+
+    /// The cipher is known and the IV has its length (§1.2: 16 bytes for AES, 12 for ChaCha20).
+    static func checkCipher(_ header: OuterHeader) throws(KDBXError) {
+        let ivLength: Int
+        switch header.cipherID {
+        case aes256: ivLength = PlatformCrypto.aesBlockLength
+        case chaCha20: ivLength = ChaCha20Core.nonceLength
+        default: throw .unknownCipher(header.cipherID)
+        }
+        guard header.encryptionIV.count == ivLength else { throw .invalidEncryptionIV(length: header.encryptionIV.count) }
+    }
+
+    /// Reads the KDF parameters, runs the KDF on the composite key and derives the keys (§1.2 "Key computation").
+    static func deriveKeys(header: OuterHeader, key: CompositeKey, options: KDBXOpenOptions) throws(KDBXError) -> KDBX4Keys {
+        // OuterHeader requires field 11 for KDBX 4; the nil case is a 3.1 header, refused before.
+        guard let dictionary = header.kdfParameters else { throw .header(.missingField(OuterHeader.FieldID.kdfParameters.rawValue)) }
+        var transformed: [UInt8]
+        var compositeKey = key.rawKey
+        defer { PlatformCrypto.zeroize(&compositeKey) }
+        do throws(KDFError) {
+            let parameters = try KDFParameters(dictionary: dictionary, argon2MemoryCeilingBytes: options.argon2MemoryCeilingBytes)
+            if options.shouldCancel() { throw KDFError.cancelled }
+            transformed = try parameters.transform(compositeKey, shouldCancel: options.shouldCancel)
+        } catch .cancelled {
+            throw .cancelled
+        } catch {
+            throw .kdf(error)
+        }
+        defer { PlatformCrypto.zeroize(&transformed) }
+        return KDBX4Keys(seed: header.masterSeed, transformedKey: transformed)
+    }
+
+    /// The stages after the header HMAC: authenticate every block, decrypt, decompress (§1.2). `shouldCancel` is asked
+    /// before each block, before decompressing and before each 64 KiB of GZip output.
+    static func decryptPayload(
+        from data: Data, header: OuterHeader, keys: KDBX4Keys, options: KDBXOpenOptions
+    ) throws(KDBXError) -> [UInt8] {
+        let streamStart = header.byteRange.upperBound + headerAuthenticationLength
+        var plaintext: [UInt8]
+        do {
+            plaintext = try HMACBlockStream.decode(data[streamStart...], keys: keys, shouldCancel: options.shouldCancel)
+        } catch .cancelled {
+            throw .cancelled
+        } catch {
+            throw .blockStream(error)
+        }
+        try decrypt(&plaintext, header: header, keys: keys)
+        switch header.compression {
+        case .none:
+            return plaintext
+        case .gzip:
+            defer { PlatformCrypto.zeroize(&plaintext) }
+            if options.shouldCancel() { throw .cancelled }
+            do {
+                return try GZip.decompress(
+                    plaintext, maximumOutputBytes: options.maximumDecompressedBytes, shouldCancel: options.shouldCancel)
+            } catch .cancelled {
+                throw .cancelled
+            } catch {
+                throw .decompression(error)
+            }
+        }
+    }
+
+    /// Decrypts the authenticated ciphertext in place: AES-256-CBC with PKCS#7, or ChaCha20 with the 12-byte IV as
+    /// nonce and initial block counter 0 (KDBX-NOTES G7, confirmed on the pykeepass fixtures by LOT-008).
+    private static func decrypt(_ data: inout [UInt8], header: OuterHeader, keys: KDBX4Keys) throws(KDBXError) {
+        var cipherKey = keys.cipherKey
+        defer { PlatformCrypto.zeroize(&cipherKey) }
+        do {
+            if header.cipherID == chaCha20 {
+                try ChaCha20(key: cipherKey, nonce: header.encryptionIV, counter: 0).xor(&data)
+            } else {
+                data = try PlatformCrypto.aes256CBCDecrypt(data, key: cipherKey, iv: header.encryptionIV)
+            }
+        } catch .invalidPadding, .invalidDataLength {
+            throw .payloadCorrupted
+        } catch .keystreamExhausted {
+            // More than 2^32 ChaCha20 blocks (256 GiB): no valid file is that large.
+            throw .payloadCorrupted
+        } catch {
+            throw .backendFailure
+        }
+    }
+}

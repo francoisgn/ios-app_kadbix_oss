@@ -24,6 +24,8 @@ enum CryptoError: Error, Equatable, Sendable {
     /// The keystream would need a block past the last block counter; refused rather than wrapped, since wrapping
     /// would reuse keystream (RFC 8439 §2.3: 32-bit counter; Salsa20 spec §10: 64-bit counter).
     case keystreamExhausted
+    /// The caller asked a long computation (AES-KDF) to stop.
+    case cancelled
 }
 
 /// Padding applied by AES-256-CBC. KDBX uses PKCS#7 (docs/specs/README.md §1.2, cipher UUID 31C1F2E6…).
@@ -80,6 +82,18 @@ extension CryptoBackend {
     /// HMAC-SHA-256 (RFC 2104), as used for the KDBX 4 header and block MACs (docs/specs/README.md §1.2).
     static func hmacSHA256(key: [UInt8], message: [UInt8]) -> [UInt8] {
         Array(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
+    }
+
+    /// HMAC-SHA-256 (RFC 2104) of `prefix ‖ message`, fed incrementally so that a large message (a 1 MiB KDBX block)
+    /// is hashed where it lies instead of being copied after the prefix.
+    static func hmacSHA256<Message: Collection<UInt8>>(key: [UInt8], prefix: [UInt8], message: Message) -> [UInt8] {
+        var hmac = HMAC<SHA256>(key: SymmetricKey(data: key))
+        prefix.withUnsafeBytes { hmac.update(data: $0) }
+        let hashedInPlace: Void? = message.withContiguousStorageIfAvailable { hmac.update(data: UnsafeRawBufferPointer($0)) }
+        if hashedInPlace == nil {
+            Array(message).withUnsafeBytes { hmac.update(data: $0) }
+        }
+        return Array(hmac.finalize())
     }
 
     /// Upper bound of one `randomBytes` call: KDBX needs at most 64 bytes at a time (seeds, IVs, inner key), so a
@@ -139,8 +153,9 @@ extension CryptoBackend {
     ) throws(CryptoError) -> [UInt8] {
         guard key.count == aesKeyLength else { throw .invalidKeyLength }
         guard try PKCS7.checkCBCDecryptionInput(ciphertext, iv: iv, padding: padding) else { return [] }
-        let plaintext = try rawAES256CBC(.decrypt, ciphertext, key: key, iv: iv)
-        return padding == .pkcs7 ? try PKCS7.unpadded(plaintext) : plaintext
+        var plaintext = try rawAES256CBC(.decrypt, ciphertext, key: key, iv: iv)
+        if padding == .pkcs7 { try PKCS7.removePadding(&plaintext) }
+        return plaintext
     }
 
     private static func checkKeyAndIV(key: [UInt8], iv: [UInt8]) throws(CryptoError) {
@@ -176,11 +191,15 @@ enum PKCS7 {
         return data + repeatElement(UInt8(padLength), count: padLength)
     }
 
-    /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`. The whole last block is read
-    /// with no early exit, but this is best effort, not a constant-time guarantee. It matters little: KDBX 4 checks
-    /// the block HMAC before decrypting; KDBX 3.1 has no MAC, and is read only.
-    static func unpadded(_ data: [UInt8]) throws(CryptoError) -> [UInt8] {
-        guard let padByte = data.last, data.count >= blockLength else { throw .invalidPadding }
+    /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`; removes them in place, or
+    /// zeroes `data` and throws. The whole last block is read with no early exit, but this is best effort, not a
+    /// constant-time guarantee. It matters little: KDBX 4 checks the block HMAC before decrypting; KDBX 3.1 has no
+    /// MAC, and is read only.
+    static func removePadding(_ data: inout [UInt8]) throws(CryptoError) {
+        guard let padByte = data.last, data.count >= blockLength else {
+            PlatformCrypto.zeroize(&data)
+            throw .invalidPadding
+        }
         let padLength = Int(padByte)
         var invalid: UInt8 = (padLength == 0 || padLength > blockLength) ? 1 : 0
         for offset in 1...blockLength {
@@ -188,7 +207,12 @@ enum PKCS7 {
             let differs: UInt8 = data[data.count - offset] != padByte ? 1 : 0
             invalid |= inPadding & differs
         }
-        guard invalid == 0 else { throw .invalidPadding }
-        return Array(data.dropLast(padLength))
+        guard invalid == 0 else {
+            // The plaintext is refused, but it was decrypted: wipe it rather than free it as is (AGENTS.md §3.8).
+            PlatformCrypto.zeroize(&data)
+            throw .invalidPadding
+        }
+        // In place: the storage is kept, so no padded copy is freed unwiped.
+        data.removeLast(padLength)
     }
 }

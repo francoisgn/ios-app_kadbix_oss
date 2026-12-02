@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MPL-2.0
+// The system zlib (RFC 1950-1952), for KDBX GZip compression (docs/specs/README.md §1.2, header field 3 = 1).
+module CZlib [system] {
+    header "shim.h"
+    link "z"
+    export *
+}

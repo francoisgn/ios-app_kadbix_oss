@@ -22,6 +22,7 @@ Initial values are targets, to be confirmed by measurement in the lots that buil
 | Path | Command | Result |
 |---|---|---|
 | Argon2id, 64 MiB, t=2, p=2 | `KADBIX_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --package-path Packages/KDBXKit --filter benchmarkArgon2id` (best of 5, matrix zeroing included) against the wall time of `printf '%s' <32 chars> \| argon2 <32-char salt> -id -t 2 -k 65536 -p 2 -r` | LOT-005, Linux x86-64 cloud container (4 vCPU Xeon 2.1 GHz, AVX-512), Swift 6.2.4: Kadbix 64–77 ms, `argon2` 0~20190702 CLI 61–67 ms wall (process start included): 1.05× to 1.25×, within budget. Zeroing the 64 MiB matrix costs 3–6 ms of that. macOS/iOS figure: to measure on the Mac |
+| Open a KDBX 4 file after the KDF (header hash and HMAC, block HMACs, AES-256-CBC or ChaCha20, GZip) | `KDBXKIT_BENCHMARK=1 swift test -c release -Xswiftc -enable-testing --package-path Packages/KDBXKit --filter KDBXPayloadBenchmark` (best of 20) | LOT-008, same Linux container, Swift 6.2.4: the four pykeepass fixtures (2–7 KB) 0.01–0.04 ms; a synthetic 8 MiB payload (4.6 MB GZip, AES-256) 64–67 ms (two runs, before and after the review round). Full open with the fixtures' cheap KDFs (1000 AES rounds, Argon2 1 MiB): 1.6–2.7 ms. No budget for this stage alone; the 300 ms budget (open + decrypt + parse, 5 000 entries) is measured in LOT-010 |
 
 ## Stability rules
 

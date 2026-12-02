@@ -1,0 +1,23 @@
+[
+  {
+    "id": "text",
+    "group": "single",
+    "source": "Python 3 gzip.compress(mtime=0), RFC 1952",
+    "text": "Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 Kadbix GZip vector: <KeePassFile> é 日本語 ",
+    "hex": "1f8b08000000000002fff34e4c49caac50708fca2c50284b4d2ec92fb252b0f14e4d0d482c2e76cbcc49b55338bc52e1d9f4a5cfe6ac79b16a9e82f7a8f251e5a3ca07463900f9e75872ac030000"
+  },
+  {
+    "id": "empty",
+    "group": "single",
+    "source": "Python 3 gzip.compress(mtime=0), RFC 1952, empty input",
+    "text": "",
+    "hex": "1f8b08000000000002ff03000000000000000000"
+  },
+  {
+    "id": "two-members",
+    "group": "multi",
+    "source": "Python 3 gzip.compress(mtime=0), RFC 1952, two members concatenated (RFC 1952 §2.2)",
+    "text": "first member, second member",
+    "hex": "1f8b08000000000002ff4bcb2c2a2e51c84dcd4d4a2dd2510000deff0a620e0000001f8b08000000000002ff2b4e4dcecf4b51c84dcd4d4a2d02002474fa9f0d000000"
+  }
+]
