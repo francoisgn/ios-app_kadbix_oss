@@ -104,8 +104,8 @@ extension CryptoBackend {
     }
 
     /// Overwrites a buffer that held key material before it is released (AGENTS.md §3.8). Best effort: copies the
-    /// array made earlier are not reached.
-    static func zeroize(_ bytes: inout [UInt8]) {
+    /// array made earlier are not reached. Any plain integer element type (bytes, the 64-bit words of BLAKE2b).
+    static func zeroize<Element: FixedWidthInteger>(_ bytes: inout [Element]) {
         bytes.withUnsafeMutableBytes { _ = $0.initializeMemory(as: UInt8.self, repeating: 0) }
     }
 
