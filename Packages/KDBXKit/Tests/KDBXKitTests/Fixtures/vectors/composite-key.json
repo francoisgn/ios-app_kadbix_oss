@@ -1,0 +1,56 @@
+[
+  {
+    "id": "fixture-password",
+    "group": "input",
+    "source": "Password of every password-protected fixture: keepassxc-2.7.6/MANIFEST.md and pykeepass/MANIFEST.md (throwaway)",
+    "text": "kadbix-fixture-1"
+  },
+  {
+    "id": "keyfile-only-key",
+    "group": "keyfile",
+    "source": "Key/Data of keepassxc-2.7.6/keyfile-only.keyx (XML v2.0; its Hash 4B06B078 = first 4 bytes of SHA-256 of this key, checked with Python hashlib)",
+    "hex": "1a193bbb606a0b51070c8b4b582e71a6dd0142c17a85ff627895740b0e88f632"
+  },
+  {
+    "id": "password-and-keyfile-key",
+    "group": "keyfile",
+    "source": "Key/Data of keepassxc-2.7.6/password-and-keyfile.keyx (XML v2.0; its Hash 91A7274A = first 4 bytes of SHA-256 of this key, checked with Python hashlib)",
+    "hex": "abb55d3cd5a4f2bd424f7c5ed0fce8a5f57152c785a5d4886c62a6470a42cf25"
+  },
+  {
+    "id": "pykeepass-raw-key-sha256",
+    "group": "keyfile",
+    "source": "SHA-256 of pykeepass/kdbx40-argon2d-chacha20-keyfile.key, as listed in pykeepass/MANIFEST.md",
+    "hex": "ad09f7c3ea53e46322e96d60ad9a9b8e16489575e50f83a348ae1a145314d3ef"
+  },
+  {
+    "id": "r-password-only",
+    "group": "composite",
+    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1')); regression value",
+    "hex": "7f8c36191995d8d0ad9f8fd078ebe24e794d6e83a376885e3160171dfc6b6c75"
+  },
+  {
+    "id": "r-empty-password",
+    "group": "composite",
+    "source": "Python hashlib: sha256(sha256(b'')); regression value",
+    "hex": "5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456"
+  },
+  {
+    "id": "r-keyfile-only",
+    "group": "composite",
+    "source": "Python hashlib: sha256(keyfile-only-key); opens keepassxc-2.7.6/keyfile-only.kdbx, proven in LOT-008",
+    "hex": "4b06b078b2423e1f40acb15bf3346abf78ff54f52ad20a2b6af19b827101962f"
+  },
+  {
+    "id": "r-password-and-keyx",
+    "group": "composite",
+    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + password-and-keyfile-key); opens keepassxc-2.7.6/password-and-keyfile.kdbx, proven in LOT-008",
+    "hex": "fbfb6a55425bab33905fae44b59aae5feac91e0287d954ae423c152662102a74"
+  },
+  {
+    "id": "r-password-and-raw",
+    "group": "composite",
+    "source": "Python hashlib: sha256(sha256(b'kadbix-fixture-1') + bytes of pykeepass/kdbx40-argon2d-chacha20-keyfile.key); opens pykeepass/kdbx40-argon2d-chacha20-keyfile.kdbx, proven in LOT-008",
+    "hex": "e815d7ecafcaa7f4dc11392ba758a46ae66bd0e458e25839e67f9b0bf3f9eaf1"
+  }
+]
