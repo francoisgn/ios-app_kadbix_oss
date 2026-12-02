@@ -4,11 +4,13 @@ const { chromium } = require('playwright'); const fs = require('fs'); const path
   const dir = process.argv[2], out = process.argv[3];
   const assets = 'file://' + path.join(__dirname, 'node_modules/@excalidraw/excalidraw/dist/prod/');
   const html = path.join(__dirname, 'page.html');
+  // nosemgrep: javascript.lang.security.audit.unknown-value-with-script-tag.unknown-value-with-script-tag -- value is a local path built from __dirname and JSON-encoded
   fs.writeFileSync(html, `<html><head><script>window.EXCALIDRAW_ASSET_PATH=${JSON.stringify(assets)};</script><script src="bundle.js"></script></head><body></body></html>`);
   const b = await chromium.launch({ args: ['--allow-file-access-from-files'] }); const p = await b.newPage();
   const blocked = [];
   await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('file://')) return r.continue(); blocked.push(u); return r.abort(); });
   p.on('console', m => { if (m.type() === 'error') console.error('page:', m.text().slice(0, 200)); });
+  // nosemgrep: javascript.playwright.security.audit.playwright-goto-injection.playwright-goto-injection -- fixed local file written above, never user input
   await p.goto('file://' + html); await p.waitForFunction('window.kadbixReady === true');
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.excalidraw'))) {
     const scene = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
