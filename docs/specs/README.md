@@ -73,7 +73,7 @@ From https://keepass.info/help/kb/kdbx_4.html (a delta page; 3.1 has no specific
 - Header authenticated by "a SHA-256 hash stored in the encrypted part of the database file" (XML `Meta/HeaderHash`).
 - Data blocks: "a data block was authenticated by verifying a SHA-256 hash of the block after decrypting it"
   (`HashedBlockStream`, MAC-then-Encrypt); no byte layout given.
-- Inner random stream ID and key in the outer header (IDs 8/9 per the legacy list of kdbx.html); Salsa20 was the default.
+- Inner random stream ID and key in the outer header (ID 10 stream ID, 8 key; 9 is the stream start bytes: derived/KEEFORGE-132966f.md §G1.2); Salsa20 was the default.
 - Attachments "encoded using Base64 and stored in the XML part".
 Not given anywhere: the hashed block layout, the stream start bytes, the AES-KDF algorithm, the 3.1 timestamp
 encoding. These stay gaps G1/G2 of [KDBX-NOTES.md](KDBX-NOTES.md), closed by black-box observation.
@@ -117,7 +117,7 @@ the version to use as the black-box oracle.
 | Cipher | AES-256 | AES-256 or ChaCha20 (IV 12 bytes) | same |
 | Header authentication | SHA-256 stored in XML `HeaderHash` (obsolete) | SHA-256 plain + HMAC-SHA-256 | same |
 | Data authentication | SHA-256 of plaintext blocks (MAC-then-encrypt, "hashed block stream") | HMAC-SHA-256 over ciphertext blocks | same |
-| Inner random stream ID and key | Outer header (IDs 9 and 8 respectively) | Inner header (IDs 1 and 2) | same |
+| Inner random stream ID and key | Outer header (IDs 10 and 8 respectively; derived/KEEFORGE-132966f.md §G1.2) | Inner header (IDs 1 and 2) | same |
 | Default inner stream | Salsa20 | ChaCha20 (Salsa20 still allowed) | same |
 | Attachments | Base64 in XML `Binaries` | Inner header binaries (ID 3), referenced by index | same |
 | Timestamps in XML | ISO text | Base64 of Int64 seconds since 0001-01-01 UTC (kdbx_4.html changelog) | same |
