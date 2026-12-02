@@ -27,5 +27,8 @@ Crypto is reached through one internal protocol (`CryptoBackend`), two implement
 | DOM XML parser | AutoFill out-of-memory kills (KeePassium issue 353, docs/research/AUDIT.md) |
 
 ## Consequences
-- The app binary contains only Apple frameworks and our code. `Package.resolved` lists `swift-crypto` for CI.
+- The app binary contains only Apple frameworks and our code. `Package.resolved` is not committed (`.gitignore`);
+  CI resolves the exact pin in `Package.swift`.
+- On Apple platforms SwiftPM still resolves (fetches) `swift-crypto` and its dependency `swift-asn1`, but never
+  links them. Known consequence: an offline Apple build needs a package cache that has already resolved them.
 - Our own Argon2/ChaCha20/Twofish need vectors, fuzzing and an external review before 1.0.

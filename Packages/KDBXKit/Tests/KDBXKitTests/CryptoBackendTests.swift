@@ -192,6 +192,13 @@ struct CryptoBackendTests {
         #expect(throws: CryptoError.invalidDataLength) { try Backend.randomBytes(count: -1) }
     }
 
+    @Test("Random bytes are capped at 1 MiB per call")
+    func randomBytesUpperBound() throws {
+        #expect(try Backend.randomBytes(count: 1 << 20).count == 1 << 20)
+        #expect(throws: CryptoError.randomRequestTooLarge) { try Backend.randomBytes(count: (1 << 20) + 1) }
+        #expect(throws: CryptoError.randomRequestTooLarge) { try Backend.randomBytes(count: Int.max) }
+    }
+
     @Test("Constant-time comparison: equal, one bit different, different lengths")
     func constantTimeEqual() {
         let mac = [UInt8](hex: "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7")

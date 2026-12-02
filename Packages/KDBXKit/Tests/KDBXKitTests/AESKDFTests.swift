@@ -12,16 +12,21 @@ struct AESKDFTests {
     private static let compositeKey = [UInt8](0..<32).map { $0 &* 7 &+ 3 }
     private static let seed = [UInt8](0..<32).map { 0xFF &- $0 }
 
-    /// The independent route: each half on its own, one AES block per round, then SHA-256.
-    private static func reference(key: [UInt8], seed: [UInt8], rounds: Int) throws -> [UInt8] {
+    /// The independent route for one 16-byte half: one AES block per round (one-block CBC, zero IV).
+    private static func referenceHalf(_ half: [UInt8], seed: [UInt8], rounds: Int) throws -> [UInt8] {
         let zeroIV = [UInt8](repeating: 0, count: 16)
-        var halves = [Array(key[0..<16]), Array(key[16..<32])]
-        for index in halves.indices {
-            for _ in 0..<rounds {
-                halves[index] = try Backend.aes256CBCEncrypt(halves[index], key: seed, iv: zeroIV, padding: .none)
-            }
+        var block = half
+        for _ in 0..<rounds {
+            block = try Backend.aes256CBCEncrypt(block, key: seed, iv: zeroIV, padding: .none)
         }
-        return Backend.sha256(halves[0] + halves[1])
+        return block
+    }
+
+    /// Each half on its own, then SHA-256 of the two in their original order.
+    private static func reference(key: [UInt8], seed: [UInt8], rounds: Int) throws -> [UInt8] {
+        try Backend.sha256(
+            referenceHalf(Array(key[0..<16]), seed: seed, rounds: rounds)
+                + referenceHalf(Array(key[16..<32]), seed: seed, rounds: rounds))
     }
 
     @Test("Matches the halves iterated one block at a time", arguments: [1, 2, 3, 10, 101])
@@ -39,16 +44,14 @@ struct AESKDFTests {
         #expect(derived == Backend.sha256(Self.compositeKey))
     }
 
-    @Test("The halves are not chained: swapping them swaps the transformed halves")
+    @Test("Each output half is its own input half transformed, in place and unchained")
     func halvesIndependent() throws {
-        let swapped = Array(Self.compositeKey[16..<32] + Self.compositeKey[0..<16])
-        var forward = Self.compositeKey, backward = swapped
-        try Backend.aes256ECBEncrypt(&forward, key: Self.seed, rounds: 5)
-        try Backend.aes256ECBEncrypt(&backward, key: Self.seed, rounds: 5)
-        #expect(forward != Self.compositeKey)
-        #expect(Array(forward[0..<16]) == Array(backward[16..<32]))
-        #expect(Array(forward[16..<32]) == Array(backward[0..<16]))
-        #expect(try Backend.aesKDF(key: swapped, seed: Self.seed, rounds: 5) == Backend.sha256(backward))
+        let first = Array(Self.compositeKey[0..<16]), second = Array(Self.compositeKey[16..<32])
+        #expect(first != second)
+        var transformed = Self.compositeKey
+        try Backend.aes256ECBEncrypt(&transformed, key: Self.seed, rounds: 5)
+        #expect(Array(transformed[0..<16]) == (try Self.referenceHalf(first, seed: Self.seed, rounds: 5)))
+        #expect(Array(transformed[16..<32]) == (try Self.referenceHalf(second, seed: Self.seed, rounds: 5)))
     }
 
     @Test("Refuses a key or a seed that is not 32 bytes")

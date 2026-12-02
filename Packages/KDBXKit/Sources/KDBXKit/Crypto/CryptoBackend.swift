@@ -17,6 +17,8 @@ enum CryptoError: Error, Equatable, Sendable {
     case invalidPadding
     /// The platform library reported a failure the inputs do not explain.
     case backendFailure
+    /// More random bytes than one call may ask for (see `CryptoBackend.maxRandomByteCount`).
+    case randomRequestTooLarge
 }
 
 /// Padding applied by AES-256-CBC. KDBX uses PKCS#7 (docs/specs/README.md §1.2, cipher UUID 31C1F2E6…).
@@ -75,10 +77,17 @@ extension CryptoBackend {
         Array(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
     }
 
-    /// `count` bytes from the system's cryptographically secure generator (a fresh random `SymmetricKey`).
+    /// Upper bound of one `randomBytes` call: KDBX needs at most 64 bytes at a time (seeds, IVs, inner key), so a
+    /// larger request is a bug; the bound also keeps `count * 8` far from overflow.
+    static var maxRandomByteCount: Int { 1 << 20 }
+
+    /// `count` bytes from the system's cryptographically secure generator.
     static func randomBytes(count: Int) throws(CryptoError) -> [UInt8] {
         guard count >= 0 else { throw .invalidDataLength }
+        guard count <= maxRandomByteCount else { throw .randomRequestTooLarge }
         guard count > 0 else { return [] }
+        // CryptoKit has no "random bytes" call; a new SymmetricKey is filled from the system CSPRNG (CryptoKit, and
+        // swift-crypto on Linux), so it is the one source both platforms share.
         return SymmetricKey(size: SymmetricKeySize(bitCount: count * 8)).withUnsafeBytes { Array($0) }
     }
 
@@ -124,8 +133,6 @@ extension CryptoBackend {
     }
 
     /// AES-256-CBC decryption (NIST SP 800-38A §6.2); with PKCS#7, the padding is checked and removed.
-    ///
-    /// KDBX 4 checks the block HMAC before decrypting, so a padding error never reaches an attacker as an oracle.
     static func aes256CBCDecrypt(
         _ ciphertext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
     ) throws(CryptoError) -> [UInt8] {
@@ -144,8 +151,9 @@ extension CryptoBackend {
         guard iv.count == aesBlockLength else { throw .invalidIVLength }
     }
 
-    /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`. The whole last block is
-    /// inspected with no early exit, so the work done does not depend on where the padding goes wrong.
+    /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`. The whole last block is read
+    /// with no early exit, but this is best effort, not a constant-time guarantee. It matters little: KDBX 4 checks
+    /// the block HMAC before decrypting; KDBX 3.1 has no MAC, and is read only.
     private static func removePKCS7Padding(_ data: [UInt8]) throws(CryptoError) -> [UInt8] {
         guard let padByte = data.last, data.count >= aesBlockLength else { throw .invalidPadding }
         let padLength = Int(padByte)
