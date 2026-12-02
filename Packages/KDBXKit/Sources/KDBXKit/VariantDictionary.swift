@@ -12,7 +12,7 @@ public enum VariantDictionaryError: Error, Equatable, Sendable {
     case invalidKey
     /// A value does not fit its type: wrong width, a Bool other than 0 or 1, a String that is not UTF-8.
     case invalidValue(key: String)
-    /// The same key appears twice, so a lookup would be ambiguous (KDBX-NOTES G15).
+    /// The same key bytes appear twice, so a lookup would be ambiguous (KDBX-NOTES G15).
     case duplicateKey(String)
     /// Bytes follow the 0x00 terminator, which could not be written back.
     case trailingBytes
@@ -79,6 +79,11 @@ public struct VariantDictionary: Sendable, Equatable {
             guard let value else { return nil }
             self = value
         }
+
+        /// Equal when the same type writes the same bytes: strings compare by UTF-8, not canonical equivalence.
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.typeCode == rhs.typeCode && lhs.encoded == rhs.encoded
+        }
     }
 
     /// One key/value pair.
@@ -91,6 +96,11 @@ public struct VariantDictionary: Sendable, Equatable {
             self.key = key
             self.value = value
         }
+
+        /// Equal when key and value have the same bytes (no Unicode canonical equivalence on the key).
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.key.utf8.elementsEqual(rhs.key.utf8) && lhs.value == rhs.value
+        }
     }
 
     /// The version KeePass writes (§1.2: 0x0100).
@@ -98,6 +108,8 @@ public struct VariantDictionary: Sendable, Equatable {
     /// The only critical (high) version byte this library reads.
     static let supportedCriticalByte: UInt16 = 0x01
     static let terminator: UInt8 = 0x00
+    /// Type bytes decoded by `Value` (§1.2); any other non-zero type is `unknown`.
+    static let knownTypeCodes: Set<UInt8> = [0x04, 0x05, 0x08, 0x0C, 0x0D, 0x18, 0x42]
 
     /// Version as read; the low byte is kept so that a higher minor writes back unchanged.
     public let version: UInt16
@@ -107,12 +119,13 @@ public struct VariantDictionary: Sendable, Equatable {
     /// Builds a dictionary; refuses duplicate keys and an unsupported critical version.
     public init(version: UInt16 = currentVersion, items: [Item]) throws(VariantDictionaryError) {
         guard version >> 8 == Self.supportedCriticalByte else { throw .unsupportedVersion(version) }
-        var keys = Set<String>()
+        // Keys compare by UTF-8 bytes: Swift `String ==` would merge canonically equal but byte-distinct keys.
+        var keys = Set<[UInt8]>()
         for item in items {
-            guard keys.insert(item.key).inserted else { throw .duplicateKey(item.key) }
+            guard keys.insert(Array(item.key.utf8)).inserted else { throw .duplicateKey(item.key) }
             // An `unknown` value must carry a type that really is unknown, or it would be written as the terminator
             // or as a known type with bytes that do not fit it.
-            if case .unknown(let type, let raw) = item.value, type == Self.terminator || Value(type: type, raw: raw) != item.value {
+            if case .unknown(let type, _) = item.value, type == Self.terminator || Self.knownTypeCodes.contains(type) {
                 throw .invalidValue(key: item.key)
             }
         }
@@ -147,9 +160,9 @@ public struct VariantDictionary: Sendable, Equatable {
         return bytes
     }
 
-    /// The value for `key`, or nil.
+    /// The value whose key has exactly the UTF-8 bytes of `key`, or nil.
     public subscript(key: String) -> Value? {
-        items.first { $0.key == key }?.value
+        items.first { $0.key.utf8.elementsEqual(key.utf8) }?.value
     }
 
     /// Items whose type this library does not know: kept and written back, reported so the caller can warn.

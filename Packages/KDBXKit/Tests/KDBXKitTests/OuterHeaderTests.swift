@@ -150,6 +150,17 @@ struct OuterHeaderTests {
         #expect(throws: expected) { try OuterHeader(bytes: bytes) }
     }
 
+    @Test("KDBX 3.1: a repeated comment field (ID 1) is accepted and every copy kept raw (KDBX-NOTES G15)")
+    func repeatedComment31() throws {
+        let fields = Self.field3(1, [0x61]) + Self.field3(2, Self.aesCipher) + Self.field3(3, [1, 0, 0, 0])
+            + Self.field3(4, Array(repeating: 4, count: 32)) + Self.field3(5, Array(repeating: 5, count: 32))
+            + Self.field3(6, VariantDictionaryTests.littleEndian(UInt64(1))) + Self.field3(7, Array(repeating: 7, count: 16))
+            + Self.field3(8, Array(repeating: 8, count: 32)) + Self.field3(9, Array(repeating: 9, count: 32))
+            + Self.field3(10, [2, 0, 0, 0]) + Self.field3(1, [0x62]) + Self.field3(0, Self.endValue)
+        let header = try OuterHeader(bytes: Self.preamble(major: 3, minor: 1) + fields)
+        #expect(header.unknownFields == [HeaderField(id: 1, value: [0x61]), HeaderField(id: 1, value: [0x62])])
+    }
+
     @Test("KDBX 3.1: a missing legacy field and a short rounds field are refused")
     func malformed31() {
         let base = Self.field3(2, Self.aesCipher) + Self.field3(3, [0, 0, 0, 0]) + Self.field3(4, Array(repeating: 4, count: 32))

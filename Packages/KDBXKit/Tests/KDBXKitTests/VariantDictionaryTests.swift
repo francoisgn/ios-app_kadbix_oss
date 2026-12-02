@@ -93,6 +93,22 @@ struct VariantDictionaryTests {
         #expect(dictionary.serialized() == bytes)
     }
 
+    @Test("Keys are compared by their UTF-8 bytes, not by Unicode canonical equivalence")
+    func keysCompareByBytes() throws {
+        let composed = "\u{E9}"        // é, one scalar
+        let decomposed = "e\u{301}"    // e + combining acute: canonically equal, different bytes
+        let bytes: [UInt8] = [0x00, 0x01] + Self.item(0x04, composed, Self.littleEndian(UInt32(1)))
+            + Self.item(0x04, decomposed, Self.littleEndian(UInt32(2))) + [0x00]
+        let dictionary = try VariantDictionary(bytes: bytes)
+        #expect(dictionary.items.count == 2)
+        #expect(dictionary[composed] == .uint32(1))
+        #expect(dictionary[decomposed] == .uint32(2))
+        #expect(dictionary.serialized() == bytes)
+        // Values and items that differ only in their bytes are not equal either, so equality means "writes the same".
+        #expect(VariantDictionary.Value.string(composed) != .string(decomposed))
+        #expect(VariantDictionary.Item(key: composed, value: .bool(true)) != VariantDictionary.Item(key: decomposed, value: .bool(true)))
+    }
+
     @Test("A dictionary built in code serialises to the spec layout")
     func builtInCode() throws {
         let dictionary = try VariantDictionary(items: [.init(key: "R", value: .uint64(6000))])
