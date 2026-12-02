@@ -1,0 +1,247 @@
+[
+  {
+    "id": "provenance",
+    "group": "header",
+    "source": "https://cr.yp.to/snuffle/spec.pdf ; https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "description": "ChaCha20 (RFC 8439) and Salsa20/20 test vectors for LOT-004; hex strings, counters in decimal",
+    "rfc8439": "https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "salsa20": "https://cr.yp.to/snuffle/spec.pdf (D. J. Bernstein, 2005-04-27)",
+    "estream": "ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors); ecrypt.eu.org was unreachable from the session (2026-12-02)",
+    "licences": "Mirrors: GaloisInc/saw-script BSD-3-Clause (Galois, Inc.), daviddesmet/NaCl.Core MIT (David De Smet), from their LICENSE files on 2026-12-02. Only the ECRYPT eSTREAM test data (keys, IVs, keystream bytes, xor-digests) was taken, no code.",
+    "xor-digest": "XOR of every 64-byte block of the stream; not defined in the file, matches all vectors here"
+  },
+  {
+    "id": "rfc8439-2.3.2",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 §2.3.2, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "nonce": "000000090000004a00000000",
+    "counter": "1",
+    "keystream": "10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4ed2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e"
+  },
+  {
+    "id": "rfc8439-A.1-1",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 Appendix A.1, test vector #1, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "nonce": "000000000000000000000000",
+    "counter": "0",
+    "keystream": "76b8e0ada0f13d90405d6ae55386bd28bdd219b8a08ded1aa836efcc8b770dc7da41597c5157488d7724e03fb8d84a376a43b8f41518a11cc387b669b2ee6586"
+  },
+  {
+    "id": "rfc8439-A.1-2",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 Appendix A.1, test vector #2, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "nonce": "000000000000000000000000",
+    "counter": "1",
+    "keystream": "9f07e7be5551387a98ba977c732d080dcb0f29a048e3656912c6533e32ee7aed29b721769ce64e43d57133b074d839d531ed1f28510afb45ace10a1f4b794d6f"
+  },
+  {
+    "id": "rfc8439-A.1-3",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 Appendix A.1, test vector #3, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000001",
+    "nonce": "000000000000000000000000",
+    "counter": "1",
+    "keystream": "3aeb5224ecf849929b9d828db1ced4dd832025e8018b8160b82284f3c949aa5a8eca00bbb4a73bdad192b5c42f73f2fd4e273644c8b36125a64addeb006c13a0"
+  },
+  {
+    "id": "rfc8439-A.1-4",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 Appendix A.1, test vector #4, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "00ff000000000000000000000000000000000000000000000000000000000000",
+    "nonce": "000000000000000000000000",
+    "counter": "2",
+    "keystream": "72d54dfbf12ec44b362692df94137f328fea8da73990265ec1bbbea1ae9af0ca13b25aa26cb4a648cb9b9d1be65b2c0924a66c54d545ec1b7374f4872e99f096"
+  },
+  {
+    "id": "rfc8439-A.1-5",
+    "group": "chacha20-keystream",
+    "source": "RFC 8439 Appendix A.1, test vector #5, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "nonce": "000000000000000000000002",
+    "counter": "0",
+    "keystream": "c2c64d378cd536374ae204b9ef933fcd1a8b2288b3dfa49672ab765b54ee27c78a970e0e955c14f3a88e741b97c286f75f8fc299e8148362fa198a39531bed6d"
+  },
+  {
+    "id": "rfc8439-2.4.2",
+    "group": "chacha20-encrypt",
+    "source": "RFC 8439 §2.4.2 (Sunscreen), https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "nonce": "000000000000004a00000000",
+    "counter": "1",
+    "plaintext": "4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e",
+    "ciphertext": "6e2e359a2568f98041ba0728dd0d6981e97e7aec1d4360c20a27afccfd9fae0bf91b65c5524733ab8f593dabcd62b3571639d624e65152ab8f530c359f0861d807ca0dbf500d6a6156a38e088a22b65e52bc514d16ccf806818ce91ab77937365af90bbf74a35be6b40b8eedf2785e42874d"
+  },
+  {
+    "id": "rfc8439-A.2-1",
+    "group": "chacha20-encrypt",
+    "source": "RFC 8439 Appendix A.2, test vector #1, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "nonce": "000000000000000000000000",
+    "counter": "0",
+    "plaintext": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "ciphertext": "76b8e0ada0f13d90405d6ae55386bd28bdd219b8a08ded1aa836efcc8b770dc7da41597c5157488d7724e03fb8d84a376a43b8f41518a11cc387b669b2ee6586"
+  },
+  {
+    "id": "rfc8439-A.2-2",
+    "group": "chacha20-encrypt",
+    "source": "RFC 8439 Appendix A.2, test vector #2, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "0000000000000000000000000000000000000000000000000000000000000001",
+    "nonce": "000000000000000000000002",
+    "counter": "1",
+    "plaintext": "416e79207375626d697373696f6e20746f20746865204945544620696e74656e6465642062792074686520436f6e7472696275746f7220666f72207075626c69636174696f6e20617320616c6c206f722070617274206f6620616e204945544620496e7465726e65742d4472616674206f722052464320616e6420616e792073746174656d656e74206d6164652077697468696e2074686520636f6e74657874206f6620616e204945544620616374697669747920697320636f6e7369646572656420616e20224945544620436f6e747269627574696f6e222e20537563682073746174656d656e747320696e636c756465206f72616c2073746174656d656e747320696e20494554462073657373696f6e732c2061732077656c6c206173207772697474656e20616e6420656c656374726f6e696320636f6d6d756e69636174696f6e73206d61646520617420616e792074696d65206f7220706c6163652c207768696368206172652061646472657373656420746f",
+    "ciphertext": "a3fbf07df3fa2fde4f376ca23e82737041605d9f4f4f57bd8cff2c1d4b7955ec2a97948bd3722915c8f3d337f7d370050e9e96d647b7c39f56e031ca5eb6250d4042e02785ececfa4b4bb5e8ead0440e20b6e8db09d881a7c6132f420e52795042bdfa7773d8a9051447b3291ce1411c680465552aa6c405b7764d5e87bea85ad00f8449ed8f72d0d662ab052691ca66424bc86d2df80ea41f43abf937d3259dc4b2d0dfb48a6c9139ddd7f76966e928e635553ba76c5c879d7b35d49eb2e62b0871cdac638939e25e8a1e0ef9d5280fa8ca328b351c3c765989cbcf3daa8b6ccc3aaf9f3979c92b3720fc88dc95ed84a1be059c6499b9fda236e7e818b04b0bc39c1e876b193bfe5569753f88128cc08aaa9b63d1a16f80ef2554d7189c411f5869ca52c5b83fa36ff216b9c1d30062bebcfd2dc5bce0911934fda79a86f6e698ced759c3ff9b6477338f3da4f9cd8514ea9982ccafb341b2384dd902f3d1ab7ac61dd29c6f21ba5b862f3730e37cfdc4fd806c22f221"
+  },
+  {
+    "id": "rfc8439-A.2-3",
+    "group": "chacha20-encrypt",
+    "source": "RFC 8439 Appendix A.2, test vector #3, https://www.rfc-editor.org/rfc/rfc8439.txt",
+    "key": "1c9240a5eb55d38af333888604f6b5f0473917c1402b80099dca5cbc207075c0",
+    "nonce": "000000000000000000000002",
+    "counter": "42",
+    "plaintext": "2754776173206272696c6c69672c20616e642074686520736c6974687920746f7665730a446964206779726520616e642067696d626c6520696e2074686520776162653a0a416c6c206d696d737920776572652074686520626f726f676f7665732c0a416e6420746865206d6f6d65207261746873206f757467726162652e",
+    "ciphertext": "62e6347f95ed87a45ffae7426f27a1df5fb69110044c0d73118effa95b01e5cf166d3df2d721caf9b21e5fb14c616871fd84c54f9d65b283196c7fe4f60553ebf39c6402c42234e32a356b3e764312a61a5532055716ead6962568f87d3f3f7704c6a8d1bcd1bf4d50d6154b6da731b187b58dfd728afa36757a797ac188d1"
+  },
+  {
+    "id": "salsa20-spec-8-1",
+    "group": "salsa20-hash",
+    "source": "Salsa20 specification §8, example 1, https://cr.yp.to/snuffle/spec.pdf",
+    "input": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "output": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "id": "salsa20-spec-8-2",
+    "group": "salsa20-hash",
+    "source": "Salsa20 specification §8, example 2, https://cr.yp.to/snuffle/spec.pdf",
+    "input": "d39f0d734c3752b70375de25bfbbea8831edb330016ab2dbafc7a6305610b3cf1ff0203f0f535da174933071ee37cc244fc9eb4f03519c2fcb1af4f358766836",
+    "output": "6d2ab2a89cf0f8eea8c4becb1a6eaa9a1d1d961a961eebf9bea3fb30459033397628989db4391b5e6b2aec231b6f7272dbece8876f9b6e1218e85f9eb31330ca"
+  },
+  {
+    "id": "salsa20-spec-8-3",
+    "group": "salsa20-hash",
+    "source": "Salsa20 specification §8, example 3, https://cr.yp.to/snuffle/spec.pdf",
+    "input": "587668364fc9eb4f03519c2fcb1af4f3bfbbea88d39f0d734c3752b70375de255610b3cf31edb330016ab2dbafc7a630ee37cc241ff0203f0f535da174933071",
+    "output": "b31330cadbece8876f9b6e1218e85f9e1a6eaa9a6d2ab2a89cf0f8eea8c4becb459033391d1d961a961eebf9bea3fb301b6f72727628989db4391b5e6b2aec23"
+  },
+  {
+    "id": "salsa20-spec-9",
+    "group": "salsa20-keystream",
+    "source": "Salsa20 specification §9 (32-byte key example), nonce and counter split per §10, https://cr.yp.to/snuffle/spec.pdf",
+    "key": "0102030405060708090a0b0c0d0e0f10c9cacbcccdcecfd0d1d2d3d4d5d6d7d8",
+    "nonce": "65666768696a6b6c",
+    "counter": "8391176362264587885",
+    "keystream": "45254427290f6bc1ff8b7a06aae9d9625990b66a1533c841ef31de22d772287e68c507e1c5991f02664e4cb054f5f6b8b1a0858206489577c0c384ecea67f64a"
+  },
+  {
+    "id": "estream-1-0",
+    "group": "salsa20-estream",
+    "source": "Set 1, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "8000000000000000000000000000000000000000000000000000000000000000",
+    "iv": "0000000000000000",
+    "stream@0": "e3be8fdd8beca2e3ea8ef9475b29a6e7003951e1097a5c38d23b7a5fad9f6844b22c97559e2723c7cbbd3fe4fc8d9a0744652a83e72a9c461876af4d7ef1a117",
+    "stream@192": "57be81f47b17d9ae7c4ff15429a73e10acf250ed3a90a93c711308a74c6216a9ed84cd126da7f28e8abf8bb63517e1ca98e712f4fb2e1a6aed9fdc73291faa17",
+    "stream@256": "958211c4ba2ebd5838c635edb81f513a91a294e194f1c039aeec657dce40aa7e7c0af57cacefa40c9f14b71a4b3456a63e162ec7d8d10b8ffb1810d71001b618",
+    "stream@448": "696afcfd0cddcc83c7e77f11a649d79acdc3354e9635ff137e929933a0bd6f5377efa105a3a4266b7c0d089d08f1e855cc32b15b93784a36e56a76cc64bc8477",
+    "length": "512",
+    "xor-digest": "50ec2485637db19c6e795e9c739382806f6db320fe3d0444d56707d7b456457f3db3e8d7065af375a225a70951c8ab744ec4d595e85225f08e2bc03fe1c42567"
+  },
+  {
+    "id": "estream-1-9",
+    "group": "salsa20-estream",
+    "source": "Set 1, vector#  9 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0040000000000000000000000000000000000000000000000000000000000000",
+    "iv": "0000000000000000",
+    "stream@0": "01f191c3a1f2cc6ebed78095a05e062e1228154af6bae80a0e1a61df2ae15fbcc37286440f66780761413f23b0c2c9e4678c628c5e7fb48c6ec1d82d47117d9f",
+    "stream@192": "86d6f824d58012a14a19858cfe137d768e77597b96a4285d6b65d88a7f1a87784bf1a3e44fc9d3525ddc784f5d99ba222712420181cabab00c4b91aaedff521c",
+    "stream@256": "287a9db3c4eedcc96055251b73ed361ba727c2f326ef6944f9449fb7a3ddc396a88d9d0d853fade365f82789d57f9b4010f963bc498f176a93fd51723fcd4d55",
+    "stream@448": "e0d62e2e3b37fdd906c934faa35d5e8a89a517dd0f24cf33de8495c5ff24f4b1476b3e826a1c90d74507c3991cef4067e316a04b97aeffa5e9d1f33cb0609b9e",
+    "length": "512",
+    "xor-digest": "44936c5ae8ea99630920cec7c0fe9e8ea6c5166366d543d3a6fcce3eae9b0df628c61b62cabd61b44f5610440c6798e93b820711202105d120398ecb96c0c102"
+  },
+  {
+    "id": "estream-2-0",
+    "group": "salsa20-estream",
+    "source": "Set 2, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "iv": "0000000000000000",
+    "stream@0": "9a97f65b9b4c721b960a672145fca8d4e32e67f9111ea979ce9c4826806aeee63de9c0da2bd7f91ebcb2639bf989c6251b29bf38d39a9bdce7c55f4b2ac12a39",
+    "stream@192": "2f3c3e10649160b44321b7f830d7d222699fae0e834c76c3997985b5404808ab7e6e99aa1fec2730749213e7f37a291aa6b5afd2e524c2d608f34d4959930436",
+    "stream@256": "8598d1fa94516b474b69da83e3c1312c49a05b8283b880b31872cd1ea7d8f1b2d60a86cba8184f949ea7ae8502a582db392e85c4d70d3d17b2e57d817a98ed6e",
+    "stream@448": "f86c7489712fb77896706fc892d9a1c84bb53d081f6eb4ae1c68b1190cbb0b41484e9e2b6fea0a31bf124415921e5cf37c26493a5bc08f7620a8c80503c4c76f",
+    "length": "512",
+    "xor-digest": "7c3a1499a63b507b0bc75824abeeaa26109101c5b915f0f554dd9950045d02faff815ca8b2c7cff3625765697b80b0267ea87e25412564bd71dd05843a60465e"
+  },
+  {
+    "id": "estream-3-0",
+    "group": "salsa20-estream",
+    "source": "Set 3, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "iv": "0000000000000000",
+    "stream@0": "b580f7671c76e5f7441af87c146d6b513910dc8b4146ef1b3211cf12af4a4b49e5c874b3ef4f85e7d7ed539ffeba73eb73e0cca74fbd306d8aa716c7783e89af",
+    "stream@192": "9b5b5406977968e7f472de2924effd0e8ea74c954d23fcc21e4ed87bba9e0f79d1477d1810368f02259f7f53966f91ceb50ecd3da10363e7f08eeab83a0ef71a",
+    "stream@256": "68e43aa40c5d5718e636d8e3b0ab3830d61698a12eb15bd9c923ff40a23e80be026b7e1349265ad9c20a6c8a60256f4acd1d7ad0dcbe1dff3058acd9e1b4c537",
+    "stream@448": "343ed5d011373af376308d0b0dab7806a4b4d3bf9b898181d546efcf83d7464cfc56ae76f03f3711174dc67ac9363e6984f5a447bd25642a00754f1133bfd953",
+    "length": "512",
+    "xor-digest": "8c03e9237fee95d5041c753c204d2b35764e4a53035a76f9efbadd7e63e60b69bf23f7c5fd39b2249b0c628fb654d5214eb588371e5d2f34bf51396af3acb666"
+  },
+  {
+    "id": "estream-4-0",
+    "group": "salsa20-estream",
+    "source": "Set 4, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0053a6f94c9ff24598eb3e91e4378add3083d6297ccf2275c81b6ec11467ba0d",
+    "iv": "0000000000000000",
+    "stream@0": "f9d2dc274bb55aefc2a0d9f8a982830f6916122bc0a6870f991c6ed8d00d2f8594e3151de4c5a19a9a06fbc191c87bf039adf971314baf6d02337080f2dae5ce",
+    "stream@65472": "05bda8ee240ba6dc53a42c14c17f620f6fa799a6bc88775e04eef427b4b9de5a5349327fcada077f385ba321db4b3939c0f49ea99801790b0fd32986afc41b85",
+    "stream@65536": "fed5279620fbcbdd3c3980b11fce4787e6f9f97772beaad0ef215fdcd0b3a16fbb56d72afd5fd52e6a584bf840914168d04a594ffdda959a63eb4cf42694f03f",
+    "stream@131008": "f161dce8fa4cf80f8143ddb21fa1bfa31ca4dc0a412233ede80ef72daa1b80394bce3875ca1e1e195d58bc3197f803a89c433a59a0718c1a009bcb4da2ac1778",
+    "length": "131072",
+    "xor-digest": "2052f9a2853e989133d10938222ac76db8b4cba135acb59970ddf9c074c6271a5c4e2a7a00d2d697edfc9b1ff9b365c87347b23020663a30711a71e3a02ab00c"
+  },
+  {
+    "id": "estream-5-0",
+    "group": "salsa20-estream",
+    "source": "Set 5, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0000000000000000000000000000000000000000000000000000000000000000",
+    "iv": "8000000000000000",
+    "stream@0": "2aba3dc45b4947007b14c851cd694456b303ad59a465662803006705673d6c3e29f1d3510dfc0405463c03414e0e07e359f1f1816c68b2434a19d3eee0464873",
+    "stream@192": "eff0c107dca563b5c0048eb488b40341ed34052790475cd204a947eb480f3d753ef5347cebb0a21f25b6cc8de6b48906e604f554a6b01b23791f95c4a93a4717",
+    "stream@256": "e3393e1599863b52de8c52cf26c752fb473b74a34d6d9fe31e9ca8dd6292522f13eb456c5be9e5432c06e1ba3965d45448936bc98376bf903969f049347ea05d",
+    "stream@448": "fc4b2ef3b6b3815c99a437f16bdb06c5b948692786081d91c48cc7b072abb901c0491cc6900f2fea217bffc70c43edd665e3e020b59aaa43868e9949fbb9ae22",
+    "length": "512",
+    "xor-digest": "fe40f57d1586d7664c2fca5ab10bd7c79de3234836e76949f9dc01cbfabc6d6c42ab27ddc748b4df7991092972ab4985cec19b3e7c2c85d6e25a338dec288282"
+  },
+  {
+    "id": "estream-6-0",
+    "group": "salsa20-estream",
+    "source": "Set 6, vector#  0 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0053a6f94c9ff24598eb3e91e4378add3083d6297ccf2275c81b6ec11467ba0d",
+    "iv": "0d74db42a91077de",
+    "stream@0": "f5fad53f79f9df58c4aea0d0ed9a9601f278112ca7180d565b420a48019670eaf24ce493a86263f677b46ace1924773d2bb25571e1aa8593758fc382b1280b71",
+    "stream@65472": "b70c50139c63332ef6e77ac54338a4079b82bec9f9a403dfea821b83f7860791650ef1b2489d0590b1de772eeda4e3bcd60fa7ce9cd623d9d2fd5758b8653e70",
+    "stream@65536": "81582c65d7562b80aec2f1a673a9d01c9f892a23d4919f6ab47b9154e08e699b4117d7c666477b60f8391481682f5d95d96623dbc489d88daa6956b9f0646b6e",
+    "stream@131008": "a13ffa1208f8bf50900886faab40fd10e8caa306e63df39536a1564fb760b242a9d6a4628cdc878762834e27a541da2a5e3b3445989c76f611e0fec6d91acacc",
+    "length": "131072",
+    "xor-digest": "c349b6a51a3ec9b712eaed3f90d8bcee69b7628645f251a996f55260c62ef31fd6c6b0aea94e136c9d984ad2df3578f78e457527b03a0450580dd874f63b1ab9"
+  },
+  {
+    "id": "estream-6-1",
+    "group": "salsa20-estream",
+    "source": "Set 6, vector#  1 — ECRYPT eSTREAM submissions/salsa20/full/verified.test-vectors rev 210, 256-bit keys, via GaloisInc/saw-script examples/salsa20/tests/verified.test-vectors (identical to daviddesmet/NaCl.Core test/vectors/salsa20-256.64-verified.test-vectors)",
+    "key": "0558abfe51a4f74a9df04396e93c8fe23588db2e81d4277acd2073c6196cbf12",
+    "iv": "167de44bb21980e7",
+    "stream@0": "3944f6dc9f85b128083879fdf190f7dee4053a07bc09896d51d0690bd4da4ac1062f1e47d3d0716f80a9b4d85e6d6085ee06947601c85f1a27a2f76e45a6aa87",
+    "stream@65472": "36e03b4b54b0b2e04d069e690082c8c592df56e633f5d8c7682a02a65ecd13718ca4352aaccb0da20ed6bbba62e177f210e3560e63bb822c4158caa806a88c82",
+    "stream@65536": "1b779e7a917c8c26039ffb23cf0ef8e08a1a13b43acdd9402cf5df38501098dfc945a6cc69a6a17367bc03431a86b3ed04b0245b56379bf997e25800ad837d7d",
+    "stream@131008": "7ec6dae81a105e67172a0b8c4bbe7d06a7a8759f914fbeb1af62c8a552ef4a4f56967ea29c7471f46f3b07f7a3746e953d315821b85b6e8cb40122b96635313c",
+    "length": "131072",
+    "xor-digest": "c3eaaf32836bace32d04e1124231ef47e101367d6305413a0eeb07c60698a2876e4d031870a739d6ffddd208597aff0a47ac17edb0167dd67eba84f1883d4dfd"
+  },
+  {
+    "id": "kdbx-inner-salsa20-nonce",
+    "group": "kdbx-inner-salsa20-nonce",
+    "source": "KDBX File Format Specification, Inner encryption, https://keepass.info/help/kb/kdbx.html (docs/specs/README.md §1.2)",
+    "nonce": "e830094b97205d2a"
+  }
+]
