@@ -81,7 +81,12 @@ struct KDBXFileTests {
     func fixtureOpens(fixture: Fixture) throws {
         let data = try fixture.data()
         let payload = try KDBXFile.decryptPayload(from: data, key: fixture.key())
-        #expect(payload.header == (try OuterHeader(bytes: data)))
+        let header = try OuterHeader(bytes: data)
+        #expect(payload.header == header)
+        // The SHA-256 stored after the header (kdbx.html), the same value a 3.1 file keeps in Meta/HeaderHash.
+        #expect(payload.headerHash == Array(data[header.byteRange.upperBound..<(header.byteRange.upperBound + 32)]))
+        #expect(payload.legacyInnerStreamID == nil)
+        #expect(payload.legacyInnerStreamKey == nil)
         Self.checkPayload(payload.bytes)
     }
 
@@ -106,19 +111,6 @@ struct KDBXFileTests {
             try ChaCha20(key: keys.cipherKey, nonce: header.encryptionIV, counter: counter).xor(&plain)
             #expect((Array(plain.prefix(2)) == [0x1F, 0x8B]) == gzipMagic, "counter \(counter)")
         }
-    }
-
-    @Test("KeePassXC 3.1 fixtures are refused with the typed 'not supported yet' error, before any KDF", arguments: [
-        "password", "password-and-keyfile", "keyfile-only", "empty"
-    ])
-    func kdbx31Refused(name: String) throws {
-        let data = try OuterHeaderFixtureTests.fixture("keepassxc-2.7.6/\(name)")
-        let started = ContinuousClock.now
-        #expect(throws: KDBXError.versionNotSupportedYet(FormatVersion(major: 3, minor: 1))) {
-            try KDBXFile.decryptPayload(from: data, key: CompositeKey(password: "", keyFile: nil))
-        }
-        // 4 to 6 million AES-KDF rounds would take seconds: the refusal comes first.
-        #expect(ContinuousClock.now - started < .seconds(1))
     }
 
     // MARK: - Wrong key

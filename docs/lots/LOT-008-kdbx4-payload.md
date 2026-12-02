@@ -23,7 +23,7 @@ Nothing is decrypted before it is authenticated.
 
 ## Behaviour
 - `KDBXFile.decryptPayload(from:key:options:) throws(KDBXError) -> DecryptedPayload`. Order: parse the outer header
-  (`OuterHeader`); refuse major 3 with `versionNotSupportedYet(3.1)` (LOT-018), before any KDF; require the 64 bytes
+  (`OuterHeader`); refuse major 3 with `versionNotSupportedYet(3.1)`, before any KDF (since LOT-018: major 3 goes to `KDBX3Payload`); require the 64 bytes
   of hash and HMAC (`truncated`); check the header SHA-256 (`headerCorrupted`); check the cipher UUID
   (`unknownCipher`) and the IV length, 16 for AES-256 and 12 for ChaCha20 (`invalidEncryptionIV`); read and validate the
   KDF parameters (`kdf(KDFError)`); run the KDF; derive the keys; check the header HMAC in constant time

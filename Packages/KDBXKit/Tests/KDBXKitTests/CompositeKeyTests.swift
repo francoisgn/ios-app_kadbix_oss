@@ -8,8 +8,8 @@ import Testing
 ///
 /// Expected values are data in Fixtures/vectors/composite-key.json, computed outside Kadbix with Python's `hashlib`
 /// from the fixture password of the MANIFEST.md files and the keys of the fixture key files. They are regression
-/// values: KDBXFileTests (LOT-008) proves end-to-end that R opens the pykeepass 4.0 files; the KeePassXC 3.1 files
-/// follow in LOT-018.
+/// values: KDBXFileTests (LOT-008) proves end-to-end that R opens the pykeepass 4.0 files, KDBX3FileTests (LOT-018)
+/// the KeePassXC 3.1 files.
 @Suite("Composite key")
 struct CompositeKeyTests {
     private typealias Backend = PlatformCrypto
@@ -40,7 +40,7 @@ struct CompositeKeyTests {
         #expect(key.rawKey == (try CompositeKeyVectors.hex("r-keyfile-only")))
     }
 
-    @Test("Password and XML key file (keepassxc-2.7.6/password-and-keyfile): regression value, to prove in LOT-018")
+    @Test("Password and XML key file (keepassxc-2.7.6/password-and-keyfile): opens its file in KDBX3FileTests")
     func passwordAndXMLKeyFile() throws {
         let key = try CompositeKey(password: Self.password(), keyFile: Self.keyFile("keepassxc-2.7.6/password-and-keyfile.keyx"))
         #expect(key.rawKey == (try CompositeKeyVectors.hex("r-password-and-keyx")))
