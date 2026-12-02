@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-02 | tests.vectors | Official test vectors live as data in Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/vectors/*.json (with source), never as literals in test code; gitleaks stays on for all code | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-02 | git.branches | Agents may push `lot/…`, `fix/…`, `docs/…` branches and open one PR per lot (not only the session branch) | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-02 | support.links | README support note: Apple Developer Program, AI subscription (no amount), time; Buy Me a Coffee `francoisgn` | session above | in force |
 | 2026-12-02 | brand.icon | App icon and social preview: concept "K-Key" (a k whose ascender is a key bow, black on yellow); sources in `docs/assets/`, alternatives in `docs/research/BRAND-CONCEPTS.md`; the OSI logo is not used (OSI trademark guidelines) | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |

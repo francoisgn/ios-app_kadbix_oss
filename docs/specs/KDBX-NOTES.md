@@ -16,7 +16,7 @@ failing test from it, and the row becomes `decided` when the KeePass-made fixtur
 | G4 | Unknown XML elements/attributes, unknown header IDs, unknown variant-dictionary items, public custom data | **Preserve all of them** on round trip, byte-exact where possible; a higher minor version opens with a notice | decision (data-loss rule, AGENTS.md §0) | decided |
 | G5 | Outer header field order | Write in ascending ID order, end marker last; read in any order | decision | decided |
 | G6 | Binary pool deduplication | Deduplicate identical content with identical flags; keep unreferenced binaries on round trip | decision | decided |
-| G7 | ChaCha20 outer cipher initial block counter | Black-box on KeePass-made files | black-box | derived |
+| G7 | ChaCha20 initial block counter: outer cipher, and inner random stream ID 3 (kdbx.html gives its key and nonce, not its counter) | Black-box on KeePass-made files. `ChaCha20` takes the counter as a parameter (LOT-004); the inner-stream helper uses the derived 0, checked on KeePass files in LOT-009 | black-box | derived |
 | G8 | Which version to write | Write 4.0 unless a 4.1 feature is present (KeePass behaviour, kdbx_4.1.html); never downgrade a file opened as 4.1 | spec (kdbx_4.1.html) | decided |
 | G9 | ISO text timestamps in KDBX 4 | Accept on read, write Base64 Int64 | decision (tolerant reader) | decided |
 | G10 | Protected values order and set | Document order; protected = `Protected="True"` attributes, per the XSD | spec (XSD) to confirm in LOT-006 | derived |
