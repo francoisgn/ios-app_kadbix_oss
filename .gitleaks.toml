@@ -1,0 +1,9 @@
+# gitleaks: default rules, plus one allowlist for the test fixtures.
+# Fixtures are synthetic databases, key files and exports with throwaway credentials (AGENTS.md §0, MANIFEST.md in
+# each folder); their otpauth secrets and key-file data are test values by design. Never put a real secret there.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic KDBX test fixtures (throwaway credentials, documented in each MANIFEST.md)"
+paths = ['''^Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/''']
