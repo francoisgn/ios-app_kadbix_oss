@@ -56,8 +56,9 @@ struct GZipTests {
         let data = [UInt8](repeating: 0x42, count: 300_000)
         let output = try GZip.decompress(GZip.compress(data), maximumOutputBytes: 300_000)
         #expect(output == data)
-        // Doubling from 64 KiB would reach 512 KiB; the cap keeps the buffer at the ceiling (allocator rounding aside).
-        #expect(output.capacity < 300_000 + 4096)
+        // Doubling from 64 KiB would reach 512 KiB; the cap keeps the request at the ceiling. The allocator may round it
+        // up (Darwin's malloc size classes gave 311 264 for 300 000 in CI), so allow 1/8 slack: still far below doubling.
+        #expect(output.capacity <= 300_000 + 300_000 / 8)
     }
 
     @Test("shouldCancel is asked for each output chunk: cancelled")
