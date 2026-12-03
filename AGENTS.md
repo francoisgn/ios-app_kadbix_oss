@@ -41,6 +41,7 @@ feature behind a paywall. The engine, `KDBXKit`, is a UI-free Swift package that
 | `docs/LOTS.md` | The plan: lots, dependencies, estimate |
 | `docs/ARCHITECTURE.md`, `docs/diagrams/` | Architecture and functional diagrams (Excalidraw) |
 | `docs/adr/` | Decisions and their rejected options |
+| `docs/DESIGN.md` | Design system: rules (Liquid Glass, primary action, symbols), app icon, decision row per screen |
 | `docs/DECISIONS.md` | Owner decisions in force |
 | `docs/agents/` | Third-party agent brief, project lessons |
 

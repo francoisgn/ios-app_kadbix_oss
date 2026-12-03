@@ -11,7 +11,7 @@ struct DatabaseOutlineView: View {
         }
         .overlay {
             if outline.entries.isEmpty && outline.groups.isEmpty {
-                ContentUnavailableView("Empty Database", systemImage: "tray")
+                ContentUnavailableView("Empty Database", systemImage: KadbixSymbol.emptyDatabase.name)
             }
         }
     }
@@ -26,11 +26,11 @@ private struct GroupRows: View {
             DisclosureGroup {
                 GroupRows(group: child)
             } label: {
-                Label(child.name, systemImage: "folder")
+                Label(child.name, systemImage: KadbixSymbol.group.name)
             }
         }
         ForEach(group.entries) { entry in
-            Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: "key")
+            Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
         }
     }
 }

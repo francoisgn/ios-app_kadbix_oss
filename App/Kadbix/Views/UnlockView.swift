@@ -18,7 +18,7 @@ struct UnlockView: View {
                 Text(model.fileURL?.lastPathComponent ?? "")
             } footer: {
                 if case .failed(let error) = model.phase {
-                    Label(error.message, systemImage: "exclamationmark.triangle")
+                    Label(error.message, systemImage: KadbixSymbol.warning.name)
                         .foregroundStyle(.red)
                 }
             }
@@ -32,7 +32,7 @@ struct UnlockView: View {
                         Text("Unlock").frame(maxWidth: .infinity)
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .kadbixPrimaryAction()
                 .disabled(model.phase == .opening)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
