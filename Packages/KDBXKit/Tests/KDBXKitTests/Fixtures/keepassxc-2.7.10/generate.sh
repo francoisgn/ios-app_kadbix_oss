@@ -3,7 +3,7 @@
 # Every committed .kdbx is written by KeePassXC (black box, ADR 0002 §1): seed.py makes a seed with the wanted cipher
 # and KDF from a ../pykeepass fixture (keepassxc-cli cannot choose them), then `keepassxc-cli db-edit -p` with the same
 # throwaway password makes KeePassXC read and re-write the whole file. Expected values come from keepassxc-cli
-# (db-info, export, attachment-export), never from KDBXKit.
+# (db-info, export, attachment-export) and from manifest.py's walk of the bytes, never from KDBXKit.
 #
 # Needs: KEEPASSXC_CLI (default: the macOS app's), PYTHON = a Python with pykeepass 4.2.0 (isolated venv).
 # Usage: PYTHON=/path/venv/bin/python ./generate.sh WORKDIR    (WORKDIR: an empty scratch folder outside the repo)
@@ -27,6 +27,13 @@ ATTACHMENT_BYTES=$((5 * 512 * 1024)) # 2.5 MiB, incompressible: three 1 MiB HMAC
 "$CLI" --version | grep -qx '2.7.10' || ko "expected keepassxc-cli 2.7.10, got $("$CLI" --version)"
 mkdir -p "$WORK"
 
+# True only when both files exist and differ (cmp: 1 = differ, 2 = error such as a missing file).
+changed() {
+  local status=0
+  cmp -s "$1" "$2" || status=$?
+  [ "$status" -eq 1 ]
+}
+
 # Asks KeePassXC to re-write FILE with the same password (and key file, if given as $2); fails unless the bytes
 # changed. keepassxc-cli prompts on stderr even with -q: stderr goes to FILE.log, shown on failure.
 resave() {
@@ -36,7 +43,7 @@ resave() {
   printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" \
     | "$CLI" db-edit -q ${args[@]+"${args[@]}"} -p "$file" >/dev/null 2>"$file.log" \
     || { cat "$file.log" >&2; ko "keepassxc-cli db-edit failed on $file"; }
-  ! cmp -s "$file" "$file.seed" || ko "KeePassXC did not re-write $file"
+  changed "$file" "$file.seed" || ko "KeePassXC did not re-write $file"
 }
 
 # Records what keepassxc-cli reports for NAME (db-info, export -f xml) in WORK/NAME.dbinfo and WORK/NAME.xml.
@@ -72,7 +79,7 @@ cp "$WORK/$name.kdbx" "$WORK/$name.kdbx.seed"
 printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" \
   | "$CLI" db-edit -q --set-key-file "$WORK/$name.keyx" -p "$WORK/$name.kdbx" >/dev/null 2>"$WORK/$name.log" \
   || { cat "$WORK/$name.log" >&2; ko "keepassxc-cli db-edit --set-key-file failed"; }
-! cmp -s "$WORK/$name.kdbx" "$WORK/$name.kdbx.seed" || ko "KeePassXC did not re-write $name"
+changed "$WORK/$name.kdbx" "$WORK/$name.kdbx.seed" || ko "KeePassXC did not re-write $name"
 [ -s "$WORK/$name.keyx" ] || ko "KeePassXC did not create $name.keyx"
 record "$name" "$WORK/$name.keyx"
 files+=("$name")

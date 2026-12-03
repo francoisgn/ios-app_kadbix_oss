@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Writes Fixtures/vectors/keepassxc-2.7.10.json from what keepassxc-cli reported for each file (generate.sh):
-version bytes of the file, `db-info` (cipher, KDF), `export -f xml` (tree, titles, 4.1 features), SHA-256.
+"""Writes Fixtures/vectors/keepassxc-2.7.10.json for each file of generate.sh: from keepassxc-cli, `db-info` (cipher,
+KDF) and `export -f xml` (tree, titles, 4.1 features); from this script's own walk of the bytes, the version, header
+fields 2 and 3, the HMAC blocks and the SHA-256. Nothing from KDBXKit.
 Every value is a string (tests read [[String: String]]). Usage: manifest.py WORKDIR OUT NAME...
 """
 import hashlib
@@ -10,7 +11,7 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-work, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+work, out, names = sys.argv[1], sys.argv[2], sorted(sys.argv[3:])  # stable order: diffs show real changes
 SOURCE = ("keepassxc-cli 2.7.10 (macOS), generate.sh: db-info (cipher, KDF), export -f xml (tree, titles, 4.1 "
           "features), attachment-export; manifest.py's own byte walk (version, header fields 2 and 3, HMAC blocks, "
           "SHA-256)")
