@@ -50,8 +50,8 @@ struct VaultProbeTests {
     }
 
     /// Stands for a file-provider call that blocks and cannot be cancelled.
-    static func blockingProviderCall() {
-        Thread.sleep(forTimeInterval: 3)
+    static func blockingProviderCall(seconds: TimeInterval = 3) {
+        Thread.sleep(forTimeInterval: seconds)
     }
 
     @Test("A probe blocked in a call that cannot be cancelled still ends as timed out, on time")
@@ -75,7 +75,8 @@ struct VaultProbeTests {
             for _ in 0..<count {
                 group.addTask {
                     await VaultProbe.withTimeout(.milliseconds(50), fallback: VaultProbe.Result(reachability: .unreachable(.timedOut))) {
-                        Self.blockingProviderCall()
+                        // Short block: the test must not starve the other suites' real probes, which run in parallel.
+                        Self.blockingProviderCall(seconds: 0.5)
                         return VaultProbe.Result(reachability: .available)
                     }
                 }
