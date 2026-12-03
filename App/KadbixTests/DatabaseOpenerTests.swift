@@ -124,7 +124,7 @@ struct DatabaseOpenerTests {
         (.kdf(.cancelled), .cancelled),
         (.decompression(.cancelled), .cancelled),
         (.payloadCorrupted, .damaged),
-        (.xml(.doctypeNotAllowed), .damaged),
+        (.xml(.doctypeNotAllowed), .damaged)
     ])
     func mapping(error: KDBXError, expected: DatabaseOpenError) {
         #expect(DatabaseOpenError(error) == expected)
