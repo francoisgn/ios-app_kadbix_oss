@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-03 | app.links_domain | In-app external links (home, privacy, support, source) point to `https://francois-g.com/kadbix/…`, one base constant in `App/Kadbix/Model/AppLinks.swift` | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-03 | app.bundle_id | Bundle identifier `app.kadbix` (from the domain kadbix.app); extension `app.kadbix.AutoFill`, tests `app.kadbix.tests` | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-03 | app.no_github | Nothing the app user sees refers to GitHub (identifiers, in-app links, App Store page); the repository and its docs may | session above | in force |
 | 2026-12-03 | kdf.argon2_lane_minimum | Accept Argon2 memory below 8 KiB per lane the way KeePass computes it (lesson K9, #57, LOT-005b #79); keep refusing version 0x11 | session above | in force |
