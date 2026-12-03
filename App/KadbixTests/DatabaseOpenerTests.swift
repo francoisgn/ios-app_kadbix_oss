@@ -66,7 +66,7 @@ struct DatabaseOpenerTests {
         }
     }
 
-    @Test("A file that is not a KDBX database is refused as unreadable")
+    @Test("A file that is not a KDBX database is refused as not a database")
     func notADatabase() throws {
         let data = try Self.fixture("vectors/xml-model.json")
         #expect(throws: DatabaseOpenError.notADatabase) {
@@ -91,6 +91,8 @@ struct DatabaseOpenerTests {
         let huge = DatabaseOpener.options(physicalMemory: 1 << 40)
         #expect(huge.argon2MemoryCeilingBytes == Argon2Parameters.maximumMemoryBytes)
         #expect(small.maximumDecompressedBytes == DatabaseOpener.maximumDecompressedBytes)
+        #expect(small.maximumXMLDepth == DatabaseOpener.maximumXMLDepth)
+        #expect(DatabaseOpener.maximumXMLDepth == 256)
         #expect(DatabaseOpener.maximumDecompressedBytes < Int(Int32.max))
     }
 
@@ -100,5 +102,31 @@ struct DatabaseOpenerTests {
         #expect(throws: DatabaseOpenError.cancelled) {
             try DatabaseOpener.open(data, password: Self.password(), options: DatabaseOpener.options { true })
         }
+    }
+
+    @Test("Engine errors map to the message the user needs", arguments: [
+        (KDBXError.wrongKeyOrCorrupted, DatabaseOpenError.wrongPassword),
+        (.header(.signature(.notKeePass)), .notADatabase),
+        (.header(.signature(.truncated)), .notADatabase),
+        (.header(.signature(.legacyKDB)), .unsupported),
+        (.header(.truncated), .damaged),
+        (.header(.missingEndOfHeader), .damaged),
+        (.versionNotSupportedYet(FormatVersion(major: 3, minor: 0)), .unsupported),
+        (.unknownCipher(UUID()), .unsupported),
+        (.kdf(.unknownKDF([0])), .unsupported),
+        (.kdf(.argon2(.memoryAboveCeiling(requiredBytes: 2, ceilingBytes: 1))), .kdfMemoryAboveLimit),
+        (.decompression(.outputAboveCeiling(1)), .tooLarge),
+        (.xml(.depthLimitExceeded(path: "KeePassFile")), .tooLarge),
+        (.xml(.elementLimitExceeded(path: "KeePassFile")), .tooLarge),
+        (.xml(.textLimitExceeded(path: "KeePassFile")), .tooLarge),
+        (.xml(.unknownContentLimitExceeded(path: "KeePassFile")), .tooLarge),
+        (.cancelled, .cancelled),
+        (.kdf(.cancelled), .cancelled),
+        (.decompression(.cancelled), .cancelled),
+        (.payloadCorrupted, .damaged),
+        (.xml(.doctypeNotAllowed), .damaged),
+    ])
+    func mapping(error: KDBXError, expected: DatabaseOpenError) {
+        #expect(DatabaseOpenError(error) == expected)
     }
 }

@@ -36,6 +36,12 @@ struct UnlockView: View {
                 .disabled(model.phase == .opening)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
+                if model.phase == .opening {
+                    // A large KDF can take seconds: the user can stop it (the engine checks cancellation).
+                    Button("Cancel", role: .cancel) { model.lock() }
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                }
             }
         }
         .onAppear { passwordFocused = true }
@@ -53,7 +59,7 @@ extension DatabaseOpenError {
         case .cancelled: "Unlock cancelled."
         case .damaged: "This database is damaged."
         case .unreadable: "The file cannot be read. Check that it is downloaded and try again."
-        case .noKey: "Enter a password."
+        case .tooLarge: "This database is larger than this device can open."
         }
     }
 }

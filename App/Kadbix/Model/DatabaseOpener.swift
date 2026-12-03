@@ -28,28 +28,32 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
 enum DatabaseOpenError: Error, Equatable, Sendable {
     /// The header MAC does not match: almost always a wrong password (the engine cannot tell it from tampering).
     case wrongPassword
-    /// Not a KDBX file (signature or header unreadable).
+    /// Not a KDBX file: no KeePass signature, or shorter than one.
     case notADatabase
-    /// A format, cipher, KDF or inner stream this version does not read yet.
+    /// A format, cipher, KDF or inner stream this version does not read yet (KeePass 1.x KDB included).
     case unsupported
     /// The KDF asks for more memory than this device gives the app (lesson K1).
     case kdfMemoryAboveLimit
-    /// Opening was cancelled.
+    /// The decrypted database exceeds a limit the app sets for this device (payload size, XML size or depth).
+    case tooLarge
+    /// Opening was cancelled (the user locked or chose another file: the screen already shows that state).
     case cancelled
-    /// The file is damaged after the key was proven, or the platform crypto failed.
+    /// The file is damaged (header, blocks, XML), or the platform crypto failed.
     case damaged
     /// The file cannot be read (provider error, permission, not downloaded).
     case unreadable
-    /// The password cannot form a key (empty password and no key file).
-    case noKey
 
     init(_ error: KDBXError) {
         switch error {
         case .wrongKeyOrCorrupted: self = .wrongPassword
-        case .header: self = .notADatabase
-        case .versionNotSupportedYet, .unknownCipher, .innerStream, .kdf(.unknownKDF): self = .unsupported
+        case .header(.signature(.notKeePass)), .header(.signature(.truncated)): self = .notADatabase
+        case .header(.signature(.legacyKDB)), .versionNotSupportedYet, .unknownCipher, .innerStream, .kdf(.unknownKDF):
+            self = .unsupported
         case .kdf(.argon2(.memoryAboveCeiling)): self = .kdfMemoryAboveLimit
-        case .cancelled, .kdf(.cancelled): self = .cancelled
+        case .decompression(.outputAboveCeiling), .xml(.depthLimitExceeded), .xml(.elementLimitExceeded),
+             .xml(.textLimitExceeded), .xml(.unknownContentLimitExceeded):
+            self = .tooLarge
+        case .cancelled, .kdf(.cancelled), .decompression(.cancelled): self = .cancelled
         default: self = .damaged
         }
     }
@@ -63,6 +67,8 @@ enum DatabaseOpener {
     /// Largest decompressed payload: 512 MiB, far above any KeePass database with attachments people keep on a phone,
     /// far below what would exhaust memory (GZip bomb).
     static let maximumDecompressedBytes = 512 << 20
+    /// Deepest XML nesting: the engine's default, what libxml2 accepts without its "huge" option (KDBXOpenOptions).
+    static let maximumXMLDepth = 256
 
     /// Explicit open limits (lesson K1): never the engine's defaults, which are the format's maxima.
     static func options(
@@ -72,7 +78,7 @@ enum DatabaseOpener {
         KDBXOpenOptions(
             argon2MemoryCeilingBytes: min(physicalMemory / argon2MemoryShare, Argon2Parameters.maximumMemoryBytes),
             maximumDecompressedBytes: maximumDecompressedBytes,
-            maximumXMLDepth: 256,
+            maximumXMLDepth: maximumXMLDepth,
             shouldCancel: shouldCancel)
     }
 
@@ -82,7 +88,8 @@ enum DatabaseOpener {
         do {
             key = try CompositeKey(password: password, keyFile: nil)
         } catch {
-            throw .noKey
+            // Unreachable: a password, even empty, is a key component (lesson K11); no `try!` (AGENTS.md §3.4).
+            throw .damaged
         }
         do {
             return DatabaseOutline(try KDBXDatabase.open(data, key: key, options: options).root)

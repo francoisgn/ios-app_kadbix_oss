@@ -32,9 +32,10 @@ password and lists its groups and entry titles.
 - `DatabaseOpener`: `KDBXDatabase.open` with explicit `KDBXOpenOptions`: Argon2 ceiling = device memory / 4, capped at
   the KDBX maximum; decompressed payload ≤ 512 MiB; XML depth 256; cancellation through `Task.isCancelled`. Engine
   errors map to one user message each (wrong password, not a database, unsupported, KDF memory above the limit,
-  cancelled, damaged, unreadable).
-- `UnlockModel`: file chosen → locked → opening (off the main actor, cancellable) → opened outline or failure. The
-  password field is cleared once used. The outline holds names and titles only, no secret.
+  too large for the app's limits, damaged, unreadable; cancelled is never shown: the user's lock is).
+- `UnlockModel`: file chosen → locked → opening (off the main actor; "Cancel" or another file stops it) → opened
+  outline or failure; a result that arrives after a lock is dropped. The password field is cleared once used. The
+  opener is injected (tests). The outline holds names and titles only, no secret.
 - Views (`RootView`, `UnlockView`, `DatabaseOutlineView`): `NavigationStack`, `ContentUnavailableView`,
   `.glassProminent` for the one primary action; no iOS-only API.
 
@@ -48,11 +49,16 @@ None persisted. The bundle identifier `io.github.francoisgn.kadbix` is a placeho
 ## Tests
 `App/KadbixTests/DatabaseOpenerTests.swift`: a pykeepass KDBX 4.0 fixture opens through `DatabaseOpener` to the group
 tree and titles of `Fixtures/vectors/xml-model.json`; wrong password; not a database; Argon2 memory above the
-ceiling refused (K1); the limits; cancellation. Expected values and the password come from the engine's vector
-files, read in place (`#filePath`: simulator only). Seen red by mapping the K1 error to `damaged` and dropping the
-ceiling: `memoryCeiling` and `explicitLimits` fail.
-By hand: launch, open, unlock and list on iPhone 17 and iPad Air 11-inch (M4) simulators, light and dark (PR
-screenshots).
+ceiling refused (K1); the limits; cancellation; every engine error class → its message.
+`App/KadbixTests/UnlockModelTests.swift` (injected opener): password handed over and cleared, failure shown, a lock
+during an open cancels it and its late result is dropped, unlock guards, the default opener on a real file and a
+missing one. Expected values and the password come from the engine's vector files, read in place (`#filePath`:
+simulator only). Seen red: K1 mapping and ceiling removed (`memoryCeiling`, `explicitLimits`); stale-write guard,
+password clearing and the payload-limit mapping removed (`lockCancels`, `unlockClearsPassword`, `mapping`).
+By hand: the app launched on iPhone 17 and iPad Air 11-inch (M4) simulators, light and dark (`simctl` screenshots
+of the launch screen). The unlock and opened screens were **not** reached through the file picker (no UI automation
+tool on the Mac): their PR images are the real views rendered in the app's window with the fixture's outline,
+without the navigation toolbar. The picker → unlock → list flow is to check by hand on a device or with UI tests.
 
 ## Pending
 - Bundle identifier and App Store name: owner (Decision needed on #29).

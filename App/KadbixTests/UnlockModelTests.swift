@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import Kadbix
+
+/// The unlock state machine with an injected opener: the password leaves the field once used, a lock during an open
+/// cancels it and no late result overwrites the locked state, failures are shown.
+@MainActor
+@Suite("Unlock model", .timeLimit(.minutes(1)))
+struct UnlockModelTests {
+    static let file = URL(filePath: "/fixture.kdbx")
+
+    static func outline() throws -> DatabaseOutline {
+        try DatabaseOpener.open(
+            DatabaseOpenerTests.fixture("pykeepass/kdbx40-argon2d-aes.kdbx"), password: DatabaseOpenerTests.password(),
+            options: DatabaseOpener.options())
+    }
+
+    /// Records what the opener was given and whether its task was cancelled.
+    final class Probe: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _passwords: [String] = []
+        private var _sawCancellation = false
+        var passwords: [String] { lock.withLock { _passwords } }
+        var sawCancellation: Bool { lock.withLock { _sawCancellation } }
+        func record(_ password: String) { lock.withLock { _passwords.append(password) } }
+        func cancelled(_ value: Bool) { lock.withLock { _sawCancellation = value } }
+    }
+
+    @Test("Choosing a file locks it; unlock hands the password to the opener and clears the field")
+    func unlockClearsPassword() async throws {
+        let outline = try Self.outline()
+        let probe = Probe()
+        let model = UnlockModel { _, password in
+            probe.record(password)
+            return .success(outline)
+        }
+        #expect(model.phase == .noFile)
+        model.choose(Self.file)
+        #expect(model.phase == .locked)
+        model.password = "typed"
+        model.unlock()
+        #expect(model.password.isEmpty)
+        #expect(model.phase == .opening)
+        await model.openTask?.value
+        #expect(probe.passwords == ["typed"])
+        #expect(model.phase == .opened(outline))
+    }
+
+    @Test("A failure is shown with its reason")
+    func failure() async {
+        let model = UnlockModel { _, _ in .failure(.wrongPassword) }
+        model.choose(Self.file)
+        model.unlock()
+        await model.openTask?.value
+        #expect(model.phase == .failed(.wrongPassword))
+    }
+
+    @Test("Lock during an open cancels the open, and its late result does not overwrite the locked state")
+    func lockCancels() async throws {
+        let outline = try Self.outline()
+        let probe = Probe()
+        let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let model = UnlockModel { _, _ in
+            startedContinuation.yield()
+            for await _ in gate { break }
+            probe.cancelled(Task.isCancelled)
+            return .success(outline)
+        }
+        model.choose(Self.file)
+        model.unlock()
+        let task = model.openTask
+        for await _ in started { break }
+        model.lock()
+        gateContinuation.yield()
+        await task?.value
+        #expect(probe.sawCancellation)
+        #expect(model.phase == .locked)
+        #expect(model.password.isEmpty)
+    }
+
+    @Test("Unlock without a chosen file, or while opening, does nothing")
+    func guards() async {
+        let probe = Probe()
+        let model = UnlockModel { _, password in
+            probe.record(password)
+            return .failure(.damaged)
+        }
+        model.unlock()
+        #expect(model.phase == .noFile)
+        #expect(model.openTask == nil)
+        model.choose(Self.file)
+        model.unlock()
+        model.unlock()
+        await model.openTask?.value
+        #expect(probe.passwords.count == 1)
+    }
+
+    @Test("The default opener reads the file it is given, and reports an unreadable one")
+    func defaultOpener() async throws {
+        let url = DatabaseOpenerTests.fixtures.appending(path: "pykeepass/kdbx40-argon2d-aes.kdbx")
+        let result = await UnlockModel.openFile(url, password: try DatabaseOpenerTests.password())
+        #expect(result == .success(try Self.outline()))
+        let missing = await UnlockModel.openFile(url.appending(path: "missing"), password: "")
+        #expect(missing == .failure(.unreadable))
+    }
+}
