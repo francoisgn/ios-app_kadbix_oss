@@ -11,7 +11,8 @@ set's (../keepassxc-2.7.10/manifest.py), imported, not copied.
 Records: one "file" record per file (same fields as keepassxc-2.7.10.json, plus Argon2 parallelism and version, the
 inner stream ID where decrypted here, and the content check), then the content records ("field", "history",
 "attachment", "tags") read from KeePass's export of the first file; every other file's export must hold the same
-content, and that content must equal the pykeepass set's (../vectors/xml-model.json), or this script fails.
+content, and that content must equal the pykeepass set's (../vectors/xml-model.json), or this script fails. Last,
+four "argon2" records: KeePass's Argon2 tags from WORKDIR/argon2.tsv (generate.sh), m < 8p included (#57).
 Every value is a string (tests read [[String: String]]). Usage: manifest.py WORKDIR OUT PASSWORD NAME...
 """
 import base64
@@ -208,6 +209,15 @@ def main() -> None:
     for index, item in enumerate(reference or []):
         records.append({"id": f"{item['group']}-{index}", "source": f"KeePass 2.62 export of every file "
                         f"(identical), equal to the pykeepass set (xml-model.json)", **item})
+    # Argon2 tags from KeePass (generate.exe argon2, generate.sh), m < 8p included: data for #57 / LOT-005b.
+    with open(f"{work}/argon2.tsv", encoding="utf-8") as handle:
+        for index, line in enumerate(handle):
+            kind, version, iterations, kib, lanes, password_text, salt, tag = line.rstrip("\n").split("\t")
+            records.append({"id": f"argon2-{index}", "group": "argon2",
+                            "source": "KeePass 2.62 Argon2Kdf.Transform (generate.exe argon2); 32-byte tag, ASCII "
+                                      "password and salt, no secret or associated data",
+                            "type": kind, "version": f"0x{version}", "iterations": iterations, "memoryKiB": kib,
+                            "parallelism": lanes, "password": password_text, "salt": salt, "tag": tag})
     with open(out, "w", encoding="utf-8") as handle:
         json.dump(records, handle, indent=1, ensure_ascii=False)
         handle.write("\n")

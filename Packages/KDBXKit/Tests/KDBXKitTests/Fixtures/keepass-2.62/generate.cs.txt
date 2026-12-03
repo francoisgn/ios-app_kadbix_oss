@@ -3,7 +3,7 @@
 //
 // Our own code (MPL-2.0) that CALLS the public API of KeePassLib, the library inside the official KeePass.exe 2.62,
 // as a black box (ADR 0002 §1, ADR 0007): KeePass itself serialises, encrypts and writes every file. The API was learnt
-// from keepass.info's developer pages and from the public signatures an IDE shows for a reference to KeePass.exe;
+// from keepass.info's developer pages and from public type and member signatures listed with System.Reflection;
 // no KeePass source was read or decompiled. Synthetic content, throwaway password.
 //
 // Build: mcs -out:generate.exe -r:KeePass.exe -r:System.Drawing.dll generate.cs   (KeePass.exe from KeePass-2.62.zip)

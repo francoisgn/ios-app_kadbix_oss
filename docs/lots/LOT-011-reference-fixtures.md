@@ -36,12 +36,12 @@ None (test data only).
 cost, Argon2 P and V for KeePass), tree and titles, 4.1 features (group tags, QualityCheck, named custom icon),
 attachment bytes; for KeePass 2.62 also every content record (field values byte for byte with protection, tags,
 `note.txt`, history, via `DatabaseFixtureTests`' shared checks) and the inner stream ID decrypted independently.
-Twofish files: `withKnownIssue` until #64; the Argon2 m < 8p file: the typed refusal of G16 (decision pending, #57).
+Twofish files: `withKnownIssue` until #64; the Argon2 m < 8p file: the typed refusal of G16 until LOT-005b implements the #57 decision (accept as KeePass does).
 Seen red without the KeePass vectors file and by corrupting expected values in it.
 
 ## Pending
 - KeePass 2.62: KDBX 3.1 (2.62 never writes it), the application's GUI defaults and its OTP dialog's fields (not
-  driven), Twofish (plugin). Argon2 m < 8p, which KeePass writes and opens: owner decision on #57.
+  driven), Twofish (plugin). Argon2 m < 8p, which KeePass writes and opens: decided on #57 (accept as KeePass), implemented in LOT-005b.
 - KeePassXC's own defaults (GUI) for a new database: not covered.
 - Twofish open: #64.
 

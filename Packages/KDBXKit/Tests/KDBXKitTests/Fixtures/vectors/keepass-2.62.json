@@ -689,5 +689,57 @@
   "title": "Empty password entry",
   "count": "0",
   "password": ""
+ },
+ {
+  "id": "argon2-0",
+  "group": "argon2",
+  "source": "KeePass 2.62 Argon2Kdf.Transform (generate.exe argon2); 32-byte tag, ASCII password and salt, no secret or associated data",
+  "type": "d",
+  "version": "0x13",
+  "iterations": "2",
+  "memoryKiB": "16",
+  "parallelism": "2",
+  "password": "32-byte-composite-key-stand-in!!",
+  "salt": "saltsaltsaltsaltsaltsaltsaltsalt",
+  "tag": "926db15310e21b89c2350efd5784a75ced7de720f6061673f674039b682da4d8"
+ },
+ {
+  "id": "argon2-1",
+  "group": "argon2",
+  "source": "KeePass 2.62 Argon2Kdf.Transform (generate.exe argon2); 32-byte tag, ASCII password and salt, no secret or associated data",
+  "type": "d",
+  "version": "0x13",
+  "iterations": "2",
+  "memoryKiB": "8",
+  "parallelism": "2",
+  "password": "32-byte-composite-key-stand-in!!",
+  "salt": "saltsaltsaltsaltsaltsaltsaltsalt",
+  "tag": "86c7e78026453bb8ad3e9b6087ef2e9c3900ae0bc903c40282d1fb253b88584e"
+ },
+ {
+  "id": "argon2-2",
+  "group": "argon2",
+  "source": "KeePass 2.62 Argon2Kdf.Transform (generate.exe argon2); 32-byte tag, ASCII password and salt, no secret or associated data",
+  "type": "d",
+  "version": "0x13",
+  "iterations": "2",
+  "memoryKiB": "8",
+  "parallelism": "4",
+  "password": "32-byte-composite-key-stand-in!!",
+  "salt": "saltsaltsaltsaltsaltsaltsaltsalt",
+  "tag": "92ee8422bbfd758c5b2d056f3d9cd9dacbe17b856c1bc3c7c4af9d123fba2018"
+ },
+ {
+  "id": "argon2-3",
+  "group": "argon2",
+  "source": "KeePass 2.62 Argon2Kdf.Transform (generate.exe argon2); 32-byte tag, ASCII password and salt, no secret or associated data",
+  "type": "d",
+  "version": "0x13",
+  "iterations": "2",
+  "memoryKiB": "15",
+  "parallelism": "2",
+  "password": "32-byte-composite-key-stand-in!!",
+  "salt": "saltsaltsaltsaltsaltsaltsaltsalt",
+  "tag": "3b6496e7d8edf1422a655a104d165f976cd61ddaae446feaa43b53da182129ab"
  }
 ]

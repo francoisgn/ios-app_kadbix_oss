@@ -15,8 +15,10 @@ file: `kadbix-fixture-1` (`../vectors/composite-key.json`). No KeePass binary is
    `Compression`, `PwGroup`/`PwEntry`/`ProtectedString`/`ProtectedBinary`, `PwEntry.CreateBackup` for the history
    item, `Tags`, `QualityCheck`, `PwCustomIcon` with a name. **KeePass serialises, encrypts and writes every byte.**
    Clean room (ADR 0002/0007): the API was learnt from keepass.info's developer pages (plugin development, KPScript,
-   kdbx_4.1.html "For Plugin Developers") and from the public signatures an IDE's object browser shows for a reference
-   to `KeePass.exe` (listed by reflection); no KeePass source was read, no assembly disassembled or decompiled.
+   kdbx_4.1.html "For Plugin Developers") and from the names and signatures of public types and members only, listed
+   by two small throwaway C# programs of ours using System.Reflection (`Assembly.GetExportedTypes`, then
+   `GetConstructors`/`GetMembers` with `BindingFlags.Public`: no method body, no IL, no private member). No IDE, no
+   `monop`, no decompiler, no IL viewer or disassembler was used, and no KeePass source was read.
 2. Content (identical to `../pykeepass/MANIFEST.md`): groups Root › Banking › Nested; "Sample login" (URL, Unicode
    notes, tags `web`, `sample`, protected `Recovery code` and `otp`, attachment `note.txt`); "KeePass TOTP fields"
    (`TimeOtp-*` fields, one history item holding the first password); Banking › "Empty password entry". The 4.1
@@ -53,8 +55,11 @@ file: `kadbix-fixture-1` (`../vectors/composite-key.json`). No KeePass binary is
   ("Memory cost is too small"), and that tag differs from M = 16 KiB, P = 2; for V = 0x11 KeePass returns a tag
   different from both 0x10 and 0x13 (the CLI refuses "invalid Argon2 version"). How KeePass computes m < 8p is not
   documented and was not looked up (clean room); black-box trial: for M = 8 KiB with P = 2 and 4 and M = 15 KiB
-  with P = 2, KeePass's tag equals Argon2 with the stated m in H_0 and a matrix of 8p blocks (a throwaway copy of
-  KDBXKit's Argon2 with the lane check removed and the block count forced to 8p, not committed). Decision: #57.
+  with P = 2, KeePass's tag equals Argon2 with the stated m in H_0 and a matrix of 8p blocks (a throwaway, modified copy of
+  KDBXKit's Argon2, lane check removed and block count forced to 8p; the probe is **not in the repository**). The
+  KeePass tags of these 3 inputs and of a valid control (16 KiB, P = 2), from `generate.exe argon2`, are recorded as
+  the 4 "argon2" records of `../vectors/keepass-2.62.json` (password, salt, parameters, tag) so LOT-005b can
+  reproduce the claim. Owner decision (#57, lesson K9): accept m < 8p as KeePass computes it, refuse V = 0x11; its own lot.
 - **XML key file (G3)**: `KcpKeyFile.Create` writes the XML v2.0 format (`Meta/Version` 2.0, `Data Hash="…"`, 64 hex
   digits in 8 groups on two lines).
 - **XML written** (from the plain export; the encrypted files are the same writer): `Meta/Generator` is empty when
@@ -89,7 +94,7 @@ file: `kadbix-fixture-1` (`../vectors/composite-key.json`). No KeePass binary is
 | `kdbx41-argon2id-aes.kdbx` | 4.1 | aes256 | argon2id v0x13 (2 it, 1024 KiB, p=2) | GZip | password | 4.1 features | `fd6c27dba39e2058…` |
 | `kdbx41-argon2id-chacha20.kdbx` | 4.1 | chacha20 | argon2id v0x13 (2 it, 1024 KiB, p=2) | GZip | password | 4.1 features | `c648e15b720f2790…` |
 
-Full digests and every expected value: `../vectors/keepass-2.62.json` (19 "file" records, then 19 content records).
+Full digests and every expected value: `../vectors/keepass-2.62.json` (19 "file" records, 19 content records, 4 "argon2" records).
 Tests: `ReferenceFixtureTests` (shared with the KeePassXC set).
 
 ## Not covered

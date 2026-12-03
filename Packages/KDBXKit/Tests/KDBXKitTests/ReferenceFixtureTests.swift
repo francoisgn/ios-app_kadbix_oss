@@ -26,7 +26,7 @@ struct ReferenceFixtureTests {
     static let vectors = Dictionary(uniqueKeysWithValues: writers.map { ($0, TestVectors.load($0)) })
     static let files: [File] = writers.flatMap { writer in
         let all = vectors[writer] ?? []
-        let content = all.filter { $0.string("group") != "file" }
+        let content = all.filter { !["file", "argon2"].contains($0.string("group")) }
         return all.filter { $0.string("group") == "file" }.map { File(writer: writer, vector: $0, content: content) }
     }
 
@@ -41,7 +41,8 @@ struct ReferenceFixtureTests {
     }
 
     /// Argon2 with fewer than 8 KiB per lane: KeePass 2.62 writes and re-opens such a file, KDBXKit refuses it
-    /// (RFC 9106 §3.1, KDBX-NOTES G16); the decision is pending on #57, so the refusal is what is checked here.
+    /// (RFC 9106 §3.1, KDBX-NOTES G16). #57 decided to accept it as KeePass does (LOT-005b); until then the refusal
+    /// is what is checked here, so this test changes with that lot.
     static func belowLaneMinimum(_ file: File) -> Bool {
         file.string("kdf").hasPrefix("argon2") && file.vector.int("memoryKiB") < 8 * file.vector.int("parallelism")
     }
@@ -87,6 +88,8 @@ struct ReferenceFixtureTests {
         #expect(Set(keePass.map { "\($0.string("version"))/\($0.string("kdf"))/\($0.string("cipher"))" }).count == 12)
         let content = Dictionary(grouping: keePass.first?.content ?? [], by: { $0.string("group") }).mapValues(\.count)
         #expect(content == ["field": 14, "history": 3, "tags": 1, "attachment": 1])
+        // KeePass's Argon2 tags below the lane minimum, kept as data for LOT-005b (#57); not used here yet.
+        #expect(Self.vectors["keepass-2.62"]?.filter { $0.string("group") == "argon2" }.count == 4)
         #expect(keePass.filter(Self.belowLaneMinimum).count == 1)
         #expect(keePass.filter { $0.string("argon2Version") == "0x10" }.count == 1)
         // #66: every AES-KDF file decrypted by manifest.py names the inner stream; KeePass writes ChaCha20 (3).

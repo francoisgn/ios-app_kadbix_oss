@@ -52,6 +52,15 @@ while len(out) < size:
     counter += 1
 open(sys.argv[2], "wb").write(out[:size])' $((3 * 1024 * 1024)) "$WORK/files/large.bin"
 
+# Argon2 tags KeePass computes below the RFC 9106 lane minimum m = 8p (#57, G16), and a valid control: data for the
+# lot that reads such files (KeePass: H_0 with the stated m, matrix of 8p blocks). One TSV row per case.
+A2_PASSWORD='32-byte-composite-key-stand-in!!' A2_SALT=saltsaltsaltsaltsaltsaltsaltsalt
+for c in "d 13 2 16 2" "d 13 2 8 2" "d 13 2 8 4" "d 13 2 15 2"; do
+  read -r type version t kib p <<<"$c"
+  tag=$(mono "$WORK/generate.exe" argon2 "$type" "$version" "$t" "$kib" "$p" "$A2_PASSWORD" "$A2_SALT")
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$type" "$version" "$t" "$kib" "$p" "$A2_PASSWORD" "$A2_SALT" "$tag"
+done > "$WORK/files/argon2.tsv"
+
 "$PYTHON" -I "$HERE/manifest.py" "$WORK/files" "$VECTORS" "$PASSWORD" "${names[@]}"
 mono "$WORK/generate.exe" probe "$WORK/probe" "$PASSWORD" | tee "$WORK/probe.txt"
 mono "$WORK/generate.exe" defaults | tee "$WORK/defaults.txt"
