@@ -78,7 +78,13 @@ swiftlint lint --strict                        # style
 scripts/local-check.sh                         # what CI runs on Linux
 ```
 
-The app target arrives with LOT-020 (Xcode 26 or later).
+The app (Xcode 26 or later): open `App/Kadbix.xcodeproj`, scheme `Kadbix`. To sign on your own device, copy
+`App/Config/Local.xcconfig.example` to `App/Config/Local.xcconfig` (git-ignored) and set your team. Command line:
+
+```bash
+xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
+  -destination 'platform=iOS Simulator,name=iPhone 17' CODE_SIGNING_ALLOWED=NO -quiet
+```
 
 ## Contributing
 

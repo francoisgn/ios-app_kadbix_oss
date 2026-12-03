@@ -21,3 +21,6 @@ tooling/diagrams/page.html
 tooling/diagrams/*.woff2
 tooling/diagrams/*.ttf
 tooling/diagrams/package-lock.json
+
+# Local signing settings of the app (App/Config/Kadbix.xcconfig)
+App/Config/Local.xcconfig

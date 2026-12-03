@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// Shared settings of every target and configuration (ADR 0005). Nothing secret, no team, no profile.
+// Signing: automatic, on the owner's Mac only. Put DEVELOPMENT_TEAM (and, for a fork, KADBIX_BUNDLE_ID) in
+// App/Config/Local.xcconfig, which git ignores; CI builds unsigned (CODE_SIGNING_ALLOWED=NO).
+
+// Bundle identifier of the app; the extension and the tests derive theirs from it.
+KADBIX_BUNDLE_ID = io.github.francoisgn.kadbix
+
+#include? "Local.xcconfig"

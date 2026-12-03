@@ -35,7 +35,7 @@ feature behind a paywall. The engine, `KDBXKit`, is a UI-free Swift package that
 | Path | What |
 |---|---|
 | `Packages/KDBXKit/` | Engine: format, crypto, model. Foundation + Apple crypto on device, swift-crypto on Linux CI only (ADR 0003) |
-| `App/` | iOS/iPadOS app and its extensions (AutoFill), from LOT-020 |
+| `App/` | iOS/iPadOS app (`App/Kadbix.xcodeproj`, folder-synchronized groups `Kadbix/`, `KadbixTests/`, `AutoFill/`; ADR 0005) |
 | `docs/specs/` | Official spec references and our notes on gaps |
 | `docs/research/` | Critical audit of existing clients, platform research (HIG, devices, storage, CI) |
 | `docs/LOTS.md` | The plan: lots, dependencies, estimate |
@@ -136,8 +136,8 @@ human approval is required; a third-party PR needs the owner's merge.
 | Where | What works |
 |---|---|
 | Cloud session (Linux) | `swift test --package-path Packages/KDBXKit`, SwiftLint, docs, diagrams, `scripts/local-check.sh` |
-| Mac (Xcode 26+) | Everything: app, simulator, device, AutoFill, screenshots, signing, TestFlight |
-| CI | Linux on every push; macOS on ready PRs (`ci.yml`), compile-only on a labelled draft (`compile-check.yml`) |
+| Mac (Xcode 26+) | Everything: app (`App/Kadbix.xcodeproj`, scheme `Kadbix`), simulator, device, AutoFill, screenshots, signing (`App/Config/Local.xcconfig`, git-ignored), TestFlight |
+| CI | Linux on every push; macOS on ready PRs (`ci.yml`: engine, then app on iPhone + iPad simulators), compile-only on a labelled draft (`compile-check.yml`: engine + app) |
 
 ## 11. Lessons
 
