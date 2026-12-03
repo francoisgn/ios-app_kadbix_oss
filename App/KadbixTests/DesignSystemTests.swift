@@ -81,16 +81,8 @@ struct DesignSystemTests {
 
     @Test("AppIcon has its three appearances (any, dark, tinted), each with its image")
     func appIconAppearances() throws {
-        struct Catalog: Decodable {
-            struct Image: Decodable {
-                struct Appearance: Decodable { let appearance: String; let value: String }
-                let filename: String?
-                let appearances: [Appearance]?
-            }
-            let images: [Image]
-        }
         let folder = Self.app.appending(path: "Kadbix/Assets.xcassets/AppIcon.appiconset")
-        let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: folder.appending(path: "Contents.json")))
+        let catalog = try JSONDecoder().decode(AssetCatalog.self, from: Data(contentsOf: folder.appending(path: "Contents.json")))
         let kinds = catalog.images.map { image in
             image.appearances?.first { $0.appearance == "luminosity" }?.value ?? "any"
         }
@@ -101,4 +93,19 @@ struct DesignSystemTests {
             #expect(FileManager.default.fileExists(atPath: folder.appending(path: file).path(percentEncoded: false)), "\(file)")
         }
     }
+}
+
+/// `Contents.json` of an asset-catalog image set, the fields the icon test reads.
+private struct AssetCatalog: Decodable {
+    let images: [AssetCatalogImage]
+}
+
+private struct AssetCatalogImage: Decodable {
+    let filename: String?
+    let appearances: [AssetCatalogAppearance]?
+}
+
+private struct AssetCatalogAppearance: Decodable {
+    let appearance: String
+    let value: String
 }
