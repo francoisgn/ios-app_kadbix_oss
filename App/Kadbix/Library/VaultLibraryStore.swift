@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 
-/// Persists "My Vaults" as JSON in Application Support. Tolerant by design (CONVENTIONS.md persistence): a newer or
+/// Persists "My Vaults" as JSON in Application Support (dates as Foundation's default, seconds since 2001 as a
+/// double: exact on a round trip). Tolerant by design (CONVENTIONS.md persistence): a newer or
 /// older document reads (unknown fields ignored, missing ones defaulted, an unknown sort falls back); a damaged file
 /// is kept aside and the list starts empty rather than failing the app. Holds no secret (no password, no key).
 struct VaultLibraryStore: Sendable {
@@ -34,13 +35,11 @@ struct VaultLibraryStore: Sendable {
     static func encode(_ library: VaultLibrary) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(StoredLibrary(library))
     }
 
     static func decode(_ data: Data) throws -> VaultLibrary {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
         return try decoder.decode(StoredLibrary.self, from: data).library
     }
 }
