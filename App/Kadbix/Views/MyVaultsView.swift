@@ -117,11 +117,11 @@ struct VaultRow: View {
                     Text(record.name).font(.headline).lineLimit(2)
                     if record.pinOrder != nil {
                         Image(systemName: KadbixSymbol.pin.name).font(.caption).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Pinned"))
+                            .accessibilityLabel(Text("Pinned vault"))
                     }
                     if record.isHidden {
                         Image(systemName: KadbixSymbol.hide.name).font(.caption).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Hidden"))
+                            .accessibilityLabel(Text("Hidden vault"))
                     }
                 }
                 if let location = record.location {
