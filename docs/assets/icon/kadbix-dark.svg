@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Kadbix icon proposal: K-Key (dark)">
   <title>Kadbix icon proposal: K-Key (dark)</title>
-  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22231F"/><stop offset="1" stop-color="#0B0B0A"/></linearGradient><clipPath id="mask"><rect width="1024" height="1024" rx="229"/></clipPath><linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="906"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFB703"/></linearGradient><linearGradient id="specularFade" gradientUnits="userSpaceOnUse" x1="300" y1="176" x2="600" y2="700"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#000000"/></linearGradient><mask id="specular" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><rect width="1024" height="1024" fill="url(#specularFade)"/></mask><filter id="depth" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="20" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="blur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22231F"/><stop offset="1" stop-color="#0B0B0A"/></linearGradient><clipPath id="mask"><rect width="1024" height="1024" rx="229"/></clipPath><linearGradient id="glass" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="906"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#FFB703"/></linearGradient><linearGradient id="specular" gradientUnits="userSpaceOnUse" x1="300" y1="176" x2="600" y2="700"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient><mask id="keyShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0)"><circle cx="400" cy="288" r="112" stroke-width="92"/><path d="M400 400V850" stroke-width="112"/><path d="M650 520L412 690L650 850" stroke-width="104"/></g></mask><filter id="depth" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="20" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.55"/><feComposite in2="blur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <g id="mask-preview" clip-path="url(#mask)">
   <g id="background"><rect width="1024" height="1024" fill="url(#bg)"/></g>
   <g id="foreground">
@@ -12,13 +12,9 @@
         <path d="M400 400V850" stroke-width="112"/>
         <path d="M650 520L412 690L650 850" stroke-width="104"/>
       </g>
-      <!-- specular highlight: white over the same strokes, faded by a mask (no edge, no double light at joins) -->
-      <g id="k-key-specular" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" mask="url(#specular)">
-        <circle cx="400" cy="288" r="112" stroke-width="92"/>
-        <path d="M400 400V850" stroke-width="112"/>
-        <path d="M650 520L412 690L650 850" stroke-width="104"/>
-      </g>
+      <!-- specular highlight: one gradient rect painted through the key's shape (the strokes form the mask, so overlaps cannot add up) -->
     </g>
+    <rect id="k-key-specular" width="1024" height="1024" fill="url(#specular)" opacity="0.45" mask="url(#keyShape)"/>
   </g>
   </g>
 </svg>

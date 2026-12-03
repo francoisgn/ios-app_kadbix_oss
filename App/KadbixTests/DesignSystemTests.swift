@@ -16,9 +16,13 @@ struct DesignSystemTests {
     /// `App/`, read in place (simulator tests run on the host, like the fixtures).
     static let app = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
 
-    /// Every Swift file of the app and its extensions, at any depth, except the design system itself.
+    /// Every Swift file of every target folder under `App/` (the app, its extensions, any added later), at any depth,
+    /// except the tests, the project, the shared settings and the design system itself.
     static func sources() throws -> [(name: String, text: String)] {
-        let roots = ["Kadbix", "AutoFill"].map { app.appending(path: $0) }
+        let skipped: Set<String> = ["KadbixTests", "Config"]
+        let roots = try FileManager.default.contentsOfDirectory(at: app, includingPropertiesForKeys: [.isDirectoryKey])
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+            .filter { !skipped.contains($0.lastPathComponent) && $0.pathExtension != "xcodeproj" }
         var files: [URL] = []
         for root in roots {
             let walker = try #require(FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil))
@@ -52,10 +56,11 @@ struct DesignSystemTests {
         }
     }
 
-    @Test("No symbol name as a string literal outside KadbixSymbol (systemImage:, systemName:, any spacing)")
+    @Test("Every symbol argument (systemImage:, systemName:, systemSymbolName:) is a KadbixSymbol, nothing else")
     func noLiteralSymbols() throws {
+        // Positive rule: a literal, a raw string, a comment before it or a local constant all fail it.
         for (name, text) in try Self.sources() {
-            #expect(try Self.count(#"system(Image|Name|SymbolName)\s*:\s*""#, in: text) == 0, "\(name)")
+            #expect(try Self.count(#"system(Image|Name|SymbolName)\s*:(?!\s*KadbixSymbol\.)"#, in: text) == 0, "\(name)")
         }
     }
 
@@ -90,6 +95,7 @@ struct DesignSystemTests {
             image.appearances?.first { $0.appearance == "luminosity" }?.value ?? "any"
         }
         #expect(kinds.sorted() == ["any", "dark", "tinted"])
+        #expect(Set(catalog.images.compactMap(\.filename)).count == 3, "one image per appearance")
         for image in catalog.images {
             let file = try #require(image.filename)
             #expect(FileManager.default.fileExists(atPath: folder.appending(path: file).path(percentEncoded: false)), "\(file)")
