@@ -19,10 +19,20 @@ How Kadbix looks and why: the rules every screen follows, and one Liquid Glass d
 ## App icon
 
 `App/Kadbix/Assets.xcassets/AppIcon.appiconset`: the K-Key concept (`docs/DECISIONS.md` brand.icon) in its three
-appearances, any, dark and tinted (asset-catalog `luminosity` appearances, format of Xcode 27.2's own app template),
-1024 × 1024, opaque, full-bleed: rendered from `docs/assets/icon/*.svg` without their preview mask (the system masks
-the icon). The Liquid Glass layered icon (`.icon`, Icon Composer: clear look, specular highlights) needs the Icon
-Composer app: pending (#30), see HIG [App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons).
+appearances (asset-catalog `luminosity` appearances, format of Xcode 27.2's own app template), 1024 × 1024, opaque,
+full-bleed: rendered from `docs/assets/icon/*.svg` without their preview mask (the system masks the icon).
+
+| Appearance | Background | K-Key |
+|---|---|---|
+| Any (light) | brand yellow gradient | dark glass |
+| Dark | near black | **yellow** glass: the light icon inverted (owner, 2026-12-03) |
+| Tinted | dark grey | light grey glass: iOS recolours it with the user's tint, so it stays neutral |
+
+The K-Key is **glass, not flat** (owner, 2026-12-03): 90 % opaque so the background shows through, a vertical
+gradient, a soft drop shadow for depth and a specular highlight from the upper left, faded by a mask so it has no edge
+and does not add up where strokes overlap. The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
+specular, clear look) needs the Icon Composer app: pending (#30), see HIG
+[App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons).
 
 ## Screens
 

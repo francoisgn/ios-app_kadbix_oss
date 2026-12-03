@@ -22,8 +22,10 @@ concept, Dynamic Type) in one place, checked by tests, and the app needs its ico
 - `App/Kadbix/DesignSystem/`: `KadbixSymbol` (every SF Symbol of the app, by concept), `kadbixPrimaryAction()`
   (`.glassProminent`, one per screen). The three screens use them.
 - `docs/DESIGN.md`: rules with their sources, the icon, one Liquid Glass decision row per screen.
-- App icon: any, dark and tinted, 1024 × 1024 opaque full-bleed PNGs rendered from `docs/assets/icon/*.svg` without
-  the preview mask (Quick Look rendering, then alpha dropped with Core Graphics).
+- App icon: any, dark (yellow key on black, the light one inverted) and tinted, 1024 × 1024 opaque full-bleed PNGs
+  rendered from `docs/assets/icon/*.svg` without the preview mask (Quick Look rendering, then alpha dropped with Core
+  Graphics). The K-Key is glass (owner, 2026-12-03): 90 % opaque, gradient, drop shadow, masked specular highlight;
+  the SVG sources and their previews carry the same look.
 
 ## Intended differences
 No spacing or typography tokens: the system text styles and standard components cover today's screens; tokens come
