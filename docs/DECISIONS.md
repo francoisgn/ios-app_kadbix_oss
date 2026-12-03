@@ -13,6 +13,12 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-03 | merge.agent | The agent that owns a PR merges it itself (squash) once every check is green and its review rounds are settled (AGENTS.md §8); it does not wait for the owner | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | ui.terminology | In the app's UI a KeePass database is a "vault" (FR « coffre »): "Open Vault" / « Ouvrir un coffre », errors and labels alike; "KeePass database (.kdbx)" appears only where the file format must be explained | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | ui.home | Home screen "My Vaults" (FR « Mes coffres »): databases opened before (recents), pinned ones always on top, each with last modified and last opened dates and its reachability (available / offline / not reachable), with a check action (LOT-022, #31) | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | l10n.languages | The app is localised from now on, English and French first (String Catalog); every new user-facing string ships in both (LOT-026 #35 completes the pass) | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | brand.colors | Main colours are black and yellow: the brand yellow is the app tint (prominent action, pins, selection) with black labels on it; yellow is never used for text on a light background | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | security.biometrics | After the first successful unlock of a database that has a password or key file, offer Face ID / Touch ID for it; if refused, the user can opt in later from that database (LOT-023, #32) | owner, Mac session chat 2026-12-03 | in force |
 | 2026-12-03 | app.links_domain | In-app external links (home, privacy, support, source) point to `https://francois-g.com/kadbix/…`, one base constant in `App/Kadbix/Model/AppLinks.swift` | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-03 | app.bundle_id | Bundle identifier `app.kadbix` (from the domain kadbix.app); extension `app.kadbix.AutoFill`, tests `app.kadbix.tests` | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-03 | app.no_github | Nothing the app user sees refers to GitHub (identifiers, in-app links, App Store page); the repository and its docs may | session above | in force |
