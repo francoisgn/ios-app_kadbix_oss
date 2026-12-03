@@ -4,6 +4,8 @@ import KDBXKit
 /// Every engine error, case by case, to the message the user needs. No `default`: a new engine case does not compile
 /// until it is placed here (a `default` hid KDBX 5 files behind "damaged", review round 2).
 extension DatabaseOpenError {
+    // One flat case per engine error is the point (exhaustive, reviewable): the branch count is the error count.
+    // swiftlint:disable:next cyclomatic_complexity
     init(_ error: KDBXError) {
         switch error {
         case .wrongKeyOrCorrupted: self = .wrongPassword
