@@ -125,18 +125,23 @@ struct VaultRow: View {
                     }
                 }
                 if let location = record.location {
-                    Text(location).font(.subheadline).foregroundStyle(.secondary)
+                    Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
-                if let modified = record.lastModified {
-                    Text("Modified \(modified, format: .relative(presentation: .named))")
-                        .font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 4) {
+                    if let modified = record.lastModified {
+                        Text("Modified \(modified, format: .relative(presentation: .named))")
+                    }
+                    if record.lastModified != nil && record.fileSize != nil {
+                        Text(verbatim: "·").accessibilityHidden(true)
+                    }
+                    if let size = record.fileSize {
+                        Text(size, format: .byteCount(style: .file))
+                    }
                 }
+                .font(.caption).foregroundStyle(.secondary)
                 if let opened = record.lastOpened {
                     Text("Opened \(opened, format: .relative(presentation: .named))")
                         .font(.caption).foregroundStyle(.secondary)
-                }
-                if let size = record.fileSize {
-                    Text(size, format: .byteCount(style: .file)).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 8)

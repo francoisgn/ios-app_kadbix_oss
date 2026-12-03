@@ -55,11 +55,13 @@ enum VaultProbe {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
         let values = try? url.resourceValues(forKeys: [
-            .contentModificationDateKey, .fileSizeKey, .volumeLocalizedNameKey, .isUbiquitousItemKey
+            .contentModificationDateKey, .fileSizeKey, .isUbiquitousItemKey
         ])
+        // Where it lives, as the user sees it: the folder's localised name (`localizedNameKey`), not the volume's.
+        let folder = try? url.deletingLastPathComponent().resourceValues(forKeys: [.localizedNameKey]).localizedName
         return VaultFile(
             key: url.standardizedFileURL.path(percentEncoded: false), bookmark: bookmark, name: url.lastPathComponent,
-            location: values?.volumeLocalizedName, modified: values?.contentModificationDate,
+            location: folder, modified: values?.contentModificationDate,
             size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem)
     }
 

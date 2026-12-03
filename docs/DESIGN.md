@@ -14,7 +14,7 @@ How Kadbix looks and why: the rules every screen follows, and one Liquid Glass d
 | One symbol per concept, all from SF Symbols | HIG [SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols) | `KadbixSymbol`; no file of the app or its extensions spells a symbol name (test); every symbol exists on the platform (test). Open question: "Open Database" and a group both use `folder` today (owner, #30) |
 | Layouts by size class and scene size, never by device | ADR 0006; HIG [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) | From LOT-024 (adaptive root) |
 | Text in the system text styles (Dynamic Type) | HIG [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) | No fixed font size anywhere; largest accessibility size in every UI PR's screenshots |
-| Accent colour: the system default for now | HIG [Color](https://developer.apple.com/design/human-interface-guidelines/color) | `AccentColor` left unset: the brand yellow (`docs/assets/icon`) under white labels fails contrast; brand accent is an owner decision (#30) |
+| Accent colour: the brand yellow, with black labels on it; never yellow text on a light background | HIG [Color](https://developer.apple.com/design/human-interface-guidelines/color); `docs/DECISIONS.md` brand.colors | `AccentColor` light `#FFB703`, dark `#FFCB2E` (the icon's yellows); `kadbixPrimaryAction()` sets a black label |
 
 ## App icon
 
@@ -38,9 +38,9 @@ specular, clear look) needs the Icon Composer app: pending (#30), see HIG
 
 | Screen | Glass (functional layer) | Content layer | Primary action | Decision | HIG |
 |---|---|---|---|---|---|
-| No database (`RootView`, empty state) | Navigation bar, toolbar button "Open Database" (standard) | `ContentUnavailableView` | "Open Database", `.glassProminent` in the empty state (the exception above) | Kept standard, one glass action | [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) |
+| My Vaults (`MyVaultsView`, home) | Navigation bar, toolbar ("Open Vault", sort menu) | `List`: pinned section, other vaults; rows with storage, place, dates, size, state; empty state | "Open Vault", `.glassProminent` in the empty state only (the exception above); with vaults, the toolbar button | Kept standard; swipe and context menus for pin, hide, check, locate, remove; the check state is a symbol + VoiceOver label, colour never alone | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
 | Unlock (`UnlockView`) | Navigation bar, toolbar | `Form` with the password field | "Unlock", `.glassProminent` in the form (the exception above) | Kept standard, one glass action; "Cancel" while opening is a plain button | [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields) |
-| Database outline (`DatabaseOutlineView`) | Navigation bar, toolbar ("Open Database", "Lock") | `List` with expandable groups | none (browsing screen) | Kept standard; search and adaptive root arrive with LOT-024 | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
+| Vault outline (`DatabaseOutlineView`) | Navigation bar, toolbar ("Lock") | `List` with expandable groups | none (browsing screen) | Kept standard; search and adaptive root arrive with LOT-024 | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
 | AutoFill (placeholder) | — | — | — | No UI yet (LOT-030) | — |
 
 iPhone Duo (ADR 0006): today's screens are single-column; the simulator renders them unchanged. Folded/unfolded
