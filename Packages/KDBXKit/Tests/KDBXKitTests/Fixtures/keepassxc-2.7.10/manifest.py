@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Writes Fixtures/vectors/keepassxc-2.7.10.json from what keepassxc-cli reported for each file (generate.sh):
+version bytes of the file, `db-info` (cipher, KDF), `export -f xml` (tree, titles, 4.1 features), SHA-256.
+Every value is a string (tests read [[String: String]]). Usage: manifest.py WORKDIR OUT NAME...
+"""
+import hashlib
+import json
+import re
+import struct
+import sys
+import xml.etree.ElementTree as ET
+
+work, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
+SOURCE = "keepassxc-cli 2.7.10 (macOS), generate.sh; db-info, export -f xml, attachment-export"
+
+
+def header_fields(data: bytes) -> dict:
+    """KDBX 4 outer header after the 12-byte preamble: id (1 byte), length (4 bytes LE), value; id 0 ends it
+    (kdbx.html, docs/specs/README.md §1.2). A plain TLV walk, independent of KDBXKit."""
+    fields, offset = {}, 12
+    while True:
+        field_id, length = data[offset], struct.unpack_from("<I", data, offset + 1)[0]
+        fields[field_id] = data[offset + 5:offset + 5 + length]
+        offset += 5 + length
+        if field_id == 0:
+            return fields
+
+
+def cipher(info: str) -> str:
+    for label, value in (("AES 256", "aes256"), ("ChaCha20", "chacha20"), ("Twofish", "twofish")):
+        if label in info:
+            return value
+    raise SystemExit(f"unknown cipher in db-info: {info!r}")
+
+
+def kdf(info: str) -> dict:
+    # Language-neutral: the CLI prints in the system language ("2 cycles, 1024 Ko" / "2 rounds, 1024 KB").
+    match = re.search(r"(Argon2id|Argon2d) \((\d+) [^,]+, (\d+) [KkMm]", info)
+    if match:
+        return {"kdf": match.group(1).lower(), "iterations": match.group(2), "memoryKiB": match.group(3)}
+    match = re.search(r"AES \((\d+) ", info)
+    if match:
+        return {"kdf": "aeskdf", "rounds": match.group(1)}
+    raise SystemExit(f"unknown KDF in db-info: {info!r}")
+
+
+def tree(path: str) -> dict:
+    root = ET.parse(path).getroot()
+    top = root.find("Root/Group")
+    groups, entries, tags, quality, icon_groups = [], {}, {}, [], []
+
+    def walk(group, prefix):
+        titles = []
+        for entry in group.findall("Entry"):
+            fields = {s.findtext("Key"): s.findtext("Value") or "" for s in entry.findall("String")}
+            titles.append(fields.get("Title", ""))
+            if entry.findtext("QualityCheck") == "False":
+                quality.append(fields.get("Title", ""))
+        entries[prefix] = ";".join(sorted(titles))
+        for child in group.findall("Group"):
+            name = child.findtext("Name")
+            path = name if not prefix else f"{prefix}/{name}"
+            groups.append(path)
+            if child.findtext("Tags"):
+                tags[path] = child.findtext("Tags")
+            if child.findtext("CustomIconUUID"):
+                icon_groups.append(path)
+            walk(child, path)
+
+    walk(top, "")
+    icons = [i.findtext("Name") or "" for i in root.findall("Meta/CustomIcons/Icon")]
+    return {"root": top.findtext("Name"), "groups": ";".join(sorted(groups)), "entries": entries, "tags": tags,
+            "qualityCheckOff": ";".join(sorted(quality)), "iconNames": ";".join(icons),
+            "iconGroups": ";".join(sorted(icon_groups))}
+
+
+records = []
+for name in names:
+    data = open(f"{work}/{name}.kdbx", "rb").read()
+    minor, major = struct.unpack_from("<HH", data, 8)  # kdbx.html: signature 1, 2, then minor, major (LE)
+    info = open(f"{work}/{name}.dbinfo", encoding="utf-8").read().replace("\xa0", " ")  # localized output
+    model = tree(f"{work}/{name}.xml")
+    fields = header_fields(data)
+    record = {"id": name, "group": "file", "source": SOURCE, "file": f"{name}.kdbx", "version": f"{major}.{minor}",
+              "cipher": cipher(info), "cipherUUID": fields[2].hex().upper(),
+              "compression": str(struct.unpack("<I", fields[3])[0]), "sha256": hashlib.sha256(data).hexdigest(),
+              "keyFile": f"{name}.keyx" if name.endswith("-keyfile") else "",
+              "root": model["root"], "groups": model["groups"],
+              "qualityCheckOff": model["qualityCheckOff"], "iconNames": model["iconNames"],
+              "iconGroups": model["iconGroups"],
+              "groupTags": ";".join(f"{k}={v}" for k, v in sorted(model["tags"].items()))}
+    record.update(kdf(info))
+    for path, titles in sorted(model["entries"].items()):
+        record[f"entries:{path}"] = titles
+    if name.endswith("-attachment"):
+        blob = open(f"{work}/large.bin", "rb").read()
+        record.update({"attachmentEntry": "Sample login", "attachmentName": "large.bin",
+                       "attachmentBytes": str(len(blob)), "attachmentSHA256": hashlib.sha256(blob).hexdigest()})
+    records.append(record)
+
+with open(out, "w", encoding="utf-8") as handle:
+    json.dump(records, handle, indent=1, ensure_ascii=False)
+    handle.write("\n")
+print(f"{len(records)} records -> {out}")
