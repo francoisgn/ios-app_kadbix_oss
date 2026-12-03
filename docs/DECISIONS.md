@@ -14,6 +14,8 @@ answers that are not standing rules.
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
 | 2026-12-03 | brand.icon_style | App icon K-Key as glass, not flat (about 90 % opaque, depth, highlight); dark appearance = the light one inverted (yellow key on black) | owner, Mac session chat 2026-12-03; PR #83 | in force |
+| 2026-12-03 | support.tips_in_app | Optional tips inside the app through In-App Purchase (StoreKit, consumable products the owner creates in App Store Connect); never a banner, reminder or feature in exchange (#87) | owner, Mac session chat 2026-12-03 | in force |
+| 2026-12-03 | support.coffee_link | "Buy me a coffee" (francoisgn) only on the website and in the GitHub README, never inside the app (App Review 3.1.1(a)/3.1.3 outside the US storefront, #87) | owner, Mac session chat 2026-12-03 | in force |
 | 2026-12-03 | merge.agent | The agent that owns a PR merges it itself (squash) once every check is green and its review rounds are settled (AGENTS.md §8); it does not wait for the owner | owner, Mac session chat 2026-12-03 | in force |
 | 2026-12-03 | ui.terminology | In the app's UI a KeePass database is a "vault" (FR « coffre »): "Open Vault" / « Ouvrir un coffre », errors and labels alike; "KeePass database (.kdbx)" appears only where the file format must be explained | owner, Mac session chat 2026-12-03 | in force |
 | 2026-12-03 | ui.home | Home screen "My Vaults" (FR « Mes coffres »): databases opened before (recents), pinned ones always on top, each with last modified and last opened dates and its reachability (available / offline / not reachable), with a check action (LOT-022, #31) | owner, Mac session chat 2026-12-03 | in force |
