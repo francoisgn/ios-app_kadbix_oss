@@ -12,6 +12,8 @@ struct VaultFile: Equatable, Sendable {
     var location: String?
     var modified: Date?
     var size: Int64?
+    /// In iCloud storage (`isUbiquitousItemKey`); nil when unknown.
+    var isCloud: Bool? = nil
 }
 
 /// One vault of "My Vaults".
@@ -24,6 +26,8 @@ struct VaultRecord: Identifiable, Equatable, Sendable {
     var lastOpened: Date?
     var lastModified: Date?
     var fileSize: Int64?
+    /// In iCloud storage, as last seen; nil when unknown.
+    var isCloud: Bool? = nil
     /// Position among the pinned vaults; nil when not pinned.
     var pinOrder: Int?
     var isHidden: Bool
@@ -78,12 +82,14 @@ struct VaultLibrary: Equatable, Sendable {
             records[index].location = file.location
             records[index].lastModified = file.modified
             records[index].fileSize = file.size
+            records[index].isCloud = file.isCloud
             records[index].lastOpened = date
             return records[index].id
         }
         let record = VaultRecord(
             id: UUID(), key: file.key, bookmark: file.bookmark, name: file.name, location: file.location,
-            lastOpened: date, lastModified: file.modified, fileSize: file.size, pinOrder: nil, isHidden: false)
+            lastOpened: date, lastModified: file.modified, fileSize: file.size, isCloud: file.isCloud, pinOrder: nil,
+            isHidden: false)
         records.append(record)
         return record.id
     }

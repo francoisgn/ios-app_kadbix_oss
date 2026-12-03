@@ -54,11 +54,13 @@ enum VaultProbe {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let bookmark = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-        let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .volumeLocalizedNameKey])
+        let values = try? url.resourceValues(forKeys: [
+            .contentModificationDateKey, .fileSizeKey, .volumeLocalizedNameKey, .isUbiquitousItemKey
+        ])
         return VaultFile(
             key: url.standardizedFileURL.path(percentEncoded: false), bookmark: bookmark, name: url.lastPathComponent,
             location: values?.volumeLocalizedName, modified: values?.contentModificationDate,
-            size: values?.fileSize.map(Int64.init))
+            size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem)
     }
 
     /// Checks a stored bookmark, within `timeout`.

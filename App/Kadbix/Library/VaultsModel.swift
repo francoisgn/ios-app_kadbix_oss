@@ -18,11 +18,13 @@ final class VaultsModel {
         library = store.load()
     }
 
-    /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible).
-    func recordOpened(_ url: URL, at date: Date = .now) throws {
+    /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
+    @discardableResult
+    func recordOpened(_ url: URL, at date: Date = .now) throws -> VaultRecord.ID {
         let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date)
         reachability[id] = .available
         save()
+        return id
     }
 
     /// The vault's file, from its bookmark, to hand to the unlock screen; nil when it no longer resolves.

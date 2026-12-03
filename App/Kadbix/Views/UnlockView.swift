@@ -54,12 +54,12 @@ extension DatabaseOpenError {
         switch self {
         case .wrongPassword: "Wrong password, or the file was altered."
         case .notADatabase: "This file is not a KeePass database."
-        case .unsupported: "This database uses a format this version cannot read yet."
-        case .kdfMemoryAboveLimit: "This database needs more memory to unlock than this device allows."
+        case .unsupported: "This vault uses a format this version cannot read yet."
+        case .kdfMemoryAboveLimit: "This vault needs more memory to unlock than this device allows."
         case .cancelled: "Unlock cancelled."
-        case .damaged: "This database is damaged."
+        case .damaged: "This vault is damaged."
         case .unreadable: "The file cannot be read. Check that it is downloaded and try again."
-        case .tooLarge: "This database is larger than this device can open."
+        case .tooLarge: "This vault is larger than this device can open."
         }
     }
 }

@@ -75,6 +75,7 @@ private struct StoredRecord: Codable {
     var lastOpened: Date?
     var lastModified: Date?
     var fileSize: Int64?
+    var isCloud: Bool?
     var pinOrder: Int?
     var isHidden: Bool?
 
@@ -87,6 +88,7 @@ private struct StoredRecord: Codable {
         lastOpened = record.lastOpened
         lastModified = record.lastModified
         fileSize = record.fileSize
+        isCloud = record.isCloud
         pinOrder = record.pinOrder
         isHidden = record.isHidden
     }
@@ -96,6 +98,7 @@ private struct StoredRecord: Codable {
         guard let id, let key, let bookmark, let name else { return nil }
         return VaultRecord(
             id: id, key: key, bookmark: bookmark, name: name, location: location, lastOpened: lastOpened,
-            lastModified: lastModified, fileSize: fileSize, pinOrder: pinOrder, isHidden: isHidden ?? false)
+            lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
+            isHidden: isHidden ?? false)
     }
 }
