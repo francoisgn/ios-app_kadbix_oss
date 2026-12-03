@@ -66,11 +66,11 @@ struct VaultProbeTests {
         #expect(clock.now - start < .seconds(1), "answered at the limit, not when the blocked work ended")
     }
 
-    @Test("Many blocked probes at once (more than the cores) all end on time: the timer never starves")
+    @Test("Many blocked probes at once (above the global pool's 64 threads) all end on time: the timer runs apart")
     func timeoutUnderSaturation() async {
         let clock = ContinuousClock()
         let start = clock.now
-        let count = ProcessInfo.processInfo.activeProcessorCount * 3
+        let count = 100
         let results = await withTaskGroup(of: VaultProbe.Result.self) { group in
             for _ in 0..<count {
                 group.addTask {
@@ -85,6 +85,23 @@ struct VaultProbeTests {
         #expect(results.count == count)
         #expect(results.allSatisfy { $0.reachability == .unreachable(.timedOut) })
         #expect(clock.now - start < .seconds(2), "every probe answered at its limit")
+    }
+
+    @Test("A bookmark whose probe is still blocked answers 'timed out' at once, without blocking another thread")
+    func blockedBookmarkNotProbedTwice() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vault-inflight-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "I.kdbx")
+        try Data([1]).write(to: url)
+        let bookmark = try VaultProbe.vaultFile(for: url).bookmark
+        // Two checks of one bookmark in parallel: both answer (at most one probe runs at a time per bookmark).
+        async let first = VaultProbe.check(bookmark)
+        async let second = VaultProbe.check(bookmark)
+        let results = await [first.reachability, second.reachability]
+        #expect(results.contains(.available))
+        #expect(results.allSatisfy { $0 == .available || $0 == .unreachable(.timedOut) })
+        #expect(await VaultProbe.check(bookmark).reachability == .available, "the slot is free again afterwards")
     }
 
     @Test("Resolving a missing bookmark is 'not found'; a real one gives its file")

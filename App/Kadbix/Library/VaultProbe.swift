@@ -65,9 +65,15 @@ enum VaultProbe {
             size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem)
     }
 
-    /// Checks a stored bookmark, within `timeout`.
+    /// Checks a stored bookmark, within `timeout`. A bookmark whose previous probe is still blocked answers "timed
+    /// out" at once instead of blocking another thread (blocked provider calls would otherwise pile up).
     static func check(_ bookmark: Data) async -> Result {
-        await withTimeout(timeout, fallback: Result(reachability: .unreachable(.timedOut))) { probe(bookmark) }
+        let timedOut = Result(reachability: .unreachable(.timedOut))
+        guard inFlight.begin(bookmark) else { return timedOut }
+        return await withTimeout(timeout, fallback: timedOut) {
+            defer { inFlight.end(bookmark) }
+            return probe(bookmark)
+        }
     }
 
     /// What resolving a bookmark gave.
@@ -79,7 +85,9 @@ enum VaultProbe {
 
     /// Resolves a bookmark to open its vault, within `timeout` (a provider can hang in resolution too).
     static func resolve(_ bookmark: Data) async -> Resolution {
-        await withTimeout(timeout, fallback: .timedOut) {
+        guard inFlight.begin(bookmark) else { return .timedOut }
+        return await withTimeout(timeout, fallback: .timedOut) {
+            defer { inFlight.end(bookmark) }
             var stale = false
             guard let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale) else { return .notFound }
             return .url(url)
@@ -87,9 +95,10 @@ enum VaultProbe {
     }
 
     /// Runs blocking `work` and answers with its result, or `fallback` once `limit` passes, whichever comes first.
-    /// Both run on Dispatch's global queues, not on Swift's cooperative pool: file-provider calls block and cannot be
-    /// cancelled, and enough of them in the pool would starve the timer itself (review round 2). A late result is
-    /// dropped; the blocked call ends on its own.
+    /// The work runs on a Dispatch global queue, never on Swift's cooperative pool (blocked provider calls cannot be
+    /// cancelled); the timer runs on its own serial queue, so it fires even when every worker thread is blocked
+    /// (the global pool stops growing at 64: review rounds 2 and 3). A late result is dropped; the blocked call ends on
+    /// its own.
     static func withTimeout<Value: Sendable>(
         _ limit: Duration, fallback: Value, _ work: @escaping @Sendable () -> Value
     ) async -> Value {
@@ -99,8 +108,23 @@ enum VaultProbe {
             DispatchQueue.global(qos: .utility).async { answer.resume(with: work()) }
             let (seconds, attoseconds) = limit.components
             let delay = Double(seconds) + Double(attoseconds) / 1e18
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay) { answer.resume(with: fallback) }
+            timerQueue.asyncAfter(deadline: .now() + delay) { answer.resume(with: fallback) }
         }
+    }
+
+    /// Timers only: never blocked by work.
+    private static let timerQueue = DispatchQueue(label: "Kadbix.VaultProbe.timer", qos: .utility)
+
+    /// Bookmarks whose probe or resolution is running (possibly blocked in a provider call).
+    private static let inFlight = InFlight()
+
+    private final class InFlight: @unchecked Sendable {
+        private let lock = NSLock()
+        private var running: Set<Data> = []
+
+        /// False when a probe of this bookmark is already running.
+        func begin(_ bookmark: Data) -> Bool { lock.withLock { running.insert(bookmark).inserted } }
+        func end(_ bookmark: Data) { _ = lock.withLock { running.remove(bookmark) } }
     }
 
     /// Resumes a continuation with the first answer only.

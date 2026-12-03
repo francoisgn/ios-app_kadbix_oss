@@ -26,8 +26,9 @@ one tap without going through Files.
   unknown fields, unknown sort, rows without identity dropped); a damaged file is kept aside and the list starts empty.
   No secret stored.
 - `VaultProbe`: bookmark and description of a picked file; check of a stored bookmark → available / in iCloud (not
-  downloaded) / unreachable (not found, no permission, timed out after 10 s, even when the provider call blocks: the
-  work runs detached and is not awaited past the limit); never downloads the file.
+  downloaded) / unreachable (not found, no permission, timed out after 10 s, even when provider calls block: the work
+  runs on Dispatch, off the cooperative pool, the timer on its own serial queue, and a bookmark already blocked is not
+  probed again); opening resolves bookmarks within the same bound; never downloads the file.
 - `VaultsModel`: saves on every change (never over a saved list it could not read: it reads it again first and merges);
   records a vault once it opens, on the row the open started from; checks one or all (four at a time; pull to refresh;
   all on launch); a check that ends after a removal records nothing.
