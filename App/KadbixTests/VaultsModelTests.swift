@@ -70,13 +70,13 @@ struct VaultsModelTests {
             return VaultProbe.Result(reachability: .available)
         }
         try slow.recordOpened(sandbox.file("B.kdbx"))
-        let b = try #require(slow.library.records.first).id
-        let task = Task { await slow.check(b) }
+        let vaultB = try #require(slow.library.records.first).id
+        let task = Task { await slow.check(vaultB) }
         for await _ in started { break }
-        slow.remove(b)
+        slow.remove(vaultB)
         gateContinuation.yield()
         await task.value
-        #expect(slow.reachability[b] == nil)
+        #expect(slow.reachability[vaultB] == nil)
         #expect(slow.library.records.isEmpty)
     }
 
@@ -120,16 +120,16 @@ struct VaultsModelTests {
         let model = VaultsModel(store: sandbox.store)
         try model.recordOpened(sandbox.file("A.kdbx"))
         try model.recordOpened(sandbox.file("B.kdbx"))
-        let a = try #require(model.library.records.first { $0.name == "A.kdbx" }).id
-        let b = try #require(model.library.records.first { $0.name == "B.kdbx" }).id
-        model.pin(a)
-        #expect(sandbox.store.saved?.pinned.map(\.id) == [a])
+        let vaultA = try #require(model.library.records.first { $0.name == "A.kdbx" }).id
+        let vaultB = try #require(model.library.records.first { $0.name == "B.kdbx" }).id
+        model.pin(vaultA)
+        #expect(sandbox.store.saved?.pinned.map(\.id) == [vaultA])
         model.setSort(.size)
         #expect(sandbox.store.saved?.sort == .size)
-        model.setHidden(true, b)
-        #expect(sandbox.store.saved?.records.first { $0.id == b }?.isHidden == true)
-        model.remove(b)
-        #expect(sandbox.store.saved?.records.map(\.id) == [a])
+        model.setHidden(true, vaultB)
+        #expect(sandbox.store.saved?.records.first { $0.id == vaultB }?.isHidden == true)
+        model.remove(vaultB)
+        #expect(sandbox.store.saved?.records.map(\.id) == [vaultA])
         #expect(VaultsModel(store: sandbox.store).library == model.library, "a new model reads what was saved")
     }
 

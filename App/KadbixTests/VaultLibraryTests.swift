@@ -56,46 +56,46 @@ struct VaultLibraryTests {
     @Test("Pinned vaults sit on top in pin order, whatever the sort, and leave the other section")
     func pinned() throws {
         var library = Self.library()
-        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
-        let c = try #require(library.records.first { $0.name == "c.kdbx" }).id
-        library.pin(a)
-        library.pin(c)
+        let vaultA = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        let vaultC = try #require(library.records.first { $0.name == "c.kdbx" }).id
+        library.pin(vaultA)
+        library.pin(vaultC)
         #expect(Self.names(library.pinned) == ["a.kdbx", "c.kdbx"])
         #expect(Self.names(library.others) == ["b.kdbx"])
         library.sort = .name
         #expect(Self.names(library.pinned) == ["a.kdbx", "c.kdbx"])
         library.movePinned(from: IndexSet(integer: 1), to: 0)
         #expect(Self.names(library.pinned) == ["c.kdbx", "a.kdbx"])
-        library.unpin(c)
+        library.unpin(vaultC)
         #expect(Self.names(library.pinned) == ["a.kdbx"])
         #expect(Set(Self.names(library.others)) == ["b.kdbx", "c.kdbx"])
-        library.pin(a)
+        library.pin(vaultA)
         #expect(library.pinned.count == 1, "pinning twice keeps one entry")
     }
 
     @Test("Hidden vaults leave both sections unless 'show hidden' is on; remove deletes the row")
     func hideAndRemove() throws {
         var library = Self.library()
-        let b = try #require(library.records.first { $0.name == "b.kdbx" }).id
-        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
-        library.pin(a)
-        library.setHidden(true, b)
-        library.setHidden(true, a)
+        let vaultB = try #require(library.records.first { $0.name == "b.kdbx" }).id
+        let vaultA = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        library.pin(vaultA)
+        library.setHidden(true, vaultB)
+        library.setHidden(true, vaultA)
         #expect(library.pinned.isEmpty)
         #expect(Self.names(library.others) == ["c.kdbx"])
         library.showHidden = true
         #expect(Self.names(library.pinned) == ["a.kdbx"])
         #expect(Self.names(library.others).contains("b.kdbx"))
-        library.remove(b)
-        #expect(!library.records.contains { $0.id == b })
+        library.remove(vaultB)
+        #expect(!library.records.contains { $0.id == vaultB })
         #expect(library.records.count == 2)
     }
 
     @Test("Round trip through the store keeps every field")
     func roundTrip() throws {
         var library = Self.library()
-        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
-        library.pin(a)
+        let vaultA = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        library.pin(vaultA)
         library.sort = .size
         library.showHidden = true
         let data = try VaultLibraryStore.encode(library)
@@ -176,19 +176,19 @@ struct VaultLibraryTests {
     @Test("An open that started from a row updates that row, even when the file was renamed or relocated")
     func openFromRow() throws {
         var library = Self.library()
-        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
-        library.pin(a)
+        let vaultA = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        library.pin(vaultA)
         let renamed = VaultFile(key: "/files/renamed.kdbx", bookmark: Data("r".utf8), name: "renamed.kdbx",
                                 location: "iCloud Drive", modified: nil, size: nil)
-        #expect(library.recordOpen(renamed, at: Self.origin, row: a) == a)
+        #expect(library.recordOpen(renamed, at: Self.origin, row: vaultA) == vaultA)
         #expect(library.records.count == 3)
-        #expect(library.records.first { $0.id == a }?.name == "renamed.kdbx")
-        #expect(library.pinned.map(\.id) == [a], "the row keeps its pin")
+        #expect(library.records.first { $0.id == vaultA }?.name == "renamed.kdbx")
+        #expect(library.pinned.map(\.id) == [vaultA], "the row keeps its pin")
         // Relocating a row onto a file that already has another row merges them.
-        let b = try #require(library.records.first { $0.name == "b.kdbx" }).id
+        let vaultB = try #require(library.records.first { $0.name == "b.kdbx" }).id
         let onB = VaultFile(key: "/files/b.kdbx", bookmark: Data("b2".utf8), name: "b.kdbx", location: nil, modified: nil, size: nil)
-        #expect(library.recordOpen(onB, at: Self.origin, row: a) == a)
-        #expect(!library.records.contains { $0.id == b })
+        #expect(library.recordOpen(onB, at: Self.origin, row: vaultA) == vaultA)
+        #expect(!library.records.contains { $0.id == vaultB })
         #expect(library.records.count == 2)
     }
 
@@ -216,7 +216,8 @@ struct VaultLibraryTests {
         #expect(store.load() == .library(VaultLibrary()))
         #expect(FileManager.default.fileExists(atPath: damaged), "rows of the wrong shape: copy kept")
         try FileManager.default.removeItem(atPath: damaged)
-        try Data(#"{"records": [{"id": "not-a-uuid", "key": "/b", "name": "b", "bookmark": "AAEC"}]}"#.utf8).write(to: store.file)
+        let oneBadRow = #"{"records": [{"id": "not-a-uuid", "key": "/b", "name": "b", "bookmark": "AAEC"}]}"#
+        try Data(oneBadRow.utf8).write(to: store.file)
         _ = store.load()
         #expect(FileManager.default.fileExists(atPath: damaged), "a dropped row: copy kept")
         try FileManager.default.removeItem(atPath: damaged)
@@ -228,12 +229,12 @@ struct VaultLibraryTests {
     @Test("Merging a pinned row into the row an open started from keeps the pin")
     func mergeKeepsPin() throws {
         var library = Self.library()
-        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
-        let b = try #require(library.records.first { $0.name == "b.kdbx" }).id
-        library.pin(b)
+        let vaultA = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        let vaultB = try #require(library.records.first { $0.name == "b.kdbx" }).id
+        library.pin(vaultB)
         let onB = VaultFile(key: "/files/b.kdbx", bookmark: Data("b2".utf8), name: "b.kdbx", location: nil, modified: nil, size: nil)
-        library.recordOpen(onB, at: Self.origin, row: a)
-        #expect(library.records.first { $0.id == a }?.pinOrder != nil)
-        #expect(library.pinned.map(\.id) == [a])
+        library.recordOpen(onB, at: Self.origin, row: vaultA)
+        #expect(library.records.first { $0.id == vaultA }?.pinOrder != nil)
+        #expect(library.pinned.map(\.id) == [vaultA])
     }
 }

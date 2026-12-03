@@ -26,11 +26,11 @@ struct VaultSessionTests {
         let session = try Self.session(sandbox)
         try session.vaults.recordOpened(sandbox.file("A.kdbx"))
         try session.vaults.recordOpened(sandbox.file("B.kdbx"))
-        let a = try #require(session.vaults.library.records.first { $0.name == "A.kdbx" })
-        let b = try #require(session.vaults.library.records.first { $0.name == "B.kdbx" })
-        session.locate(a)
+        let vaultA = try #require(session.vaults.library.records.first { $0.name == "A.kdbx" })
+        let vaultB = try #require(session.vaults.library.records.first { $0.name == "B.kdbx" })
+        session.locate(vaultA)
         session.isImporting = false
-        await session.open(b)
+        await session.open(vaultB)
         await Self.unlockAndWait(session)
         #expect(Set(session.vaults.library.records.map(\.name)) == ["A.kdbx", "B.kdbx"])
     }
@@ -57,11 +57,11 @@ struct VaultSessionTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let session = try Self.session(sandbox)
         try session.vaults.recordOpened(sandbox.file("A.kdbx"))
-        let a = try #require(session.vaults.library.records.first)
-        await session.open(a)
+        let vaultA = try #require(session.vaults.library.records.first)
+        await session.open(vaultA)
         await Self.unlockAndWait(session)
         guard case .opened = session.unlock.phase else { Issue.record("not opened"); return }
-        #expect(session.row == a.id)
+        #expect(session.row == vaultA.id)
         session.path = []
         #expect(session.unlock.phase == .locked)
         #expect(session.row == nil)
@@ -72,14 +72,14 @@ struct VaultSessionTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let session = try Self.session(sandbox)
         try session.vaults.recordOpened(sandbox.file("A.kdbx"))
-        let a = try #require(session.vaults.library.records.first)
-        session.locate(a)
+        let vaultA = try #require(session.vaults.library.records.first)
+        session.locate(vaultA)
         session.isImporting = false
         session.openNew()
         session.picked(try sandbox.file("B.kdbx"))
         await Self.unlockAndWait(session)
         #expect(Set(session.vaults.library.records.map(\.name)) == ["A.kdbx", "B.kdbx"])
-        #expect(session.vaults.library.records.first { $0.id == a.id }?.name == "A.kdbx")
+        #expect(session.vaults.library.records.first { $0.id == vaultA.id }?.name == "A.kdbx")
     }
 
     @Test("A slow vault does not replace a vault opened after it; a resolution timeout stays on its row")
