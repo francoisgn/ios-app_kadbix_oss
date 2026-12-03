@@ -61,7 +61,12 @@ def kdf(info: str) -> dict:
 
 
 def tree(path: str) -> dict:
-    root = ET.parse(path).getroot()
+    data = open(path, "rb").read()
+    # The export is KeePassXC's, made locally by generate.sh; a DTD is still refused before parsing (no entity is ever
+    # declared, the same rule as KDBXKit's reader), so the stdlib parser meets no XXE or entity expansion.
+    if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
+        raise SystemExit(f"{path}: DTD in a KeePassXC export, refused")
+    root = ET.fromstring(data)  # nosemgrep: python.lang.security.use-defused-xml-parse.use-defused-xml-parse
     top = root.find("Root/Group")
     groups, entries, tags, quality, icon_groups = [], {}, {}, [], []
 
