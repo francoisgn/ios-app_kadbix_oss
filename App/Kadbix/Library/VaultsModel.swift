@@ -13,12 +13,18 @@ final class VaultsModel {
     private(set) var checking: Set<VaultRecord.ID> = []
     private let store: VaultLibraryStore
     private let probe: @Sendable (Data) async -> VaultProbe.Result
+    private let resolver: @Sendable (Data) async -> VaultProbe.Resolution
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
-    init(store: VaultLibraryStore = .app(), probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check) {
+    init(
+        store: VaultLibraryStore = .app(),
+        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check,
+        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = VaultProbe.resolve
+    ) {
         self.store = store
         self.probe = probe
+        self.resolver = resolver
         switch store.load() {
         case .library(let saved):
             library = saved
@@ -39,14 +45,14 @@ final class VaultsModel {
         return id
     }
 
-    /// The vault's file, from its bookmark, to hand to the unlock screen; nil when it no longer resolves. Resolved off
-    /// the main actor: a provider can be slow to answer.
-    func url(for record: VaultRecord) async -> URL? {
-        let bookmark = record.bookmark
-        return await Task.detached {
-            var stale = false
-            return try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
-        }.value
+    /// The vault's file, from its bookmark, to hand to the unlock screen; resolved off the main actor and within
+    /// `VaultProbe.timeout` (a provider can be slow to answer). A timeout is shown on the row.
+    func resolve(_ record: VaultRecord) async -> VaultProbe.Resolution {
+        let resolution = await resolver(record.bookmark)
+        if resolution == .timedOut, library.records.contains(where: { $0.id == record.id }) {
+            reachability[record.id] = .unreachable(.timedOut)
+        }
+        return resolution
     }
 
     /// Checks one vault and records what the probe learnt (state, date, size, a fresh bookmark).
@@ -55,8 +61,9 @@ final class VaultsModel {
         checking.insert(id)
         let result = await probe(record.bookmark)
         checking.remove(id)
-        // Removed while it was being checked: nothing to record.
-        guard let index = library.records.firstIndex(where: { $0.id == id }) else { return }
+        // Removed, or re-pointed by "Locate…", while it was being checked: the result is about another file.
+        guard let index = library.records.firstIndex(where: { $0.id == id }),
+              library.records[index].bookmark == record.bookmark else { return }
         reachability[id] = result.reachability
         if let modified = result.modified { library.records[index].lastModified = modified }
         if let size = result.size { library.records[index].fileSize = size }
@@ -104,12 +111,20 @@ final class VaultsModel {
         try? store.save(library)
     }
 
-    /// The saved rows first, then the rows added while the file could not be read (same path: the newer one wins).
+    /// The saved rows, updated by the rows opened while the file could not be read: same path → the saved row keeps
+    /// its identity, pin and hidden flag and takes the newer bookmark, dates and size; a new path is added.
     private static func merge(saved: VaultLibrary, into current: VaultLibrary) -> VaultLibrary {
         var merged = saved
         for record in current.records {
-            merged.records.removeAll { $0.key == record.key }
-            merged.records.append(record)
+            if let index = merged.records.firstIndex(where: { $0.key == record.key }) {
+                var updated = record
+                updated.id = merged.records[index].id
+                updated.pinOrder = merged.records[index].pinOrder
+                updated.isHidden = merged.records[index].isHidden
+                merged.records[index] = updated
+            } else {
+                merged.records.append(record)
+            }
         }
         return merged
     }

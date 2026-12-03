@@ -64,15 +64,20 @@ struct LocalizationTests {
         let calls = #"(?:Text|Button|Label|Section|Toggle|Menu|Picker|ContentUnavailableView|navigationTitle)"#
             + #"\(\s*"((?:[^"\\]|\\\((?:[^()"]|\([^()]*\))*\))*)""#
         let cases = #"case \.\w+(?:\([^)]*\))?: "([^"\\]*)""#
+        // SecureField and String(localized:) take keys too; a ternary between two literals gives two keys.
+        let others = #"(?:SecureField\(|String\(localized:)\s*"([^"\\]*)""#
+        let ternaries = #"\?\s*"([^"\\]*)"\s*:\s*"([^"\\]*)""#
         var strings = Set<String>()
         for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
         where file.pathExtension == "swift" {
             let text = try String(contentsOf: file, encoding: .utf8)
-            for pattern in [calls, cases] {
+            for pattern in [calls, cases, others, ternaries] {
                 for match in text.matches(of: try Regex(pattern)) {
-                    guard let literal = match.output[1].substring else { continue }
-                    let key = String(literal).replacing(try Regex(#"\\\((?:[^()]|\([^()]*\))*\)"#), with: "%@")
-                    strings.insert(key)
+                    for index in 1..<match.output.count {
+                        guard let literal = match.output[index].substring else { continue }
+                        let key = String(literal).replacing(try Regex(#"\\\((?:[^()]|\([^()]*\))*\)"#), with: "%@")
+                        strings.insert(key)
+                    }
                 }
             }
         }
@@ -83,7 +88,9 @@ struct LocalizationTests {
     func sourcesCovered() throws {
         let strings = try Self.sourceStrings()
         #expect(strings.count > 20, "the scan finds the screens' strings")
-        #expect(strings.contains("My Vaults") && strings.contains("Modified %@"))
+        for expected in ["My Vaults", "Modified %@", "Password", "Untitled", "Vaults", "Other Vaults"] {
+            #expect(strings.contains(expected), "the scan sees \(expected)")
+        }
         let keys = Set(try Self.load().strings.keys)
         for string in strings.sorted() {
             #expect(keys.contains(string), "\(string)")

@@ -19,6 +19,8 @@ final class VaultSession {
     private(set) var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
     private var locating: VaultRecord.ID?
+    /// Bumped by every user action: an open still resolving its bookmark when a newer action came is dropped.
+    private var generation = 0
 
     init(vaults: VaultsModel, unlock: UnlockModel) {
         self.vaults = vaults
@@ -27,18 +29,21 @@ final class VaultSession {
 
     /// "Open Vault": pick a new file.
     func openNew() {
+        generation += 1
         locating = nil
         isImporting = true
     }
 
     /// "Locate…": pick the file a row should now point to.
     func locate(_ record: VaultRecord) {
+        generation += 1
         locating = record.id
         isImporting = true
     }
 
     /// The picker returned a file.
     func picked(_ url: URL) {
+        generation += 1
         row = locating
         locating = nil
         unlock.choose(url)
@@ -47,14 +52,22 @@ final class VaultSession {
 
     /// A row was tapped: reopen it from its bookmark, or locate it when the bookmark no longer resolves.
     func open(_ record: VaultRecord) async {
+        generation += 1
+        let mine = generation
         locating = nil
-        guard let url = await vaults.url(for: record) else {
+        let resolution = await vaults.resolve(record)
+        // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
+        guard mine == generation else { return }
+        switch resolution {
+        case .url(let url):
+            row = record.id
+            unlock.choose(url)
+            path = [.vault]
+        case .notFound:
             locate(record)
-            return
+        case .timedOut:
+            break // shown on the row; the user can retry or Locate…
         }
-        row = record.id
-        unlock.choose(url)
-        path = [.vault]
     }
 
     /// Call when the unlock phase changes: a vault that opened joins or updates its row.

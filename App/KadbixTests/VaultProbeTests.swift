@@ -58,7 +58,7 @@ struct VaultProbeTests {
     func timeoutBlockingWork() async {
         let clock = ContinuousClock()
         let start = clock.now
-        let result = await VaultProbe.withTimeout(.milliseconds(50)) {
+        let result = await VaultProbe.withTimeout(.milliseconds(50), fallback: VaultProbe.Result(reachability: .unreachable(.timedOut))) {
             Self.blockingProviderCall()
             return VaultProbe.Result(reachability: .available)
         }
@@ -66,12 +66,40 @@ struct VaultProbeTests {
         #expect(clock.now - start < .seconds(1), "answered at the limit, not when the blocked work ended")
     }
 
-    @Test("A probe that does not answer in time ends as timed out")
-    func timeout() async {
-        let result = await VaultProbe.withTimeout(.milliseconds(50)) {
-            try? await Task.sleep(for: .seconds(5))
-            return VaultProbe.Result(reachability: .available)
+    @Test("Many blocked probes at once (more than the cores) all end on time: the timer never starves")
+    func timeoutUnderSaturation() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let count = ProcessInfo.processInfo.activeProcessorCount * 3
+        let results = await withTaskGroup(of: VaultProbe.Result.self) { group in
+            for _ in 0..<count {
+                group.addTask {
+                    await VaultProbe.withTimeout(.milliseconds(50), fallback: VaultProbe.Result(reachability: .unreachable(.timedOut))) {
+                        Self.blockingProviderCall()
+                        return VaultProbe.Result(reachability: .available)
+                    }
+                }
+            }
+            return await group.reduce(into: []) { $0.append($1) }
         }
-        #expect(result.reachability == .unreachable(.timedOut))
+        #expect(results.count == count)
+        #expect(results.allSatisfy { $0.reachability == .unreachable(.timedOut) })
+        #expect(clock.now - start < .seconds(2), "every probe answered at its limit")
+    }
+
+    @Test("Resolving a missing bookmark is 'not found'; a real one gives its file")
+    func resolve() async throws {
+        #expect(await VaultProbe.resolve(Data("garbage".utf8)) == .notFound)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vault-resolve-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "R.kdbx")
+        try Data([1]).write(to: url)
+        let file = try VaultProbe.vaultFile(for: url)
+        guard case .url(let resolved) = await VaultProbe.resolve(file.bookmark) else {
+            Issue.record("not resolved")
+            return
+        }
+        #expect(resolved.standardizedFileURL.path(percentEncoded: false) == url.standardizedFileURL.path(percentEncoded: false))
     }
 }

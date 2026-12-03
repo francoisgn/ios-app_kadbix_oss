@@ -30,17 +30,21 @@ struct VaultsModelTests {
     func unreadableNotOverwritten() throws {
         let sandbox = try Sandbox()
         let first = VaultsModel(store: sandbox.store)
-        try first.recordOpened(sandbox.file("Kept.kdbx"))
+        first.pin(try first.recordOpened(sandbox.file("Kept.kdbx")))
         let path = sandbox.store.file.path(percentEncoded: false)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
         let blocked = VaultsModel(store: sandbox.store)
         #expect(!blocked.canSave)
         try blocked.recordOpened(sandbox.file("New.kdbx"))
+        try blocked.recordOpened(sandbox.file("Kept.kdbx"))
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
         #expect(sandbox.store.saved?.records.map(\.name) == ["Kept.kdbx"], "nothing written while unreadable")
         blocked.setSort(.name)
         #expect(blocked.canSave)
         #expect(Set(sandbox.store.saved?.records.map(\.name) ?? []) == ["Kept.kdbx", "New.kdbx"])
+        // A vault pinned in the saved list and reopened while it was unreadable keeps its row and its pin.
+        let kept = try #require(sandbox.store.saved?.records.first { $0.name == "Kept.kdbx" })
+        #expect(kept.pinOrder != nil)
     }
 
     @Test("A check stores what the probe learnt, the refreshed bookmark included; a vault removed meanwhile stays removed")
@@ -74,6 +78,27 @@ struct VaultsModelTests {
         await task.value
         #expect(slow.reachability[b] == nil)
         #expect(slow.library.records.isEmpty)
+    }
+
+    @Test("A check that ends after Locate re-pointed the row does not apply the old file's result")
+    func checkAfterRepoint() async throws {
+        let sandbox = try Sandbox()
+        let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let model = VaultsModel(store: sandbox.store) { _ in
+            startedContinuation.yield()
+            for await _ in gate { break }
+            return VaultProbe.Result(reachability: .unreachable(.notFound), refreshedBookmark: Data("old".utf8))
+        }
+        let id = try model.recordOpened(sandbox.file("Old.kdbx"))
+        let task = Task { await model.check(id) }
+        for await _ in started { break }
+        try model.recordOpened(sandbox.file("New.kdbx"), row: id)
+        let bookmark = model.library.records.first?.bookmark
+        gateContinuation.yield()
+        await task.value
+        #expect(model.reachability[id] == .available, "the re-pointed row keeps the state of its new file")
+        #expect(model.library.records.first?.bookmark == bookmark)
     }
 
     @Test("A successful open records the vault and saves the list")
@@ -131,7 +156,8 @@ struct VaultsModelTests {
         let url = try sandbox.file("Open.kdbx")
         try model.recordOpened(url)
         let record = try #require(model.library.records.first)
-        #expect(await model.url(for: record)?.standardizedFileURL.path(percentEncoded: false)
+        guard case .url(let resolved) = await model.resolve(record) else { Issue.record("not resolved"); return }
+        #expect(resolved.standardizedFileURL.path(percentEncoded: false)
             == url.standardizedFileURL.path(percentEncoded: false))
     }
 }

@@ -207,9 +207,10 @@ struct VaultRow: View {
             case .inCloud:
                 Image(systemName: KadbixSymbol.inCloud.name).foregroundStyle(.secondary)
                     .accessibilityLabel(Text("In iCloud, downloads when opened"))
-            case .unreachable(let reason):
+            case .unreachable:
+                // The reason is already a line of the row's text: VoiceOver reads it once.
                 Image(systemName: KadbixSymbol.warning.name).foregroundStyle(.orange)
-                    .accessibilityLabel(Text(reason.message))
+                    .accessibilityHidden(true)
             case .unknown, .none:
                 EmptyView()
             }

@@ -204,4 +204,36 @@ struct VaultLibraryTests {
         library.showHidden = true
         #expect(Self.names(library.pinned) == ["a.kdbx", "c.kdbx", "b.kdbx"], "a keeps the first place")
     }
+
+    @Test("A document that loses rows on decoding is kept aside before the next save")
+    func lossyDocumentKeptAside() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vault-library-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = VaultLibraryStore(folder: folder)
+        let damaged = store.damagedCopy.path(percentEncoded: false)
+        try Data(#"{"version": 1, "records": {"not": "an array"}}"#.utf8).write(to: store.file)
+        #expect(store.load() == .library(VaultLibrary()))
+        #expect(FileManager.default.fileExists(atPath: damaged), "rows of the wrong shape: copy kept")
+        try FileManager.default.removeItem(atPath: damaged)
+        try Data(#"{"records": [{"id": "not-a-uuid", "key": "/b", "name": "b", "bookmark": "AAEC"}]}"#.utf8).write(to: store.file)
+        _ = store.load()
+        #expect(FileManager.default.fileExists(atPath: damaged), "a dropped row: copy kept")
+        try FileManager.default.removeItem(atPath: damaged)
+        try store.save(Self.library())
+        _ = store.load()
+        #expect(!FileManager.default.fileExists(atPath: damaged), "a clean document makes no copy")
+    }
+
+    @Test("Merging a pinned row into the row an open started from keeps the pin")
+    func mergeKeepsPin() throws {
+        var library = Self.library()
+        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        let b = try #require(library.records.first { $0.name == "b.kdbx" }).id
+        library.pin(b)
+        let onB = VaultFile(key: "/files/b.kdbx", bookmark: Data("b2".utf8), name: "b.kdbx", location: nil, modified: nil, size: nil)
+        library.recordOpen(onB, at: Self.origin, row: a)
+        #expect(library.records.first { $0.id == a }?.pinOrder != nil)
+        #expect(library.pinned.map(\.id) == [a])
+    }
 }

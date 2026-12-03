@@ -67,39 +67,57 @@ enum VaultProbe {
 
     /// Checks a stored bookmark, within `timeout`.
     static func check(_ bookmark: Data) async -> Result {
-        await withTimeout(timeout) { probe(bookmark) }
+        await withTimeout(timeout, fallback: Result(reachability: .unreachable(.timedOut))) { probe(bookmark) }
     }
 
-    /// Runs `work` off the caller and answers when it finishes or when `limit` passes, whichever comes first. The work
-    /// is not awaited past the limit: a provider call that blocks (it cannot be cancelled) keeps running detached, and
-    /// its late answer is dropped, so the screen never waits on it.
-    static func withTimeout(_ limit: Duration, _ work: @escaping @Sendable () async -> Result) async -> Result {
-        let answer = FirstAnswer()
+    /// What resolving a bookmark gave.
+    enum Resolution: Equatable, Sendable {
+        case url(URL)
+        case notFound
+        case timedOut
+    }
+
+    /// Resolves a bookmark to open its vault, within `timeout` (a provider can hang in resolution too).
+    static func resolve(_ bookmark: Data) async -> Resolution {
+        await withTimeout(timeout, fallback: .timedOut) {
+            var stale = false
+            guard let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale) else { return .notFound }
+            return .url(url)
+        }
+    }
+
+    /// Runs blocking `work` and answers with its result, or `fallback` once `limit` passes, whichever comes first.
+    /// Both run on Dispatch's global queues, not on Swift's cooperative pool: file-provider calls block and cannot be
+    /// cancelled, and enough of them in the pool would starve the timer itself (review round 2). A late result is
+    /// dropped; the blocked call ends on its own.
+    static func withTimeout<Value: Sendable>(
+        _ limit: Duration, fallback: Value, _ work: @escaping @Sendable () -> Value
+    ) async -> Value {
+        let answer = FirstAnswer<Value>()
         return await withCheckedContinuation { continuation in
             answer.set(continuation)
-            Task.detached { answer.resume(with: await work()) }
-            Task.detached {
-                try? await Task.sleep(for: limit)
-                answer.resume(with: Result(reachability: .unreachable(.timedOut)))
-            }
+            DispatchQueue.global(qos: .utility).async { answer.resume(with: work()) }
+            let (seconds, attoseconds) = limit.components
+            let delay = Double(seconds) + Double(attoseconds) / 1e18
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay) { answer.resume(with: fallback) }
         }
     }
 
     /// Resumes a continuation with the first answer only.
-    private final class FirstAnswer: @unchecked Sendable {
+    private final class FirstAnswer<Value: Sendable>: @unchecked Sendable {
         private let lock = NSLock()
-        private var continuation: CheckedContinuation<Result, Never>?
+        private var continuation: CheckedContinuation<Value, Never>?
 
-        func set(_ continuation: CheckedContinuation<Result, Never>) {
+        func set(_ continuation: CheckedContinuation<Value, Never>) {
             lock.withLock { self.continuation = continuation }
         }
 
-        func resume(with result: Result) {
-            let pending = lock.withLock { () -> CheckedContinuation<Result, Never>? in
+        func resume(with value: Value) {
+            let pending = lock.withLock { () -> CheckedContinuation<Value, Never>? in
                 defer { continuation = nil }
                 return continuation
             }
-            pending?.resume(returning: result)
+            pending?.resume(returning: value)
         }
     }
 

@@ -89,6 +89,11 @@ struct VaultLibrary: Equatable, Sendable {
             records[index].fileSize = file.size
             records[index].isCloud = file.isCloud
             records[index].lastOpened = date
+            // Another row of the same file merges into this one: a pin or a visible state is not lost.
+            for other in records where other.key == file.key && other.id != id {
+                if records[index].pinOrder == nil, let pin = other.pinOrder { records[index].pinOrder = pin }
+                if !other.isHidden { records[index].isHidden = false }
+            }
             records.removeAll { $0.key == file.key && $0.id != id }
             return id
         }

@@ -28,10 +28,12 @@ struct VaultLibraryStore: Sendable {
         guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return .library(VaultLibrary()) }
         guard let data = try? Data(contentsOf: file) else { return .unreadable }
         do {
-            return .library(try Self.decode(data))
+            let (library, lossy) = try Self.decodeReportingLoss(data)
+            // Something did not decode and will be gone after the next save: keep the file as it was.
+            if lossy { keepDamagedCopy() }
+            return .library(library)
         } catch {
-            try? FileManager.default.removeItem(at: damagedCopy)
-            try? FileManager.default.copyItem(at: file, to: damagedCopy)
+            keepDamagedCopy()
             return .library(VaultLibrary())
         }
     }
@@ -51,8 +53,19 @@ struct VaultLibraryStore: Sendable {
     }
 
     static func decode(_ data: Data) throws -> VaultLibrary {
-        let decoder = JSONDecoder()
-        return try decoder.decode(StoredLibrary.self, from: data).library
+        try decodeReportingLoss(data).library
+    }
+
+    /// The list, and whether some of the document was dropped (a row or the rows value that did not decode).
+    static func decodeReportingLoss(_ data: Data) throws -> (library: VaultLibrary, lossy: Bool) {
+        let stored = try JSONDecoder().decode(StoredLibrary.self, from: data)
+        let library = stored.library
+        return (library, stored.recordsUnreadable || library.records.count != stored.storedRowCount)
+    }
+
+    private func keepDamagedCopy() {
+        try? FileManager.default.removeItem(at: damagedCopy)
+        try? FileManager.default.copyItem(at: file, to: damagedCopy)
     }
 }
 
@@ -62,13 +75,20 @@ private struct StoredLibrary: Codable {
     var records: [StoredRecord]?
     var sort: String?
     var showHidden: Bool?
+    /// Read side only: the rows value was present but not an array of objects.
+    var recordsUnreadable = false
+    /// Read side only: how many rows the document held, readable or not.
+    var storedRowCount = 0
 
     private enum CodingKeys: String, CodingKey { case version, records, sort, showHidden }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try? container.decodeIfPresent(Int.self, forKey: .version)
-        records = (try? container.decodeIfPresent([Lenient<StoredRecord>].self, forKey: .records))?.compactMap(\.value)
+        let rows = try? container.decodeIfPresent([Lenient<StoredRecord>].self, forKey: .records)
+        recordsUnreadable = container.contains(.records) && rows == nil
+        storedRowCount = rows?.count ?? 0
+        records = rows?.compactMap(\.value)
         sort = try? container.decodeIfPresent(String.self, forKey: .sort)
         showHidden = try? container.decodeIfPresent(Bool.self, forKey: .showHidden)
     }

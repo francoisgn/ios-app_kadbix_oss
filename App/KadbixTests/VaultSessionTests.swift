@@ -66,4 +66,58 @@ struct VaultSessionTests {
         #expect(session.unlock.phase == .locked)
         #expect(session.row == nil)
     }
+
+    @Test("Locate… then cancel, then Open Vault and pick a new file: the first row is untouched, the file is added")
+    func cancelledLocateThenOpenNew() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = try Self.session(sandbox)
+        try session.vaults.recordOpened(sandbox.file("A.kdbx"))
+        let a = try #require(session.vaults.library.records.first)
+        session.locate(a)
+        session.isImporting = false
+        session.openNew()
+        session.picked(try sandbox.file("B.kdbx"))
+        await Self.unlockAndWait(session)
+        #expect(Set(session.vaults.library.records.map(\.name)) == ["A.kdbx", "B.kdbx"])
+        #expect(session.vaults.library.records.first { $0.id == a.id }?.name == "A.kdbx")
+    }
+
+    @Test("A slow vault does not replace a vault opened after it; a resolution timeout stays on its row")
+    func supersededOpenIsDropped() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let outline = try UnlockModelTests.outline()
+        let slowFile = try sandbox.file("Slow.kdbx")
+        let fastFile = try sandbox.file("Fast.kdbx")
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+        let slowBookmark = try VaultProbe.vaultFile(for: slowFile).bookmark
+        let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
+            if bookmark == slowBookmark {
+                startedContinuation.yield()
+                for await _ in gate { break }
+                return .url(slowFile)
+            }
+            return await VaultProbe.resolve(bookmark)
+        })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(outline) })
+        try vaults.recordOpened(slowFile)
+        try vaults.recordOpened(fastFile)
+        let slow = try #require(vaults.library.records.first { $0.name == "Slow.kdbx" })
+        let fast = try #require(vaults.library.records.first { $0.name == "Fast.kdbx" })
+        let slowOpen = Task { await session.open(slow) }
+        for await _ in started { break }
+        await session.open(fast)
+        gateContinuation.yield()
+        await slowOpen.value
+        #expect(session.unlock.fileURL?.lastPathComponent == "Fast.kdbx")
+        #expect(session.row == fast.id)
+
+        let stuck = VaultsModel(store: VaultLibraryStore(folder: sandbox.folder.appending(path: "stuck")), resolver: { _ in .timedOut })
+        let stuckSession = VaultSession(vaults: stuck, unlock: UnlockModel { _, _ in .success(outline) })
+        try stuck.recordOpened(sandbox.file("Stuck.kdbx"))
+        let record = try #require(stuck.library.records.first)
+        await stuckSession.open(record)
+        #expect(stuckSession.path.isEmpty)
+        #expect(stuck.reachability[record.id] == .unreachable(.timedOut))
+    }
 }
