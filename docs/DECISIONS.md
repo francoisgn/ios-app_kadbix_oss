@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-03 | app.bundle-id | Bundle identifier `io.github.francoisgn.kadbix` (extension `.AutoFill`, tests `.tests`) accepted to move forward; to re-check before the first App Store Connect record (#80) | owner, Mac session chat 2026-12-03; #29 | in force |
 | 2026-12-02 | tests.vectors | Official test vectors live as data in Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/vectors/*.json (with source), never as literals in test code; gitleaks stays on for all code | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-02 | git.branches | Agents may push `lot/…`, `fix/…`, `docs/…` branches and open one PR per lot (not only the session branch) | [session](https://claude.ai/code/session_014QH2CJcY71fB24LtKvAsRZ) | in force |
 | 2026-12-02 | support.links | README support note: Apple Developer Program, AI subscription (no amount), time; Buy Me a Coffee `francoisgn` | session above | in force |
