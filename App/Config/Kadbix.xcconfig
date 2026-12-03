@@ -4,6 +4,6 @@
 // App/Config/Local.xcconfig, which git ignores; CI builds unsigned (CODE_SIGNING_ALLOWED=NO).
 
 // Bundle identifier of the app; the extension and the tests derive theirs from it.
-KADBIX_BUNDLE_ID = io.github.francoisgn.kadbix
+KADBIX_BUNDLE_ID = app.kadbix
 
 #include? "Local.xcconfig"
