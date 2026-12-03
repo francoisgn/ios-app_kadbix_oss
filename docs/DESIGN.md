@@ -1,0 +1,49 @@
+# Design system
+
+How Kadbix looks and why: the rules every screen follows, and one Liquid Glass decision row per screen
+([ADR 0006](adr/0006-platforms-and-design.md)). Code: `App/Kadbix/DesignSystem/`. Rules checked by
+`App/KadbixTests/DesignSystemTests.swift`.
+
+## Rules
+
+| Rule | Source | In code |
+|---|---|---|
+| Liquid Glass in the functional layer (bars, floating controls), not in the content layer, **except the one primary action** | HIG [Materials](https://developer.apple.com/design/human-interface-guidelines/materials): "Don't use Liquid Glass in the content layer"; ADR 0006: one `.glassProminent` primary action per screen | Standard components (navigation bar, toolbar, `Form`, `List`) pick it up; no `glassEffect` on content. The exception: the screen's primary button is `.glassProminent` even when it sits in the content (empty state, form), because ADR 0006 makes it the one glass action |
+| Glass effects on custom controls sparingly; prefer standard components | HIG [Materials](https://developer.apple.com/design/human-interface-guidelines/materials): "Use Liquid Glass effects sparingly" | No custom glass control yet |
+| One prominent action per screen, the most likely one | HIG [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons): "use a button that has a prominent visual style for the most likely action in a view"; ADR 0006 | `kadbixPrimaryAction()` (`.glassProminent`); screens never use `.glassProminent` directly; at most one per screen file (test) |
+| One symbol per concept, all from SF Symbols | HIG [SF Symbols](https://developer.apple.com/design/human-interface-guidelines/sf-symbols) | `KadbixSymbol`; no file of the app or its extensions spells a symbol name (test); every symbol exists on the platform (test). Open question: "Open Database" and a group both use `folder` today (owner, #30) |
+| Layouts by size class and scene size, never by device | ADR 0006; HIG [Designing for iPhone Duo](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo) | From LOT-024 (adaptive root) |
+| Text in the system text styles (Dynamic Type) | HIG [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) | No fixed font size anywhere; largest accessibility size in every UI PR's screenshots |
+| Accent colour: the system default for now | HIG [Color](https://developer.apple.com/design/human-interface-guidelines/color) | `AccentColor` left unset: the brand yellow (`docs/assets/icon`) under white labels fails contrast; brand accent is an owner decision (#30) |
+
+## App icon
+
+`App/Kadbix/Assets.xcassets/AppIcon.appiconset`: the K-Key concept (`docs/DECISIONS.md` brand.icon) in its three
+appearances (asset-catalog `luminosity` appearances, format of Xcode 27.2's own app template), 1024 × 1024, opaque,
+full-bleed: rendered from `docs/assets/icon/*.svg` without their preview mask (the system masks the icon).
+
+| Appearance | Background | K-Key |
+|---|---|---|
+| Any (light) | brand yellow gradient | dark glass |
+| Dark | near black | **yellow** glass: the light icon inverted (owner, 2026-12-03) |
+| Tinted | dark grey | light grey glass: iOS recolours it with the user's tint, so it stays neutral |
+
+The K-Key is **glass, not flat** (owner, 2026-12-03): 90 % opaque so the background shows through, a vertical
+gradient, a soft drop shadow for depth and a specular highlight from the upper left: one gradient painted through the key's shape (the strokes
+form a mask), so it has no edge and cannot add up where strokes overlap. The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
+specular, clear look) needs the Icon Composer app: pending (#30), see HIG
+[App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons).
+
+## Screens
+
+| Screen | Glass (functional layer) | Content layer | Primary action | Decision | HIG |
+|---|---|---|---|---|---|
+| No database (`RootView`, empty state) | Navigation bar, toolbar button "Open Database" (standard) | `ContentUnavailableView` | "Open Database", `.glassProminent` in the empty state (the exception above) | Kept standard, one glass action | [Materials](https://developer.apple.com/design/human-interface-guidelines/materials), [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) |
+| Unlock (`UnlockView`) | Navigation bar, toolbar | `Form` with the password field | "Unlock", `.glassProminent` in the form (the exception above) | Kept standard, one glass action; "Cancel" while opening is a plain button | [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields) |
+| Database outline (`DatabaseOutlineView`) | Navigation bar, toolbar ("Open Database", "Lock") | `List` with expandable groups | none (browsing screen) | Kept standard; search and adaptive root arrive with LOT-024 | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
+| AutoFill (placeholder) | — | — | — | No UI yet (LOT-030) | — |
+
+iPhone Duo (ADR 0006): today's screens are single-column; the simulator renders them unchanged. Folded/unfolded
+screenshots and the fold handoff come with the adaptive root (LOT-024), where the layout depends on them. Seen on the
+iPhone Duo simulator (unfolded size): the outline list leaves a wider margin on the right than on the left
+(`docs/assets/screenshots/lot-021/duo-opened-light.png`, rendered in the app window, not a device): to check in LOT-024.

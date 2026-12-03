@@ -41,7 +41,7 @@ session ≈ 0.5 day), excluding the owner's review time.
 | Lot | What | Area | Diff. | Depends | Host | Ext. | Est. |
 |---|---|---|---|---|---|---|---|
 | LOT-020 | App target, folder-synchronized project (ADR 0005), CI app job (iPhone + iPad simulators) | app | medium | — | ✓ | | 1 |
-| LOT-021 | Design system: Liquid Glass components, typography, icons, decision table per screen | app | medium | 020 | ✓ | | 1.5 |
+| LOT-021 | Design system: Liquid Glass rules, symbols, app icon, decision table per screen (tokens when a screen needs one) | app | medium | 020 | ✓ | | 1.5 |
 | LOT-022 | Files app: pick, bookmarks, coordinated read, recent databases | storage | medium | 020 | ✓ | | 1.5 |
 | LOT-023 | Unlock: password, key file, Face ID/Touch ID via Keychain, auto-lock, app-switcher privacy | security | hard | 022, M1 | ✓ | | 2.5 |
 | LOT-024 | Browse + search: adaptive root (TabView ↔ NavigationSplitView), iPad windows, iPhone Duo fold handoff | app | hard | 023 | ✓ | | 3 |

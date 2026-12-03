@@ -14,11 +14,11 @@ struct RootView: View {
                 .navigationTitle(title)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Open Database", systemImage: "folder") { isImporting = true }
+                        Button("Open Database", systemImage: KadbixSymbol.openDatabase.name) { isImporting = true }
                     }
                     if case .opened = model.phase {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Lock", systemImage: "lock") { model.lock() }
+                            Button("Lock", systemImage: KadbixSymbol.lock.name) { model.lock() }
                         }
                     }
                 }
@@ -38,12 +38,12 @@ struct RootView: View {
         switch model.phase {
         case .noFile:
             ContentUnavailableView {
-                Label("No Database", systemImage: "key.horizontal")
+                Label("No Database", systemImage: KadbixSymbol.noDatabase.name)
             } description: {
                 Text("Open a KeePass database (.kdbx) from Files.")
             } actions: {
                 Button("Open Database") { isImporting = true }
-                    .buttonStyle(.glassProminent)
+                    .kadbixPrimaryAction()
             }
         case .locked, .opening, .failed:
             UnlockView(model: model)
