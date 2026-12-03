@@ -94,5 +94,42 @@ jobs:
           xcodebuild build -scheme KDBXKit -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
 
-  # The app job lands with the app target (LOT-020, docs/LOTS.md): `xcodebuild build test` on one iPhone and one
-  # iPad simulator, unsigned, same draft gate and change filter as above.
+  app:
+    name: App build + tests (iPhone, iPad simulators)
+    needs: changes
+    # Same gate as the engine job: skipped when the PR touches neither App/ nor Packages/; runs if detection failed.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
+    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - name: Draft PR (macOS jobs run when the PR is marked ready for review)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (docs/CI.md)."
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version
+      - name: Pick one iPhone and one iPad simulator (newest iOS runtime of the image)
+        id: sims
+        run: |
+          pick() {
+            xcrun simctl list devices available -j | jq -r --arg prefix "$1" '
+              [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+               | {v: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)), d: .value[]}
+               | select(.d.name | startswith($prefix))]
+              | sort_by(.v) | last | .d.udid // empty'
+          }
+          iphone=$(pick "iPhone "); ipad=$(pick "iPad ")
+          if [ -z "$iphone" ] || [ -z "$ipad" ]; then
+            echo "::error title=Simulators::no iPhone or iPad simulator on this image"; exit 1
+          fi
+          { echo "iphone=$iphone"; echo "ipad=$ipad"; } >> "$GITHUB_OUTPUT"
+      - name: Build and test the app, unsigned
+        env:
+          IPHONE: ${{ steps.sims.outputs.iphone }}
+          IPAD: ${{ steps.sims.outputs.ipad }}
+        run: >-
+          xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix
+          -destination "id=$IPHONE" -destination "id=$IPAD"
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet

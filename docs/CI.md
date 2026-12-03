@@ -8,8 +8,8 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `ci.yml` › SwiftLint | every PR push, `master` | Linux container | style, `--strict` |
 | `ci.yml` › KDBXKit tests (Linux) | every PR push, `master` | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `master` | macOS | Apple crypto backend, iOS SDK build |
-| `ci.yml` › app (from LOT-020) | **ready** PR touching `App/` or `Packages/` | macOS | build + tests, iPhone and iPad simulators |
-| `compile-check.yml` | draft PR with label `compile-check` | macOS | compile only, no tests |
+| `ci.yml` › App build + tests | **ready** PR touching `App/` or `Packages/`, `master` | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time) |
+| `compile-check.yml` | draft PR with label `compile-check` | macOS | compile only, no tests: the engine, then the app and its tests (`build-for-testing`) |
 | `harness.yml` | PRs, issues, schedule | Linux | labels, PR hygiene, docs (markdownlint, links, README, diagrams, actionlint, zizmor), security (Semgrep, Trivy, gitleaks), dashboard |
 | `intake.yml` | issue/PR opened by a non-member | Linux | labels `third-party` + `needs: review` / `status: needs-triage` |
 
@@ -30,7 +30,8 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 ## Locally
 
 `scripts/local-check.sh` replays the Linux checks; `swift test --package-path Packages/KDBXKit` is the engine
-suite. On the Mac, the same `xcodebuild` lines as `ci.yml`.
+suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read the engine's fixtures in place
+(`#filePath`), so they run on a simulator, not on a device.
 
 ## Required checks
 

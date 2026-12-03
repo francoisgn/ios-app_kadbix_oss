@@ -36,3 +36,8 @@ jobs:
         run: >-
           xcodebuild build-for-testing -scheme KDBXKit -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Compile the app and its tests for iOS, run nothing
+        run: >-
+          xcodebuild build-for-testing -project App/Kadbix.xcodeproj -scheme Kadbix
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet

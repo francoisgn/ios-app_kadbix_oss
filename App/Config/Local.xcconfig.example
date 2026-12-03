@@ -1,0 +1,3 @@
+// Copy to App/Config/Local.xcconfig (git-ignored) to sign on your Mac.
+// DEVELOPMENT_TEAM = ABCDE12345
+// KADBIX_BUNDLE_ID = com.example.kadbix

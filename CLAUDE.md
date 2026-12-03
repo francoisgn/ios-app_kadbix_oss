@@ -17,12 +17,12 @@ Skills: `/intent`, `/lot-start`, `/lot-finish`, `/local-check`, `/review-round`,
 
 ## The project
 Kadbix: free, open-source (MPL-2.0) KeePass KDBX password manager for iPhone, iPad and iPhone Duo, native Swift.
-Engine `Packages/KDBXKit` (UI-free, builds on Linux), app in `App/` from LOT-020. Every project rule is in
+Engine `Packages/KDBXKit` (UI-free, builds on Linux), app in `App/Kadbix.xcodeproj` (scheme `Kadbix`). Every project rule is in
 [AGENTS.md](AGENTS.md); the plan in [docs/LOTS.md](docs/LOTS.md).
 
 ## Build and tests
 - Linux (cloud session): `swift test --package-path Packages/KDBXKit`, `swiftlint lint --strict`, `scripts/local-check.sh`.
-- Mac: the `xcodebuild` lines of `.github/workflows/ci.yml`; filter output to errors and the final status, never paste full logs.
+- Mac: the `xcodebuild` lines of `.github/workflows/ci.yml` (engine job, `app` job: `xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix`); filter output to errors and the final status, never paste full logs.
 - Never say "compiles" for Apple-only code you have not built: label the draft PR `compile-check` or hand over to the Mac (`needs: host`).
 
 ## Project conventions
