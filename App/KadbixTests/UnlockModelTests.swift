@@ -80,6 +80,31 @@ struct UnlockModelTests {
         #expect(model.password.isEmpty)
     }
 
+    @Test("Choosing another file during an open cancels it; the late result does not land under the new file")
+    func chooseCancels() async throws {
+        let outline = try Self.outline()
+        let probe = Probe()
+        let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let model = UnlockModel { _, _ in
+            startedContinuation.yield()
+            for await _ in gate { break }
+            probe.cancelled(Task.isCancelled)
+            return .success(outline)
+        }
+        model.choose(Self.file)
+        model.unlock()
+        let task = model.openTask
+        for await _ in started { break }
+        let other = URL(filePath: "/other.kdbx")
+        model.choose(other)
+        gateContinuation.yield()
+        await task?.value
+        #expect(probe.sawCancellation)
+        #expect(model.fileURL == other)
+        #expect(model.phase == .locked)
+    }
+
     @Test("Unlock without a chosen file, or while opening, does nothing")
     func guards() async {
         let probe = Probe()

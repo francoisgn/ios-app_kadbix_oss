@@ -124,7 +124,22 @@ struct DatabaseOpenerTests {
         (.kdf(.cancelled), .cancelled),
         (.decompression(.cancelled), .cancelled),
         (.payloadCorrupted, .damaged),
-        (.xml(.doctypeNotAllowed), .damaged)
+        (.xml(.doctypeNotAllowed), .damaged),
+        (.header(.signature(.unsupportedVersion(FormatVersion(major: 5, minor: 0)))), .unsupported),
+        (.header(.variantDictionary(fieldID: 11, .unsupportedVersion(0x0200))), .unsupported),
+        (.header(.variantDictionary(fieldID: 11, .trailingBytes)), .damaged),
+        (.kdf(.argon2(.unsupportedVersion(0x11))), .unsupported),
+        (.kdf(.argon2(.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 2))), .damaged),
+        (.innerHeader(.unsupportedStreamID(1)), .unsupported),
+        (.innerHeader(.truncated), .damaged),
+        (.innerStream(.unsupportedStreamID(1)), .unsupported),
+        (.innerStream(.backendFailure), .damaged),
+        (.blockStream(.cancelled), .cancelled),
+        (.blockStream(.authenticationFailed(blockIndex: 0)), .damaged),
+        (.hashedBlockStream(.cancelled), .cancelled),
+        (.xml(.attachment(path: "KeePassFile/Meta/Binaries/Binary", .outputAboveCeiling(1))), .tooLarge),
+        (.xml(.attachment(path: "KeePassFile/Meta/Binaries/Binary", .corrupted)), .damaged),
+        (.headerHashMismatch, .damaged)
     ])
     func mapping(error: KDBXError, expected: DatabaseOpenError) {
         #expect(DatabaseOpenError(error) == expected)

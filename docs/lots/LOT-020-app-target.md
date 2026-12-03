@@ -49,12 +49,14 @@ None persisted. The bundle identifier `io.github.francoisgn.kadbix` is a placeho
 ## Tests
 `App/KadbixTests/DatabaseOpenerTests.swift`: a pykeepass KDBX 4.0 fixture opens through `DatabaseOpener` to the group
 tree and titles of `Fixtures/vectors/xml-model.json`; wrong password; not a database; Argon2 memory above the
-ceiling refused (K1); the limits; cancellation; every engine error class → its message.
+ceiling refused (K1); the limits; cancellation; 35 engine errors → their message (the mapping,
+`DatabaseOpenError+KDBXError.swift`, switches over every engine error case with no `default`: the compiler checks it).
 `App/KadbixTests/UnlockModelTests.swift` (injected opener): password handed over and cleared, failure shown, a lock
-during an open cancels it and its late result is dropped, unlock guards, the default opener on a real file and a
+during an open cancels it and its late result is dropped, so does choosing another file, unlock guards, the default opener on a real file and a
 missing one. Expected values and the password come from the engine's vector files, read in place (`#filePath`:
 simulator only). Seen red: K1 mapping and ceiling removed (`memoryCeiling`, `explicitLimits`); stale-write guard,
-password clearing and the payload-limit mapping removed (`lockCancels`, `unlockClearsPassword`, `mapping`).
+password clearing and the payload-limit mapping removed (`lockCancels`, `unlockClearsPassword`, `mapping`);
+`lock()` removed from `choose` (`chooseCancels`).
 By hand: the app launched on iPhone 17 and iPad Air 11-inch (M4) simulators, light and dark (`simctl` screenshots
 of the launch screen). The unlock and opened screens were **not** reached through the file picker (no UI automation
 tool on the Mac): their PR images are the real views rendered in the app's window with the fixture's outline,

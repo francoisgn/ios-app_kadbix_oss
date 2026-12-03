@@ -42,21 +42,6 @@ enum DatabaseOpenError: Error, Equatable, Sendable {
     case damaged
     /// The file cannot be read (provider error, permission, not downloaded).
     case unreadable
-
-    init(_ error: KDBXError) {
-        switch error {
-        case .wrongKeyOrCorrupted: self = .wrongPassword
-        case .header(.signature(.notKeePass)), .header(.signature(.truncated)): self = .notADatabase
-        case .header(.signature(.legacyKDB)), .versionNotSupportedYet, .unknownCipher, .innerStream, .kdf(.unknownKDF):
-            self = .unsupported
-        case .kdf(.argon2(.memoryAboveCeiling)): self = .kdfMemoryAboveLimit
-        case .decompression(.outputAboveCeiling), .xml(.depthLimitExceeded), .xml(.elementLimitExceeded),
-             .xml(.textLimitExceeded), .xml(.unknownContentLimitExceeded):
-            self = .tooLarge
-        case .cancelled, .kdf(.cancelled), .decompression(.cancelled): self = .cancelled
-        default: self = .damaged
-        }
-    }
 }
 
 /// Opens a database file for the app: the engine's `KDBXDatabase.open` with limits chosen for this device.
