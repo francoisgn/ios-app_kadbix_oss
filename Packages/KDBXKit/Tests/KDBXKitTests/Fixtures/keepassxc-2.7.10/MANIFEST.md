@@ -8,18 +8,22 @@ credentials.** Password of every file: `kadbix-fixture-1` (`../vectors/composite
 `keepassxc-cli` 2.7.10 cannot choose the cipher, the KDF or the format: `db-create` writes KDBX 3.1 with AES-KDF and
 AES-256 (as 2.7.6, `../keepassxc-2.7.6/`), and the GUI could not be driven in an unattended session. So:
 
-1. `seed.py` (pykeepass 4.2.0 in an isolated venv, used only through its public objects) takes a `../pykeepass/`
+1. `seed.py` (pykeepass 4.2.0 in an isolated venv, used only through its public `kp.kdbx` header and `kp.tree` lxml
+   tree) takes a `../pykeepass/`
    file (same synthetic content), sets the cipher and the KDF in its header and, for 4.1, adds group tags
    (`Banking`: `finance;sample`), `QualityCheck` False on "Sample login" and a named custom icon
    ("Kadbix fixture icon", a 1×1 PNG) used by `Banking`.
 2. **KeePassXC re-writes every file**: `keepassxc-cli db-edit -p` with the same password reads the seed and writes the
-   whole file again with its own writer (new master seed, IV, header, inner header, XML: `<Generator>KeePassXC`).
-   The committed files are KeePassXC's output; the seeds are not kept.
+   whole file again with its own writer. `generate.sh` fails unless the bytes changed. Markers that KeePassXC wrote
+   the result (not only re-encrypted the seed's XML): entry tags `web;sample` come back as `sample,web`, and the 4.1
+   variants, saved as KDBX 4.0 by pykeepass, come back as KDBX 4.1 (version bytes `01 00 04 00`). The seeds are not
+   kept.
 3. Key file: `db-edit --set-key-file` on a missing path makes KeePassXC create an XML key file version 2.0.
 4. Attachment: `attachment-import` adds `large.bin` (2 621 440 bytes, SHA-256 counter stream from
    `kadbix-fixture-attachment`, incompressible) to "Sample login"; `attachment-export` reads it back identical.
-5. `manifest.py` writes `../vectors/keepassxc-2.7.10.json` from keepassxc-cli's own reports (`db-info`, `export -f
-   xml`), the version bytes and a plain TLV walk of the outer header, never from KDBXKit.
+5. `manifest.py` writes `../vectors/keepassxc-2.7.10.json` from keepassxc-cli's reports (`db-info`: cipher, KDF;
+   `export -f xml`: tree, titles, 4.1 features) and from its own walk of the bytes (version, header fields 2 and 3,
+   HMAC data blocks and bytes after the final block, SHA-256), never from KDBXKit.
 
 Observed (black box): KeePassXC 2.7.10 keeps the seed's cipher, KDF, KDF cost and compression; it writes **KDBX 4.1**
 when the content uses a 4.1 feature and **4.0** otherwise; it rewrites entry tags `web;sample` as `sample,web`;

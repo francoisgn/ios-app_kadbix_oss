@@ -9,7 +9,7 @@
 # Usage: PYTHON=/path/venv/bin/python ./generate.sh WORKDIR    (WORKDIR: an empty scratch folder outside the repo)
 set -euo pipefail
 
-if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then G=$'\033[32m'; R=$'\033[31m'; Y=$'\033[33m'; N=$'\033[0m'; else G= R= Y= N=; fi
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then G=$'\033[32m'; R=$'\033[31m'; Y=$'\033[33m'; N=$'\033[0m'; else G=''; R=''; Y=''; N=''; fi
 ok() { printf '%sok%s %s\n' "$G" "$N" "$*"; }
 warn() { printf '%swarn%s %s\n' "$Y" "$N" "$*"; }
 ko() { printf '%sko%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
@@ -27,17 +27,19 @@ ATTACHMENT_BYTES=$((5 * 512 * 1024)) # 2.5 MiB, incompressible: three 1 MiB HMAC
 "$CLI" --version | grep -qx '2.7.10' || ko "expected keepassxc-cli 2.7.10, got $("$CLI" --version)"
 mkdir -p "$WORK"
 
-# Asks KeePassXC to re-write FILE with the same password (and key file, if given as $2).
-resave() { # keepassxc-cli prompts on stderr even with -q: silenced
-  local file=$1 keyfile=${2:-}
-  if [ -n "$keyfile" ]; then
-    printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" | "$CLI" db-edit -q -k "$keyfile" -p "$file" >/dev/null 2>&1
-  else
-    printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" | "$CLI" db-edit -q -p "$file" >/dev/null 2>&1
-  fi
+# Asks KeePassXC to re-write FILE with the same password (and key file, if given as $2); fails unless the bytes
+# changed. keepassxc-cli prompts on stderr even with -q: stderr goes to FILE.log, shown on failure.
+resave() {
+  local file=$1 keyfile=${2:-} args=()
+  [ -n "$keyfile" ] && args=(-k "$keyfile")
+  cp "$file" "$file.seed"
+  printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" \
+    | "$CLI" db-edit -q ${args[@]+"${args[@]}"} -p "$file" >/dev/null 2>"$file.log" \
+    || { cat "$file.log" >&2; ko "keepassxc-cli db-edit failed on $file"; }
+  ! cmp -s "$file" "$file.seed" || ko "KeePassXC did not re-write $file"
 }
 
-# Records what keepassxc-cli reports for FILE (db-info, version bytes, export) in WORK/FILE.info.
+# Records what keepassxc-cli reports for NAME (db-info, export -f xml) in WORK/NAME.dbinfo and WORK/NAME.xml.
 record() {
   local name=$1 keyfile=${2:-} args=()
   [ -n "$keyfile" ] && args=(-k "$keyfile")
@@ -66,7 +68,11 @@ done
 name=kdbx40-argon2id-chacha20-keyfile
 "$PYTHON" -I "$HERE/seed.py" "$SOURCES/kdbx40-argon2d-aes.kdbx" "$WORK/$name.kdbx" chacha20 argon2id 4.0
 rm -f "$WORK/$name.keyx"
-printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" | "$CLI" db-edit -q --set-key-file "$WORK/$name.keyx" -p "$WORK/$name.kdbx" >/dev/null 2>&1
+cp "$WORK/$name.kdbx" "$WORK/$name.kdbx.seed"
+printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$PASSWORD" \
+  | "$CLI" db-edit -q --set-key-file "$WORK/$name.keyx" -p "$WORK/$name.kdbx" >/dev/null 2>"$WORK/$name.log" \
+  || { cat "$WORK/$name.log" >&2; ko "keepassxc-cli db-edit --set-key-file failed"; }
+! cmp -s "$WORK/$name.kdbx" "$WORK/$name.kdbx.seed" || ko "KeePassXC did not re-write $name"
 [ -s "$WORK/$name.keyx" ] || ko "KeePassXC did not create $name.keyx"
 record "$name" "$WORK/$name.keyx"
 files+=("$name")

@@ -11,7 +11,9 @@ import sys
 import xml.etree.ElementTree as ET
 
 work, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
-SOURCE = "keepassxc-cli 2.7.10 (macOS), generate.sh; db-info, export -f xml, attachment-export"
+SOURCE = ("keepassxc-cli 2.7.10 (macOS), generate.sh: db-info (cipher, KDF), export -f xml (tree, titles, 4.1 "
+          "features), attachment-export; manifest.py's own byte walk (version, header fields 2 and 3, HMAC blocks, "
+          "SHA-256)")
 
 
 def header_fields(data: bytes) -> dict:
@@ -23,7 +25,20 @@ def header_fields(data: bytes) -> dict:
         fields[field_id] = data[offset + 5:offset + 5 + length]
         offset += 5 + length
         if field_id == 0:
+            fields["end"] = offset
             return fields
+
+
+def hmac_blocks(data: bytes, header_end: int) -> tuple:
+    """Data blocks and bytes after the final empty block (G17): after the header, its SHA-256 and HMAC (64 bytes),
+    blocks are HMAC (32) ‖ size (4, LE) ‖ data until size 0 (kdbx.html)."""
+    offset, blocks = header_end + 64, 0
+    while True:
+        size = struct.unpack_from("<I", data, offset + 32)[0]
+        offset += 36 + size
+        if size == 0:
+            return blocks, len(data) - offset
+        blocks += 1
 
 
 def cipher(info: str) -> str:
@@ -83,7 +98,9 @@ for name in names:
     fields = header_fields(data)
     record = {"id": name, "group": "file", "source": SOURCE, "file": f"{name}.kdbx", "version": f"{major}.{minor}",
               "cipher": cipher(info), "cipherUUID": fields[2].hex().upper(),
-              "compression": str(struct.unpack("<I", fields[3])[0]), "sha256": hashlib.sha256(data).hexdigest(),
+              "compression": str(struct.unpack("<I", fields[3])[0]),
+              "dataBlocks": str(hmac_blocks(data, fields["end"])[0]),
+              "trailingBytes": str(hmac_blocks(data, fields["end"])[1]), "sha256": hashlib.sha256(data).hexdigest(),
               "keyFile": f"{name}.keyx" if name.endswith("-keyfile") else "",
               "root": model["root"], "groups": model["groups"],
               "qualityCheckOff": model["qualityCheckOff"], "iconNames": model["iconNames"],

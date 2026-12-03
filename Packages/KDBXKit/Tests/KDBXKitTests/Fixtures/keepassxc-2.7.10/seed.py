@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seed files for generate.sh: a pykeepass fixture of ../pykeepass/ with another cipher, KDF and, for 4.1, the
 KDBX 4.1 features. KeePassXC then re-saves each seed: the committed files are written by KeePassXC (black box,
-ADR 0002 §1); pykeepass 4.2.0 is used only through its public objects (header container, lxml tree).
+ADR 0002 §1); pykeepass 4.2.0 is used only through its public objects (`kp.kdbx` header container, `kp.tree` lxml tree).
 
 Usage: seed.py SOURCE OUT CIPHER KDF VARIANT
   CIPHER  aes256 | chacha20 | twofish
@@ -52,13 +52,13 @@ def add_41_features(kp: PyKeePass) -> None:
         child.text = text
         icon.append(child)
     icons.append(icon)
-    banking = kp.find_groups(name="Banking", first=True)
-    element = banking._element
+    # Elements found through the public lxml tree (`kp.tree`), by name and title.
+    element = root.xpath("/KeePassFile/Root/Group//Group[Name='Banking']")[0]
     for tag, text in (("CustomIconUUID", base64.b64encode(ICON_UUID.bytes).decode()), ("Tags", "finance;sample")):
         child = element.makeelement(tag, {})
         child.text = text
         element.insert(list(element).index(element.find("Times")), child)
-    entry = kp.find_entries(title="Sample login", first=True)._element
+    entry = root.xpath("//Group/Entry[String[Key='Title' and Value='Sample login']]")[0]
     quality = entry.makeelement("QualityCheck", {})
     quality.text = "False"
     entry.insert(list(entry).index(entry.find("Times")), quality)

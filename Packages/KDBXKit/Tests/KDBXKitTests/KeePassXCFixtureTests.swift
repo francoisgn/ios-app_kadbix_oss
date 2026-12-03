@@ -5,7 +5,9 @@ import Testing
 
 /// The files written by KeePassXC 2.7.10 (LOT-011, black box, Fixtures/keepassxc-2.7.10/MANIFEST.md): KDBX 4.0 and 4.1
 /// × {Argon2d, Argon2id, AES-KDF} × {AES-256, ChaCha20, Twofish}, an XML v2 key file, a 2.5 MiB attachment. Every
-/// expected value comes from keepassxc-cli (Fixtures/vectors/keepassxc-2.7.10.json, generate.sh), never from KDBXKit.
+/// expected value comes from keepassxc-cli (`db-info`: cipher, KDF; `export`: tree, titles, 4.1 features) or from
+/// manifest.py's own walk of the bytes (version, header fields 2 and 3, SHA-256), never from KDBXKit
+/// (Fixtures/vectors/keepassxc-2.7.10.json, generate.sh).
 @Suite("KeePassXC 2.7.10 fixtures (LOT-011)", .timeLimit(.minutes(5)))
 struct KeePassXCFixtureTests {
     static let vectors = TestVectors.load("keepassxc-2.7.10")
@@ -26,8 +28,12 @@ struct KeePassXCFixtureTests {
         let data = try data(vector.string("file"))
         let key = try key(vector)
         guard vector.string("cipher") == "twofish" else { return try KDBXDatabase.open(data, key: key) }
-        withKnownIssue("Twofish is not wired into KDBXFile yet (#64)") {
+        try withKnownIssue("Twofish is not wired into KDBXFile yet (#64)") {
             _ = try KDBXDatabase.open(data, key: key)
+        } matching: { issue in
+            // Only the expected refusal is known: any other error on a Twofish file is a real failure.
+            guard case .unknownCipher? = issue.error as? KDBXError else { return false }
+            return true
         }
         return nil
     }
@@ -39,6 +45,13 @@ struct KeePassXCFixtureTests {
         #expect(versions == ["4.0": 11, "4.1": 9])
         let combinations = Set(Self.vectors.map { "\($0.string("version"))/\($0.string("kdf"))/\($0.string("cipher"))" })
         #expect(combinations.count == 18)
+        // The selective tests below must have something to select (a vector without these fields would be skipped).
+        #expect(Self.vectors.filter { !$0.string("attachmentName").isEmpty }.count == 1)
+        #expect(Self.vectors.filter { !$0.string("keyFile").isEmpty }.count == 1)
+        #expect(Self.vectors.allSatisfy { !$0.string("cipher").isEmpty && !$0.string("kdf").isEmpty })
+        // G17: KeePassXC writes nothing after the final block; the attachment spans several HMAC blocks.
+        #expect(Self.vectors.allSatisfy { $0.string("trailingBytes") == "0" })
+        #expect(Self.vectors.filter { !$0.string("attachmentName").isEmpty }.allSatisfy { $0.int("dataBlocks") >= 3 })
     }
 
     @Test("File bytes match the MANIFEST (SHA-256)", arguments: vectors)
@@ -47,12 +60,20 @@ struct KeePassXCFixtureTests {
         #expect(PlatformCrypto.sha256(bytes) == vector.hex("sha256"))
     }
 
-    @Test("Outer header: version, cipher UUID, compression, KDF and its cost as keepassxc-cli reports them", arguments: vectors)
+    @Test("Outer header: version, cipher, compression, KDF and its cost (keepassxc-cli db-info, byte walk)", arguments: vectors)
     func header(vector: TestVector) throws {
         let header = try OuterHeader(bytes: [UInt8](Self.data(vector.string("file"))))
         #expect(header.version.description == vector.string("version"))
         let cipher = header.cipherID.uuidString.replacingOccurrences(of: "-", with: "")
         #expect(cipher == vector.string("cipherUUID"))
+        // The cipher keepassxc-cli names (db-info) is the one in the header: spec UUIDs for AES-256 and ChaCha20
+        // (docs/specs/README.md §1.2); Twofish has none published (G14): neither of them.
+        switch vector.string("cipher") {
+        case "aes256": #expect(header.cipherID == KDBXFile.aes256)
+        case "chacha20": #expect(header.cipherID == KDBXFile.chaCha20)
+        case "twofish": #expect(![KDBXFile.aes256, KDBXFile.chaCha20].contains(header.cipherID))
+        default: Issue.record("unknown cipher name \(vector.string("cipher"))")
+        }
         #expect(String(header.compression.rawValue) == vector.string("compression"))
         let dictionary = try #require(header.kdfParameters)
         switch try KDFParameters(dictionary: dictionary) {
