@@ -43,7 +43,7 @@ password and lists its groups and entry titles.
 None (first app lot).
 
 ## Data and compatibility
-None persisted. The bundle identifier `io.github.francoisgn.kadbix` is a placeholder until the owner decides
+None persisted. The bundle identifier is `app.kadbix` (owner decision 2026-12-03, docs/DECISIONS.md `app.bundle_id`); it was a placeholder until the owner decided
 (see Pending).
 
 ## Tests
