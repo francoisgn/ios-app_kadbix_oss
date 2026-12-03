@@ -79,8 +79,23 @@ struct DatabaseFixtureTests {
         let database = try Database(payload: fixture.payload())
         let records = Self.records("field", writer: fixture.writer)
         #expect(records.count == (fixture.writer == "keepassxc-twofish" ? 15 : 14))
-        for record in records {
-            let entry = try Self.entry(database, title: record.string("title"))
+        try Self.expectFields(database, records)
+    }
+
+    @Test("Tags, attachment content through the pool, history items", arguments: fixtures)
+    func tagsAttachmentsHistory(fixture: Fixture) throws {
+        let database = try Database(payload: fixture.payload())
+        #expect(Self.records("history", writer: fixture.writer).count == 2)
+        try Self.expectTagsAttachmentsHistory(database, Self.vectors.filter {
+            $0.string("writers").split(separator: ",").contains(Substring(fixture.writer))
+        })
+    }
+
+    /// Each "field" record (title, key, text, protected): the value byte for byte and its protection flag. Shared
+    /// with `ReferenceFixtureTests`, whose records have the same shape.
+    static func expectFields(_ database: Database, _ records: [TestVector]) throws {
+        for record in records where record.string("group") == "field" {
+            let entry = try entry(database, title: record.string("title"))
             let field = try #require(entry.field(record.string("key")), "\(record.string("id"))")
             let expected = Array(record.string("text").utf8)
             switch field.value {
@@ -91,22 +106,20 @@ struct DatabaseFixtureTests {
         }
     }
 
-    @Test("Tags, attachment content through the pool, history items", arguments: fixtures)
-    func tagsAttachmentsHistory(fixture: Fixture) throws {
-        let database = try Database(payload: fixture.payload())
-        for record in Self.records("tags", writer: fixture.writer) {
-            let entry = try Self.entry(database, title: record.string("title"))
+    /// The "tags" (sorted tag list), "attachment" (content through the pool) and "history" (count, oldest password)
+    /// records among `records`. Shared with `ReferenceFixtureTests`.
+    static func expectTagsAttachmentsHistory(_ database: Database, _ records: [TestVector]) throws {
+        for record in records where record.string("group") == "tags" {
+            let entry = try entry(database, title: record.string("title"))
             #expect(entry.tagList.sorted().joined(separator: ";") == record.string("tags"))
         }
-        for record in Self.records("attachment", writer: fixture.writer) {
-            let entry = try Self.entry(database, title: record.string("title"))
+        for record in records where record.string("group") == "attachment" {
+            let entry = try entry(database, title: record.string("title"))
             let reference = try #require(entry.binaries.first { $0.key == record.string("key") })
             #expect(database.binary(reference)?.content == record.hex("content"))
         }
-        let history = Self.records("history", writer: fixture.writer)
-        #expect(history.count == 2)
-        for record in history {
-            let entry = try Self.entry(database, title: record.string("title"))
+        for record in records where record.string("group") == "history" {
+            let entry = try entry(database, title: record.string("title"))
             #expect(entry.history.count == record.int("count"), "\(record.string("id"))")
             #expect(entry.history.allSatisfy { $0.uuid == entry.uuid }, "XSD: a history item has its entry's UUID")
             if let oldest = entry.history.first {

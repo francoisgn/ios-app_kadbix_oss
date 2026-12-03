@@ -1,0 +1,407 @@
+// SPDX-License-Identifier: MPL-2.0
+// Kadbix fixture generator for KeePass 2.62 (LOT-011, Fixtures/keepass-2.62/MANIFEST.md).
+//
+// Our own code (MPL-2.0) that CALLS the public API of KeePassLib, the library inside the official KeePass.exe 2.62,
+// as a black box (ADR 0002 §1, ADR 0007): KeePass itself serialises, encrypts and writes every file. The API was learnt
+// from keepass.info's developer pages and from the public signatures an IDE shows for a reference to KeePass.exe;
+// no KeePass source was read or decompiled. Synthetic content, throwaway password.
+//
+// Build: mcs -out:generate.exe -r:KeePass.exe -r:System.Drawing.dll generate.cs   (KeePass.exe from KeePass-2.62.zip)
+// (generate.sh does all of this.) This file is data for SwiftPM, not compiled by it: hence the .txt extension.
+// Usage: mono generate.exe write OUTDIR PASSWORD
+//        mono generate.exe inspect FILE OUTPREFIX PASSWORD [KEYFILE]
+//        mono generate.exe probe OUTDIR PASSWORD | defaults | version
+//        mono generate.exe argon2 d|id VERSION_HEX ITERATIONS MEMORY_KIB PARALLELISM PASSWORD SALT
+//   write:    writes every fixture of the MANIFEST into OUTDIR (and OUTDIR/*.keyx);
+//   inspect:  KeePass re-opens FILE (a second, independent load) and writes what it reads: OUTPREFIX.info (cipher,
+//             KDF and its parameters, compression) and OUTPREFIX.xml (KeePass's own plain XML export, the
+//             "KeePass XML (2.x)" format), the expected values of the tests;
+//   probe:    Argon2 boundaries (#57) and the version of an empty AES-KDF database (G8), one line each;
+//   defaults: the KDF parameters and ciphers KeePassLib offers; version: KeePass's version string;
+//   argon2:   KeePass's Argon2 tag (32 bytes, hex) for ASCII password and salt, to compare with the argon2 CLI.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+
+using KeePassLib;
+using KeePassLib.Collections;
+using KeePassLib.Cryptography.Cipher;
+using KeePassLib.Cryptography.KeyDerivation;
+using KeePassLib.Keys;
+using KeePassLib.Security;
+using KeePassLib.Serialization;
+
+static class Generate
+{
+	// 1×1 transparent PNG (PNG specification, ISO/IEC 15948: signature, IHDR, IDAT, IEND), the custom icon image.
+	const string IconPngHex = "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489" +
+		"0000000d4944415478da63f8ffff3f0005fe02fea7d6a5c80000000049454e44ae426082";
+
+	enum Kdf { Argon2d, Argon2id, AesKdf, Default }
+	enum Cipher { Aes, ChaCha20, Default }
+
+	sealed class Variant
+	{
+		public string Name;
+		public Kdf Kdf;
+		public Cipher Cipher;
+		public bool Features41;
+		public bool KeyFile;
+		public int AttachmentBytes;
+		public ulong Argon2MemoryBytes = 1024 * 1024; // 1 MiB, the other fixture sets' cost
+		public uint Argon2Parallelism = 2;
+		public uint Argon2Version = 0x13; // KeePassLib's default (GetDefaultParameters), also set explicitly
+	}
+
+	static int Main(string[] args)
+	{
+		try
+		{
+			if (args.Length == 3 && args[0] == "write") { WriteAll(args[1], args[2]); return 0; }
+			if (args.Length == 3 && args[0] == "probe") { Probe(args[1], args[2]); return 0; }
+			if (args.Length == 1 && args[0] == "version") { Console.WriteLine(PwDefs.VersionString); return 0; }
+			if (args.Length == 1 && args[0] == "defaults")
+			{
+				// The KDF parameters KeePassLib proposes (GetDefaultParameters) for each KDF it ships.
+				foreach (KdfEngine e in KdfPool.Engines)
+				{
+					KdfParameters p = e.GetDefaultParameters();
+					Console.WriteLine(e.Name + " " + ToHex(e.Uuid.UuidBytes) + ": R=" + p.GetUInt64(AesKdf.ParamRounds, 0) +
+						" I=" + p.GetUInt64(Argon2Kdf.ParamIterations, 0) + " M=" + p.GetUInt64(Argon2Kdf.ParamMemory, 0) +
+						" P=" + p.GetUInt32(Argon2Kdf.ParamParallelism, 0) + " V=0x" +
+						p.GetUInt32(Argon2Kdf.ParamVersion, 0).ToString("x"));
+				}
+				for (int i = 0; i < CipherPool.GlobalPool.EngineCount; ++i)
+					Console.WriteLine("cipher " + CipherPool.GlobalPool[i].DisplayName + " " +
+						ToHex(CipherPool.GlobalPool[i].CipherUuid.UuidBytes));
+				return 0;
+			}
+			if (args.Length == 8 && args[0] == "argon2")
+			{
+				// argon2 TYPE(d|id) VERSION(hex) ITERATIONS MEMORY_KIB PARALLELISM PASSWORD SALT -> KeePass's tag, hex
+				Argon2Kdf kdf = new Argon2Kdf(args[1] == "d" ? Argon2Type.D : Argon2Type.ID);
+				KdfParameters p = kdf.GetDefaultParameters();
+				p.SetUInt32(Argon2Kdf.ParamVersion, Convert.ToUInt32(args[2], 16));
+				p.SetUInt64(Argon2Kdf.ParamIterations, ulong.Parse(args[3]));
+				p.SetUInt64(Argon2Kdf.ParamMemory, ulong.Parse(args[4]) * 1024);
+				p.SetUInt32(Argon2Kdf.ParamParallelism, uint.Parse(args[5]));
+				p.SetByteArray(Argon2Kdf.ParamSalt, Encoding.ASCII.GetBytes(args[7]));
+				Console.WriteLine(ToHex(kdf.Transform(Encoding.ASCII.GetBytes(args[6]), p)).ToLowerInvariant());
+				return 0;
+			}
+			if ((args.Length == 4 || args.Length == 5) && args[0] == "inspect")
+			{
+				Inspect(args[1], args[2], args[3], args.Length == 5 ? args[4] : null);
+				return 0;
+			}
+			Console.Error.WriteLine("usage: generate.exe write OUTDIR PASSWORD | inspect FILE OUTPREFIX PASSWORD [KEYFILE]");
+			return 2;
+		}
+		catch (Exception e)
+		{
+			Console.Error.WriteLine("error: " + e);
+			return 1;
+		}
+	}
+
+	static List<Variant> Variants()
+	{
+		List<Variant> list = new List<Variant>();
+		foreach (bool f41 in new bool[] { false, true })
+			foreach (Kdf kdf in new Kdf[] { Kdf.Argon2d, Kdf.Argon2id, Kdf.AesKdf })
+				foreach (Cipher c in new Cipher[] { Cipher.Aes, Cipher.ChaCha20 })
+					list.Add(new Variant {
+						Name = (f41 ? "kdbx41-" : "kdbx40-") + KdfName(kdf) + "-" + (c == Cipher.Aes ? "aes" : "chacha20"),
+						Kdf = kdf, Cipher = c, Features41 = f41 });
+		// The plain kdbx40-aeskdf-aes above also answers G8: AES-KDF + AES and no 4.x feature (KDBX 3.1 would do).
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-keyfile", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes, KeyFile = true });
+		// ~3 MiB, incompressible: several 1 MiB HMAC blocks (kdbx.html, HMAC block stream).
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-attachment", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+			AttachmentBytes = 3 * 1024 * 1024 });
+		// Argon2 boundaries (#57, G16): the KDBX minimum 8 KiB with p = 1; the RFC 9106 §3.1 lane minimum
+		// m = 8·p KiB with p = 2 (16 KiB); 8 KiB with p = 2 (below the RFC minimum, KeePass saves and opens it);
+		// version 0x10 (kdbx.html allows 0x10 and 0x13).
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-8kib-p1", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+			Argon2MemoryBytes = 8 * 1024, Argon2Parallelism = 1 });
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-16kib-p2", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+			Argon2MemoryBytes = 16 * 1024, Argon2Parallelism = 2 });
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-8kib-p2", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+			Argon2MemoryBytes = 8 * 1024, Argon2Parallelism = 2 });
+		list.Add(new Variant { Name = "kdbx40-argon2d-aes-v10", Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+			Argon2Version = 0x10 });
+		// KeePassLib's own defaults for a new PwDatabase: cipher, KDF and its cost, compression untouched.
+		list.Add(new Variant { Name = "kdbx40-library-defaults", Kdf = Kdf.Default, Cipher = Cipher.Default });
+		return list;
+	}
+
+	static string KdfName(Kdf k)
+	{
+		return k == Kdf.Argon2d ? "argon2d" : (k == Kdf.Argon2id ? "argon2id" : "aeskdf");
+	}
+
+	static void WriteAll(string dir, string password)
+	{
+		Directory.CreateDirectory(dir);
+		foreach (Variant v in Variants())
+		{
+			Write(dir, v, password);
+			Console.WriteLine("ok " + v.Name);
+		}
+	}
+
+	static void Write(string dir, Variant v, string password)
+	{
+		string path = Path.Combine(dir, v.Name + ".kdbx");
+		if (File.Exists(path)) File.Delete(path);
+
+		CompositeKey key = new CompositeKey();
+		key.AddUserKey(new KcpPassword(password));
+		if (v.KeyFile)
+		{
+			string keyPath = Path.Combine(dir, v.Name + ".keyx");
+			if (File.Exists(keyPath)) File.Delete(keyPath);
+			KcpKeyFile.Create(keyPath, null); // KeePass creates the key file (format of its choice, recorded)
+			key.AddUserKey(new KcpKeyFile(keyPath));
+		}
+
+		PwDatabase db = new PwDatabase();
+		db.New(IOConnectionInfo.FromPath(path), key);
+		db.Name = "Kadbix fixture";
+		db.RootGroup.Name = "Root";
+
+		if (v.Cipher == Cipher.Aes) db.DataCipherUuid = new StandardAesEngine().CipherUuid;
+		else if (v.Cipher == Cipher.ChaCha20) db.DataCipherUuid = new ChaCha20Engine().CipherUuid;
+		if (v.Kdf != Kdf.Default)
+		{
+			db.Compression = PwCompressionAlgorithm.GZip;
+			db.KdfParameters = KdfParameters(v);
+		}
+
+		Fill(db, v);
+		db.Save(null);
+		db.Close();
+	}
+
+	static KdfParameters KdfParameters(Variant v)
+	{
+		if (v.Kdf == Kdf.AesKdf)
+		{
+			AesKdf aes = new AesKdf();
+			KdfParameters p = aes.GetDefaultParameters();
+			p.SetUInt64(AesKdf.ParamRounds, 1000);
+			aes.Randomize(p); // new random seed
+			return p;
+		}
+		Argon2Kdf argon = new Argon2Kdf(v.Kdf == Kdf.Argon2d ? Argon2Type.D : Argon2Type.ID);
+		KdfParameters a = argon.GetDefaultParameters();
+		a.SetUInt64(Argon2Kdf.ParamIterations, 2);
+		a.SetUInt64(Argon2Kdf.ParamMemory, v.Argon2MemoryBytes);
+		a.SetUInt32(Argon2Kdf.ParamParallelism, v.Argon2Parallelism);
+		a.SetUInt32(Argon2Kdf.ParamVersion, v.Argon2Version);
+		argon.Randomize(a); // new random salt
+		return a;
+	}
+
+	static ProtectedString Text(bool protect, string value)
+	{
+		return new ProtectedString(protect, value);
+	}
+
+	/// The content of pykeepass/MANIFEST.md (the same in every fixture set).
+	static void Fill(PwDatabase db, Variant v)
+	{
+		PwGroup banking = new PwGroup(true, true, "Banking", PwIcon.Folder);
+		db.RootGroup.AddGroup(banking, true);
+		PwGroup nested = new PwGroup(true, true, "Nested", PwIcon.Folder);
+		banking.AddGroup(nested, true);
+
+		PwEntry login = new PwEntry(true, true);
+		login.Strings.Set(PwDefs.TitleField, Text(false, "Sample login"));
+		login.Strings.Set(PwDefs.UserNameField, Text(false, "alice@example.invalid"));
+		login.Strings.Set(PwDefs.PasswordField, Text(true, "correct-horse-battery-staple"));
+		login.Strings.Set(PwDefs.UrlField, Text(false, "https://example.invalid/login"));
+		login.Strings.Set(PwDefs.NotesField, Text(false, "Unicode check: é à ü ß 日本語 \U0001F510"));
+		login.Strings.Set("Recovery code", Text(true, "RC-0001-0002"));
+		login.Strings.Set("otp", Text(true,
+			"otpauth://totp/Example:alice?secret=JBSWY3DPEHPK3PXP&period=30&digits=6&issuer=Example"));
+		login.AddTag("web");
+		login.AddTag("sample");
+		login.Binaries.Set("note.txt", new ProtectedBinary(false,
+			Encoding.UTF8.GetBytes("Attachment payload: synthetic, 1 line.\n")));
+		if (v.AttachmentBytes > 0)
+			login.Binaries.Set("large.bin", new ProtectedBinary(false, CounterStream(v.AttachmentBytes)));
+		db.RootGroup.AddEntry(login, true);
+
+		PwEntry totp = new PwEntry(true, true);
+		totp.Strings.Set(PwDefs.TitleField, Text(false, "KeePass TOTP fields"));
+		totp.Strings.Set(PwDefs.UserNameField, Text(false, "bob"));
+		totp.Strings.Set(PwDefs.PasswordField, Text(true, "first-password-before-edit"));
+		// keepass.info/help/base/placeholders.html#otp: the TimeOtp-* fields the {TIMEOTP} placeholder reads.
+		totp.Strings.Set("TimeOtp-Secret-Base32", Text(true, "JBSWY3DPEHPK3PXP"));
+		totp.Strings.Set("TimeOtp-Length", Text(false, "8"));
+		totp.Strings.Set("TimeOtp-Period", Text(false, "60"));
+		totp.Strings.Set("TimeOtp-Algorithm", Text(false, "HMAC-SHA-256"));
+		db.RootGroup.AddEntry(totp, true);
+		totp.CreateBackup(db); // one history item holding the first password
+		totp.Strings.Set(PwDefs.PasswordField, Text(true, "p@ss w0rd with spaces"));
+		totp.Touch(true);
+
+		PwEntry empty = new PwEntry(true, true);
+		empty.Strings.Set(PwDefs.TitleField, Text(false, "Empty password entry"));
+		empty.Strings.Set(PwDefs.UserNameField, Text(false, "carol"));
+		empty.Strings.Set(PwDefs.PasswordField, Text(true, ""));
+		banking.AddEntry(empty, true);
+
+		if (v.Features41)
+		{
+			// KDBX 4.1 features (keepass.info/help/kb/kdbx_4.1.html): a group tag, password quality estimation off,
+			// a custom icon with a name.
+			banking.Tags.Add("finance");
+			banking.Tags.Add("sample");
+			login.QualityCheck = false;
+			PwCustomIcon icon = new PwCustomIcon(new PwUuid(true), Hex(IconPngHex));
+			icon.Name = "Kadbix fixture icon";
+			db.CustomIcons.Add(icon);
+			banking.CustomIconUuid = icon.Uuid;
+		}
+	}
+
+	/// SHA-256("kadbix-fixture-attachment" ‖ counter, 8 bytes big-endian) for counter = 0, 1, …: the same stream as
+	/// keepassxc-2.7.10/generate.sh, incompressible and reproducible.
+	static byte[] CounterStream(int size)
+	{
+		byte[] outBytes = new byte[size];
+		byte[] prefix = Encoding.ASCII.GetBytes("kadbix-fixture-attachment");
+		byte[] input = new byte[prefix.Length + 8];
+		Array.Copy(prefix, input, prefix.Length);
+		using (SHA256 sha = SHA256.Create())
+		{
+			int offset = 0;
+			for (ulong counter = 0; offset < size; ++counter)
+			{
+				for (int i = 0; i < 8; ++i) input[prefix.Length + i] = (byte)(counter >> (56 - 8 * i));
+				byte[] digest = sha.ComputeHash(input);
+				int n = Math.Min(digest.Length, size - offset);
+				Array.Copy(digest, 0, outBytes, offset, n);
+				offset += n;
+			}
+		}
+		return outBytes;
+	}
+
+	static byte[] Hex(string hex)
+	{
+		byte[] b = new byte[hex.Length / 2];
+		for (int i = 0; i < b.Length; ++i) b[i] = Convert.ToByte(hex.Substring(2 * i, 2), 16);
+		return b;
+	}
+
+	static string ToHex(byte[] b)
+	{
+		StringBuilder sb = new StringBuilder();
+		foreach (byte x in b) sb.Append(x.ToString("X2"));
+		return sb.ToString();
+	}
+
+	/// Argon2 boundaries (#57, G16): for each (version, memory, parallelism), does KeePass save the file, and does it
+	/// open it again? Prints one line per case; the files are not fixtures.
+	static void Probe(string dir, string password)
+	{
+		Directory.CreateDirectory(dir);
+		uint[][] cases = new uint[][] {
+			new uint[] { 0x13, 8, 1 }, new uint[] { 0x13, 8, 2 }, new uint[] { 0x13, 8, 4 }, new uint[] { 0x13, 4, 1 },
+			new uint[] { 0x13, 16, 2 }, new uint[] { 0x13, 15, 2 }, new uint[] { 0x10, 1024, 2 }, new uint[] { 0x11, 1024, 2 } };
+		foreach (uint[] c in cases)
+		{
+			string name = "probe-v" + c[0].ToString("x") + "-" + c[1] + "kib-p" + c[2];
+			string path = Path.Combine(dir, name + ".kdbx");
+			if (File.Exists(path)) File.Delete(path);
+			string step = "save";
+			try
+			{
+				Variant v = new Variant { Name = name, Kdf = Kdf.Argon2d, Cipher = Cipher.Aes,
+					Argon2MemoryBytes = (ulong)c[1] * 1024, Argon2Parallelism = c[2] };
+				CompositeKey key = new CompositeKey();
+				key.AddUserKey(new KcpPassword(password));
+				PwDatabase db = new PwDatabase();
+				db.New(IOConnectionInfo.FromPath(path), key);
+				db.DataCipherUuid = new StandardAesEngine().CipherUuid;
+				KdfParameters p = KdfParameters(v);
+				p.SetUInt32(Argon2Kdf.ParamVersion, c[0]);
+				db.KdfParameters = p;
+				Fill(db, v);
+				db.Save(null);
+				db.Close();
+				step = "open";
+				CompositeKey key2 = new CompositeKey();
+				key2.AddUserKey(new KcpPassword(password));
+				PwDatabase db2 = new PwDatabase();
+				db2.Open(IOConnectionInfo.FromPath(path), key2, null);
+				string got = "V=" + db2.KdfParameters.GetUInt32(Argon2Kdf.ParamVersion, 0) + " M=" +
+					db2.KdfParameters.GetUInt64(Argon2Kdf.ParamMemory, 0) + " P=" +
+					db2.KdfParameters.GetUInt32(Argon2Kdf.ParamParallelism, 0);
+				db2.Close();
+				Console.WriteLine(name + ": saved and re-opened (" + got + ")");
+			}
+			catch (Exception e)
+			{
+				Console.WriteLine(name + ": refused at " + step + ": " + e.GetType().Name + ": " +
+					e.Message.Replace('\n', ' ').Replace('\r', ' '));
+			}
+		}
+
+		// G8: an EMPTY database (no group, no entry, nothing but KeePassLib's New) with AES-KDF and AES, GZip off:
+		// which KDBX version does KeePass write when nothing needs KDBX 4?
+		string emptyPath = Path.Combine(dir, "probe-empty-aeskdf-aes.kdbx");
+		if (File.Exists(emptyPath)) File.Delete(emptyPath);
+		CompositeKey k = new CompositeKey();
+		k.AddUserKey(new KcpPassword(password));
+		PwDatabase empty = new PwDatabase();
+		empty.New(IOConnectionInfo.FromPath(emptyPath), k);
+		empty.DataCipherUuid = new StandardAesEngine().CipherUuid;
+		empty.Compression = PwCompressionAlgorithm.None;
+		empty.KdfParameters = KdfParameters(new Variant { Kdf = Kdf.AesKdf });
+		empty.Save(null);
+		empty.Close();
+		byte[] head = File.ReadAllBytes(emptyPath);
+		Console.WriteLine("probe-empty-aeskdf-aes: version " + (head[10] | head[11] << 8) + "." + (head[8] | head[9] << 8));
+	}
+
+	static void Inspect(string file, string prefix, string password, string keyFile)
+	{
+		CompositeKey key = new CompositeKey();
+		key.AddUserKey(new KcpPassword(password));
+		if (keyFile != null) key.AddUserKey(new KcpKeyFile(keyFile));
+
+		PwDatabase db = new PwDatabase();
+		db.Open(IOConnectionInfo.FromPath(file), key, null);
+
+		StringBuilder info = new StringBuilder();
+		info.AppendLine("cipherUUID=" + ToHex(db.DataCipherUuid.UuidBytes));
+		info.AppendLine("cipherName=" + CipherPool.GlobalPool.GetCipher(db.DataCipherUuid).DisplayName);
+		info.AppendLine("compression=" + (int)db.Compression);
+		KdfParameters p = db.KdfParameters;
+		info.AppendLine("kdfUUID=" + ToHex(p.KdfUuid.UuidBytes));
+		info.AppendLine("kdfName=" + KdfPool.Get(p.KdfUuid).Name);
+		foreach (string name in new string[] { AesKdf.ParamRounds, Argon2Kdf.ParamIterations, Argon2Kdf.ParamMemory,
+			Argon2Kdf.ParamVersion, Argon2Kdf.ParamParallelism })
+		{
+			Type t = p.GetTypeOf(name);
+			if (t == null) continue;
+			if (t == typeof(ulong)) info.AppendLine("kdf." + name + "=" + p.GetUInt64(name, 0));
+			else if (t == typeof(uint)) info.AppendLine("kdf." + name + "=" + p.GetUInt32(name, 0));
+			else info.AppendLine("kdf." + name + "=<" + t.Name + ">");
+		}
+		info.AppendLine("root=" + db.RootGroup.Name);
+		File.WriteAllText(prefix + ".info", info.ToString(), new UTF8Encoding(false));
+
+		// KeePass's own plain XML export of what it just read (KdbxFormat.PlainXml).
+		using (FileStream fs = new FileStream(prefix + ".xml", FileMode.Create, FileAccess.Write))
+		{
+			new KdbxFile(db).Save(fs, null, KdbxFormat.PlainXml, null);
+		}
+		db.Close();
+	}
+}

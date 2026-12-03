@@ -11,7 +11,6 @@ import struct
 import sys
 import xml.etree.ElementTree as ET
 
-work, out, names = sys.argv[1], sys.argv[2], sorted(sys.argv[3:])  # stable order: diffs show real changes
 SOURCE = ("keepassxc-cli 2.7.10 (macOS), generate.sh: db-info (cipher, KDF), export -f xml (tree, titles, 4.1 "
           "features), attachment-export; manifest.py's own byte walk (version, header fields 2 and 3, HMAC blocks, "
           "SHA-256)")
@@ -95,33 +94,39 @@ def tree(path: str) -> dict:
             "iconGroups": ";".join(sorted(icon_groups))}
 
 
-records = []
-for name in names:
-    data = open(f"{work}/{name}.kdbx", "rb").read()
-    minor, major = struct.unpack_from("<HH", data, 8)  # kdbx.html: signature 1, 2, then minor, major (LE)
-    info = open(f"{work}/{name}.dbinfo", encoding="utf-8").read().replace("\xa0", " ")  # localized output
-    model = tree(f"{work}/{name}.xml")
-    fields = header_fields(data)
-    record = {"id": name, "group": "file", "source": SOURCE, "file": f"{name}.kdbx", "version": f"{major}.{minor}",
-              "cipher": cipher(info), "cipherUUID": fields[2].hex().upper(),
-              "compression": str(struct.unpack("<I", fields[3])[0]),
-              "dataBlocks": str(hmac_blocks(data, fields["end"])[0]),
-              "trailingBytes": str(hmac_blocks(data, fields["end"])[1]), "sha256": hashlib.sha256(data).hexdigest(),
-              "keyFile": f"{name}.keyx" if name.endswith("-keyfile") else "",
-              "root": model["root"], "groups": model["groups"],
-              "qualityCheckOff": model["qualityCheckOff"], "iconNames": model["iconNames"],
-              "iconGroups": model["iconGroups"],
-              "groupTags": ";".join(f"{k}={v}" for k, v in sorted(model["tags"].items()))}
-    record.update(kdf(info))
-    for path, titles in sorted(model["entries"].items()):
-        record[f"entries:{path}"] = titles
-    if name.endswith("-attachment"):
-        blob = open(f"{work}/large.bin", "rb").read()
-        record.update({"attachmentEntry": "Sample login", "attachmentName": "large.bin",
-                       "attachmentBytes": str(len(blob)), "attachmentSHA256": hashlib.sha256(blob).hexdigest()})
-    records.append(record)
+def main() -> None:
+    work, out, names = sys.argv[1], sys.argv[2], sorted(sys.argv[3:])  # stable order: diffs show real changes
+    records = []
+    for name in names:
+        data = open(f"{work}/{name}.kdbx", "rb").read()
+        minor, major = struct.unpack_from("<HH", data, 8)  # kdbx.html: signature 1, 2, then minor, major (LE)
+        info = open(f"{work}/{name}.dbinfo", encoding="utf-8").read().replace("\xa0", " ")  # localized output
+        model = tree(f"{work}/{name}.xml")
+        fields = header_fields(data)
+        record = {"id": name, "group": "file", "source": SOURCE, "file": f"{name}.kdbx", "version": f"{major}.{minor}",
+                  "cipher": cipher(info), "cipherUUID": fields[2].hex().upper(),
+                  "compression": str(struct.unpack("<I", fields[3])[0]),
+                  "dataBlocks": str(hmac_blocks(data, fields["end"])[0]),
+                  "trailingBytes": str(hmac_blocks(data, fields["end"])[1]), "sha256": hashlib.sha256(data).hexdigest(),
+                  "keyFile": f"{name}.keyx" if name.endswith("-keyfile") else "",
+                  "root": model["root"], "groups": model["groups"],
+                  "qualityCheckOff": model["qualityCheckOff"], "iconNames": model["iconNames"],
+                  "iconGroups": model["iconGroups"],
+                  "groupTags": ";".join(f"{k}={v}" for k, v in sorted(model["tags"].items()))}
+        record.update(kdf(info))
+        for path, titles in sorted(model["entries"].items()):
+            record[f"entries:{path}"] = titles
+        if name.endswith("-attachment"):
+            blob = open(f"{work}/large.bin", "rb").read()
+            record.update({"attachmentEntry": "Sample login", "attachmentName": "large.bin",
+                           "attachmentBytes": str(len(blob)), "attachmentSHA256": hashlib.sha256(blob).hexdigest()})
+        records.append(record)
 
-with open(out, "w", encoding="utf-8") as handle:
-    json.dump(records, handle, indent=1, ensure_ascii=False)
-    handle.write("\n")
-print(f"{len(records)} records -> {out}")
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump(records, handle, indent=1, ensure_ascii=False)
+        handle.write("\n")
+    print(f"{len(records)} records -> {out}")
+
+
+if __name__ == "__main__":
+    main()

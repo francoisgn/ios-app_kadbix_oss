@@ -60,7 +60,7 @@ Full digests and every expected value: `../vectors/keepassxc-2.7.10.json`. Ciphe
 ## What these files cover
 KDBX 4.0 and 4.1 written by KeePassXC for every cipher × KDF pair it offers (Twofish opens once #64 lands; until then
 the tests record it as a known issue), an XML v2 key file on KDBX 4, a payload of several HMAC blocks. KeePass 2.62
-files (the authoritative writer, lesson K12) come from the owner: checklist on #20.
+files (the authoritative writer, lesson K12): `../keepass-2.62/MANIFEST.md`. Tests: `ReferenceFixtureTests`.
 
 ## Regenerate
 `PYTHON=<venv>/bin/python ./generate.sh <empty work folder outside the repo>` (KeePassXC 2.7.10 required), then
