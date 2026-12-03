@@ -36,10 +36,14 @@ fails contrast): owner decision.
 None.
 
 ## Tests
-`App/KadbixTests/DesignSystemTests.swift`: every `KadbixSymbol` resolves (`UIImage(systemName:)`); screens contain no
-symbol string literal; no `.glassProminent` outside the design system and at most one `kadbixPrimaryAction()` per
-screen file (source scan, read in place like the fixtures); the bundle carries `AppIcon`. Seen red: the two source
-rules before the screens moved onto the design system; `appIcon` with the icon images removed.
+`App/KadbixTests/DesignSystemTests.swift`: every `KadbixSymbol` resolves (`UIImage(systemName:)`, `NSImage` on macOS);
+every Swift file of `App/Kadbix` and `App/AutoFill` at any depth, except `DesignSystem/`, holds no symbol literal
+(`system(Image|Name|SymbolName)\s*:\s*"`) and no prominent style (`[Pp]rominent`), and at most one
+`kadbixPrimaryAction()` (any spacing); the scan provably covers the screens, the entry point and the extension; the
+bundle carries `AppIcon`; `Contents.json` has the any, dark and tinted entries with their files. Seen red: the source
+rules before the screens moved; review round 1's mutations (a sub-folder file, a symbol on two lines,
+`.borderedProminent`, `kadbixPrimaryAction ()` twice); `appIcon` without the images; `appIconAppearances` without the
+tinted entry.
 By hand: screenshots of the real views rendered in the app window (local harness, not committed), iPhone 17 and iPad
 Air 11-inch (M4), light, dark and the largest accessibility text size.
 
