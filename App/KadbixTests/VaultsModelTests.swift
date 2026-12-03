@@ -26,6 +26,56 @@ struct VaultsModelTests {
         deinit { try? FileManager.default.removeItem(at: folder) }
     }
 
+    @Test("While the saved list cannot be read, changes are not saved over it; it is merged once it reads again")
+    func unreadableNotOverwritten() throws {
+        let sandbox = try Sandbox()
+        let first = VaultsModel(store: sandbox.store)
+        try first.recordOpened(sandbox.file("Kept.kdbx"))
+        let path = sandbox.store.file.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        let blocked = VaultsModel(store: sandbox.store)
+        #expect(!blocked.canSave)
+        try blocked.recordOpened(sandbox.file("New.kdbx"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        #expect(sandbox.store.saved?.records.map(\.name) == ["Kept.kdbx"], "nothing written while unreadable")
+        blocked.setSort(.name)
+        #expect(blocked.canSave)
+        #expect(Set(sandbox.store.saved?.records.map(\.name) ?? []) == ["Kept.kdbx", "New.kdbx"])
+    }
+
+    @Test("A check stores what the probe learnt, the refreshed bookmark included; a vault removed meanwhile stays removed")
+    func checkStoresProbeResult() async throws {
+        let sandbox = try Sandbox()
+        let refreshed = Data("fresh".utf8)
+        let model = VaultsModel(store: sandbox.store) { _ in
+            VaultProbe.Result(reachability: .inCloud, modified: nil, size: 77, refreshedBookmark: refreshed)
+        }
+        try model.recordOpened(sandbox.file("A.kdbx"))
+        let id = try #require(model.library.records.first).id
+        await model.check(id)
+        #expect(model.reachability[id] == .inCloud)
+        #expect(model.library.records.first?.bookmark == refreshed)
+        #expect(sandbox.store.saved?.records.first?.bookmark == refreshed)
+        #expect(model.library.records.first?.fileSize == 77)
+
+        let (started, startedContinuation) = AsyncStream<Void>.makeStream()
+        let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
+        let slow = VaultsModel(store: VaultLibraryStore(folder: sandbox.folder.appending(path: "slow"))) { _ in
+            startedContinuation.yield()
+            for await _ in gate { break }
+            return VaultProbe.Result(reachability: .available)
+        }
+        try slow.recordOpened(sandbox.file("B.kdbx"))
+        let b = try #require(slow.library.records.first).id
+        let task = Task { await slow.check(b) }
+        for await _ in started { break }
+        slow.remove(b)
+        gateContinuation.yield()
+        await task.value
+        #expect(slow.reachability[b] == nil)
+        #expect(slow.library.records.isEmpty)
+    }
+
     @Test("A successful open records the vault and saves the list")
     func recordOpened() throws {
         let sandbox = try Sandbox()
@@ -34,7 +84,7 @@ struct VaultsModelTests {
         try model.recordOpened(url)
         #expect(model.library.records.map(\.name) == ["Home.kdbx"])
         #expect(model.library.records.first?.lastOpened != nil)
-        #expect(sandbox.store.load() == model.library)
+        #expect(sandbox.store.saved == model.library)
         try model.recordOpened(url)
         #expect(model.library.records.count == 1)
     }
@@ -48,13 +98,13 @@ struct VaultsModelTests {
         let a = try #require(model.library.records.first { $0.name == "A.kdbx" }).id
         let b = try #require(model.library.records.first { $0.name == "B.kdbx" }).id
         model.pin(a)
-        #expect(sandbox.store.load().pinned.map(\.id) == [a])
+        #expect(sandbox.store.saved?.pinned.map(\.id) == [a])
         model.setSort(.size)
-        #expect(sandbox.store.load().sort == .size)
+        #expect(sandbox.store.saved?.sort == .size)
         model.setHidden(true, b)
-        #expect(sandbox.store.load().records.first { $0.id == b }?.isHidden == true)
+        #expect(sandbox.store.saved?.records.first { $0.id == b }?.isHidden == true)
         model.remove(b)
-        #expect(sandbox.store.load().records.map(\.id) == [a])
+        #expect(sandbox.store.saved?.records.map(\.id) == [a])
         #expect(VaultsModel(store: sandbox.store).library == model.library, "a new model reads what was saved")
     }
 
@@ -75,13 +125,20 @@ struct VaultsModelTests {
     }
 
     @Test("Resolving a vault for unlocking gives its file URL")
-    func resolve() throws {
+    func resolve() async throws {
         let sandbox = try Sandbox()
         let model = VaultsModel(store: sandbox.store)
         let url = try sandbox.file("Open.kdbx")
         try model.recordOpened(url)
         let record = try #require(model.library.records.first)
-        #expect(model.url(for: record)?.standardizedFileURL.path(percentEncoded: false)
+        #expect(await model.url(for: record)?.standardizedFileURL.path(percentEncoded: false)
             == url.standardizedFileURL.path(percentEncoded: false))
+    }
+}
+
+extension VaultLibraryStore {
+    /// The saved list, or nil when the file cannot be read.
+    var saved: VaultLibrary? {
+        if case .library(let library) = load() { library } else { nil }
     }
 }

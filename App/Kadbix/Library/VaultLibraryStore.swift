@@ -16,21 +16,33 @@ struct VaultLibraryStore: Sendable {
         VaultLibraryStore(folder: URL.applicationSupportDirectory.appending(path: "Kadbix"))
     }
 
-    func load() -> VaultLibrary {
-        guard let data = try? Data(contentsOf: file) else { return VaultLibrary() }
+    /// What a load found.
+    enum Loaded: Equatable {
+        /// The saved list (empty when there is no file yet, or when it was damaged and kept aside).
+        case library(VaultLibrary)
+        /// The file exists but cannot be read now (protected data locked, permission): do not save over it.
+        case unreadable
+    }
+
+    func load() -> Loaded {
+        guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return .library(VaultLibrary()) }
+        guard let data = try? Data(contentsOf: file) else { return .unreadable }
         do {
-            return try Self.decode(data)
+            return .library(try Self.decode(data))
         } catch {
             try? FileManager.default.removeItem(at: damagedCopy)
             try? FileManager.default.copyItem(at: file, to: damagedCopy)
-            return VaultLibrary()
+            return .library(VaultLibrary())
         }
     }
 
     func save(_ library: VaultLibrary) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Self.encode(library).write(to: file, options: [.atomic, .completeFileProtection])
+        try Self.encode(library).write(to: file, options: Self.writeOptions)
     }
+
+    /// Atomic, and unreadable while the device is locked (Data Protection "complete").
+    static let writeOptions: Data.WritingOptions = [.atomic, .completeFileProtection]
 
     static func encode(_ library: VaultLibrary) throws -> Data {
         let encoder = JSONEncoder()
@@ -44,12 +56,22 @@ struct VaultLibraryStore: Sendable {
     }
 }
 
-/// The persisted form: every field optional on read.
+/// The persisted form: every field optional on read, and a field or a row that does not decode is skipped, not fatal.
 private struct StoredLibrary: Codable {
     var version: Int?
     var records: [StoredRecord]?
     var sort: String?
     var showHidden: Bool?
+
+    private enum CodingKeys: String, CodingKey { case version, records, sort, showHidden }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try? container.decodeIfPresent(Int.self, forKey: .version)
+        records = (try? container.decodeIfPresent([Lenient<StoredRecord>].self, forKey: .records))?.compactMap(\.value)
+        sort = try? container.decodeIfPresent(String.self, forKey: .sort)
+        showHidden = try? container.decodeIfPresent(Bool.self, forKey: .showHidden)
+    }
 
     init(_ library: VaultLibrary) {
         version = VaultLibrary.currentVersion
@@ -79,6 +101,28 @@ private struct StoredRecord: Codable {
     var pinOrder: Int?
     var isHidden: Bool?
 
+    private enum CodingKeys: String, CodingKey {
+        case id, key, bookmark, name, location, lastOpened, lastModified, fileSize, isCloud, pinOrder, isHidden
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        func field<T: Decodable>(_ type: T.Type, _ key: CodingKeys) -> T? {
+            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+        }
+        id = field(UUID.self, .id)
+        key = field(String.self, .key)
+        bookmark = field(Data.self, .bookmark)
+        name = field(String.self, .name)
+        location = field(String.self, .location)
+        lastOpened = field(Date.self, .lastOpened)
+        lastModified = field(Date.self, .lastModified)
+        fileSize = field(Int64.self, .fileSize)
+        isCloud = field(Bool.self, .isCloud)
+        pinOrder = field(Int.self, .pinOrder)
+        isHidden = field(Bool.self, .isHidden)
+    }
+
     init(_ record: VaultRecord) {
         id = record.id
         key = record.key
@@ -100,5 +144,14 @@ private struct StoredRecord: Codable {
             id: id, key: key, bookmark: bookmark, name: name, location: location, lastOpened: lastOpened,
             lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
             isHidden: isHidden ?? false)
+    }
+}
+
+/// Decodes an element if it can, nil otherwise, so one bad element does not fail the array.
+private struct Lenient<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: any Decoder) throws {
+        value = try? Value(from: decoder)
     }
 }

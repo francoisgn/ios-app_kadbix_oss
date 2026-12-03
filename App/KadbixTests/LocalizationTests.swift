@@ -55,4 +55,38 @@ struct LocalizationTests {
         }
         #expect(french.localizedString(forKey: "My Vaults", value: nil, table: nil) == "Mes coffres")
     }
+
+    /// Literal UI strings of the app's screens, read from the sources: the first string argument of the SwiftUI calls
+    /// that take a `LocalizedStringKey`, and the message switches (`case .x: "…"`); an interpolation becomes `%@`.
+    static func sourceStrings() throws -> Set<String> {
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Kadbix/Views")
+        let calls = #"(?:Text|Button|Label|Section|Toggle|Menu|Picker|ContentUnavailableView|navigationTitle)"#
+            + #"\(\s*"((?:[^"\\]|\\\((?:[^()"]|\([^()]*\))*\))*)""#
+        let cases = #"case \.\w+(?:\([^)]*\))?: "([^"\\]*)""#
+        var strings = Set<String>()
+        for file in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for pattern in [calls, cases] {
+                for match in text.matches(of: try Regex(pattern)) {
+                    guard let literal = match.output[1].substring else { continue }
+                    let key = String(literal).replacing(try Regex(#"\\\((?:[^()]|\([^()]*\))*\)"#), with: "%@")
+                    strings.insert(key)
+                }
+            }
+        }
+        return strings
+    }
+
+    @Test("Every literal UI string of the screens is in the catalog (none escapes translation)")
+    func sourcesCovered() throws {
+        let strings = try Self.sourceStrings()
+        #expect(strings.count > 20, "the scan finds the screens' strings")
+        #expect(strings.contains("My Vaults") && strings.contains("Modified %@"))
+        let keys = Set(try Self.load().strings.keys)
+        for string in strings.sorted() {
+            #expect(keys.contains(string), "\(string)")
+        }
+    }
 }

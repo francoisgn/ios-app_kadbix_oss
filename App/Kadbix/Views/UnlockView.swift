@@ -38,7 +38,9 @@ struct UnlockView: View {
                 .listRowInsets(EdgeInsets())
                 if model.phase == .opening {
                     // A large KDF can take seconds: the user can stop it (the engine checks cancellation).
+                    // Plain text colour: the yellow tint is never text on a light background (brand.colors).
                     Button("Cancel", role: .cancel) { model.lock() }
+                        .foregroundStyle(.primary)
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                 }

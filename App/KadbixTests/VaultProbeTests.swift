@@ -49,6 +49,23 @@ struct VaultProbeTests {
         #expect(await VaultProbe.check(Data("not a bookmark".utf8)).reachability == .unreachable(.notFound))
     }
 
+    /// Stands for a file-provider call that blocks and cannot be cancelled.
+    static func blockingProviderCall() {
+        Thread.sleep(forTimeInterval: 3)
+    }
+
+    @Test("A probe blocked in a call that cannot be cancelled still ends as timed out, on time")
+    func timeoutBlockingWork() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let result = await VaultProbe.withTimeout(.milliseconds(50)) {
+            Self.blockingProviderCall()
+            return VaultProbe.Result(reachability: .available)
+        }
+        #expect(result.reachability == .unreachable(.timedOut))
+        #expect(clock.now - start < .seconds(1), "answered at the limit, not when the blocked work ended")
+    }
+
     @Test("A probe that does not answer in time ends as timed out")
     func timeout() async {
         let result = await VaultProbe.withTimeout(.milliseconds(50)) {

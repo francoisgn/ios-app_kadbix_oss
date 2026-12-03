@@ -68,7 +68,7 @@ struct MyVaultsView: View {
         }
         .buttonStyle(.plain)
         .swipeActions(edge: .leading) {
-            pinButton(record).tint(.accentColor)
+            pinButton(record)
         }
         .swipeActions(edge: .trailing) {
             Button("Remove", systemImage: KadbixSymbol.remove.name, role: .destructive) { vaults.remove(record.id) }
@@ -107,48 +107,93 @@ struct VaultRow: View {
     let state: VaultReachability?
     let checking: Bool
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: KadbixSymbol.storage(isCloud: record.isCloud).name)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 6) {
-                    Text(record.name).font(.headline).lineLimit(2)
-                    if record.pinOrder != nil {
-                        Image(systemName: KadbixSymbol.pin.name).font(.caption).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Pinned vault"))
+        Group {
+            if typeSize.isAccessibilitySize {
+                // Largest text sizes: the symbols on one line, the text below at full width (no squeezed column).
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 12) {
+                        storage
+                        marks
+                        Spacer(minLength: 8)
+                        badge
                     }
-                    if record.isHidden {
-                        Image(systemName: KadbixSymbol.hide.name).font(.caption).foregroundStyle(.secondary)
-                            .accessibilityLabel(Text("Hidden vault"))
-                    }
+                    Text(record.name).font(.headline)
+                    details
                 }
-                if let location = record.location {
-                    Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                }
-                HStack(spacing: 4) {
-                    if let modified = record.lastModified {
-                        Text("Modified \(modified, format: .relative(presentation: .named))")
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    storage
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(record.name).font(.headline).lineLimit(2)
+                            marks
+                        }
+                        details
                     }
-                    if record.lastModified != nil && record.fileSize != nil {
-                        Text(verbatim: "·").accessibilityHidden(true)
-                    }
-                    if let size = record.fileSize {
-                        Text(size, format: .byteCount(style: .file))
-                    }
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                if let opened = record.lastOpened {
-                    Text("Opened \(opened, format: .relative(presentation: .named))")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 8)
+                    badge
                 }
             }
-            Spacer(minLength: 8)
-            badge
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    private var storage: some View {
+        Image(systemName: KadbixSymbol.storage(isCloud: record.isCloud).name)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var marks: some View {
+        if record.pinOrder != nil {
+            Image(systemName: KadbixSymbol.pin.name).font(.caption).foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Pinned vault"))
+        }
+        if record.isHidden {
+            Image(systemName: KadbixSymbol.hide.name).font(.caption).foregroundStyle(.secondary)
+                .accessibilityLabel(Text("Hidden vault"))
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        if let location = record.location {
+            Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        }
+        // One line when it fits, stacked otherwise.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { modified; if record.lastModified != nil && record.fileSize != nil { dot }; size }
+            VStack(alignment: .leading, spacing: 2) { modified; size }
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        if let opened = record.lastOpened {
+            Text("Opened \(opened, format: .relative(presentation: .named))")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        if case .unreachable(let reason) = state, !checking {
+            // The reason in words, not only the symbol: colour and shape never carry it alone.
+            Text(reason.message).font(.caption.weight(.medium)).foregroundStyle(.primary)
+        }
+    }
+
+    @ViewBuilder private var modified: some View {
+        if let modified = record.lastModified {
+            Text("Modified \(modified, format: .relative(presentation: .named))")
+        }
+    }
+
+    @ViewBuilder private var size: some View {
+        if let size = record.fileSize {
+            Text(size, format: .byteCount(style: .file))
+        }
+    }
+
+    private var dot: some View {
+        Text(verbatim: "·").accessibilityHidden(true)
     }
 
     @ViewBuilder private var badge: some View {

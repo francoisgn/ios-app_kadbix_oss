@@ -26,9 +26,13 @@ one tap without going through Files.
   unknown fields, unknown sort, rows without identity dropped); a damaged file is kept aside and the list starts empty.
   No secret stored.
 - `VaultProbe`: bookmark and description of a picked file; check of a stored bookmark → available / in iCloud (not
-  downloaded) / unreachable (not found, no permission, timed out after 10 s); never downloads the file.
-- `VaultsModel`: saves on every change; records a vault once it opens; checks one or all (four at a time; pull to
-  refresh; all on launch).
+  downloaded) / unreachable (not found, no permission, timed out after 10 s, even when the provider call blocks: the
+  work runs detached and is not awaited past the limit); never downloads the file.
+- `VaultsModel`: saves on every change (never over a saved list it could not read: it reads it again first and merges);
+  records a vault once it opens, on the row the open started from; checks one or all (four at a time; pull to refresh;
+  all on launch); a check that ends after a removal records nothing.
+- `VaultSession`: navigation rules (which row an open updates, "Locate…" re-points a row, a cancelled picker is inert,
+  leaving a vault locks it).
 - Screens: `MyVaultsView` (toolbar "Open Vault" and sort menu with "Show Hidden Vaults", swipe and context menus:
   check, pin/unpin, hide/show, locate, remove; tap on an unreachable vault = "Locate…"), `VaultScreen` (unlock, then
   outline, "Lock"). Leaving a vault locks it. "Locate…" replaces the moved vault by the picked file once it opens.
@@ -44,13 +48,18 @@ a network monitor, not in v1.
 New persisted file `vaults.json` (version 1). Every field optional on read; later versions add fields with defaults.
 
 ## Tests
-`VaultLibraryTests` (8), `VaultProbeTests` (4, real files), `VaultsModelTests` (4, temporary store and files),
-`LocalizationTests` (2), plus the design-system rules over the new screen. Seen red: dedupe, pin order, unknown sort,
+`VaultLibraryTests` (12), `VaultProbeTests` (5, real files and a blocking call), `VaultsModelTests` (6, temporary store
+and files, an injected probe), `VaultSessionTests` (3: Locate, cancelled Locate, lock on leaving), `LocalizationTests`
+(3: every entry translated, French resolved in the built app, every literal UI string of the screens in the catalog),
+plus the design-system rules over the new screen. Seen red: dedupe, pin order, unknown sort,
 French catalog entry removed; the symbol rule caught an indirection in the row.
 By hand (simulator): screenshots of `MyVaultsView` with real temporary files (pinned, sorted, one deleted file →
 warning), French and English, light and dark, iPhone 17 and iPad Air.
 
 ## Pending
+- Read-only indicator on the row: Kadbix has no read-only mode yet (it comes with the unlock options, LOT-023 #32).
+- iPhone Duo folded/unfolded behaviour and the fold handoff: LOT-024 #33 (today's screen renders on the Duo simulator,
+  screenshot in the PR).
 - On a device (needs the owner's Apple ID in Xcode, then the authorised provisioning): Files picker → unlock → list
   with iCloud Drive and a third-party provider, the place shown for each provider, stale bookmarks after a move.
 - Face ID opt-in per vault (LOT-023 #32), key files in the unlock form (LOT-023).

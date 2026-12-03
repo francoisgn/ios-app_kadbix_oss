@@ -2,54 +2,27 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens.
-/// A vault joins the list once it opens; "Locate…" replaces a vault that moved by the file the user picks.
-/// Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
+/// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
+/// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var vaults = VaultsModel()
-    @State private var unlock = UnlockModel()
-    @State private var path: [Route] = []
-    @State private var isImporting = false
-    /// The vault "Locate…" is replacing, while the picker is up and until the picked file opens.
-    @State private var relocating: VaultRecord.ID?
-
-    private enum Route: Hashable { case vault }
+    @State private var session = VaultSession(vaults: VaultsModel(), unlock: UnlockModel())
 
     var body: some View {
-        NavigationStack(path: $path) {
+        @Bindable var session = session
+        NavigationStack(path: $session.path) {
             MyVaultsView(
-                vaults: vaults,
-                open: open,
-                openNew: { relocating = nil; isImporting = true },
-                locate: { relocating = $0.id; isImporting = true })
-                .navigationDestination(for: Route.self) { _ in VaultScreen(model: unlock) }
+                vaults: session.vaults,
+                open: { record in Task { await session.open(record) } },
+                openNew: session.openNew,
+                locate: session.locate)
+                .navigationDestination(for: VaultSession.Route.self) { _ in VaultScreen(model: session.unlock) }
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result else { return }
-            unlock.choose(url)
-            path = [.vault]
+        .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result { session.picked(url) }
         }
-        .onChange(of: unlock.phase) { _, phase in
-            guard case .opened = phase, let url = unlock.fileURL, let id = try? vaults.recordOpened(url) else { return }
-            if let old = relocating, old != id { vaults.remove(old) }
-            relocating = nil
-        }
-        .onChange(of: path) { _, path in
-            // Leaving a vault locks it: the outline holds no secret, but the unlocked state must not outlive the screen.
-            if path.isEmpty { unlock.lock() }
-        }
-        .task { await vaults.checkAll() }
-    }
-
-    private func open(_ record: VaultRecord) {
-        guard let url = vaults.url(for: record) else {
-            relocating = record.id
-            isImporting = true
-            return
-        }
-        unlock.choose(url)
-        path = [.vault]
+        .onChange(of: session.unlock.phase) { session.unlockChanged() }
+        .task { await session.vaults.checkAll() }
     }
 }
 

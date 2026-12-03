@@ -12,35 +12,52 @@ final class VaultsModel {
     /// Vaults being checked right now.
     private(set) var checking: Set<VaultRecord.ID> = []
     private let store: VaultLibraryStore
+    private let probe: @Sendable (Data) async -> VaultProbe.Result
+    /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
+    private(set) var canSave: Bool
 
-    init(store: VaultLibraryStore = .app()) {
+    init(store: VaultLibraryStore = .app(), probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check) {
         self.store = store
-        library = store.load()
+        self.probe = probe
+        switch store.load() {
+        case .library(let saved):
+            library = saved
+            canSave = true
+        case .unreadable:
+            library = VaultLibrary()
+            canSave = false
+        }
     }
 
     /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
+    /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
     @discardableResult
-    func recordOpened(_ url: URL, at date: Date = .now) throws -> VaultRecord.ID {
-        let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date)
+    func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
+        let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date, row: row)
         reachability[id] = .available
         save()
         return id
     }
 
-    /// The vault's file, from its bookmark, to hand to the unlock screen; nil when it no longer resolves.
-    func url(for record: VaultRecord) -> URL? {
-        var stale = false
-        return try? URL(resolvingBookmarkData: record.bookmark, bookmarkDataIsStale: &stale)
+    /// The vault's file, from its bookmark, to hand to the unlock screen; nil when it no longer resolves. Resolved off
+    /// the main actor: a provider can be slow to answer.
+    func url(for record: VaultRecord) async -> URL? {
+        let bookmark = record.bookmark
+        return await Task.detached {
+            var stale = false
+            return try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale)
+        }.value
     }
 
     /// Checks one vault and records what the probe learnt (state, date, size, a fresh bookmark).
     func check(_ id: VaultRecord.ID) async {
         guard let record = library.records.first(where: { $0.id == id }), !checking.contains(id) else { return }
         checking.insert(id)
-        let result = await VaultProbe.check(record.bookmark)
+        let result = await probe(record.bookmark)
         checking.remove(id)
-        reachability[id] = result.reachability
+        // Removed while it was being checked: nothing to record.
         guard let index = library.records.firstIndex(where: { $0.id == id }) else { return }
+        reachability[id] = result.reachability
         if let modified = result.modified { library.records[index].lastModified = modified }
         if let size = result.size { library.records[index].fileSize = size }
         if let bookmark = result.refreshedBookmark { library.records[index].bookmark = bookmark }
@@ -77,7 +94,23 @@ final class VaultsModel {
     }
 
     /// A failed save keeps the list in memory; the next change retries (the list is a convenience, not the vaults).
+    /// While the saved list is unreadable, nothing is written: it is read again first, and kept if it now reads.
     private func save() {
+        if !canSave {
+            guard case .library(let saved) = store.load() else { return }
+            library = Self.merge(saved: saved, into: library)
+            canSave = true
+        }
         try? store.save(library)
+    }
+
+    /// The saved rows first, then the rows added while the file could not be read (same path: the newer one wins).
+    private static func merge(saved: VaultLibrary, into current: VaultLibrary) -> VaultLibrary {
+        var merged = saved
+        for record in current.records {
+            merged.records.removeAll { $0.key == record.key }
+            merged.records.append(record)
+        }
+        return merged
     }
 }

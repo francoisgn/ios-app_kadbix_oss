@@ -123,12 +123,16 @@ struct VaultLibraryTests {
         let folder = FileManager.default.temporaryDirectory.appending(path: "vault-library-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let store = VaultLibraryStore(folder: folder)
-        #expect(store.load() == VaultLibrary())
+        #expect(store.load() == .library(VaultLibrary()))
         let library = Self.library()
         try store.save(library)
-        #expect(store.load() == library)
+        #expect(store.load() == .library(library))
+        #expect(VaultLibraryStore.writeOptions.contains(.completeFileProtection))
+        // The simulator reports no protection class; a device does, and must say "complete".
+        let protection = try FileManager.default.attributesOfItem(atPath: store.file.path(percentEncoded: false))[.protectionKey]
+        if let protection { #expect(protection as? FileProtectionType == .complete) }
         try Data("not json".utf8).write(to: store.file)
-        #expect(store.load() == VaultLibrary())
+        #expect(store.load() == .library(VaultLibrary()))
         #expect(FileManager.default.fileExists(atPath: store.damagedCopy.path(percentEncoded: false)))
     }
 
@@ -138,5 +142,66 @@ struct VaultLibraryTests {
         for word in ["password", "key file", "keyFile", "secret"] {
             #expect(!json.localizedCaseInsensitiveContains(word), "\(word)")
         }
+    }
+
+    @Test("A file that exists but cannot be read is 'unreadable', never an empty list (it must not be saved over)")
+    func unreadable() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "vault-library-\(UUID().uuidString)")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: folder.appending(path: "vaults.json").path)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let store = VaultLibraryStore(folder: folder)
+        try store.save(Self.library())
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: store.file.path(percentEncoded: false))
+        #expect(store.load() == .unreadable)
+    }
+
+    @Test("One bad value or one bad row does not empty the list")
+    func lenientRows() throws {
+        let decoded = try VaultLibraryStore.decode(Data("""
+            {"version": 1, "sort": "name", "records": [
+              {"id": "7E3C9B7A-3E0D-4F43-9D10-6A2C0D2D1E11", "key": "/a.kdbx", "name": "a.kdbx", "bookmark": "AAEC",
+               "pinOrder": "first", "fileSize": "big"},
+              {"id": "not-a-uuid", "key": "/b.kdbx", "name": "b.kdbx", "bookmark": "AAEC"},
+              {"id": "8E3C9B7A-3E0D-4F43-9D10-6A2C0D2D1E12", "key": "/c.kdbx", "name": "c.kdbx", "bookmark": "AAEC"}
+            ]}
+            """.utf8))
+        #expect(decoded.sort == .name)
+        #expect(Self.names(decoded.records) == ["a.kdbx", "c.kdbx"], "the row with a bad id is dropped, the others stay")
+        #expect(decoded.records.first?.pinOrder == nil)
+        #expect(decoded.records.first?.fileSize == nil)
+    }
+
+    @Test("An open that started from a row updates that row, even when the file was renamed or relocated")
+    func openFromRow() throws {
+        var library = Self.library()
+        let a = try #require(library.records.first { $0.name == "a.kdbx" }).id
+        library.pin(a)
+        let renamed = VaultFile(key: "/files/renamed.kdbx", bookmark: Data("r".utf8), name: "renamed.kdbx",
+                                location: "iCloud Drive", modified: nil, size: nil)
+        #expect(library.recordOpen(renamed, at: Self.origin, row: a) == a)
+        #expect(library.records.count == 3)
+        #expect(library.records.first { $0.id == a }?.name == "renamed.kdbx")
+        #expect(library.pinned.map(\.id) == [a], "the row keeps its pin")
+        // Relocating a row onto a file that already has another row merges them.
+        let b = try #require(library.records.first { $0.name == "b.kdbx" }).id
+        let onB = VaultFile(key: "/files/b.kdbx", bookmark: Data("b2".utf8), name: "b.kdbx", location: nil, modified: nil, size: nil)
+        #expect(library.recordOpen(onB, at: Self.origin, row: a) == a)
+        #expect(!library.records.contains { $0.id == b })
+        #expect(library.records.count == 2)
+    }
+
+    @Test("Reordering pinned vaults keeps hidden pinned vaults in their places")
+    func reorderWithHiddenPins() throws {
+        var library = Self.library()
+        let ids = Dictionary(uniqueKeysWithValues: library.records.map { ($0.name, $0.id) })
+        for name in ["a.kdbx", "b.kdbx", "c.kdbx"] { library.pin(try #require(ids[name])) }
+        library.setHidden(true, try #require(ids["a.kdbx"]))
+        #expect(Self.names(library.pinned) == ["b.kdbx", "c.kdbx"])
+        library.movePinned(from: IndexSet(integer: 1), to: 0)
+        #expect(Self.names(library.pinned) == ["c.kdbx", "b.kdbx"])
+        library.showHidden = true
+        #expect(Self.names(library.pinned) == ["a.kdbx", "c.kdbx", "b.kdbx"], "a keeps the first place")
     }
 }

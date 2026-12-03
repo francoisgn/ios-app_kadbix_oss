@@ -72,6 +72,12 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("The primary action keeps a black label on the yellow tint (brand.colors)")
+    func primaryActionLabel() throws {
+        let source = try String(contentsOf: Self.app.appending(path: "Kadbix/DesignSystem/PrimaryAction.swift"), encoding: .utf8)
+        #expect(source.contains(".foregroundStyle(.black)"))
+    }
+
     @Test("The app bundle carries AppIcon")
     func appIcon() throws {
         let icons = try #require(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])

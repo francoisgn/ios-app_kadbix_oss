@@ -73,10 +73,15 @@ struct VaultLibrary: Equatable, Sendable {
         }
     }
 
-    /// Records an open: updates the file's row (bookmark, place, dates, size) or adds one. Returns the row's id.
+    /// Records an open: updates a row (bookmark, path, place, dates, size) or adds one, and returns its id. The row is
+    /// `row` when the open started from it (its bookmark follows a renamed or moved file, and "Locate…" points it at
+    /// the picked file), else the row with the file's path; another row left with the same path is merged into it.
     @discardableResult
-    mutating func recordOpen(_ file: VaultFile, at date: Date) -> UUID {
-        if let index = records.firstIndex(where: { $0.key == file.key }) {
+    mutating func recordOpen(_ file: VaultFile, at date: Date, row: VaultRecord.ID? = nil) -> UUID {
+        let match = row.flatMap { id in records.firstIndex { $0.id == id } } ?? records.firstIndex { $0.key == file.key }
+        if let index = match {
+            let id = records[index].id
+            records[index].key = file.key
             records[index].bookmark = file.bookmark
             records[index].name = file.name
             records[index].location = file.location
@@ -84,7 +89,8 @@ struct VaultLibrary: Equatable, Sendable {
             records[index].fileSize = file.size
             records[index].isCloud = file.isCloud
             records[index].lastOpened = date
-            return records[index].id
+            records.removeAll { $0.key == file.key && $0.id != id }
+            return id
         }
         let record = VaultRecord(
             id: UUID(), key: file.key, bookmark: file.bookmark, name: file.name, location: file.location,
@@ -106,15 +112,18 @@ struct VaultLibrary: Equatable, Sendable {
         renumberPins(pinnedInOrder: records.filter { $0.pinOrder != nil }.sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) })
     }
 
-    /// Reorders the pinned section as shown (`pinned`), with `List`'s move semantics.
+    /// Reorders the pinned section as shown (`pinned`), with `List`'s move semantics; pinned vaults not shown (hidden)
+    /// keep their places among the others.
     mutating func movePinned(from source: IndexSet, to destination: Int) {
-        var order = pinned
-        let moving = source.map { order[$0] }
-        for index in source.sorted(by: >) { order.remove(at: index) }
+        var shown = pinned
+        let moving = source.map { shown[$0] }
+        for index in source.sorted(by: >) { shown.remove(at: index) }
         let target = destination - source.filter { $0 < destination }.count
-        order.insert(contentsOf: moving, at: max(0, min(target, order.count)))
-        let hiddenPins = records.filter { $0.pinOrder != nil && !order.map(\.id).contains($0.id) }
-        renumberPins(pinnedInOrder: order + hiddenPins)
+        shown.insert(contentsOf: moving, at: max(0, min(target, shown.count)))
+        let shownIDs = Set(shown.map(\.id))
+        var next = shown.makeIterator()
+        let all = records.filter { $0.pinOrder != nil }.sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+        renumberPins(pinnedInOrder: all.map { shownIDs.contains($0.id) ? (next.next() ?? $0) : $0 })
     }
 
     mutating func setHidden(_ hidden: Bool, _ id: VaultRecord.ID) {

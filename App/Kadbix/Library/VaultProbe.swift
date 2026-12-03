@@ -70,17 +70,36 @@ enum VaultProbe {
         await withTimeout(timeout) { probe(bookmark) }
     }
 
-    /// Runs `work` off the caller; past `limit`, answers "timed out" (the work is cancelled, its answer dropped).
+    /// Runs `work` off the caller and answers when it finishes or when `limit` passes, whichever comes first. The work
+    /// is not awaited past the limit: a provider call that blocks (it cannot be cancelled) keeps running detached, and
+    /// its late answer is dropped, so the screen never waits on it.
     static func withTimeout(_ limit: Duration, _ work: @escaping @Sendable () async -> Result) async -> Result {
-        await withTaskGroup(of: Result.self) { group in
-            group.addTask { await work() }
-            group.addTask {
+        let answer = FirstAnswer()
+        return await withCheckedContinuation { continuation in
+            answer.set(continuation)
+            Task.detached { answer.resume(with: await work()) }
+            Task.detached {
                 try? await Task.sleep(for: limit)
-                return Result(reachability: .unreachable(.timedOut))
+                answer.resume(with: Result(reachability: .unreachable(.timedOut)))
             }
-            let first = await group.next() ?? Result(reachability: .unreachable(.timedOut))
-            group.cancelAll()
-            return first
+        }
+    }
+
+    /// Resumes a continuation with the first answer only.
+    private final class FirstAnswer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var continuation: CheckedContinuation<Result, Never>?
+
+        func set(_ continuation: CheckedContinuation<Result, Never>) {
+            lock.withLock { self.continuation = continuation }
+        }
+
+        func resume(with result: Result) {
+            let pending = lock.withLock { () -> CheckedContinuation<Result, Never>? in
+                defer { continuation = nil }
+                return continuation
+            }
+            pending?.resume(returning: result)
         }
     }
 
