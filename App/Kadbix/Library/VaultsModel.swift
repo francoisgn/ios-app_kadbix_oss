@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Observation
+
+/// State of "My Vaults" (docs/DECISIONS.md ui.home): the list, saved on every change, and each vault's reachability.
+@MainActor
+@Observable
+final class VaultsModel {
+    private(set) var library: VaultLibrary
+    /// Last known state per vault; absent until checked.
+    private(set) var reachability: [VaultRecord.ID: VaultReachability] = [:]
+    /// Vaults being checked right now.
+    private(set) var checking: Set<VaultRecord.ID> = []
+    private let store: VaultLibraryStore
+    private let probe: @Sendable (Data) async -> VaultProbe.Result
+    private let resolver: @Sendable (Data) async -> VaultProbe.Resolution
+    /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
+    private(set) var canSave: Bool
+
+    init(
+        store: VaultLibraryStore = .app(),
+        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check,
+        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = VaultProbe.resolve
+    ) {
+        self.store = store
+        self.probe = probe
+        self.resolver = resolver
+        switch store.load() {
+        case .library(let saved):
+            library = saved
+            canSave = true
+        case .unreadable:
+            library = VaultLibrary()
+            canSave = false
+        }
+    }
+
+    /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
+    /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
+    @discardableResult
+    func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
+        let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date, row: row)
+        reachability[id] = .available
+        save()
+        return id
+    }
+
+    /// The vault's file, from its bookmark, to hand to the unlock screen; resolved off the main actor and within
+    /// `VaultProbe.timeout` (a provider can be slow to answer). A timeout is shown on the row.
+    func resolve(_ record: VaultRecord) async -> VaultProbe.Resolution {
+        let resolution = await resolver(record.bookmark)
+        if resolution == .timedOut, library.records.contains(where: { $0.id == record.id }) {
+            reachability[record.id] = .unreachable(.timedOut)
+        }
+        return resolution
+    }
+
+    /// Checks one vault and records what the probe learnt (state, date, size, a fresh bookmark).
+    func check(_ id: VaultRecord.ID) async {
+        guard let record = library.records.first(where: { $0.id == id }), !checking.contains(id) else { return }
+        checking.insert(id)
+        let result = await probe(record.bookmark)
+        checking.remove(id)
+        // Removed, or re-pointed by "Locate…", while it was being checked: the result is about another file.
+        guard let index = library.records.firstIndex(where: { $0.id == id }),
+              library.records[index].bookmark == record.bookmark else { return }
+        reachability[id] = result.reachability
+        if let modified = result.modified { library.records[index].lastModified = modified }
+        if let size = result.size { library.records[index].fileSize = size }
+        if let bookmark = result.refreshedBookmark { library.records[index].bookmark = bookmark }
+        save()
+    }
+
+    /// Checks every vault, at most four at a time.
+    func checkAll() async {
+        let ids = library.records.map(\.id)
+        for start in stride(from: 0, to: ids.count, by: 4) {
+            await withTaskGroup(of: Void.self) { group in
+                for id in ids[start..<min(start + 4, ids.count)] {
+                    group.addTask { await self.check(id) }
+                }
+            }
+        }
+    }
+
+    func pin(_ id: VaultRecord.ID) { change { $0.pin(id) } }
+    func unpin(_ id: VaultRecord.ID) { change { $0.unpin(id) } }
+    func movePinned(from source: IndexSet, to destination: Int) { change { $0.movePinned(from: source, to: destination) } }
+    func setHidden(_ hidden: Bool, _ id: VaultRecord.ID) { change { $0.setHidden(hidden, id) } }
+    func setSort(_ sort: VaultSort) { change { $0.sort = sort } }
+    func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
+
+    func remove(_ id: VaultRecord.ID) {
+        change { $0.remove(id) }
+        reachability[id] = nil
+    }
+
+    private func change(_ edit: (inout VaultLibrary) -> Void) {
+        edit(&library)
+        save()
+    }
+
+    /// A failed save keeps the list in memory; the next change retries (the list is a convenience, not the vaults).
+    /// While the saved list is unreadable, nothing is written: it is read again first, and kept if it now reads.
+    private func save() {
+        if !canSave {
+            guard case .library(let saved) = store.load() else { return }
+            library = Self.merge(saved: saved, into: library)
+            canSave = true
+        }
+        try? store.save(library)
+    }
+
+    /// The saved rows, updated by the rows opened while the file could not be read: same path → the saved row keeps
+    /// its identity, pin and hidden flag and takes the newer bookmark, dates and size; a new path is added.
+    private static func merge(saved: VaultLibrary, into current: VaultLibrary) -> VaultLibrary {
+        var merged = saved
+        for record in current.records {
+            if let index = merged.records.firstIndex(where: { $0.key == record.key }) {
+                var updated = record
+                updated.id = merged.records[index].id
+                updated.pinOrder = merged.records[index].pinOrder
+                updated.isHidden = merged.records[index].isHidden
+                merged.records[index] = updated
+            } else {
+                merged.records.append(record)
+            }
+        }
+        return merged
+    }
+}

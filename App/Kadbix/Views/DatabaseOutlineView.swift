@@ -11,7 +11,7 @@ struct DatabaseOutlineView: View {
         }
         .overlay {
             if outline.entries.isEmpty && outline.groups.isEmpty {
-                ContentUnavailableView("Empty Database", systemImage: KadbixSymbol.emptyDatabase.name)
+                ContentUnavailableView("Empty Vault", systemImage: KadbixSymbol.emptyVault.name)
             }
         }
     }

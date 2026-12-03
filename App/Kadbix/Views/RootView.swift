@@ -2,50 +2,54 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// First screen: pick a database in the Files app, unlock it, list its groups and entries.
-/// Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
+/// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
+/// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var model = UnlockModel()
-    @State private var isImporting = false
+    @State private var session = VaultSession(vaults: VaultsModel(), unlock: UnlockModel())
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(title)
-                .toolbar {
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("Open Database", systemImage: KadbixSymbol.openDatabase.name) { isImporting = true }
-                    }
-                    if case .opened = model.phase {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("Lock", systemImage: KadbixSymbol.lock.name) { model.lock() }
-                        }
-                    }
-                }
+        @Bindable var session = session
+        NavigationStack(path: $session.path) {
+            MyVaultsView(
+                vaults: session.vaults,
+                open: { record in Task { await session.open(record) } },
+                openNew: session.openNew,
+                locate: session.locate)
+                .navigationDestination(for: VaultSession.Route.self) { _ in VaultScreen(model: session.unlock) }
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: [.item]) { result in
-            if case .success(let url) = result { model.choose(url) }
+        .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result { session.picked(url) }
         }
+        .onChange(of: session.unlock.phase) { session.unlockChanged() }
+        .task { await session.vaults.checkAll() }
+    }
+}
+
+/// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form.
+struct VaultScreen: View {
+    @Bindable var model: UnlockModel
+
+    var body: some View {
+        content
+            .navigationTitle(title)
+            .toolbar {
+                if case .opened = model.phase {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Lock", systemImage: KadbixSymbol.lock.name) { model.lock() }
+                    }
+                }
+            }
     }
 
     private var title: String {
-        if case .opened(let outline) = model.phase { return outline.name }
-        return model.fileURL?.deletingPathExtension().lastPathComponent ?? "Kadbix"
+        if case .opened(let outline) = model.phase, !outline.name.isEmpty { return outline.name }
+        return model.fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 
     @ViewBuilder private var content: some View {
         switch model.phase {
-        case .noFile:
-            ContentUnavailableView {
-                Label("No Database", systemImage: KadbixSymbol.noDatabase.name)
-            } description: {
-                Text("Open a KeePass database (.kdbx) from Files.")
-            } actions: {
-                Button("Open Database") { isImporting = true }
-                    .kadbixPrimaryAction()
-            }
-        case .locked, .opening, .failed:
+        case .noFile, .locked, .opening, .failed:
             UnlockView(model: model)
         case .opened(let outline):
             DatabaseOutlineView(outline: outline)

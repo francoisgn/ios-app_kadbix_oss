@@ -3,31 +3,72 @@
 /// Every SF Symbol the app shows, in one place (docs/DESIGN.md): screens never spell a symbol name, so a concept keeps
 /// one symbol everywhere and a test checks each one exists on the platform.
 enum KadbixSymbol: CaseIterable, Sendable {
-    /// No database chosen yet (empty state).
-    case noDatabase
-    /// The action that picks a database in Files.
-    case openDatabase
-    /// The action that locks the open database.
+    /// A vault (KeePass database), and the empty state with no vault yet.
+    case vault
+    /// The action that picks a vault in Files.
+    case openVault
+    /// The action that locks the open vault.
     case lock
     /// A group of entries.
     case group
     /// An entry.
     case entry
-    /// A database with no group and no entry.
-    case emptyDatabase
-    /// An error the user must read.
+    /// A vault with no group and no entry.
+    case emptyVault
+    /// An error the user must read; also a vault that cannot be reached.
     case warning
+    /// Pin a vault to the top of My Vaults, and the pinned badge.
+    case pin
+    /// Unpin a vault.
+    case unpin
+    /// Hide a vault from My Vaults (kept, not shown).
+    case hide
+    /// Show a hidden vault again; "show hidden vaults".
+    case show
+    /// Remove a vault from the list (the file is untouched).
+    case remove
+    /// Check whether a vault can be reached.
+    case check
+    /// Sort menu.
+    case sort
+    /// The vault was checked and can be opened.
+    case available
+    /// The vault is in iCloud, not downloaded.
+    case inCloud
+    /// Stored in iCloud Drive.
+    case storageCloud
+    /// Stored on the device or with another provider.
+    case storageLocal
+    /// Find a vault that moved ("Locate…").
+    case locate
+
+    /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
+    static func storage(isCloud: Bool?) -> KadbixSymbol {
+        isCloud == true ? .storageCloud : .storageLocal
+    }
 
     /// The SF Symbols name.
     var name: String {
         switch self {
-        case .noDatabase: "key.horizontal"
-        case .openDatabase: "folder"
+        case .vault: "key.horizontal"
+        case .openVault: "folder"
         case .lock: "lock"
         case .group: "folder"
         case .entry: "key"
-        case .emptyDatabase: "tray"
+        case .emptyVault: "tray"
         case .warning: "exclamationmark.triangle"
+        case .pin: "pin"
+        case .unpin: "pin.slash"
+        case .hide: "eye.slash"
+        case .show: "eye"
+        case .remove: "trash"
+        case .check: "arrow.clockwise"
+        case .sort: "arrow.up.arrow.down"
+        case .available: "checkmark.circle.fill"
+        case .inCloud: "icloud.and.arrow.down"
+        case .storageCloud: "icloud"
+        case .storageLocal: "internaldrive"
+        case .locate: "magnifyingglass"
         }
     }
 }
