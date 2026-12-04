@@ -43,8 +43,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case locate
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
-    static func storage(isCloud: Bool?) -> KadbixSymbol {
-        isCloud == true ? .storageCloud : .storageLocal
+    static func storage(isCloud: Bool) -> KadbixSymbol {
+        isCloud ? .storageCloud : .storageLocal
     }
 
     /// The SF Symbols name.

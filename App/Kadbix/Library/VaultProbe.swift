@@ -62,7 +62,7 @@ enum VaultProbe {
         return VaultFile(
             key: url.standardizedFileURL.path(percentEncoded: false), bookmark: bookmark, name: url.lastPathComponent,
             location: folder, modified: values?.contentModificationDate,
-            size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem)
+            size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem ?? false)
     }
 
     /// Checks a stored bookmark, within `timeout`. A bookmark whose previous probe is still blocked answers "timed
