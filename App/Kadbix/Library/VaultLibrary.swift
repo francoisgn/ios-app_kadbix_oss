@@ -12,8 +12,8 @@ struct VaultFile: Equatable, Sendable {
     var location: String?
     var modified: Date?
     var size: Int64?
-    /// In iCloud storage (`isUbiquitousItemKey`); nil when unknown.
-    var isCloud: Bool? = nil
+    /// In iCloud storage (`isUbiquitousItemKey`); false when unknown.
+    var isCloud = false
 }
 
 /// One vault of "My Vaults".
@@ -26,8 +26,8 @@ struct VaultRecord: Identifiable, Equatable, Sendable {
     var lastOpened: Date?
     var lastModified: Date?
     var fileSize: Int64?
-    /// In iCloud storage, as last seen; nil when unknown.
-    var isCloud: Bool? = nil
+    /// In iCloud storage, as last seen; false when unknown.
+    var isCloud = false
     /// Position among the pinned vaults; nil when not pinned.
     var pinOrder: Int?
     var isHidden: Bool

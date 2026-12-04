@@ -74,7 +74,7 @@ private struct StoredLibrary: Codable {
     var version: Int?
     var records: [StoredRecord]?
     var sort: String?
-    var showHidden: Bool?
+    var showHidden = false
     /// Read side only: the rows value was present but not an array of objects.
     var recordsUnreadable = false
     /// Read side only: how many rows the document held, readable or not.
@@ -90,7 +90,7 @@ private struct StoredLibrary: Codable {
         storedRowCount = rows?.count ?? 0
         records = rows?.compactMap(\.value)
         sort = try? container.decodeIfPresent(String.self, forKey: .sort)
-        showHidden = try? container.decodeIfPresent(Bool.self, forKey: .showHidden)
+        showHidden = (try? container.decodeIfPresent(Bool.self, forKey: .showHidden)) ?? false
     }
 
     init(_ library: VaultLibrary) {
@@ -104,7 +104,7 @@ private struct StoredLibrary: Codable {
         VaultLibrary(
             records: (records ?? []).compactMap(\.record),
             sort: sort.flatMap(VaultSort.init(rawValue:)) ?? .lastOpened,
-            showHidden: showHidden ?? false)
+            showHidden: showHidden)
     }
 }
 
@@ -117,9 +117,9 @@ private struct StoredRecord: Codable {
     var lastOpened: Date?
     var lastModified: Date?
     var fileSize: Int64?
-    var isCloud: Bool?
+    var isCloud = false
     var pinOrder: Int?
-    var isHidden: Bool?
+    var isHidden = false
 
     private enum CodingKeys: String, CodingKey {
         case id, key, bookmark, name, location, lastOpened, lastModified, fileSize, isCloud, pinOrder, isHidden
@@ -128,7 +128,7 @@ private struct StoredRecord: Codable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         func field<T: Decodable>(_ type: T.Type, _ key: CodingKeys) -> T? {
-            (try? container.decodeIfPresent(type, forKey: key)) ?? nil
+            try? container.decodeIfPresent(type, forKey: key)
         }
         id = field(UUID.self, .id)
         key = field(String.self, .key)
@@ -138,9 +138,9 @@ private struct StoredRecord: Codable {
         lastOpened = field(Date.self, .lastOpened)
         lastModified = field(Date.self, .lastModified)
         fileSize = field(Int64.self, .fileSize)
-        isCloud = field(Bool.self, .isCloud)
+        isCloud = field(Bool.self, .isCloud) ?? false
         pinOrder = field(Int.self, .pinOrder)
-        isHidden = field(Bool.self, .isHidden)
+        isHidden = field(Bool.self, .isHidden) ?? false
     }
 
     init(_ record: VaultRecord) {
@@ -163,7 +163,7 @@ private struct StoredRecord: Codable {
         return VaultRecord(
             id: id, key: key, bookmark: bookmark, name: name, location: location, lastOpened: lastOpened,
             lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
-            isHidden: isHidden ?? false)
+            isHidden: isHidden)
     }
 }
 
