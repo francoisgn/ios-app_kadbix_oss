@@ -341,12 +341,12 @@
         }
       }
     },
-    "Only on this device. Cleared from the clipboard in 1 minute.": {
+    "Only on this device. Cleared from the clipboard in %@.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans 1 minute."
+            "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
           }
         }
       }

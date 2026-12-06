@@ -5,7 +5,7 @@ import Testing
 
 /// Password and passphrase generator (#97): uniform choice from the system CSPRNG, every chosen group present,
 /// exclusions honoured, exact entropy. Expected values: Fixtures/vectors/generator.json (tests.vectors).
-@Suite("Password generator")
+@Suite("Password generator", .timeLimit(.minutes(1)))
 struct PasswordGeneratorTests {
     static let vectors = TestVectors.load("generator")
 
@@ -92,6 +92,36 @@ struct PasswordGeneratorTests {
         let chiSquare = counts.values.reduce(0) { $0 + pow(Double($1) - expected, 2) / expected }
         // Critical value of chi-square with 25 degrees of freedom at p = 0.001: 52.62 (standard tables).
         #expect(chiSquare < 52.62, "\(chiSquare)")
+    }
+
+    @Test("Several groups: every position follows the uniform law over valid strings (none is kept for a group)")
+    func multiGroupUniformity() throws {
+        // Upper case and digits, length 4. Among the 36^4 − 26^4 − 10^4 valid strings, those with a digit at a given
+        // position number 10 × (36^3 − 10^3) (the other three must not all be digits): p ≈ 0.3765 at every position.
+        var rng = SplitMix64(state: 9)
+        let options = RandomPasswordOptions(length: 4, uppercase: true, digits: true)
+        let samples = 20_000
+        var digitsAt = [Int](repeating: 0, count: 4)
+        for _ in 0..<samples {
+            for (position, character) in try PasswordGenerator.random(options, using: &rng).value.enumerated()
+            where character.isNumber {
+                digitsAt[position] += 1
+            }
+        }
+        let withDigit: Double = 10 * (46_656 - 1_000)  // 10 × (36^3 − 10^3)
+        let valid: Double = 1_679_616 - 456_976 - 10_000  // 36^4 − 26^4 − 10^4
+        let probability = withDigit / valid
+        let mean = Double(samples) * probability
+        let deviation = (Double(samples) * probability * (1 - probability)).squareRoot()
+        for count in digitsAt {
+            #expect(abs(Double(count) - mean) < 5 * deviation, "\(digitsAt), expected \(mean)")
+        }
+    }
+
+    @Test("The public entry points draw from the system generator: two values differ")
+    func systemGenerator() throws {
+        #expect(try PasswordGenerator.random(.standard).value != PasswordGenerator.random(.standard).value)
+        #expect(try PasswordGenerator.passphrase(.init()).value != PasswordGenerator.passphrase(.init()).value)
     }
 
     @Test("Entropy: exact for one group; for several groups, the count of valid strings (inclusion-exclusion)")

@@ -13,17 +13,27 @@ enum SecurePasteboard {
     /// How long a copied secret stays (provisional until an owner decision; #97).
     static let lifetime: TimeInterval = 60
 
+    /// The lifetime in words, in the user's language ("1 minute", « 1 minute »).
+    static var lifetimeText: String {
+        Duration.seconds(lifetime).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+    }
+
     /// Copies `value`; false where the platform has no expiring pasteboard yet (macOS, ADR 0008 M7).
     @MainActor
     @discardableResult
     static func copy(_ value: String, now: Date = .now) -> Bool {
         #if os(iOS)
-        UIPasteboard.general.setItems(
-            [[UTType.plainText.identifier: value]],
-            options: [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime)])
+        UIPasteboard.general.setItems([[UTType.plainText.identifier: value]], options: options(now: now))
         return true
         #else
         return false
         #endif
     }
+
+    #if os(iOS)
+    /// Local-only (no Handoff), removed by the system after `lifetime`.
+    static func options(now: Date) -> [UIPasteboard.OptionsKey: Any] {
+        [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime)]
+    }
+    #endif
 }

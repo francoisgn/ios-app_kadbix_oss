@@ -20,6 +20,9 @@ public struct WordList: Sendable, Equatable {
         return WordList(words: words)
     }
 
+    /// The list, read once per process (7,776 lines); nil when it could not be read.
+    static let effLargeShared: WordList? = try? effLarge()
+
     /// The list's file as shipped (its SHA-256 is pinned in the tests).
     static func effLargeData() -> Data? {
         Bundle.module.url(forResource: "eff_large_wordlist", withExtension: "txt").flatMap { try? Data(contentsOf: $0) }

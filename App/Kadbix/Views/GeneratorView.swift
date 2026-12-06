@@ -16,6 +16,7 @@ struct GeneratorView: View {
     let purpose: Purpose
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var copied = false
 
     var body: some View {
@@ -47,7 +48,9 @@ struct GeneratorView: View {
 
     private var valueSection: some View {
         Section {
-            Text(verbatim: model.generated.value)
+            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
+            Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))
+                .privacySensitive()
                 .font(.system(.title3, design: .monospaced))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .speechSpellsOutCharacters(model.mode == .random)
@@ -121,7 +124,7 @@ struct GeneratorView: View {
             }
             .kadbixPrimaryAction()
             if copied {
-                Text("Only on this device. Cleared from the clipboard in 1 minute.")
+                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
         }
@@ -134,6 +137,11 @@ struct GeneratorView: View {
         case .copy: copied ? "Copied" : "Copy"
         case .use: "Use Password"
         }
+    }
+
+    /// The value, or a mask while the app is inactive or in the background.
+    static func shown(_ value: String, phase: ScenePhase) -> String {
+        phase == .active ? value : String(repeating: "•", count: 12)
     }
 
     private var isCopy: Bool {

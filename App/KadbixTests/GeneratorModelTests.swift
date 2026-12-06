@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import KDBXKit
+import SwiftUI
 import Testing
 @testable import Kadbix
 
@@ -58,6 +59,14 @@ struct GeneratorModelTests {
         #expect(!model.generated.value.isEmpty)
     }
 
+    @Test("The value is masked whenever the app is not active (app switcher snapshot)")
+    func maskedWhenInactive() {
+        let value = "Secret-123"
+        #expect(GeneratorView.shown(value, phase: .active) == value)
+        #expect(GeneratorView.shown(value, phase: .inactive) != value)
+        #expect(GeneratorView.shown(value, phase: .background) != value)
+    }
+
     @Test("Strength follows the options: 4 lower-case letters are weak, 20 characters of every group very strong")
     func strength() throws {
         let model = GeneratorModel(defaults: try Self.defaults())
@@ -79,6 +88,14 @@ struct SecurePasteboardTests {
         #expect(SecurePasteboard.copy(value))
         #expect(UIPasteboard.general.string == value)
         UIPasteboard.general.items = []
+    }
+
+    @Test("The copy is local-only and expires after the lifetime")
+    func options() throws {
+        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        let options = SecurePasteboard.options(now: now)
+        #expect(options[.localOnly] as? Bool == true)
+        #expect(options[.expirationDate] as? Date == now.addingTimeInterval(SecurePasteboard.lifetime))
     }
 }
 #endif

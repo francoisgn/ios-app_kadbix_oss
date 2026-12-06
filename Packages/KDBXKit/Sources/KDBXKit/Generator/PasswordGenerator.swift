@@ -9,7 +9,7 @@ public enum PasswordGeneratorError: Error, Equatable, Sendable {
     case wordListUnavailable
 }
 
-/// Strength label of a generated password, from its entropy (project thresholds, #97 and docs/DESIGN.md).
+/// Strength label of a generated password, from its entropy (project thresholds, #97 and docs/DESIGN.md §Password strength).
 public enum PasswordStrength: Int, Comparable, Sendable, CaseIterable {
     case weak, fair, strong, veryStrong
 
@@ -173,12 +173,7 @@ public enum PasswordGenerator {
 
     /// A passphrase from the EFF large word list.
     public static func passphrase(_ options: PassphraseOptions) throws(PasswordGeneratorError) -> GeneratedPassword {
-        let list: WordList
-        do {
-            list = try WordList.effLarge()
-        } catch {
-            throw .wordListUnavailable
-        }
+        guard let list = WordList.effLargeShared else { throw .wordListUnavailable }
         var generator = SystemRandomNumberGenerator()
         return try passphrase(options, words: list, using: &generator)
     }

@@ -34,7 +34,7 @@
  {
   "id": "strength-thresholds",
   "group": "strength",
-  "source": "project thresholds (issue #97, docs/DESIGN.md): weak < 40 bits ≤ fair < 60 ≤ strong < 80 ≤ very strong",
+  "source": "project thresholds (issue #97, docs/DESIGN.md §Password strength): weak < 40 bits ≤ fair < 60 ≤ strong < 80 ≤ very strong",
   "weak": "40",
   "fair": "60",
   "strong": "80"
