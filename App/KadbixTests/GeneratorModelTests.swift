@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+import Testing
+@testable import Kadbix
+
+/// The generator sheet's model (#97): it always shows a value, regenerates on every option change, remembers the
+/// options (never a generated value), and never lets the last character group be switched off.
+@MainActor
+@Suite("Generator model")
+struct GeneratorModelTests {
+    static func defaults() throws -> UserDefaults {
+        let name = "generator-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    @Test("Opens with a value of the standard options; regenerating gives another one")
+    func opensWithValue() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        #expect(model.mode == .random)
+        #expect(model.generated.value.count == RandomPasswordOptions.standard.length)
+        let first = model.generated.value
+        model.regenerate()
+        #expect(model.generated.value != first)
+    }
+
+    @Test("Changing an option regenerates and is remembered; the generated value is never stored")
+    func optionsRemembered() throws {
+        let defaults = try Self.defaults()
+        let model = GeneratorModel(defaults: defaults)
+        model.random.length = 32
+        model.random.symbols = false
+        #expect(model.generated.value.count == 32)
+        #expect(!model.generated.value.contains { RandomPasswordOptions.symbols.contains($0) })
+        model.mode = .passphrase
+        model.passphrase.wordCount = 8
+        let value = model.generated.value
+        let again = GeneratorModel(defaults: defaults)
+        #expect(again.mode == .passphrase)
+        #expect(again.passphrase.wordCount == 8)
+        #expect(again.random.length == 32)
+        #expect(again.random.symbols == false)
+        let stored = defaults.dictionaryRepresentation().values.map { "\($0)" }.joined()
+        #expect(!stored.contains(value), "no generated value in the stored options")
+    }
+
+    @Test("The last character group cannot be switched off")
+    func lastGroupStays() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        model.random.uppercase = false
+        model.random.digits = false
+        model.random.symbols = false
+        #expect(model.isOnlyGroup(\.lowercase))
+        model.setGroup(\.lowercase, false)
+        #expect(model.random.lowercase, "refused: it is the last one")
+        #expect(!model.generated.value.isEmpty)
+    }
+
+    @Test("Strength follows the options: 4 lower-case letters are weak, 20 characters of every group very strong")
+    func strength() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        #expect(model.generated.strength == .veryStrong)
+        model.random = RandomPasswordOptions(length: 4, lowercase: true)
+        #expect(model.generated.strength == .weak)
+    }
+}
+
+#if os(iOS)
+import UIKit
+
+@MainActor
+@Suite("Secure pasteboard")
+struct SecurePasteboardTests {
+    @Test("Copy puts the value on the general pasteboard (local-only, expiring: options set by the call)")
+    func copy() {
+        let value = "test-\(UUID().uuidString)"
+        #expect(SecurePasteboard.copy(value))
+        #expect(UIPasteboard.general.string == value)
+        UIPasteboard.general.items = []
+    }
+}
+#endif

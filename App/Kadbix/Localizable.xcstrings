@@ -1,12 +1,42 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ bits": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bits"
+          }
+        }
+      }
+    },
     "Access refused: open it again from Files": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Accès refusé : rouvrez-le depuis Fichiers"
+          }
+        }
+      }
+    },
+    "Add a Digit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un chiffre"
+          }
+        }
+      }
+    },
+    "At least one character of each chosen group. One group always stays on.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins un caractère de chaque groupe choisi. Un groupe reste toujours activé."
           }
         }
       }
@@ -31,6 +61,16 @@
         }
       }
     },
+    "Capitalize Words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Majuscule à chaque mot"
+          }
+        }
+      }
+    },
     "Check": {
       "localizations": {
         "fr": {
@@ -51,12 +91,92 @@
         }
       }
     },
+    "Close": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "Copied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier"
+          }
+        }
+      }
+    },
+    "Digits (0–9)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiffres (0–9)"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffre vide"
+          }
+        }
+      }
+    },
+    "Exclude Look-Alikes (0 O o 1 l I |)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exclure les caractères ambigus (0 O o 1 l I |)"
+          }
+        }
+      }
+    },
+    "Fair": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moyen"
+          }
+        }
+      }
+    },
+    "Generated password": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe généré"
+          }
+        }
+      }
+    },
+    "Generator": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générateur"
           }
         }
       }
@@ -77,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Masquer"
+          }
+        }
+      }
+    },
+    "Hyphen (-)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiret (-)"
           }
         }
       }
@@ -111,6 +241,16 @@
         }
       }
     },
+    "Length": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longueur"
+          }
+        }
+      }
+    },
     "Locate…": {
       "localizations": {
         "fr": {
@@ -127,6 +267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verrouiller"
+          }
+        }
+      }
+    },
+    "Lower Case (a–z)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuscules (a–z)"
           }
         }
       }
@@ -171,12 +321,32 @@
         }
       }
     },
+    "None": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun"
+          }
+        }
+      }
+    },
     "Not found: moved, renamed or deleted": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Introuvable : déplacé, renommé ou supprimé"
+          }
+        }
+      }
+    },
+    "Only on this device. Cleared from the clipboard in 1 minute.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans 1 minute."
           }
         }
       }
@@ -221,12 +391,32 @@
         }
       }
     },
+    "Passphrase": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phrase de passe"
+          }
+        }
+      }
+    },
     "Password": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe"
+          }
+        }
+      }
+    },
+    "Period (.)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point (.)"
           }
         }
       }
@@ -261,6 +451,16 @@
         }
       }
     },
+    "Regenerate": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Régénérer"
+          }
+        }
+      }
+    },
     "Remove": {
       "localizations": {
         "fr": {
@@ -277,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer de la liste"
+          }
+        }
+      }
+    },
+    "Separator": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séparateur"
           }
         }
       }
@@ -317,6 +527,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trier"
+          }
+        }
+      }
+    },
+    "Space": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espace"
+          }
+        }
+      }
+    },
+    "Strong": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fort"
+          }
+        }
+      }
+    },
+    "Symbols (!@#…)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symboles (!@#…)"
           }
         }
       }
@@ -391,6 +631,26 @@
         }
       }
     },
+    "Type": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type"
+          }
+        }
+      }
+    },
+    "Underscore (_)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiret bas (_)"
+          }
+        }
+      }
+    },
     "Unlock": {
       "localizations": {
         "fr": {
@@ -431,12 +691,72 @@
         }
       }
     },
+    "Upper Case (A–Z)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Majuscules (A–Z)"
+          }
+        }
+      }
+    },
+    "Use Password": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le mot de passe"
+          }
+        }
+      }
+    },
     "Vaults": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffres"
+          }
+        }
+      }
+    },
+    "Very Strong": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Très fort"
+          }
+        }
+      }
+    },
+    "Weak": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faible"
+          }
+        }
+      }
+    },
+    "Words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots"
+          }
+        }
+      }
+    },
+    "Words from the EFF large word list (eff.org, CC BY 4.0).": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots de la grande liste de l’EFF (eff.org, CC BY 4.0)."
           }
         }
       }

@@ -41,10 +41,26 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case storageLocal
     /// Find a vault that moved ("Locate…").
     case locate
+    /// The password generator.
+    case generator
+    /// Make a new generated value.
+    case regenerate
+    /// Copy a value (to the local, expiring pasteboard).
+    case copy
+    /// The value was copied.
+    case copied
+    /// Put the generated value into the entry being edited.
+    case useValue
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
         isCloud ? .storageCloud : .storageLocal
+    }
+
+    /// The generator's primary action: copy (a check mark once copied), or use the value in the entry editor.
+    static func generatorAction(copies: Bool, done: Bool) -> KadbixSymbol {
+        guard copies else { return .useValue }
+        return done ? .copied : .copy
     }
 
     /// The SF Symbols name.
@@ -69,6 +85,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .storageCloud: "icloud"
         case .storageLocal: "internaldrive"
         case .locate: "magnifyingglass"
+        case .generator: "dice"
+        case .regenerate: "arrow.triangle.2.circlepath"
+        case .copy: "doc.on.doc"
+        case .copied: "checkmark"
+        case .useValue: "checkmark.circle"
         }
     }
 }
