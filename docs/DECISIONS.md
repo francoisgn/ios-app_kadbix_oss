@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-06 | ui.generator | A password generator usable on its own, with no vault open, and the same generator when creating or editing an entry (#97, LOT-040 #39) | owner, Mac session chat 2026-12-06 | in force |
 | 2026-12-03 | brand.icon_style | App icon K-Key as glass, not flat (about 90 % opaque, depth, highlight); dark appearance = the light one inverted (yellow key on black) | owner, Mac session chat 2026-12-03; PR #83 | in force |
 | 2026-12-03 | support.tips_in_app | Optional tips inside the app through In-App Purchase (StoreKit, consumable products the owner creates in App Store Connect); never a banner, reminder or feature in exchange (#87) | owner, Mac session chat 2026-12-03 | in force |
 | 2026-12-03 | support.coffee_link | "Buy me a coffee" (francoisgn) only on the website and in the GitHub README, never inside the app (App Review 3.1.1(a)/3.1.3 outside the US storefront, #87) | owner, Mac session chat 2026-12-03 | in force |
