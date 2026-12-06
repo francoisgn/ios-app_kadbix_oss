@@ -43,7 +43,7 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 | **Standard** | KDBX 4.1 and 4.0 read and write, 3.1 read (decryption in LOT-018, XML model in LOT-010), from the [official specification](docs/specs/README.md); works with KeePass, KeePassXC and the others. |
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
-| **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults or an entry; a copy stays on the device and expires. |
+| **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults (from an entry with LOT-040); a copy stays on the device and expires. |
 | **Safe saves** | Every save is verified before it replaces your file; conflicts are merged, never overwritten. |
 
 ## Architecture

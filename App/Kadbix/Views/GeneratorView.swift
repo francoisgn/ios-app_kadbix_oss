@@ -55,7 +55,7 @@ struct GeneratorView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .speechSpellsOutCharacters(model.mode == .random)
                 .accessibilityLabel(Text("Generated password"))
-                .accessibilityValue(Text(verbatim: model.generated.value))
+                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
             StrengthMeter(generated: model.generated)
             Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
         }

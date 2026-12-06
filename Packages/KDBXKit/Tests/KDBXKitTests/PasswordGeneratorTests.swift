@@ -100,7 +100,7 @@ struct PasswordGeneratorTests {
         // position number 10 × (36^3 − 10^3) (the other three must not all be digits): p ≈ 0.3765 at every position.
         var rng = SplitMix64(state: 9)
         let options = RandomPasswordOptions(length: 4, uppercase: true, digits: true)
-        let samples = 20_000
+        let samples = 200_000
         var digitsAt = [Int](repeating: 0, count: 4)
         for _ in 0..<samples {
             for (position, character) in try PasswordGenerator.random(options, using: &rng).value.enumerated()
