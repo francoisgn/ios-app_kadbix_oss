@@ -23,7 +23,9 @@ let package = Package(
                 "CZlib",
                 .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
                 .product(name: "_CryptoExtras", package: "swift-crypto", condition: .when(platforms: [.linux]))
-            ]
+            ],
+            // The EFF large word list for passphrases, as published (docs/THIRD-PARTY.md, docs/DECISIONS.md generator.wordlist).
+            resources: [.copy("Resources/eff_large_wordlist.txt")]
         ),
         .testTarget(name: "KDBXKitTests", dependencies: ["KDBXKit"], resources: [.copy("Fixtures")])
     ],

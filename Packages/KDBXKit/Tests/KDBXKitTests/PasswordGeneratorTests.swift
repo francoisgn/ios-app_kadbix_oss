@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import KDBXKit
+
+/// Password and passphrase generator (#97): uniform choice from the system CSPRNG, every chosen group present,
+/// exclusions honoured, exact entropy. Expected values: Fixtures/vectors/generator.json (tests.vectors).
+@Suite("Password generator")
+struct PasswordGeneratorTests {
+    static let vectors = TestVectors.load("generator")
+
+    static func vector(_ id: String) throws -> TestVector {
+        try #require(vectors.first { $0.string("id") == id }, "\(id)")
+    }
+
+    /// A deterministic generator for the statistical tests (SplitMix64: Steele, Lea, Flood, OOPSLA 2014).
+    struct SplitMix64: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var value = state
+            value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+            return value ^ (value >> 31)
+        }
+    }
+
+    @Test("The EFF word list ships as published: 7,776 distinct words, pinned SHA-256")
+    func wordList() throws {
+        let vector = try Self.vector("eff-wordlist")
+        let list = try WordList.effLarge()
+        #expect(list.words.count == vector.int("words"))
+        #expect(Set(list.words).count == list.words.count)
+        #expect(list.words.first == vector.string("first"))
+        #expect(list.words.last == vector.string("last"))
+        #expect(PlatformCrypto.sha256([UInt8](try #require(WordList.effLargeData()))) == vector.hex("sha256"))
+    }
+
+    @Test("Random: the requested length, only the chosen alphabet, every chosen group present", arguments: [4, 8, 20, 128])
+    func randomShape(length: Int) throws {
+        var rng = SplitMix64(state: UInt64(length))
+        let options = RandomPasswordOptions(length: length, uppercase: true, lowercase: true, digits: true, symbols: true)
+        let alphabet = Set(options.alphabet)
+        for _ in 0..<500 {
+            let password = try PasswordGenerator.random(options, using: &rng).value
+            #expect(password.count == length)
+            #expect(password.allSatisfy(alphabet.contains))
+            for group in options.groups {
+                #expect(password.contains { group.contains($0) }, "\(group)")
+            }
+        }
+    }
+
+    @Test("Length is raised to the number of chosen groups and kept within 4...128")
+    func clamping() throws {
+        var rng = SplitMix64(state: 1)
+        #expect(try PasswordGenerator.random(.init(length: 1, lowercase: true), using: &rng).value.count == 4)
+        #expect(try PasswordGenerator.random(.init(length: 500, lowercase: true), using: &rng).value.count == 128)
+        #expect(RandomPasswordOptions(length: 2, uppercase: true, lowercase: true, digits: true, symbols: true).clampedLength == 4)
+    }
+
+    @Test("No group chosen is refused, never an empty password")
+    func noGroup() {
+        var rng = SplitMix64(state: 2)
+        #expect(throws: PasswordGeneratorError.noCharacterGroup) {
+            try PasswordGenerator.random(.init(length: 10, uppercase: false, lowercase: false), using: &rng)
+        }
+    }
+
+    @Test("Look-alikes (0 O o 1 l I |) never appear when excluded")
+    func lookAlikes() throws {
+        var rng = SplitMix64(state: 3)
+        let options = RandomPasswordOptions(
+            length: 64, uppercase: true, lowercase: true, digits: true, symbols: true, excludeLookAlikes: true)
+        for _ in 0..<300 {
+            let password = try PasswordGenerator.random(options, using: &rng).value
+            #expect(!password.contains { "0Oo1lI|".contains($0) })
+        }
+    }
+
+    @Test("Characters are uniform: chi-square of 260,000 lower-case draws within the 99.9 % bound (25 d.f.)")
+    func uniformity() throws {
+        var rng = SplitMix64(state: 42)
+        var counts: [Character: Int] = [:]
+        for _ in 0..<10_000 {
+            for character in try PasswordGenerator.random(.init(length: 26, lowercase: true), using: &rng).value {
+                counts[character, default: 0] += 1
+            }
+        }
+        #expect(counts.count == 26)
+        let expected = 10_000.0
+        let chiSquare = counts.values.reduce(0) { $0 + pow(Double($1) - expected, 2) / expected }
+        // Critical value of chi-square with 25 degrees of freedom at p = 0.001: 52.62 (standard tables).
+        #expect(chiSquare < 52.62, "\(chiSquare)")
+    }
+
+    @Test("Entropy: exact for one group; for several groups, the count of valid strings (inclusion-exclusion)")
+    func entropy() throws {
+        let vector = try Self.vector("entropy-lowercase-10")
+        let bits = RandomPasswordOptions(length: 10, lowercase: true).entropyBits
+        #expect(abs(bits - (Double(vector.string("bits")) ?? -1)) < 1e-9)
+        // Brute force on small alphabets: groups of 2 and 3 symbols, length 3.
+        let groups = [2, 3]
+        var valid = 0
+        let all = 5
+        for first in 0..<all {
+            for second in 0..<all {
+                for third in 0..<all {
+                    let picks = [first, second, third]
+                    if picks.contains(where: { $0 < 2 }) && picks.contains(where: { $0 >= 2 }) { valid += 1 }
+                }
+            }
+        }
+        #expect(abs(RandomPasswordOptions.validStringsLog2(groupSizes: groups, length: 3) - log2(Double(valid))) < 1e-9)
+    }
+
+    @Test("Passphrase: word count, separator, words from the list, exact entropy")
+    func passphrase() throws {
+        var rng = SplitMix64(state: 7)
+        let list = try WordList.effLarge()
+        let words = Set(list.words)
+        // A space never occurs in the list (four EFF words contain a hyphen), so it splits the result unambiguously.
+        let spaced = try PasswordGenerator.passphrase(.init(wordCount: 6, separator: " "), words: list, using: &rng)
+        let spacedParts = spaced.value.split(separator: " ").map(String.init)
+        #expect(spacedParts.count == 6)
+        #expect(spacedParts.allSatisfy(words.contains))
+        let vector = try Self.vector("entropy-passphrase-6")
+        #expect(abs(spaced.entropyBits - (Double(vector.string("bits")) ?? -1)) < 1e-9)
+    }
+
+    @Test("Passphrase options: capitalised words, one digit appended to one word, entropy counts the digit")
+    func passphraseOptions() throws {
+        var rng = SplitMix64(state: 8)
+        let list = try WordList.effLarge()
+        let generated = try PasswordGenerator.passphrase(
+            .init(wordCount: 6, separator: " ", capitalize: true, includeDigit: true), words: list, using: &rng)
+        let parts = generated.value.split(separator: " ").map(String.init)
+        #expect(parts.count == 6)
+        #expect(parts.allSatisfy { $0.first?.isUppercase == true })
+        #expect(parts.filter { $0.last?.isNumber == true }.count == 1)
+        let vector = try Self.vector("entropy-passphrase-6-digit")
+        #expect(abs(generated.entropyBits - (Double(vector.string("bits")) ?? -1)) < 1e-9)
+    }
+
+    @Test("Strength labels from the documented thresholds")
+    func strength() throws {
+        let vector = try Self.vector("strength-thresholds")
+        let (weak, fair, strong) = (Double(vector.int("weak")), Double(vector.int("fair")), Double(vector.int("strong")))
+        #expect(PasswordStrength(entropyBits: weak - 0.1) == .weak)
+        #expect(PasswordStrength(entropyBits: weak) == .fair)
+        #expect(PasswordStrength(entropyBits: fair) == .strong)
+        #expect(PasswordStrength(entropyBits: strong) == .veryStrong)
+    }
+
+    @Test("Generated values never show in descriptions (AGENTS.md §3.8)")
+    func noLeak() throws {
+        var rng = SplitMix64(state: 9)
+        let generated = try PasswordGenerator.random(.init(length: 24, lowercase: true, digits: true), using: &rng)
+        #expect(!String(describing: generated).contains(generated.value))
+        #expect(!String(reflecting: generated).contains(generated.value))
+    }
+}
