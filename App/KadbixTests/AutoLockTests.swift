@@ -106,7 +106,31 @@ struct AutoLockTests {
         #expect(session.unlock.password.isEmpty)
     }
 
+    @Test("Background task: begins on background with a vault open, never without one, ends when active again")
+    func graceRule() {
+        #expect(GraceRule.action(for: .background, hasOpenVault: true) == .begin)
+        #expect(GraceRule.action(for: .background, hasOpenVault: false) == .none)
+        #expect(GraceRule.action(for: .inactive, hasOpenVault: true) == .none)
+        #expect(GraceRule.action(for: .active, hasOpenVault: true) == .end)
+        #expect(GraceRule.action(for: .active, hasOpenVault: false) == .end)
+    }
+
     #if os(iOS)
+    @Test("The background task is ended by end() and when its owner goes away (never left running)")
+    func graceLifecycle() {
+        let grace = BackgroundGrace()
+        grace.apply(.begin)
+        #expect(grace.isRunning)
+        grace.apply(.begin)
+        grace.apply(.end)
+        #expect(!grace.isRunning)
+        grace.apply(.end)
+        var owned: BackgroundGrace? = BackgroundGrace()
+        owned?.apply(.begin)
+        #expect(owned?.isRunning == true)
+        owned = nil  // isolated deinit ends the task; a leaked task would trip UIKit's background-task assertion
+    }
+
     @Test("The cover window shows above alerts while not active, and goes away when active again")
     func coverWindow() throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)

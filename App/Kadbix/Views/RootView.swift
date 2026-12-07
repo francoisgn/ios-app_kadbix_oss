@@ -33,11 +33,7 @@ struct RootView: View {
             session.scenePhaseChanged(scenePhase)
             #if os(iOS)
             cover.update(scenePhase)
-            switch scenePhase {
-            case .background where session.hasOpenVault: grace.begin()
-            case .active: grace.end()
-            default: break
-            }
+            grace.apply(GraceRule.action(for: scenePhase, hasOpenVault: session.hasOpenVault))
             #endif
         }
         #if os(iOS)

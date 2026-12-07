@@ -37,9 +37,11 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   background; coming back after the delay or more locks (`UnlockModel.lock()`: the vault closes, an open in progress
   is cancelled, a typed password is cleared). `inactive` alone (app switcher, Control Center, a system alert) never
   locks; coming back resets the clock. Delay 0 locks on entering the background.
-- **Device lock**: `protectedDataWillBecomeUnavailable` locks at once. A suspended app receives no notification, so
-  while a vault is open the app holds a short background task after leaving (`BackgroundGrace`), ended on return,
-  on the device lock, or when the system expires it. **Not verified yet**: the notification never fires on the
+- **Device lock**: `protectedDataWillBecomeUnavailable` locks the vault, but only while the app still runs. A
+  suspended app receives no notification, so while a vault is open the app holds a short background task after
+  leaving (`GraceRule`, `BackgroundGrace`), ended on return, on the device lock, when the system expires it, or when
+  its owner goes away (iPad window closed). A device locked after the task expired, before the delay, leaves the
+  vault open until the delay passes. **Not verified yet**: the notification never fires on the
   simulator; to confirm on a device (needs the Apple ID in Xcode, see #32). Without a passcode there is no device-lock
   notification: only the delay applies.
 - **Known limit**: a vault left in the background past the delay stays decrypted in memory until the app comes back
