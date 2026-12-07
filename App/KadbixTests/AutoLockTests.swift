@@ -116,19 +116,51 @@ struct AutoLockTests {
     }
 
     #if os(iOS)
-    @Test("The background task is ended by end() and when its owner goes away (never left running)")
+    /// Records the background tasks a `BackgroundGrace` begins and ends, and keeps their expiration handlers.
+    @MainActor
+    final class FakeTasks {
+        var begun: [UIBackgroundTaskIdentifier] = []
+        var ended: [UIBackgroundTaskIdentifier] = []
+        var expirations: [@MainActor @Sendable () -> Void] = []
+
+        func grace() -> BackgroundGrace {
+            BackgroundGrace(
+                begin: { [self] _, expire in
+                    let id = UIBackgroundTaskIdentifier(rawValue: begun.count + 1)
+                    begun.append(id)
+                    expirations.append(expire)
+                    return id
+                },
+                end: { [self] id in MainActor.assumeIsolated { ended.append(id) } })
+        }
+    }
+
+    @Test("The background task ends with end(), when its owner goes away, and once when the system expires it")
     func graceLifecycle() {
-        let grace = BackgroundGrace()
+        let tasks = FakeTasks()
+        let grace = tasks.grace()
         grace.apply(.begin)
-        #expect(grace.isRunning)
         grace.apply(.begin)
+        #expect(tasks.begun.count == 1, "one task at a time")
         grace.apply(.end)
+        #expect(tasks.ended == tasks.begun)
         #expect(!grace.isRunning)
-        grace.apply(.end)
-        var owned: BackgroundGrace? = BackgroundGrace()
+
+        var owned: BackgroundGrace? = tasks.grace()
         owned?.apply(.begin)
-        #expect(owned?.isRunning == true)
-        owned = nil  // isolated deinit ends the task; a leaked task would trip UIKit's background-task assertion
+        owned = nil
+        #expect(tasks.ended.count == 2, "ended when its owner went away (iPad window closed)")
+
+        let expiring = tasks.grace()
+        expiring.apply(.begin)
+        tasks.expirations.last?()
+        #expect(tasks.ended.count == 3)
+        #expect(!expiring.isRunning, "expired: a new background can start a new task")
+        expiring.apply(.end)
+        #expect(tasks.ended.count == 3, "never ended twice")
+        expiring.apply(.begin)
+        #expect(tasks.begun.count == 4)
+        expiring.apply(.end)
     }
 
     @Test("The cover window shows above alerts while not active, and goes away when active again")

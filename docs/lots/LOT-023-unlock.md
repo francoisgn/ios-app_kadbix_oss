@@ -56,10 +56,11 @@ None.
 None (nothing persisted in part 1).
 
 ## Tests
-`AutoLockTests` (9): background delay, a second background keeps the start, inactive never locks, return resets,
+`AutoLockTests` (11): background delay, a second background keeps the start, inactive never locks, return resets,
 delay 0, cover rule, the cover window (shown above `.alert` while not active, gone when active, nothing without a
-scene), the session locking an opened vault, an open in progress and a typed password. Seen red: wiring removed from
-the session; first-background guard removed; reset on return removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
+scene), the session locking an opened vault, an open in progress and a typed password, the background-task rule
+(`GraceRule`) and its lifecycle (end, owner released, system expiry, never ended twice; fake UIKit calls). Seen red:
+wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
 the device-lock notification, and the cover above an open sheet.
 
 ## Pending

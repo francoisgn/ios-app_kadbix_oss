@@ -30,14 +30,31 @@ enum GraceRule {
 /// (UIKit, read 2026-12-07). Delivery of the device-lock notification is to be confirmed on a device (#32).
 @MainActor
 final class BackgroundGrace {
+    /// Starts a task: its name and the expiration handler; returns its identifier (UIKit in the app, a fake in tests).
+    typealias Begin = @MainActor (String, @escaping @MainActor @Sendable () -> Void) -> UIBackgroundTaskIdentifier
+    /// Ends a task.
+    typealias End = @MainActor @Sendable (UIBackgroundTaskIdentifier) -> Void
+
     /// Shared with the expiration handler, which ends the task even when this object is gone (review round 2).
-    private final class Token: @unchecked Sendable {
+    @MainActor
+    private final class Token {
         var id = UIBackgroundTaskIdentifier.invalid
     }
 
+    private let beginTask: Begin
+    private let endTask: End
     private var token: Token?
 
-    var isRunning: Bool { token != nil }
+    /// True while a task runs (false again once ended or expired).
+    var isRunning: Bool { token?.id != nil && token?.id != .invalid }
+
+    init(
+        begin: @escaping Begin = { UIApplication.shared.beginBackgroundTask(withName: $0, expirationHandler: $1) },
+        end: @escaping End = { UIApplication.shared.endBackgroundTask($0) }
+    ) {
+        beginTask = begin
+        endTask = end
+    }
 
     func apply(_ action: GraceRule.Action) {
         switch action {
@@ -48,17 +65,16 @@ final class BackgroundGrace {
     }
 
     func begin() {
-        guard token == nil else { return }
+        guard !isRunning else { return }
         let token = Token()
-        token.id = UIApplication.shared.beginBackgroundTask(withName: "Kadbix.deviceLock") {
-            MainActor.assumeIsolated { Self.finish(token) }
-        }
+        let endTask = endTask
+        token.id = beginTask("Kadbix.deviceLock") { Self.finish(token, endTask) }
         self.token = token
     }
 
     func end() {
         guard let token else { return }
-        Self.finish(token)
+        Self.finish(token, endTask)
         self.token = nil
     }
 
@@ -66,9 +82,9 @@ final class BackgroundGrace {
         end()
     }
 
-    private static func finish(_ token: Token) {
+    private static func finish(_ token: Token, _ endTask: End) {
         guard token.id != .invalid else { return }
-        UIApplication.shared.endBackgroundTask(token.id)
+        endTask(token.id)
         token.id = .invalid
     }
 }
