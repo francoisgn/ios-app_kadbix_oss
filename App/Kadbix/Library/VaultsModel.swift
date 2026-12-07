@@ -55,10 +55,14 @@ final class VaultsModel {
         save()
     }
 
-    /// The vault's remembered key file, resolved like the vault itself; nil when none or when it no longer resolves.
-    func keyFile(for record: VaultRecord) async -> URL? {
-        guard let bookmark = record.keyFileBookmark, case .url(let url) = await resolver(bookmark) else { return nil }
-        return url
+    /// The vault's remembered key file, resolved like the vault itself (nil: none remembered).
+    func keyFile(for record: VaultRecord) async -> UnlockModel.RememberedKeyFile? {
+        guard let bookmark = record.keyFileBookmark else { return nil }
+        switch await resolver(bookmark) {
+        case .url(let url): return .found(url)
+        case .notFound: return .notFound
+        case .timedOut: return .unavailable
+        }
     }
 
     /// The vault's file, from its bookmark, to hand to the unlock screen; resolved off the main actor and within

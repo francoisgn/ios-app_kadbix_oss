@@ -95,8 +95,9 @@ final class VaultSession {
         path = [.vault]
         // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
         let key = url.standardizedFileURL.path(percentEncoded: false)
-        let record = vaults.library.records.first { $0.id == row } ?? vaults.library.records.first { $0.key == key }
-        lookUpKeyFile(record, for: url)
+        // The located row first; if it has no key file, the row already listed for that file (they merge on open).
+        let candidates = [vaults.library.records.first { $0.id == row }, vaults.library.records.first { $0.key == key }]
+        lookUpKeyFile(candidates.compactMap(\.self).first { $0.keyFileBookmark != nil }, for: url)
     }
 
     /// Resolves the row's remembered key file without holding up the unlock screen (review round 1: a hung provider
@@ -108,8 +109,7 @@ final class VaultSession {
         let vaults = vaults
         let unlock = unlock
         keyFileLookup = Task {
-            let found = await vaults.keyFile(for: record)
-            guard !Task.isCancelled else { return }
+            guard let found = await vaults.keyFile(for: record), !Task.isCancelled else { return }
             unlock.offerRememberedKeyFile(found, for: url)
         }
     }

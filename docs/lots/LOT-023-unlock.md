@@ -61,7 +61,10 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   location, never its content); opened without one, the old one is forgotten; a bookmark that cannot be made keeps
   the old one. It is offered again on every way back to that row: a tap on the row, "Locate…" on it, "Open Vault" on
   the same file. It is resolved after the unlock screen shows (a hung provider never holds the screen up), and used
-  only if the user has not chosen one meanwhile; one that no longer resolves is said on the screen.
+  only if the user has not chosen or removed one meanwhile, the same vault is still on screen, and no unlock runs or
+  opened (after a failed unlock it is still offered and clears the failure). One that no longer resolves is said on
+  the screen until the vault opens; a provider that times out says nothing (slow is not missing). A new lookup
+  cancels the pending one.
 
 ## Intended differences
 None.
@@ -78,13 +81,14 @@ scene), the session locking an opened vault, an open in progress and a typed pas
 wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
 the device-lock notification, and the cover above an open sheet.
 
-`KeyFileUnlockTests` (part 2, 11): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
+`KeyFileUnlockTests` (part 2, 16): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
 default opener's key-file errors; the model carrying the key file (and never showing the password in description,
 debug description or `dump`); a cancelled key-file picker; no change while opening; the session remembering,
 offering it through a row tap, "Locate…" and "Open Vault", saying when it is gone, and forgetting it; persistence.
 Seen red: the attempts rule reduced to what was typed; the second attempt removed; the picker target not reset; the
-opening guard removed; the lookup removed from `picked`; the session no longer remembering; the store dropping the
+opening guard removed; the lookup removed from `picked`; the lookup's cancellation, its guard, the user-choice flag,
+the bookmark-failure guard and the notice reset each removed (gated resolver tests); the session no longer remembering; the store dropping the
 field.
 Screenshots: `docs/assets/screenshots/lot-023/unlock-keyfile-*`.
 

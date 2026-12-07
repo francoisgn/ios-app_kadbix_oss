@@ -35,6 +35,8 @@ final class UnlockModel {
     private(set) var keyFileURL: URL?
     /// The key file remembered for this vault could not be found: the screen asks for it again.
     private(set) var rememberedKeyFileMissing = false
+    /// The user chose or removed a key file on this screen: a remembered one arriving later never overrides that.
+    private var keyFileSetByUser = false
     private(set) var phase = Phase.noFile
     var password = ""
     /// The open in progress, if any (tests await it).
@@ -51,20 +53,44 @@ final class UnlockModel {
         fileURL = url
         keyFileURL = keyFile
         rememberedKeyFileMissing = false
+        keyFileSetByUser = false
         phase = .locked
     }
 
-    /// The key file remembered for `vault`, once resolved (nil: not found). Ignored when another vault was chosen
-    /// meanwhile, when the user already chose a key file, or once an unlock started.
-    func offerRememberedKeyFile(_ url: URL?, for vault: URL) {
-        guard fileURL == vault, keyFileURL == nil, phase == .locked else { return }
-        if let url { keyFileURL = url } else { rememberedKeyFileMissing = true }
+    /// What looking up the remembered key file gave.
+    enum RememberedKeyFile: Equatable, Sendable {
+        case found(URL)
+        /// The bookmark no longer resolves: the screen says so.
+        case notFound
+        /// The provider did not answer in time: nothing is said (it may only be slow).
+        case unavailable
+    }
+
+    /// The key file remembered for `vault`, once resolved. Ignored when another vault was chosen meanwhile, when the
+    /// user chose or removed a key file, or while an unlock runs or after it opened; after a failed unlock it is
+    /// still offered (the failure is cleared: the next try uses it).
+    func offerRememberedKeyFile(_ result: RememberedKeyFile, for vault: URL) {
+        guard fileURL == vault, !keyFileSetByUser, keyFileURL == nil else { return }
+        switch phase {
+        case .locked, .failed: break
+        case .noFile, .opening, .opened: return
+        }
+        switch result {
+        case .found(let url):
+            keyFileURL = url
+            if case .failed = phase { phase = .locked }
+        case .notFound:
+            rememberedKeyFileMissing = true
+        case .unavailable:
+            break
+        }
     }
 
     /// Chooses or removes the key file; a failure shown for the previous one is cleared.
     func setKeyFile(_ url: URL?) {
         guard phase != .opening else { return }
         keyFileURL = url
+        keyFileSetByUser = true
         rememberedKeyFileMissing = false
         if case .failed = phase { phase = .locked }
     }
@@ -83,7 +109,9 @@ final class UnlockModel {
             // A lock (or another file) came first: the late result must not replace that state.
             guard !Task.isCancelled else { return }
             switch result {
-            case .success(let outline): phase = .opened(outline)
+            case .success(let outline):
+                rememberedKeyFileMissing = false
+                phase = .opened(outline)
             case .failure(let error): phase = .failed(error)
             }
         }
