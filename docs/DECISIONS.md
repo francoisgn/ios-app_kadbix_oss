@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-07 | security.clipboard_lifetime | A secret copied from Kadbix (generator, later entries) is local-only and leaves the clipboard after 60 seconds by default; the user can change the duration in Settings (#103, #87) | owner, Mac session chat 2026-12-07 ([#97](https://github.com/francoisgn/ios-app_kadbix_oss/issues/97#issuecomment-7462225644), option B) | in force |
 | 2026-12-06 | audit.common_passwords | The strength estimator uses a third-party public list of common passwords, credited, taken as published and pinned (SHA-256, source URL), never maintained or edited by the project; which list and its licence are checked at the source in the lot (#99) | owner, Mac session chat 2026-12-06 | in force |
 | 2026-12-06 | ui.password_audit | Every entry shows its password strength and whether the password is reused; browse menus sort and filter weak or reused passwords; reuse is computed per vault, in memory only, nothing persisted (#99) | owner, Mac session chat 2026-12-06 | in force |
 | 2026-12-06 | generator.wordlist | Passphrases use the EFF large word list (7 776 words, eff.org; CC BY 4.0 per EFF's site-wide notice), credited in About (#97) | owner, Mac session chat 2026-12-06 | in force |
