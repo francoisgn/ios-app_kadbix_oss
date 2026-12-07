@@ -48,6 +48,8 @@ final class VaultsModel {
     /// Remembers the key file a vault unlocked with (a bookmark of its location), or forgets it with nil.
     func rememberKeyFile(_ url: URL?, for id: VaultRecord.ID) {
         let bookmark = url.flatMap { try? VaultProbe.bookmark(for: $0) }
+        // A bookmark that could not be made does not erase the one the vault had (review round 1).
+        if url != nil, bookmark == nil { return }
         guard library.records.first(where: { $0.id == id })?.keyFileBookmark != bookmark else { return }
         library.setKeyFile(bookmark, for: id)
         save()

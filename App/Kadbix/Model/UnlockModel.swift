@@ -16,12 +16,15 @@ final class UnlockModel {
     }
 
     /// What unlocks a vault: the typed password and the chosen key file, if any (its location, never its content).
-    struct Credentials: Sendable, CustomStringConvertible {
+    struct Credentials: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         var password: String
         var keyFile: URL?
 
-        /// Never shows the password (AGENTS.md §3.8).
+        /// Never shows the password (AGENTS.md §3.8), like `CompositeKey` and `KeyFile`.
         var description: String { "Credentials(keyFile: \(keyFile != nil))" }
+        var debugDescription: String { description }
+        /// `dump` and debuggers that use the mirror see no password either.
+        var customMirror: Mirror { Mirror(self, children: ["hasKeyFile": keyFile != nil], displayStyle: .struct) }
     }
 
     /// Reads and opens a file with credentials; runs off the main actor. Injected so tests can drive the phases.
@@ -30,6 +33,8 @@ final class UnlockModel {
     private(set) var fileURL: URL?
     /// The key file chosen for this vault (LOT-023 part 2), kept when the vault locks.
     private(set) var keyFileURL: URL?
+    /// The key file remembered for this vault could not be found: the screen asks for it again.
+    private(set) var rememberedKeyFileMissing = false
     private(set) var phase = Phase.noFile
     var password = ""
     /// The open in progress, if any (tests await it).
@@ -45,13 +50,22 @@ final class UnlockModel {
         lock()
         fileURL = url
         keyFileURL = keyFile
+        rememberedKeyFileMissing = false
         phase = .locked
+    }
+
+    /// The key file remembered for `vault`, once resolved (nil: not found). Ignored when another vault was chosen
+    /// meanwhile, when the user already chose a key file, or once an unlock started.
+    func offerRememberedKeyFile(_ url: URL?, for vault: URL) {
+        guard fileURL == vault, keyFileURL == nil, phase == .locked else { return }
+        if let url { keyFileURL = url } else { rememberedKeyFileMissing = true }
     }
 
     /// Chooses or removes the key file; a failure shown for the previous one is cleared.
     func setKeyFile(_ url: URL?) {
         guard phase != .opening else { return }
         keyFileURL = url
+        rememberedKeyFileMissing = false
         if case .failed = phase { phase = .locked }
     }
 

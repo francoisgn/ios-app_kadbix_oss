@@ -621,6 +621,16 @@
         }
       }
     },
+    "The key file used last time was not found. Choose it again if this vault needs it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
+          }
+        }
+      }
+    },
     "The storage provider did not answer": {
       "localizations": {
         "fr": {

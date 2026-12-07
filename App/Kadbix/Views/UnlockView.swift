@@ -38,7 +38,11 @@ struct UnlockView: View {
                         .foregroundStyle(.primary)
                 }
             } footer: {
-                Text("Only if this vault uses one. Kadbix remembers where the key file is, never its content.")
+                if model.rememberedKeyFileMissing {
+                    Text("The key file used last time was not found. Choose it again if this vault needs it.")
+                } else {
+                    Text("Only if this vault uses one. Kadbix remembers where the key file is, never its content.")
+                }
             }
             .disabled(model.phase == .opening)
             Section {

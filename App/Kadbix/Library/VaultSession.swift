@@ -19,6 +19,8 @@ final class VaultSession {
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
+    /// The remembered key file being resolved for the vault on screen (tests await it).
+    private(set) var keyFileLookup: Task<Void, Never>?
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
     private(set) var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
@@ -91,6 +93,25 @@ final class VaultSession {
         locating = nil
         unlock.choose(url)
         path = [.vault]
+        // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
+        let key = url.standardizedFileURL.path(percentEncoded: false)
+        let record = vaults.library.records.first { $0.id == row } ?? vaults.library.records.first { $0.key == key }
+        lookUpKeyFile(record, for: url)
+    }
+
+    /// Resolves the row's remembered key file without holding up the unlock screen (review round 1: a hung provider
+    /// delayed it); a key file that no longer resolves is said on the screen.
+    private func lookUpKeyFile(_ record: VaultRecord?, for url: URL) {
+        keyFileLookup?.cancel()
+        keyFileLookup = nil
+        guard let record, record.keyFileBookmark != nil else { return }
+        let vaults = vaults
+        let unlock = unlock
+        keyFileLookup = Task {
+            let found = await vaults.keyFile(for: record)
+            guard !Task.isCancelled else { return }
+            unlock.offerRememberedKeyFile(found, for: url)
+        }
     }
 
     /// A row was tapped: reopen it from its bookmark, or locate it when the bookmark no longer resolves.
@@ -99,14 +120,14 @@ final class VaultSession {
         let mine = generation
         locating = nil
         let resolution = await vaults.resolve(record)
-        let keyFile = await vaults.keyFile(for: record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }
         switch resolution {
         case .url(let url):
             row = record.id
-            unlock.choose(url, keyFile: keyFile)
+            unlock.choose(url)
             path = [.vault]
+            lookUpKeyFile(record, for: url)
         case .notFound:
             locate(record)
         case .timedOut:

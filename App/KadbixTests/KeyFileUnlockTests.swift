@@ -44,6 +44,77 @@ struct KeyFileUnlockTests {
         }
     }
 
+    @Test("A vault with an EMPTY password and a key file (KeePassXC 2.7.10) opens with an empty field: second attempt")
+    func emptyPasswordAndKeyFile() throws {
+        let data = try DatabaseOpenerTests.fixture("keepassxc-2.7.10/kdbx-keyfile-emptypw.kdbx")
+        let key = try KeyFile(contentsOf: DatabaseOpenerTests.fixtures.appending(path: "keepassxc-2.7.10/kdbx-keyfile-emptypw.keyx"))
+        let outline = try DatabaseOpener.open(data, password: "", keyFile: key, options: DatabaseOpener.options())
+        // keepassxc-cli db-info: 1 group (the root), 0 entries (MANIFEST.md).
+        #expect(outline.groups.isEmpty && outline.entries.isEmpty)
+    }
+
+    @Test("A cancelled key-file picker does not turn the next vault pick into a key file")
+    func cancelledKeyFilePicker() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = try VaultSessionTests.session(sandbox)
+        let first = try sandbox.file("A.kdbx")
+        session.picked(first)
+        session.chooseKeyFile()
+        session.isImporting = false  // cancelled
+        session.path = []
+        session.openNew()
+        let second = try sandbox.file("B.kdbx")
+        session.picked(second)
+        #expect(session.unlock.fileURL == second)
+        #expect(session.unlock.keyFileURL == nil)
+    }
+
+    @Test("The key file cannot change while an unlock is in progress")
+    func noChangeWhileOpening() throws {
+        let model = UnlockModel { _, _ in
+            try? await Task.sleep(for: .seconds(30))
+            return .failure(.cancelled)
+        }
+        model.choose(UnlockModelTests.file)
+        model.unlock()
+        model.setKeyFile(Self.keyFileURL())
+        #expect(model.keyFileURL == nil)
+        model.lock()
+    }
+
+    @Test("Open Vault on a listed file, and Locate…, offer that row's key file; one that no longer resolves is said")
+    func pickedOffersKeyFile() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = try VaultSessionTests.session(sandbox)
+        let vault = try sandbox.file("A.kdbx")
+        let keyURL = try sandbox.file("a.key", bytes: 32)
+        session.picked(vault)
+        session.chooseKeyFile()
+        session.picked(keyURL)
+        await VaultSessionTests.unlockAndWait(session)
+        session.path = []
+        // Open Vault, same file again.
+        session.openNew()
+        session.picked(vault)
+        await session.keyFileLookup?.value
+        #expect(session.unlock.keyFileURL?.lastPathComponent == "a.key")
+        // Locate… the row onto a moved copy.
+        session.path = []
+        let record = try #require(session.vaults.library.records.first)
+        session.locate(record)
+        session.picked(try sandbox.file("Moved.kdbx"))
+        await session.keyFileLookup?.value
+        #expect(session.unlock.keyFileURL?.lastPathComponent == "a.key")
+        // The key file is gone: reopening the row's file says so ("Locate…" repoints the row only once it opens).
+        session.path = []
+        try FileManager.default.removeItem(at: keyURL)
+        session.openNew()
+        session.picked(vault)
+        await session.keyFileLookup?.value
+        #expect(session.unlock.keyFileURL == nil)
+        #expect(session.unlock.rememberedKeyFileMissing)
+    }
+
     @Test("An empty field with a key file tries no password, then the empty one; otherwise exactly what was typed")
     func attempts() {
         #expect(DatabaseOpener.passwordAttempts(typed: "", hasKeyFile: true) == [nil, ""])
@@ -94,7 +165,12 @@ struct KeyFileUnlockTests {
         #expect(model.keyFileURL == Self.keyFileURL(), "a lock keeps the key file's location")
         model.choose(UnlockModelTests.file)
         #expect(model.keyFileURL == nil, "another vault starts without it")
-        #expect("\(UnlockModel.Credentials(password: "secret-typed", keyFile: nil))".contains("secret-typed") == false)
+        let credentials = UnlockModel.Credentials(password: "secret-typed", keyFile: nil)
+        var dumped = ""
+        dump(credentials, to: &dumped)
+        for text in ["\(credentials)", String(reflecting: credentials), dumped] {
+            #expect(!text.contains("secret-typed"), "\(text)")
+        }
     }
 
     final class KeyProbe: @unchecked Sendable {
@@ -121,6 +197,7 @@ struct KeyFileUnlockTests {
         #expect(record.keyFileBookmark != nil)
         session.path = []
         await session.open(record)
+        await session.keyFileLookup?.value
         #expect(session.unlock.keyFileURL?.standardizedFileURL.path(percentEncoded: false)
             == keyURL.standardizedFileURL.path(percentEncoded: false))
         session.unlock.setKeyFile(nil)

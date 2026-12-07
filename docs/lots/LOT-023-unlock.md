@@ -11,8 +11,8 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 
 | Part | Content | PR |
 |---|---|---|
-| 1 | App-switcher cover, auto-lock (background delay, device lock) | this branch |
-| 2 | Key file: picked in Files, remembered per vault as a bookmark | `lot/unlock-keyfile` |
+| 1 | App-switcher cover, auto-lock (background delay, device lock) | #105 (merged) |
+| 2 | Key file: picked in Files, remembered per vault as a bookmark | #106 |
 | 3 | Face ID / Touch ID through the Keychain (`.biometryCurrentSet`), offered after the first unlock | next |
 
 ## Sources
@@ -58,7 +58,10 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - An empty password field with a key file is ambiguous (no password, or an empty one: two different composite keys,
   lesson K11): "no password" is tried first, then the empty password. A wrong key costs two derivations only then.
 - Once a vault opens, the key file it opened with is remembered on its row as a bookmark (`keyFileBookmark`, its
-  location, never its content) and offered again on the next open; opened without one, the old one is forgotten.
+  location, never its content); opened without one, the old one is forgotten; a bookmark that cannot be made keeps
+  the old one. It is offered again on every way back to that row: a tap on the row, "Locate…" on it, "Open Vault" on
+  the same file. It is resolved after the unlock screen shows (a hung provider never holds the screen up), and used
+  only if the user has not chosen one meanwhile; one that no longer resolves is said on the screen.
 
 ## Intended differences
 None.
@@ -75,14 +78,18 @@ scene), the session locking an opened vault, an open in progress and a typed pas
 wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
 the device-lock notification, and the cover above an open sheet.
 
-`KeyFileUnlockTests` (part 2, 7): password + key file (pykeepass) and the key-file-only vault made by KeePassXC 2.7.10
-(`keepassxc-2.7.10/kdbx-keyfile-only.*`, no password) open; the attempts rule; the default opener's key-file errors;
-the model carrying the key file; the session remembering and offering it, and forgetting it; persistence. Seen red:
-the attempts rule reduced to what was typed; the session no longer remembering; the store dropping the field.
+`KeyFileUnlockTests` (part 2, 11): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
+and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
+default opener's key-file errors; the model carrying the key file (and never showing the password in description,
+debug description or `dump`); a cancelled key-file picker; no change while opening; the session remembering,
+offering it through a row tap, "Locate…" and "Open Vault", saying when it is gone, and forgetting it; persistence.
+Seen red: the attempts rule reduced to what was typed; the second attempt removed; the picker target not reset; the
+opening guard removed; the lookup removed from `picked`; the session no longer remembering; the store dropping the
+field.
 Screenshots: `docs/assets/screenshots/lot-023/unlock-keyfile-*`.
 
 ## Pending
 - Owner: auto-lock delay and idle lock in the foreground (#32 comment); the delay becomes a setting with #103/#87.
-- Parts 2 and 3.
+- Part 3 (Face ID / Touch ID).
 
 ## Lessons
