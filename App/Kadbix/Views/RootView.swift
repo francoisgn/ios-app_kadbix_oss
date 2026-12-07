@@ -6,6 +6,11 @@ import UniformTypeIdentifiers
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
     @State private var session = VaultSession(vaults: VaultsModel(), unlock: UnlockModel())
+    @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @State private var cover = PrivacyCoverWindow()
+    @State private var grace = BackgroundGrace()
+    #endif
 
     var body: some View {
         @Bindable var session = session
@@ -23,6 +28,27 @@ struct RootView: View {
         }
         .onChange(of: session.unlock.phase) { session.unlockChanged() }
         .task { await session.vaults.checkAll() }
+        // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
+        .onChange(of: scenePhase) {
+            session.scenePhaseChanged(scenePhase)
+            #if os(iOS)
+            cover.update(scenePhase)
+            grace.apply(GraceRule.action(for: scenePhase, hasOpenVault: session.hasOpenVault))
+            #endif
+        }
+        #if os(iOS)
+        .background {
+            WindowSceneReader {
+                cover.scene = $0
+                // The scene may be found after the phase changed: apply the current phase now.
+                cover.update(scenePhase)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+            session.deviceLocked()
+            grace.end()
+        }
+        #endif
     }
 }
 

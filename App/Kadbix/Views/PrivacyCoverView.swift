@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MPL-2.0
+import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
+
+/// What the app switcher shows instead of the app (LOT-023, AGENTS.md §3.8): the app's symbol and name, nothing else.
+/// Shared view (ADR 0008).
+struct PrivacyCoverView: View {
+    var body: some View {
+        VStack(spacing: 12) {
+            Image(systemName: KadbixSymbol.vault.name)
+                .font(.system(size: 56, weight: .semibold))
+                .foregroundStyle(.tint)
+            Text(verbatim: "Kadbix").font(.title.weight(.semibold))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.background)
+        .accessibilityHidden(true)
+    }
+}
+
+#if os(iOS)
+/// Puts the cover in a window above every other window of the scene, sheets and alerts included, while the scene is
+/// not active (a SwiftUI overlay on the root would stay under a presented sheet). Source: `UIWindow.windowLevel`,
+/// "Windows are ordered by level" (UIKit, read 2026-12-07).
+@MainActor
+final class PrivacyCoverWindow {
+    weak var scene: UIWindowScene?
+    private var window: UIWindow?
+
+    var isShown: Bool { window != nil }
+    /// The level of the cover window while shown.
+    var windowLevel: UIWindow.Level? { window?.windowLevel }
+
+    func update(_ phase: ScenePhase) {
+        if PrivacyCover.covers(phase) { show() } else { hide() }
+    }
+
+    private func show() {
+        guard window == nil, let scene else { return }
+        let window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert + 1
+        window.rootViewController = UIHostingController(rootView: PrivacyCoverView())
+        window.isHidden = false
+        self.window = window
+    }
+
+    private func hide() {
+        window?.isHidden = true
+        window = nil
+    }
+}
+
+/// Finds the window scene a view is shown in (one per iPad window), for the cover.
+struct WindowSceneReader: UIViewRepresentable {
+    let found: (UIWindowScene) -> Void
+
+    func makeUIView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.found = found
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: ReaderView, context: Context) {
+        view.found = found
+    }
+
+    final class ReaderView: UIView {
+        var found: ((UIWindowScene) -> Void)?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if let scene = window?.windowScene { found?(scene) }
+        }
+    }
+}
+#endif
