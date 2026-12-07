@@ -37,6 +37,8 @@ final class UnlockModel {
     private(set) var rememberedKeyFileMissing = false
     /// The user chose or removed a key file on this screen: a remembered one arriving later never overrides that.
     private var keyFileSetByUser = false
+    /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
+    private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
     private(set) var phase = Phase.noFile
     var password = ""
     /// The open in progress, if any (tests await it).
@@ -54,6 +56,7 @@ final class UnlockModel {
         keyFileURL = keyFile
         rememberedKeyFileMissing = false
         keyFileSetByUser = false
+        heldRememberedKeyFile = nil
         phase = .locked
     }
 
@@ -73,7 +76,10 @@ final class UnlockModel {
         guard fileURL == vault, !keyFileSetByUser, keyFileURL == nil else { return }
         switch phase {
         case .locked, .failed: break
-        case .noFile, .opening, .opened: return
+        case .opening:
+            heldRememberedKeyFile = (result, vault)
+            return
+        case .noFile, .opened: return
         }
         switch result {
         case .found(let url):
@@ -111,8 +117,14 @@ final class UnlockModel {
             switch result {
             case .success(let outline):
                 rememberedKeyFileMissing = false
+                heldRememberedKeyFile = nil
                 phase = .opened(outline)
-            case .failure(let error): phase = .failed(error)
+            case .failure(let error):
+                phase = .failed(error)
+                if let held = heldRememberedKeyFile {
+                    heldRememberedKeyFile = nil
+                    offerRememberedKeyFile(held.result, for: held.vault)
+                }
             }
         }
     }
@@ -123,6 +135,11 @@ final class UnlockModel {
         openTask = nil
         password = ""
         phase = fileURL == nil ? .noFile : .locked
+        // An unlock cancelled while a remembered key file arrived: offer it now.
+        if let held = heldRememberedKeyFile {
+            heldRememberedKeyFile = nil
+            offerRememberedKeyFile(held.result, for: held.vault)
+        }
     }
 
     /// The app's opener: security-scoped read of the file (fileImporter, ADR 0004), then `DatabaseOpener`.
