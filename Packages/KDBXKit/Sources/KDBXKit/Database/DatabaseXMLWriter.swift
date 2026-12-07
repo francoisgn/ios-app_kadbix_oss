@@ -28,7 +28,8 @@ public enum DatabaseXMLWriteError: Error, Equatable, Sendable {
 /// - Times are Base64 of the Int64 seconds (KDBX 4, G9); `TBool` is "True"/"False", `TNullableBoolEx` "Null" too.
 /// - What is absent stays absent: an optional element is written when the model has it, a text element when it is not
 ///   empty (the reader reads an empty element as absent), so the 4.1 items appear only when used (G8).
-///   `Meta/HeaderHash` is never written: it exists only in KDBX 3.1, which is never written (lesson K10).
+///   `Meta/HeaderHash` is never written: it exists only in KDBX 3.1, and Kadbix writes KDBX 4.x only (a 3.1 vault
+///   is upgraded to a 4.x copy, never saved in place: docs/DECISIONS.md `format.kdbx31_save`).
 final class DatabaseXMLWriter {
     typealias WriteError = DatabaseXMLWriteError
 

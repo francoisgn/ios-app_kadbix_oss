@@ -159,7 +159,7 @@ struct DatabaseXMLWriterTests {
         #expect(text.hasSuffix("</KeePassFile>\n"))
     }
 
-    @Test("4.1 items only when the model has them; HeaderHash (KDBX 3.1) never written (K10); empty text omitted")
+    @Test("4.1 items only when the model has them; HeaderHash (KDBX 3.1) never written; empty text omitted")
     func optionalItems() throws {
         let xml = Reader.document(
             meta: "<HeaderHash>AAAA</HeaderHash><DatabaseName></DatabaseName>",
@@ -319,7 +319,7 @@ struct DatabaseXMLWriterFixtureTests {
         var original = try Database(payload: fixture.payload())
         let written = try Writer.write(original)
         let again = try Writer.reread(written)
-        original.meta.headerHash = nil // KDBX 3.1 only, never written (K10)
+        original.meta.headerHash = nil // KDBX 3.1 only, never written
         #expect(ModelDump.text(again) == ModelDump.text(original))
         #expect(try Writer.write(again) == written)
     }

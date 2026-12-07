@@ -40,7 +40,7 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 |---|---|
 | **Free, for real** | Every feature, no subscription, no ads, no analytics. MPL-2.0. |
 | **Your files** | Opens `.kdbx` on iCloud Drive, Dropbox, OneDrive, Google Drive, Nextcloud… through the Files app. No account, no server. |
-| **Standard** | KDBX 4.1 and 4.0 read and write, 3.1 read (decryption in LOT-018, XML model in LOT-010), from the [official specification](docs/specs/README.md); works with KeePass, KeePassXC and the others. |
+| **Standard** | KDBX 4.1 and 4.0 read and write, 3.1 read (decryption in LOT-018, XML model in LOT-010) and upgraded to a 4.x copy, never in place, from the [official specification](docs/specs/README.md); works with KeePass, KeePassXC and the others. |
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
 | **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults (from an entry with LOT-040); a copy stays on the device and expires. |

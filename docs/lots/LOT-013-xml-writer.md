@@ -40,7 +40,8 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
   `KeystrokeSequence`, icon `UUID` and `Data`, item `Key` and `Value`); a list element (`History`, `CustomData`,
   `CustomIcons`, `DeletedObjects`) when it has items or unknown content. So the 4.1 items (group `Tags`,
   `QualityCheck`, `PreviousParentGroup`, icon `Name`/`LastModificationTime`, item `LastModificationTime`) appear only
-  when used, which G8 counts on. `Meta/HeaderHash` is never written: KDBX 3.1 only, and 3.1 is read-only (K10).
+  when used, which G8 counts on. `Meta/HeaderHash` is never written: KDBX 3.1 only (KDBX 4 authenticates its header with the HMAC), and Kadbix writes
+  only KDBX 4.x.
 - **Values**: times as Base64 of the little-endian Int64 seconds (G9, whatever form was read); UUIDs and binary data
   Base64; `TBool` `True`/`False`; `TNullableBoolEx` `Null`/`True`/`False`; integers in decimal.
 - **Unknown content (G4)**: in each container, an unknown element is written before the first known child whose index
@@ -60,15 +61,18 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
 ### Part 2: file serialiser (pending)
 `KDBXDatabase.save`: inner header (stream ID 3, fresh 64-byte key, the pool deduplicated, G6), XML, GZip, outer cipher
 (AES-256-CBC or ChaCha20), HMAC block stream, outer header in ascending ID order (G5) with a fresh master seed and IV;
-version 4.0 or 4.1 by G8, never downgrading a file opened as 4.1; a database read from KDBX 3.1 is refused (read-only,
-K10). Read back after writing (ADR 0004).
+version 4.0 or 4.1 by G8, never downgrading a file opened as 4.1. A database read from KDBX 3.1 is never saved in
+place (owner decision `format.kdbx31_save`, docs/DECISIONS.md): the save refuses it unless the caller asks for the
+upgrade explicitly, and the app writes that 4.x copy to a new file, the original untouched (app flow: #107).
+Read back after writing (ADR 0004).
 
 ## Intended differences
 - Content, not bytes (G4): attribute order, quoting, character-reference spelling, CDATA boundaries, comments and empty
   elements are not reproduced. An unknown element may move by as many places as the file had known children the writer
   does not write (empty or absent ones); it never leaves its container and keeps its order among the unknown ones.
 - Unknown attributes of a KDBX 3.1 pool binary (`Binaries/Binary#<ID>`) have no place in a KDBX 4 document: not
-  written. 3.1 is read-only (K10), so no save reaches them.
+  written. Only the 3.1 → 4.x upgrade reaches them, and it writes a copy (`format.kdbx31_save`), so the original keeps
+  them; neither KeePass 2.62 nor KeePassXC writes any (G20).
 
 ## Data and compatibility
 None persisted. New internal API (`DatabaseXMLWriter`, `InnerRandomStream.protect`); new public error type
