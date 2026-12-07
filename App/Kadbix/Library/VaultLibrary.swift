@@ -31,6 +31,8 @@ struct VaultRecord: Identifiable, Equatable, Sendable {
     /// Position among the pinned vaults; nil when not pinned.
     var pinOrder: Int?
     var isHidden: Bool
+    /// The key file used to unlock this vault, as a bookmark (its location, never its content; LOT-023 part 2).
+    var keyFileBookmark: Data?
 }
 
 /// How the unpinned vaults are ordered.
@@ -71,6 +73,12 @@ struct VaultLibrary: Equatable, Sendable {
             }
             return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
+    }
+
+    /// Remembers (or forgets, with nil) the key file of a vault.
+    mutating func setKeyFile(_ bookmark: Data?, for id: VaultRecord.ID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].keyFileBookmark = bookmark
     }
 
     /// Records an open: updates a row (bookmark, path, place, dates, size) or adds one, and returns its id. The row is

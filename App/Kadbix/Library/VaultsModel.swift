@@ -45,6 +45,20 @@ final class VaultsModel {
         return id
     }
 
+    /// Remembers the key file a vault unlocked with (a bookmark of its location), or forgets it with nil.
+    func rememberKeyFile(_ url: URL?, for id: VaultRecord.ID) {
+        let bookmark = url.flatMap { try? VaultProbe.bookmark(for: $0) }
+        guard library.records.first(where: { $0.id == id })?.keyFileBookmark != bookmark else { return }
+        library.setKeyFile(bookmark, for: id)
+        save()
+    }
+
+    /// The vault's remembered key file, resolved like the vault itself; nil when none or when it no longer resolves.
+    func keyFile(for record: VaultRecord) async -> URL? {
+        guard let bookmark = record.keyFileBookmark, case .url(let url) = await resolver(bookmark) else { return nil }
+        return url
+    }
+
     /// The vault's file, from its bookmark, to hand to the unlock screen; resolved off the main actor and within
     /// `VaultProbe.timeout` (a provider can be slow to answer). A timeout is shown on the row.
     func resolve(_ record: VaultRecord) async -> VaultProbe.Resolution {

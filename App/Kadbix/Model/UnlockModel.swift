@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import KDBXKit
 import Observation
 
 /// State of the first screen: a chosen file, its password, then the opened outline or why it did not open.
@@ -14,10 +15,21 @@ final class UnlockModel {
         case failed(DatabaseOpenError)
     }
 
-    /// Reads and opens a file with a password; runs off the main actor. Injected so tests can drive the phases.
-    typealias Opener = @Sendable (URL, String) async -> Result<DatabaseOutline, DatabaseOpenError>
+    /// What unlocks a vault: the typed password and the chosen key file, if any (its location, never its content).
+    struct Credentials: Sendable, CustomStringConvertible {
+        var password: String
+        var keyFile: URL?
+
+        /// Never shows the password (AGENTS.md §3.8).
+        var description: String { "Credentials(keyFile: \(keyFile != nil))" }
+    }
+
+    /// Reads and opens a file with credentials; runs off the main actor. Injected so tests can drive the phases.
+    typealias Opener = @Sendable (URL, Credentials) async -> Result<DatabaseOutline, DatabaseOpenError>
 
     private(set) var fileURL: URL?
+    /// The key file chosen for this vault (LOT-023 part 2), kept when the vault locks.
+    private(set) var keyFileURL: URL?
     private(set) var phase = Phase.noFile
     var password = ""
     /// The open in progress, if any (tests await it).
@@ -29,22 +41,30 @@ final class UnlockModel {
     }
 
     /// The file the user picked in the Files app (ADR 0004: storage through the Files app, any provider).
-    func choose(_ url: URL) {
+    func choose(_ url: URL, keyFile: URL? = nil) {
         lock()
         fileURL = url
+        keyFileURL = keyFile
         phase = .locked
+    }
+
+    /// Chooses or removes the key file; a failure shown for the previous one is cleared.
+    func setKeyFile(_ url: URL?) {
+        guard phase != .opening else { return }
+        keyFileURL = url
+        if case .failed = phase { phase = .locked }
     }
 
     /// Opens the chosen file off the main actor; the password leaves the field as soon as it is used.
     func unlock() {
         guard let url = fileURL, phase != .opening else { return }
-        let password = password
+        let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
         phase = .opening
         let open = open
         openTask = Task {
             // The engine polls `Task.isCancelled` of the task it runs on: cancelling this one cancels that one.
-            let work = Task.detached(priority: .userInitiated) { await open(url, password) }
+            let work = Task.detached(priority: .userInitiated) { await open(url, credentials) }
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             // A lock (or another file) came first: the late result must not replace that state.
             guard !Task.isCancelled else { return }
@@ -64,7 +84,17 @@ final class UnlockModel {
     }
 
     /// The app's opener: security-scoped read of the file (fileImporter, ADR 0004), then `DatabaseOpener`.
-    nonisolated static func openFile(_ url: URL, password: String) async -> Result<DatabaseOutline, DatabaseOpenError> {
+    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<DatabaseOutline, DatabaseOpenError> {
+        var keyFile: KeyFile?
+        if let keyURL = credentials.keyFile {
+            let scoped = keyURL.startAccessingSecurityScopedResource()
+            defer { if scoped { keyURL.stopAccessingSecurityScopedResource() } }
+            do {
+                keyFile = try KeyFile(contentsOf: keyURL)
+            } catch {
+                return .failure(DatabaseOpenError(keyFile: error))
+            }
+        }
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         let data: Data
@@ -74,7 +104,7 @@ final class UnlockModel {
             return .failure(.unreadable)
         }
         return Result { () throws(DatabaseOpenError) in
-            try DatabaseOpener.open(data, password: password, options: DatabaseOpener.options())
+            try DatabaseOpener.open(data, password: credentials.password, keyFile: keyFile, options: DatabaseOpener.options())
         }
     }
 }

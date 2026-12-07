@@ -4,6 +4,8 @@ import SwiftUI
 /// Password entry for the chosen file, with the reason of the last failure.
 struct UnlockView: View {
     @Bindable var model: UnlockModel
+    /// Opens the file picker for the key file (one picker for the app, in RootView).
+    let chooseKeyFile: () -> Void
     @FocusState private var passwordFocused: Bool
 
     var body: some View {
@@ -22,6 +24,23 @@ struct UnlockView: View {
                         .foregroundStyle(.red)
                 }
             }
+            Section {
+                if let keyFile = model.keyFileURL {
+                    LabeledContent("Key File") {
+                        Text(verbatim: keyFile.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    }
+                    Button("Remove Key File", systemImage: KadbixSymbol.remove.name, role: .destructive) {
+                        model.setKeyFile(nil)
+                    }
+                } else {
+                    // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                    Button("Choose Key File…", systemImage: KadbixSymbol.keyFile.name, action: chooseKeyFile)
+                        .foregroundStyle(.primary)
+                }
+            } footer: {
+                Text("Only if this vault uses one. Kadbix remembers where the key file is, never its content.")
+            }
+            .disabled(model.phase == .opening)
             Section {
                 Button {
                     model.unlock()
@@ -54,7 +73,7 @@ extension DatabaseOpenError {
     /// What the user is told.
     var message: LocalizedStringKey {
         switch self {
-        case .wrongPassword: "Wrong password, or the file was altered."
+        case .wrongPassword: "Wrong password or key file, or the file was altered."
         case .notADatabase: "This file is not a KeePass database."
         case .unsupported: "This vault uses a format this version cannot read yet."
         case .kdfMemoryAboveLimit: "This vault needs more memory to unlock than this device allows."
@@ -62,6 +81,8 @@ extension DatabaseOpenError {
         case .damaged: "This vault is damaged."
         case .unreadable: "The file cannot be read. Check that it is downloaded and try again."
         case .tooLarge: "This vault is larger than this device can open."
+        case .keyFileUnreadable: "The key file cannot be read. Check that it is downloaded and try again."
+        case .keyFileInvalid: "This file is not a valid key file, or it is damaged."
         }
     }
 }

@@ -16,6 +16,9 @@ final class VaultSession {
         didSet { if path.isEmpty { leave() } }
     }
     var isImporting = false
+    /// What the file picker is choosing.
+    enum ImportTarget: Equatable { case vault, keyFile }
+    private(set) var importTarget = ImportTarget.vault
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
     private(set) var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
@@ -58,6 +61,7 @@ final class VaultSession {
     func openNew() {
         generation += 1
         locating = nil
+        importTarget = .vault
         isImporting = true
     }
 
@@ -65,11 +69,23 @@ final class VaultSession {
     func locate(_ record: VaultRecord) {
         generation += 1
         locating = record.id
+        importTarget = .vault
+        isImporting = true
+    }
+
+    /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
+    func chooseKeyFile() {
+        importTarget = .keyFile
         isImporting = true
     }
 
     /// The picker returned a file.
     func picked(_ url: URL) {
+        if importTarget == .keyFile {
+            importTarget = .vault
+            unlock.setKeyFile(url)
+            return
+        }
         generation += 1
         row = locating
         locating = nil
@@ -83,12 +99,13 @@ final class VaultSession {
         let mine = generation
         locating = nil
         let resolution = await vaults.resolve(record)
+        let keyFile = await vaults.keyFile(for: record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }
         switch resolution {
         case .url(let url):
             row = record.id
-            unlock.choose(url)
+            unlock.choose(url, keyFile: keyFile)
             path = [.vault]
         case .notFound:
             locate(record)
@@ -101,6 +118,8 @@ final class VaultSession {
     func unlockChanged() {
         guard case .opened = unlock.phase, let url = unlock.fileURL else { return }
         row = try? vaults.recordOpened(url, row: row)
+        // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
+        if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
     }
 
     /// Leaving a vault locks it: the unlocked state must not outlive its screen.

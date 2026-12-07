@@ -31,8 +31,8 @@ struct UnlockModelTests {
     func unlockClearsPassword() async throws {
         let outline = try Self.outline()
         let probe = Probe()
-        let model = UnlockModel { _, password in
-            probe.record(password)
+        let model = UnlockModel { _, credentials in
+            probe.record(credentials.password)
             return .success(outline)
         }
         #expect(model.phase == .noFile)
@@ -108,8 +108,8 @@ struct UnlockModelTests {
     @Test("Unlock without a chosen file, or while opening, does nothing")
     func guards() async {
         let probe = Probe()
-        let model = UnlockModel { _, password in
-            probe.record(password)
+        let model = UnlockModel { _, credentials in
+            probe.record(credentials.password)
             return .failure(.damaged)
         }
         model.unlock()
@@ -125,9 +125,9 @@ struct UnlockModelTests {
     @Test("The default opener reads the file it is given, and reports an unreadable one")
     func defaultOpener() async throws {
         let url = DatabaseOpenerTests.fixtures.appending(path: "pykeepass/kdbx40-argon2d-aes.kdbx")
-        let result = await UnlockModel.openFile(url, password: try DatabaseOpenerTests.password())
+        let result = await UnlockModel.openFile(url, credentials: .init(password: try DatabaseOpenerTests.password()))
         #expect(result == .success(try Self.outline()))
-        let missing = await UnlockModel.openFile(url.appending(path: "missing"), password: "")
+        let missing = await UnlockModel.openFile(url.appending(path: "missing"), credentials: .init(password: ""))
         #expect(missing == .failure(.unreadable))
     }
 }

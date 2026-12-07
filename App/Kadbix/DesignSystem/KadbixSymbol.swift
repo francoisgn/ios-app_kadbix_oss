@@ -51,6 +51,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case copied
     /// Put the generated value into the entry being edited.
     case useValue
+    /// A key file (choose one to unlock a vault).
+    case keyFile
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -90,6 +92,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .copy: "doc.on.doc"
         case .copied: "checkmark"
         case .useValue: "checkmark.circle"
+        case .keyFile: "lock.doc"
         }
     }
 }
