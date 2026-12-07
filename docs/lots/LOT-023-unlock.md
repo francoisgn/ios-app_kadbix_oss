@@ -1,0 +1,55 @@
+# LOT-023: Unlock (password, key file, Face ID / Touch ID, auto-lock, app-switcher privacy)
+
+- **Module / layer:** app
+- **Model:** Claude Opus 5.5 (kadbix.mac.opus) → Fable 5.2
+- **Difficulty:** hard, split into three PRs (below)
+- **Issue:** #32  ·  **Depends on:** LOT-022 #31 (closed); M1 #4 (still open for #21 and #79, neither used here)
+
+## Summary
+An open vault never shows in the app switcher and locks by itself. Then: unlock with a key file, and with Face ID /
+Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
+
+| Part | Content | PR |
+|---|---|---|
+| 1 | App-switcher cover, auto-lock (background delay, device lock) | this branch |
+| 2 | Key file: picked in Files, remembered per vault as a bookmark | next |
+| 3 | Face ID / Touch ID through the Keychain (`.biometryCurrentSet`), offered after the first unlock | next |
+
+## Sources
+- `ScenePhase` (SwiftUI): `.active` "The scene is in the foreground and interactive"; `.inactive` "The scene is in
+  the foreground but should pause its work"; `.background` "The scene isn't currently visible in the UI" (read
+  2026-12-07).
+- `UIApplication.protectedDataWillBecomeUnavailableNotification` (UIKit): posted shortly before protected files
+  become unavailable, that is when the device locks with a passcode set (read 2026-12-07).
+- `UIWindow.windowLevel` (UIKit): windows are ordered by level; the cover uses `.alert + 1`, above sheets and alerts.
+- The snapshot the system shows in the app switcher is taken after the scene leaves `active`: verified on the
+  iPhone 17 simulator (iOS 27.2), `Library/SplashBoard/Snapshots/sceneID:*` read after launching Safari
+  (`docs/assets/screenshots/lot-023/`).
+
+## Behaviour
+- **Cover**: whenever the scene is not active, a window holding `PrivacyCoverView` (symbol + name) lies above every
+  window of that scene, sheets included; removed when the scene is active again. One per scene (iPad windows).
+- **Auto-lock** (`AutoLock`): the clock starts when the scene enters the background; coming back after the delay or
+  more locks the open vault (`UnlockModel.lock()`, the password field is cleared, an open in progress is cancelled).
+  `inactive` alone (app switcher, Control Center, a system alert) never locks. A clock set back while away locks.
+  Delay 0 locks on entering the background.
+- **Device lock**: `protectedDataWillBecomeUnavailable` locks at once.
+- Defaults (provisional, owner question on #32): 60 s in the background; device lock immediate.
+
+## Intended differences
+None.
+
+## Data and compatibility
+None (nothing persisted in part 1).
+
+## Tests
+`AutoLockTests`: background delay, inactive never locks, delay 0, clock set back, cover rule, the session locking an
+opened vault through `scenePhaseChanged` and `deviceLocked`. Seen red: wiring removed from the session; the clock
+guard removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
+the device-lock notification, and the cover above an open sheet.
+
+## Pending
+- Owner: auto-lock delay and idle lock in the foreground (#32 comment); the delay becomes a setting with #103/#87.
+- Parts 2 and 3.
+
+## Lessons

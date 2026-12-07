@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import Observation
+import SwiftUI
 
 /// The app's navigation between "My Vaults" and a vault (docs/DECISIONS.md ui.home), kept out of the views so it is
 /// tested: which row an open updates (reopen, "Locate…"), the picker, and locking when the user leaves a vault.
@@ -21,10 +22,29 @@ final class VaultSession {
     private var locating: VaultRecord.ID?
     /// Bumped by every user action: an open still resolving its bookmark when a newer action came is dropped.
     private var generation = 0
+    /// When the open vault locks by itself (LOT-023).
+    private let autoLock = AutoLock()
 
     init(vaults: VaultsModel, unlock: UnlockModel) {
         self.vaults = vaults
         self.unlock = unlock
+    }
+
+    /// The scene changed phase: the vault locks when the auto-lock policy says so.
+    func scenePhaseChanged(_ phase: ScenePhase, at now: Date = .now) {
+        if autoLock.handle(phase, at: now) { lockOpenVault() }
+    }
+
+    /// The device locked (protected data about to become unavailable): the vault locks at once.
+    func deviceLocked() {
+        lockOpenVault()
+    }
+
+    private func lockOpenVault() {
+        switch unlock.phase {
+        case .opened, .opening: unlock.lock()
+        case .noFile, .locked, .failed: break
+        }
     }
 
     /// "Open Vault": pick a new file.
