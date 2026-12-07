@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+#if os(iOS)
+import UIKit
+import UniformTypeIdentifiers
+#endif
+
+/// Copies a secret so that it stays on this device and leaves the pasteboard on its own (AGENTS.md §3.8). Sources:
+/// `UIPasteboard.setItems(_:options:)`; `UIPasteboard.OptionsKey.localOnly`: "the pasteboard items should not be
+/// available to other devices through the Handoff feature"; `.expirationDate`: "The time and date that you want the
+/// system to remove the pasteboard items from the pasteboard" (UIKit, iOS 10+, read 2026-12-06).
+enum SecurePasteboard {
+    /// How long a copied secret stays (provisional until an owner decision; #97).
+    static let lifetime: TimeInterval = 60
+
+    /// The lifetime in words, in the user's language ("1 minute", « 1 minute »).
+    static var lifetimeText: String {
+        Duration.seconds(lifetime).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+    }
+
+    /// Copies `value`; false where the platform has no expiring pasteboard yet (macOS, ADR 0008 M7).
+    @MainActor
+    @discardableResult
+    static func copy(_ value: String, now: Date = .now) -> Bool {
+        #if os(iOS)
+        UIPasteboard.general.setItems([[UTType.plainText.identifier: value]], options: options(now: now))
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    #if os(iOS)
+    /// Local-only (no Handoff), removed by the system after `lifetime`.
+    static func options(now: Date) -> [UIPasteboard.OptionsKey: Any] {
+        [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime)]
+    }
+    #endif
+}

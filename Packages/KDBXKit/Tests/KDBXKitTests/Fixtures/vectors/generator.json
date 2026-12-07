@@ -1,0 +1,42 @@
+[
+ {
+  "id": "eff-wordlist",
+  "group": "wordlist",
+  "source": "https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt, downloaded 2026-12-06; 7,776 words per https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases",
+  "sha256": "addd35536511597a02fa0a9ff1e5284677b8883b83e986e43f15a3db996b903e",
+  "words": "7776",
+  "first": "abacus",
+  "last": "zoom"
+ },
+ {
+  "id": "entropy-lowercase-10",
+  "group": "entropy",
+  "source": "log2(26^10), one group: no constraint",
+  "groups": "lowercase",
+  "length": "10",
+  "bits": "47.004397181410916"
+ },
+ {
+  "id": "entropy-passphrase-6",
+  "group": "entropy",
+  "source": "6 words uniform over 7,776: 6·log2(7776)",
+  "words": "6",
+  "bits": "77.54887502163469"
+ },
+ {
+  "id": "entropy-passphrase-6-digit",
+  "group": "entropy",
+  "source": "6 words + one digit (0-9) appended to one of the 6 words: 6·log2(7776) + log2(10·6)",
+  "words": "6",
+  "digit": "true",
+  "bits": "83.4557656172432"
+ },
+ {
+  "id": "strength-thresholds",
+  "group": "strength",
+  "source": "project thresholds (issue #97, docs/DESIGN.md §Password strength): weak < 40 bits ≤ fair < 60 ≤ strong < 80 ≤ very strong",
+  "weak": "40",
+  "fair": "60",
+  "strong": "80"
+ }
+]

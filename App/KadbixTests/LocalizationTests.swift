@@ -61,7 +61,7 @@ struct LocalizationTests {
     static func sourceStrings() throws -> Set<String> {
         let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Kadbix/Views")
-        let calls = #"(?:Text|Button|Label|Section|Toggle|Menu|Picker|ContentUnavailableView|navigationTitle)"#
+        let calls = #"(?:Text|Button|Label|LabeledContent|Section|Toggle|Menu|Picker|ContentUnavailableView|navigationTitle)"#
             + #"\(\s*"((?:[^"\\]|\\\((?:[^()"]|\([^()]*\))*\))*)""#
         let cases = #"case \.\w+(?:\([^)]*\))?: "([^"\\]*)""#
         // SecureField and String(localized:) take keys too; a ternary between two literals gives two keys.

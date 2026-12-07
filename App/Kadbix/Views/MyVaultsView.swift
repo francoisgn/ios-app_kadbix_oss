@@ -11,6 +11,8 @@ struct MyVaultsView: View {
     let openNew: () -> Void
     let locate: (VaultRecord) -> Void
 
+    @State private var generator: GeneratorModel?
+
     var body: some View {
         List {
             if !vaults.library.pinned.isEmpty {
@@ -39,9 +41,13 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
+        .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
             }
             ToolbarItem(placement: .secondaryAction) {
                 Menu("Sort", systemImage: KadbixSymbol.sort.name) {
