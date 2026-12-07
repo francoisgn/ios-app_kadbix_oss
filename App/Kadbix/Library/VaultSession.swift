@@ -31,7 +31,7 @@ final class VaultSession {
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
-    func scenePhaseChanged(_ phase: ScenePhase, at now: Date = .now) {
+    func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
         if autoLock.handle(phase, at: now) { lockOpenVault() }
     }
 
@@ -40,11 +40,18 @@ final class VaultSession {
         lockOpenVault()
     }
 
-    private func lockOpenVault() {
+    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
+    var hasOpenVault: Bool {
         switch unlock.phase {
-        case .opened, .opening: unlock.lock()
-        case .noFile, .locked, .failed: break
+        case .opened, .opening: true
+        case .noFile, .locked, .failed: false
         }
+    }
+
+    /// Locks whatever state the unlock screen is in: an open vault closes, an open in progress is cancelled, and a
+    /// typed password that was never submitted is cleared too (review round 1).
+    private func lockOpenVault() {
+        unlock.lock()
     }
 
     /// "Open Vault": pick a new file.

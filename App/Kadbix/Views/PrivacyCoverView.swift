@@ -30,6 +30,8 @@ final class PrivacyCoverWindow {
     private var window: UIWindow?
 
     var isShown: Bool { window != nil }
+    /// The level of the cover window while shown.
+    var windowLevel: UIWindow.Level? { window?.windowLevel }
 
     func update(_ phase: ScenePhase) {
         if PrivacyCover.covers(phase) { show() } else { hide() }

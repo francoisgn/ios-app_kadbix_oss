@@ -21,6 +21,10 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   2026-12-07).
 - `UIApplication.protectedDataWillBecomeUnavailableNotification` (UIKit): posted shortly before protected files
   become unavailable, that is when the device locks with a passcode set (read 2026-12-07).
+- `ContinuousClock` (Swift standard library): "a clock that measures time that always increments and does not stop
+  incrementing while the system is asleep" (read 2026-12-07): the time away cannot be shortened by changing the date.
+- `UIApplication.beginBackgroundTask(withName:expirationHandler:)` (UIKit): "Marks the start of a task that should
+  continue if the app enters the background" (read 2026-12-07).
 - `UIWindow.windowLevel` (UIKit): windows are ordered by level; the cover uses `.alert + 1`, above sheets and alerts.
 - The snapshot the system shows in the app switcher is taken after the scene leaves `active`: verified on the
   iPhone 17 simulator (iOS 27.2), `Library/SplashBoard/Snapshots/sceneID:*` read after launching Safari
@@ -29,11 +33,18 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 ## Behaviour
 - **Cover**: whenever the scene is not active, a window holding `PrivacyCoverView` (symbol + name) lies above every
   window of that scene, sheets included; removed when the scene is active again. One per scene (iPad windows).
-- **Auto-lock** (`AutoLock`): the clock starts when the scene enters the background; coming back after the delay or
-  more locks the open vault (`UnlockModel.lock()`, the password field is cleared, an open in progress is cancelled).
-  `inactive` alone (app switcher, Control Center, a system alert) never locks. A clock set back while away locks.
-  Delay 0 locks on entering the background.
-- **Device lock**: `protectedDataWillBecomeUnavailable` locks at once.
+- **Auto-lock** (`AutoLock`, monotonic `ContinuousClock`): the clock starts when the scene first enters the
+  background; coming back after the delay or more locks (`UnlockModel.lock()`: the vault closes, an open in progress
+  is cancelled, a typed password is cleared). `inactive` alone (app switcher, Control Center, a system alert) never
+  locks; coming back resets the clock. Delay 0 locks on entering the background.
+- **Device lock**: `protectedDataWillBecomeUnavailable` locks at once. A suspended app receives no notification, so
+  while a vault is open the app holds a short background task after leaving (`BackgroundGrace`), ended on return,
+  on the device lock, or when the system expires it. **Not verified yet**: the notification never fires on the
+  simulator; to confirm on a device (needs the Apple ID in Xcode, see #32). Without a passcode there is no device-lock
+  notification: only the delay applies.
+- **Known limit**: a vault left in the background past the delay stays decrypted in memory until the app comes back
+  (then locks before showing anything) or the system ends the process; the background task lasts less than the
+  default delay. A lock inside the background task's time is part 3's question (Face ID makes an immediate lock cheap).
 - Defaults (provisional, owner question on #32): 60 s in the background; device lock immediate.
 
 ## Intended differences
@@ -43,9 +54,10 @@ None.
 None (nothing persisted in part 1).
 
 ## Tests
-`AutoLockTests`: background delay, inactive never locks, delay 0, clock set back, cover rule, the session locking an
-opened vault through `scenePhaseChanged` and `deviceLocked`. Seen red: wiring removed from the session; the clock
-guard removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
+`AutoLockTests` (9): background delay, a second background keeps the start, inactive never locks, return resets,
+delay 0, cover rule, the cover window (shown above `.alert` while not active, gone when active, nothing without a
+scene), the session locking an opened vault, an open in progress and a typed password. Seen red: wiring removed from
+the session; first-background guard removed; reset on return removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
 the device-lock notification, and the cover above an open sheet.
 
 ## Pending

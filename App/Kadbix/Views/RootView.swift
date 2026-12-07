@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
+    @State private var grace = BackgroundGrace()
     #endif
 
     var body: some View {
@@ -32,12 +33,24 @@ struct RootView: View {
             session.scenePhaseChanged(scenePhase)
             #if os(iOS)
             cover.update(scenePhase)
+            switch scenePhase {
+            case .background where session.hasOpenVault: grace.begin()
+            case .active: grace.end()
+            default: break
+            }
             #endif
         }
         #if os(iOS)
-        .background { WindowSceneReader { cover.scene = $0 } }
+        .background {
+            WindowSceneReader {
+                cover.scene = $0
+                // The scene may be found after the phase changed: apply the current phase now.
+                cover.update(scenePhase)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
             session.deviceLocked()
+            grace.end()
         }
         #endif
     }
