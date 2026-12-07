@@ -1,6 +1,6 @@
 ---
 name: doc-steward
-description: Keeps the documentation true, up to date and readable (Belayline, STEWARDS.md §2): compares docs with merged code, keeps the README to the standard (badges, Excalidraw architecture diagram, lot progress), repairs links and tables, opens a draft docs PR. Started by doc-steward.yml after a merge (only the files the `Docs:` lines name), or on demand for a full review.
+description: Keeps the documentation true and readable (STEWARDS.md §2): compares docs with merged code, keeps the README to the standard, repairs links and tables, opens a draft docs PR. Started by doc-steward.yml after a merge (only the files the `Docs:` lines name), or on demand for a full review.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---

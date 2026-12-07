@@ -81,7 +81,7 @@ fixes nothing itself: it alerts the orchestrator, which stops a loop, nudges a s
 
 ## 4. Status report for a non-technical audience
 
-Produced by the orchestrator (skill `/status-report`), from the dashboard and the issues. No jargon, no
+Produced by the orchestrator when the operator types `/status-report`, from the dashboard and the issues. No jargon, no
 SHAs, clickable links.
 
 ```text

@@ -1,6 +1,6 @@
 ---
 name: readme-update
-description: Brings the project README up to the Belayline standard and keeps it true (technology badges in the header, product image, Excalidraw architecture diagram, lot progress table, getting started, Contributing section). Use at the end of a lot, after a merge that changes the architecture or the state of a lot, or when the README is missing, empty or out of date.
+description: Brings the project README up to the Belayline standard and keeps it true (badges, product image, Excalidraw architecture diagram, lot progress table, getting started, Contributing). Use at the end of a lot, after a merge that changes the architecture or a lot state, or when the README is missing, empty or out of date.
 argument-hint: "[lot or section to update, default: everything]"
 ---
 
@@ -21,7 +21,8 @@ is not put back.
    arrow. A text overflow reported by the render gets fixed (wider box or shorter text).
 4. **Progress**: never write the rows by hand. `python3 .harness/scripts/readme-progress.py` (token in `GH_TOKEN`)
    regenerates the block between `<!-- harness:begin progress -->` and `<!-- harness:end progress -->` from GitHub
-   now: one row per `type: epic` lot (otherwise per milestone), state read from the issues and their PRs. Exit 2
+   now: one row per `type: epic` lot (otherwise per milestone), state read from the issues and their PRs, with the
+   `LOT-…` ids of the sub-issues in a Lots column. Exit 2
    (no token, no network, no markers): say so in the report, leave the block as it is; add the markers if they are
    missing. A ⚠ in a row (epic without sub-issue, zero or several `status:` labels) is fixed on the issue, not in
    the README.

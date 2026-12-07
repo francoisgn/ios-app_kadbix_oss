@@ -36,6 +36,9 @@ import time
 AGENT_PREFIXES = ("claude/",)
 AGENT_BODY_RE = re.compile(r"^Claim:[ \t]*(?!human/)\S+|Generated with \[Claude Code\]", re.M)
 LABEL_CLAIMED = "status: claimed"
+CLAIM_RE = re.compile(r"^/claim[ \t]+(\S+)")
+RELEASE_RE = re.compile(r"^/release(?:[ \t]+(\S+))?[ \t]*$")
+MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")   # only their claims count (CONVENTIONS.md §GitHub comments)
 BOTTLENECK_LABELS = ("status: blocked", "status: needs-decision")
 HIGH_PRIORITY_LABELS = ("priority: critical", "priority: high")
 ON_HOLD_LABEL = "status: on-hold"   # held by a decision: listed apart, neither a bottleneck nor ready
@@ -402,6 +405,34 @@ def ci_health(data, now):
             "stuck": {"queued": queued, "long": long_jobs, "error": error, "unchecked": unchecked(cand["stuck"])}}
 
 
+def tested_pushes(runs):
+    """{head branch: set of SHAs}: one CI run = one tested push on the PR, i.e. the distinct SHAs of the
+    `pull_request` runs of its branch. Neither the number of workflows per push nor the push/schedule runs of a
+    promotion branch (develop) count, nor do runs that were entirely skipped or cancelled: pushing often on a draft
+    costs nothing and is not a loop (CI-BUDGET §2). Shared with pr-kpis.py."""
+    pushes = {}
+    for r in runs:
+        if r.get("event") == "pull_request" and r.get("conclusion") not in ("skipped", "cancelled"):
+            pushes.setdefault(r.get("head_branch"), set()).add(r.get("head_sha"))
+    return pushes
+
+
+def claim_holder(comments):
+    """Id of the active `/claim` after replaying the issue comments in order (members only, first claim wins,
+    `/release` hands it back), or None. Same rule as orch-state.py."""
+    holder = None
+    for c in comments if isinstance(comments, list) else []:
+        if c.get("author_association") not in MEMBERS:
+            continue
+        line = ((c.get("body") or "").replace("\r", "").split("\n", 1)[0]).strip()
+        claim, release = CLAIM_RE.match(line), RELEASE_RE.match(line)
+        if claim and holder is None:
+            holder = claim.group(1)
+        elif release and holder and release.group(1) in (None, holder):
+            holder = None
+    return holder
+
+
 def analyse(data, now, stall_hours=24, draft_stall_hours=120, max_ci_runs=6, max_review_rounds=3, window_days=14,
             max_problem_ratio=50):
     """Compute the report from {"issues", "pulls", "runs"} (shapes of the GitHub REST API)."""
@@ -417,20 +448,14 @@ def analyse(data, now, stall_hours=24, draft_stall_hours=120, max_ci_runs=6, max
         if LABEL_CLAIMED in _labels(i) and idle > stall_hours:
             stalled.append({"kind": "issue", "number": i["number"], "title": i["title"], "idle_hours": round(idle),
                             "high_priority": any(lb in HIGH_PRIORITY_LABELS for lb in _labels(i)),
-                            "url": i.get("html_url")})
+                            "agent": claim_holder(i.get("claim_comments")), "url": i.get("html_url")})
     for p in open_pulls:
         idle = _hours(now - parse_time(p["updated_at"]))
         if idle > (draft_stall_hours if p.get("draft") else stall_hours):
             stalled.append({"kind": "PR", "number": p["number"], "title": p["title"], "idle_hours": round(idle),
-                            "high_priority": False, "url": p.get("html_url")})
+                            "high_priority": False, "agent": None, "url": p.get("html_url")})
 
-    # One CI run = one tested push on the PR: distinct SHAs of the `pull_request` runs of its branch. Neither the number
-    # of workflows per push nor the push/schedule runs of a promotion branch (develop) count, nor do runs that were
-    # entirely skipped or cancelled: pushing often on a draft costs nothing and is not a loop (CI-BUDGET §2).
-    pushes_by_branch = {}
-    for r in runs:
-        if r.get("event") == "pull_request" and r.get("conclusion") not in ("skipped", "cancelled"):
-            pushes_by_branch.setdefault(r.get("head_branch"), set()).add(r.get("head_sha"))
+    pushes_by_branch = tested_pushes(runs)
     loops = []
     for p in open_pulls:
         n_runs = len(pushes_by_branch.get(p["head"]["ref"], ()))
@@ -593,9 +618,9 @@ def render_markdown(r, repo):
         out += [f"| #{h['number']} | {_cell(h['title'])} |" for h in r["on_hold"]]
     out += ["", "## Stalled (no activity)", ""]
     if r["stalled"]:
-        out += ["| Item | Title | Idle for |", "|---|---|---|"]
+        out += ["| Item | Title | Agent | Idle for |", "|---|---|---|---|"]
         out += [f"| {s['kind']} #{s['number']}{' 🔴' if s['high_priority'] else ''} | {_cell(s['title'])} | "
-                f"{s['idle_hours']} h |" for s in r["stalled"]]
+                f"{_cell(s['agent']) if s.get('agent') else '—'} | {s['idle_hours']} h |" for s in r["stalled"]]
     else:
         out.append("- Nothing.")
     out += ["", "## Loops (CI or review going round in circles)", ""]
@@ -708,12 +733,17 @@ def _gh(path):
     return items
 
 
-def collect(repo, window_days):
+def collect(repo, window_days, stall_hours=24):
     since = format_time(time.time() - max(window_days, 30) * 86400)
     # Open: all of them, without `since` (a claim idle for a long time is the worst stall);
     # closed: the window only. Milestones: API counters, exact however old the issues are.
     issues = _gh(f"repos/{repo}/issues?state=open&per_page=100")
     issues += _gh(f"repos/{repo}/issues?state=closed&per_page=100&since={since}")
+    stall_cut = time.time() - stall_hours * 3600
+    for i in issues:   # the agent id of a stalled claim: one extra call per idle claimed open issue
+        if (i["state"] == "open" and "pull_request" not in i and LABEL_CLAIMED in _labels(i)
+                and parse_time(i["updated_at"]) < stall_cut):
+            i["claim_comments"] = _gh(f"repos/{repo}/issues/{i['number']}/comments?per_page=100")
     milestones = _gh(f"repos/{repo}/milestones?state=open&per_page=100")
     pulls = _gh(f"repos/{repo}/pulls?state=all&per_page=100&sort=updated&direction=desc")
     pulls = [p for p in pulls if p["state"] == "open" or (p.get("updated_at") or "") >= since]
@@ -753,7 +783,7 @@ def main(argv=None):
             data = json.load(f)
     now = parse_time(a.now) if a.now else time.time()
     if not a.input:
-        data = collect(a.repo, a.window_days)
+        data = collect(a.repo, a.window_days, a.stall_hours)
         try:
             cfg, branch = load_ci_config(a.config)
         except ValueError as e:   # the rest of the dashboard still runs; the CI health says why it could not check

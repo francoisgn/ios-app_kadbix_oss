@@ -9,11 +9,15 @@ Lot state, first rule that applies (open issues with zero or several `status:` l
   🟢 shipped      every sub-issue closed
   🟠 in review    a linked PR is open and not a draft
   🔵 in progress  `status: claimed` on the epic or an open sub-issue
-  🔴 blocked      `status: blocked` or `status: needs-decision` on the epic or an open sub-issue
+  🔴 blocked      `status: blocked` or `status: needs-decision` on the epic itself, or on open sub-issues while none
+                  is `status: ready` (or claimed): work cannot move. With one ready or claimed, the blocked ones are
+                  only counted: "⚪ to do (2 waiting)", "🔵 in progress (2 waiting)"
   ⏸ on hold      `status: on-hold` (held by a decision, not a dependency), when none of the above applies
   ⚪ to do        otherwise;   ⚠ no sub-issue: the epic has none (never guessed)
-A PR belongs to a lot when its body names the epic or one of its sub-issues after Closes/Fixes/Resolves/Refs (`#n`);
-a PR closed without merge is not linked.
+Lots column: the `LOT-…` ids found at the start of the sub-issues' titles, so the block names every lot a milestone-like
+epic holds (readme-check.py requires each id of docs/LOTS.md in the block); the column is absent when none has one.
+A PR belongs to a lot when its body names the epic or one of its sub-issues on an issue line (Closes/Fixes/Resolves/Refs
+`#n`, read by pr-issue-line.py); a PR closed without merge is not linked.
 Milestone state: 🟢 closed or all issues closed · 🔵 some closed · ⚪ none closed · ⚠ no issue.
 
 Usage: readme-progress.py [--repo owner/name] [--readme README.md] [--check]
@@ -25,8 +29,10 @@ API (REST, 2022-11-28): GET /repos/{o}/{r}/issues, /issues/{n}/sub_issues, /pull
 """
 import argparse
 import difflib
+import importlib.util
 import json
 import os
+import pathlib
 import re
 import sys
 import urllib.error
@@ -39,12 +45,17 @@ EPIC_LABEL = "type: epic"
 STATUS_PREFIX = "status: "
 CLAIMED = "status: claimed"
 BLOCKED = ("status: blocked", "status: needs-decision")
+READY = "status: ready"
 ON_HOLD = "status: on-hold"
 PER_PAGE = 100
 MAX_PAGES = 50   # 5,000 items per list: a bound, so a misbehaving API cannot loop forever
-# Closing keywords of GitHub (docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue)
-# plus `Refs`, used by the harness for a partial PR (CONVENTIONS.md §Pull requests)
-LINK_RE = re.compile(r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b:?\s+#(\d+)", re.I)
+LOT_ID = re.compile(r"LOT-[A-Za-z0-9]+\b")   # id of readme-check.py, read here at the start of a sub-issue title
+# A PR's linked issues: its Closes/Fixes/Resolves/Refs #n lines, read by the one parser vendored next to this script
+_spec = importlib.util.spec_from_file_location("pr_issue_line",
+                                               pathlib.Path(__file__).resolve().with_name("pr-issue-line.py"))
+_issue_line = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_issue_line)
+linked_issues = _issue_line.linked
 
 
 class FetchError(Exception):
@@ -90,35 +101,49 @@ def _statuses(item):
 
 
 def lot_row(epic, subs, pulls):
-    """Row of one lot (pure function): {issue, title, url, state, done, total, pulls}."""
+    """Row of one lot (pure function): {issue, title, url, state, done, total, lots, pulls}."""
     numbers = {epic["number"]} | {s["number"] for s in subs}
     linked = [p for p in pulls if p.get("state") == "open" or p.get("merged_at")]
-    linked = [p for p in linked if numbers & {int(n) for n in LINK_RE.findall(p.get("body") or "")}]
+    linked = [p for p in linked if numbers & linked_issues(p.get("body"))]
     linked.sort(key=lambda p: p["number"])
     done = sum(1 for s in subs if s["state"] == "closed")
+    lots = []
+    for s in subs:
+        m = LOT_ID.match(s["title"].strip())
+        if m and m.group() not in lots:
+            lots.append(m.group())
     row = {"issue": epic["number"], "title": epic["title"], "url": epic["html_url"], "done": done, "total": len(subs),
-           "pulls": [(p["number"], p["html_url"]) for p in linked]}
+           "lots": lots, "pulls": [(p["number"], p["html_url"]) for p in linked]}
     if not subs:
         row["state"] = "⚠ no sub-issue"
         return row
     open_items = [i for i in [epic, *subs] if i["state"] == "open"]
-    warnings, statuses = [], set()
+    warnings, statuses, sub_statuses = [], set(), []
     for item in open_items:
         found = _statuses(item)
         if len(found) == 1:
             statuses.add(found[0])
+            if item is not epic:
+                sub_statuses.append(found[0])
         else:   # zero or several: shown as such, never used to pick a state
             warnings.append(f"#{item['number']}: " + ("no status label" if not found else f"{len(found)} status labels"))
+    epic_status = _statuses(epic)[0] if epic["state"] == "open" and len(_statuses(epic)) == 1 else None
+    sub_blocked = sum(1 for st in sub_statuses if st in BLOCKED)
+    waiting = f" ({sub_blocked} waiting)" if sub_blocked else ""
     if done == len(subs):
         state = "🟢 shipped"
     elif any(p["state"] == "open" and not p.get("draft") for p in linked):
         state = "🟠 in review"
     elif CLAIMED in statuses:
-        state = "🔵 in progress"
-    elif statuses & set(BLOCKED):
+        state = "🔵 in progress" + waiting
+    elif epic_status in BLOCKED:
+        state = "🔴 blocked"
+    elif sub_blocked and READY not in sub_statuses:
         state = "🔴 blocked"
     elif ON_HOLD in statuses:
         state = "⏸ on hold"
+    elif sub_blocked:
+        state = "⚪ to do" + waiting
     else:
         state = "⚪ to do"
     row["state"] = state + (" ⚠ " + "; ".join(warnings) if warnings and state != "🟢 shipped" else "")
@@ -162,10 +187,13 @@ def _cell(text):
 def render(rows, kind):
     """Markdown table: kind "lot" or "milestone"."""
     if kind == "lot":
-        lines = ["| Lot | State | Done | Issue / PR |", "|---|---|---|---|"]
+        with_lots = any(r.get("lots") for r in rows)
+        lines = ["| Lot | State | Done | " + ("Lots | " if with_lots else "") + "Issue / PR |",
+                 "|---|---|---|" + ("---|" if with_lots else "") + "---|"]
         for r in rows:
             links = [f"[#{r['issue']}]({r['url']})"] + [f"[#{n}]({url})" for n, url in r["pulls"]]
-            lines.append(f"| {_cell(r['title'])} | {r['state']} | {r['done']}/{r['total']} | {' · '.join(links)} |")
+            lots = f" {' · '.join(r['lots'])} |" if with_lots else ""
+            lines.append(f"| {_cell(r['title'])} | {r['state']} | {r['done']}/{r['total']} |{lots} {' · '.join(links)} |")
     else:
         lines = ["| Milestone | State | Closed | Link |", "|---|---|---|---|"]
         lines += [f"| {_cell(r['title'])} | {r['state']} | {r['done']}/{r['total']} | [milestone]({r['url']}) |"

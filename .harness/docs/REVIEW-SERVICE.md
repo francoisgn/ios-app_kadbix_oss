@@ -34,8 +34,8 @@ A repository where agents push most of the commits multiplies reviews. Levers, f
    ([§5](#5-coderabbit-in-a-harness-project)).
 3. **Incremental review**: on the next round, instruct it to review only `last-reviewed-sha...head` (the service reads
    its previous review).
-4. **Bound**: a round with no finding on the current head ends the loop; beyond 3 rounds, the orchestrator stops it
-   ([FINOPS](FINOPS.md) §3). Settled findings are listed in the PR and not reopened without new evidence.
+4. **Bound**: a round with no finding on the current head ends the loop; beyond 3 rounds, minor findings are deferred and a real defect needs
+   the operator's go ([REVIEW-ROUNDS](REVIEW-ROUNDS.md) §Convergence, [FINOPS](FINOPS.md) §3). Settled findings are listed in the PR and not reopened without new evidence.
 5. **Grade**: project-local label `review: skip` for trivial PRs (patch Dependabot, typo), frontier model only
    on the labels `type: security`, `difficulty: medium` or `difficulty: hard`.
 
@@ -59,6 +59,7 @@ never rewrites it (`seed` in `harness.manifest`). Keys, as the
 | Key | CodeRabbit default | Seeded | Meaning (quoted) |
 |---|---|---|---|
 | `language` | `en-US` | `en-US` | "Set the language for reviews by using the corresponding ISO language code." Set the project's |
+| `reviews.path_filters` | `[]` | `!.harness/**`, `!.claude/skills/**`, `!.claude/agents/**` | "Specify file patterns to include or exclude in a review using glob patterns (e.g., `!dist/**`, `src/**`)." Excludes the vendored harness |
 | `reviews.auto_review.enabled` | `true` | `true` | "Review PRs automatically." |
 | `reviews.auto_review.drafts` | `false` | `false` | "Include draft PRs." |
 | `reviews.auto_review.auto_incremental_review` | `true` | `false` | "Re-run the review on each push." |
@@ -76,6 +77,28 @@ that head. At most one request per head SHA: if the bot stays silent after it, t
 [REVIEW-ROUNDS](REVIEW-ROUNDS.md) §The two reviews says, and never posts again for that head (no loop). A request
 whose mention came out altered (cloud session, LESSONS L46) does not count: the operator posts it. Off, the agent
 asks the operator to post it, as before.
+
+**Free-tier limits** (CodeRabbit docs, read 2026-12-02):
+- Reviews: the Free plan allows "1 (Summary only)" PR review per hour per developer, and "150" files per review
+  ([plans, Rate limits](https://docs.coderabbit.ai/management/plans#rate-limits)); review limits are "enforced per
+  developer over rolling time windows". A rate-limited push gets a comment and a passing check "Review rate limited"
+  ([rate limits](https://docs.coderabbit.ai/management/rate-limits)).
+- Chat: "CodeRabbit limits how many chat messages each person can send in an hour", the number "comes from the plan of
+  the organization or account that owns the repository", the window is fixed, one hour, and about 20 messages in
+  10 seconds in one repository pause chat there for about a minute
+  ([chat](https://docs.coderabbit.ai/guide/chat#chat-rate-limits)). The plans page lists the Free plan's Chat as
+  "N/A": the number is **not stated** there. Issue #163 cites 25 messages per hour per owner and a 100-file free limit (25 per hour from the chat docs URL; the 100 files
+  without a source); what the first adopter observed was "Rate Limit Exceeded … wait 22 minutes" after 18 thread replies
+  plus follow-ups. The docs read today say Chat "N/A" and 150 files: not reconciled. "Summary only" on the Free plan
+  may mean a review without inline findings. Chat counts while `chat.auto_reply` is on and CodeRabbit started the
+  thread, a lever not tested here.
+- Automatic reviews: "For public repositories with less than 10 stars, CodeRabbit requires reviews to be triggered
+  manually" (plans page): `coderabbit.agent_requests_review` must be on, or the operator posts `@coderabbitai review`.
+- Consequence for the rounds: batch the replies on CodeRabbit threads ([REVIEW-ROUNDS](REVIEW-ROUNDS.md) §CodeRabbit
+  threads), and the seeded `path_filters` exclude the vendored harness (`.harness/**`, `.claude/skills/**`,
+  `.claude/agents/**`) so a PR that updates it stays under the file cap; the project's own skills and agents there are
+  excluded too, so narrow the globs if it has some. Limits change: read the pages before relying
+  on a number.
 
 **Draft to ready: to verify.** Neither page above says whether CodeRabbit reviews a PR when it moves from draft to
 ready with these settings, and CodeRabbit skips this harness's repository, so it was not tested here. Test it once

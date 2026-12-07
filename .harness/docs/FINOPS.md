@@ -130,7 +130,46 @@ Rules:
   missing), CI-BUDGET §2.
 - **Bounded loops** (after the repair loop of OpenHarness, [`autopilot/service.py`](https://github.com/HKUDS/OpenHarness/blob/main/src/openharness/autopilot/service.py), `repair max_rounds`, read on 2026-11-07):
   at most **3 review rounds** and **6 CI-tested pushes** per PR; beyond that, the orchestrator stops the author, writes
-  the diagnosis on the issue and reassigns (model above, spec to clarify, or a human).
+  the diagnosis on the issue and reassigns (model above, spec to clarify, or a human). A round is one fix commit,
+  whatever reviewer triggered it; minor bot findings after the bound go to the next needed push or a follow-up issue,
+  a 4th round for a real defect needs the operator, asked once on the PR; the stop-and-reassign above applies if
+  they decline or the work is blocked ([REVIEW-ROUNDS](REVIEW-ROUNDS.md) §Convergence).
+
+### Code Mode: an option for local terminal sessions, not a rule
+
+Claude Code's **Code Mode** (experimental) lets Claude write JavaScript that makes several tool calls in one step and
+returns only the part of the output it needs, which can cut the context a many-call task consumes
+([doc](https://code.claude.com/docs/en/code-mode), read 2026-12-02). The doc suggests it for a change repeated across
+many files, a search whose results need filtering, and independent commands that can run together. The only figure
+the operator has seen is one public anecdote (one task run twice, $3.41 and 31 % of context without it, $1.48 and 10 %
+with it, same answer); it proves nothing for our projects, so the harness sets **no rule** and does not turn it on.
+What the doc says, which decides where it can serve:
+
+- **Opt-in, by the user**: `CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in the shell or in `~/.claude/settings.json`; a
+  project's settings files are ignored for it, so a cloned repository cannot enable it. Off by default, "may change or
+  be removed in any release".
+- **Where**: an interactive `claude` session in a terminal. Not the VS Code panel, the Desktop app or **cloud
+  sessions**: the harness's cloud orchestrators and lot agents cannot use it. Not through a gateway. A session started
+  with it resumes only with it on. Version, model and account requirements: the doc's *Requirements*.
+- **Telemetry**: OpenTelemetry events and metrics need v2.1.329 or later, tracing v2.1.333 or later; the doc lists
+  what to leave unset to keep tool output out of the backend.
+- **Controls**: `deny` and `ask` rules and `PreToolUse` hooks apply to each tool call under its usual name (`Bash`). In
+  auto mode the classifier reviews the code, not each call, and does not see values computed at run time, so what must
+  never happen stays in rules and hooks. A hook sees a command such as `cd 'app' && git push`; the doc says to check
+  each part of a compound command. A hook that does not finish refuses the call; one that fails another way goes on to
+  the permission checks (v2.1.329 or later, with rare exceptions) unless `"onFailure": "block"` is set. `guard-git`
+  splits compound commands and follows a quoted `cd`:
+  `scripts/tests/test_guard_git.py::test_code_mode_command_forms` pins it.
+
+**Measurement protocol** (to run from a local terminal, before any recommendation). Take 2 or 3 lots of similar size
+and the same model, each run twice from the same commit: Code Mode off, then on. Record, per run: cost (the provider's
+console or `/cost`), the share of context used at the end, the result (tests, diff size, same behaviour or not),
+review rounds to approval, and wall-clock time. One row per run in the table below; a single pair is an anecdote, so
+the page draws no conclusion before the rows are filled.
+
+| Lot | Code Mode | Cost | Context | Result | Review rounds | Date |
+|---|---|---|---|---|---|---|
+| _none run yet_ | | | | | | |
 
 ## 4. Watching for drift
 
@@ -141,7 +180,7 @@ The dashboard (`flow-report.yml`, script `flow-metrics.py`) computes every day, 
 | Claimed issue (`/claim`, label `status: claimed`) with no activity | 24 h | Session dead or silently blocked | Watchdog: stop, note the state, release the issue |
 | Ready PR with no activity / draft | 24 h / 120 h | Review or author stalled | Nudge the right actor |
 | CI-tested pushes on a PR (distinct SHAs, skipped or cancelled runs excluded) | > 6 | Trial-push loop | Stop, local diagnosis, one commit per round |
-| Reviews on a PR | > 3 | Review loop (fixes to the instance, not the class) | Cross-check, REVIEW-ROUNDS §3 |
+| Reviews on a PR (every GitHub review counts, clean bot reviews too; the round rule counts fix commits) | > 3 | Review loop (fixes to the instance, not the class) | Cross-check, REVIEW-ROUNDS §3 |
 | `status: blocked`, `status: needs-decision` | any | External bottleneck or product decision | Escalate to the operator, with the exact question |
 | Median time from open to merge | trend | Flow | Compare week over week |
 | Merged PRs, agents / humans | trend | Agentic volume | Calibrate CI and review (CI-BUDGET §5) |
@@ -177,11 +216,65 @@ findings is under-assigned for that type of task. What the script does not
 see (tokens consumed per session) is read by hand in the provider's console and carried into the
 orchestrator's weekly report.
 
+**Native telemetry, with no proxy:** Claude Code can export tokens, cost and sessions as OpenTelemetry metrics, and
+GitHub Actions has usage and performance metrics; both, with the id/issue/lot tagging convention, are in
+[agent telemetry](factory/agent-telemetry.md). The cost figure is an approximation, not billing data. The harness still collects nothing itself.
+
 **Token usage stays outside the dashboard** ([.out-of-scope](../.out-of-scope/token-cost-accounting.md)). An operator who
 wants their own figures for Claude Code can run [inevolin/claude-code-usage-analysis](https://github.com/inevolin/claude-code-usage-analysis) (used at
 commit `e9451a4` for #146) on
 `~/.claude/projects`: it works locally, needs no API key and reads token counts and timestamps, not the text of the
 chats. Optional, not vendored.
+
+### Friction KPIs per PR (opt-in)
+
+For a project whose merges are the bottleneck (#102, #208). **Off by default** (`.harness/config.json` ›
+`pr_kpis.enabled`, [ADOPTION](ADOPTION.md)): no block is asked, no check reads it, the PR template only carries a
+commented example. On, each PR body carries one block, written by the author at `/lot-finish` with what GitHub
+cannot infer; everything GitHub records is derived, never typed:
+
+````text
+```kpis
+review_rounds: 2      # adversarial review rounds, the confirmation round included
+relaunches: 0         # agent sessions restarted on this lot (crash, stall, context reset)
+tokens: 1800000       # optional: only when the tool reports it
+cost_usd: 6.40        # optional: the tool's estimate, not billing data
+```
+````
+
+| KPI | Source |
+|---|---|
+| Review rounds | the block; without one, the adversarial verdicts traced on the PR (`flow-metrics.py`, REVIEW-ROUNDS §Traceability) |
+| CI-tested pushes | Actions runs: distinct SHAs of the PR's `pull_request` runs, the rule of the dashboard (`flow-metrics.py`) |
+| Re-runs | Actions runs: `run_attempt` − 1 of the PR's `pull_request` runs |
+| Ready → merge (waiting for review and merge) | PR events: the last `ready_for_review` before the merge, else the PR's creation |
+| Agent relaunches | the block only (the orchestrator knows; GitHub does not) |
+| Tokens, cost | the block only, copied from what the tool reports (OpenTelemetry, [agent telemetry](factory/agent-telemetry.md); `/cost`); left out otherwise. The harness calls no provider API and holds no secret ([.out-of-scope](../.out-of-scope/token-cost-accounting.md)) |
+
+Format: one fenced block with the info string `kpis`, one `key: value` per line, `#` starts a comment;
+`review_rounds` and `relaunches` required, whole numbers; `tokens` a whole number; `cost_usd` a decimal. An unknown or
+doubled key, a second block or a block not closed is an error, never a silent default. A block inside an HTML
+comment does not count. Check one body: `python3 .harness/scripts/pr-kpis.py --check <file>` (1 if invalid;
+`--require` also fails without a block).
+
+**Periodic analysis** (the orchestrator, weekly or before its report to the operator; read-only, nothing posted by a
+bot): `python3 .harness/scripts/pr-kpis.py --repo <owner/name> [--window-days 14] [--json-out kpis.json]`. It reads
+the PRs merged in the window (3 GET requests each, plus 2 lists), prints the median and max of each KPI with its
+source, the totals of tokens and cost, the share of tokens spent on relaunched PRs, and ranks the bottlenecks:
+
+| Signal | Default threshold | Reading | Action |
+|---|---|---|---|
+| No valid block (only with the option on) | any | The report is blind on rounds, relaunches, spend | Fill the block at `/lot-finish` |
+| Review rounds | > 3 (`--max-review-rounds`) | Review loop | Cross-check, REVIEW-ROUNDS §Convergence |
+| CI-tested pushes | > 6 (`--max-ci-runs`) | Trial-push loop | Local diagnosis, one commit per round |
+| Re-runs | any | Flaky job hidden by re-runs | The dashboard's CI health above |
+| Agent relaunches | > 1 (`--max-relaunches`) | Spend on restarts and watching | Smaller lot, earlier checkpoint, higher tier (§2) |
+| Ready → merge | > 24 h (`--wait-hours`) | The merger is the bottleneck | Batch, delegate, or lower the review cost |
+
+Status: 🔴 when one signal covers half the merged PRs or more (from 3 PRs), 🟠 for any signal, 🟢 otherwise. The
+orchestrator may hand the JSON to a fresh small-model subagent for the write-up; it carries the top signals and their
+PR numbers into its report (`/status-report`, cost section) and asks the operator for one decision per signal, never
+for a process. What it does not know: the time an agent waited on a human outside GitHub.
 
 ## 5. What reviews are worth: the data, not a metric
 
@@ -190,7 +283,7 @@ compute an answer: it keeps the data readable, and the operator draws the conclu
 
 The data, written as part of the normal flow:
 - **Outcome of each finding**: the settled findings listed in the PR start with `[fixed]`,
-  `[declined: false positive]` or `[declined: not worth it]` ([REVIEW-ROUNDS](REVIEW-ROUNDS.md), convergence).
+  `[declined: false positive]`, `[declined: not worth it]` or `[deferred: #n]` ([REVIEW-ROUNDS](REVIEW-ROUNDS.md), convergence).
 - **Defects that got through**: a `type: bug` or `type: security` issue found after a merge carries the line
   `Introduced by #NNN` (the PR that brought it, when known; [METHODOLOGY](METHODOLOGY.md) §6).
 - **Context**: the verdict line names the reviewer's model, the PR's model line names the author's
@@ -208,7 +301,7 @@ q 'is:issue "Introduced by"'                       # defects that got through (t
 q 'is:pr is:merged "Adversarial review (fable)"'   # PRs reviewed by a model: write the name the verdicts use
 # The settled findings of one PR (body and comments): a tag counts only at the start of a line
 { gh api repos/OWNER/REPO/pulls/N --jq .body; gh api repos/OWNER/REPO/issues/N/comments --paginate --jq '.[].body'; } |
-  grep -oE '^[[:space:]]*([-*] )?\[(fixed|declined: false positive|declined: not worth it)\]' |
+  grep -oE '^[[:space:]]*([-*] )?\[(fixed|declined: false positive|declined: not worth it|deferred: #[0-9]+)\]' |
   sed 's/^[-* ]*//' | sort | uniq -c
 ```
 

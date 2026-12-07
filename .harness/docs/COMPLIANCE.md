@@ -18,8 +18,9 @@ the auditor decides.
 | `compliance-pci` | PCI DSS v4.0.1, PCI PIN, PCI P2PE | PAN, CVV, payment page, third-party scripts, keys, HSM, terminal | QSA |
 | `compliance-hds` | Hébergement de données de santé (French health data hosting; CSP L.1111-8, HDS framework) | health data, hosting provider, backups, location | HDS officer |
 
-Built-in agents: `plugins/harness/agents/compliance-*.md` (vendored into `.claude/agents/`), plus the generic
-reviewer `compliance-reviewer` for the project's specs (§2). Each agent carries its
+Built-in agents: `plugins/harness/agents/compliance-*.md`, plus the generic reviewer `compliance-reviewer` for the
+project's specs (§2). The sync vendors into `.claude/agents/` only the ones `compliance` enables (§2), so a framework
+the project does not use costs no context. Each agent carries its
 triggers, its checklist (requirement → source), the evidence expected in the repository and a fixed response
 format. Identifiers not verified against the official text are marked "(to verify)"; sources
 state the date they were consulted. **Frameworks change** (versions, amending acts, transpositions):
@@ -49,10 +50,17 @@ Full example:
     { "id": "pci", "agent": ".claude/agents/acme-pci-qsa.md", "paths": ["src/paiement/**"], "confirmed_by": "QSA ACME" },
     { "id": "dora", "spec": "docs/compliance/dora.md", "keywords": ["incident", "ict"], "confirmed_by": "CISO" },
     { "id": "iso27001", "enabled": false }
-  ],
-  "exclude": [".claude/agents/compliance-tisax.md", ".claude/agents/compliance-hds.md"]
+  ]
 }
 ```
+
+- **What the sync vendors** (`harness-sync.sh`, #132): `.claude/agents/compliance-<id>.md` for each enabled built-in
+  id (`gdpr` above), `compliance-reviewer.md` if an enabled entry has a `spec` (`dora`), and the
+  `/compliance-review` skill if any entry is enabled; nothing for a company `agent` (`pci`) or `"enabled": false`
+  (`iso27001`). No `compliance` entry, or no `.harness/config.json`: none of them, which saves ~750 tokens of
+  descriptions per session. Disabling one later removes its vendored copy at the next sync if it is unmodified,
+  otherwise the sync reports it (exit 3) and leaves it as a project file. `compliance` must be a list, or the sync
+  stops (exit 2).
 
 - Deterministic **resolution**: `.harness/scripts/compliance-plan.py --base origin/<integration>` (called by
   `/compliance-review`) says, for each entry, which agent runs, on which file, and whether the diff is in its

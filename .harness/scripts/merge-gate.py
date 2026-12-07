@@ -8,6 +8,10 @@ Read-only: it never merges. One line per check, `ok`, `missing` or `unchecked` (
   required labels present · no security label (blocks until the operator decides) · PR body lines
 A requirement the project does not have is left out, not failed: no required label, no report with an
 `Open questions` section, body lines switched off, no ledger.
+Batches by intent (CONVENTIONS.md §Batches, opt-in, #209): with `batches.enabled`, a slice (a PR whose base is
+`<prefix><key>`) has no intent review of its own: with no adversarial verdict its line is `ok`, the intent review is
+given once on the batch PR (a negative or stale verdict on the slice still blocks); the batch PR (head
+`<prefix><key>`) also needs no open slice into its branch. Off, nothing of this runs.
 
 Verdict lines are parsed by flow-metrics.py (`verdict_matches`, `HEAD_RE`), vendored next to this script: the
 dashboard and the gate read the same format (REVIEW-ROUNDS.md §Traceability), the latest adversarial verdict wins.
@@ -19,13 +23,15 @@ Exit codes: 0 may merge (the expected head sha is printed: pass it to the merge,
 `gh pr merge <pr> --match-head-commit <sha>` or `sha` in the REST merge call); 1 not ready (a line is missing);
 2 could not check (no token, no network, API error, unreadable config, or a line unchecked): never "may merge".
 Config (`.harness/config.json` › `merge_gate`, every key optional): `required_labels` (default none),
-`security_labels` (default ["type: security"]), `body_lines` (subset of issue, claim, docs; default all three);
-`ledger.enabled` adds the `### Ledger` section.
+`security_labels` (default ["type: security"]), `body_lines` (subset of issue, claim, docs, models; default all four);
+`ledger.enabled` adds the `### Ledger` section; `batches.enabled` and `batches.prefix` (default "batch/") turn on
+the batch rules above.
 Token: GH_TOKEN (or GITHUB_TOKEN), read access to pull requests, checks, commit statuses and issues.
 API (REST, 2022-11-28): GET /repos/{o}/{r}/pulls/{n} (docs.github.com/en/rest/pulls/pulls#get-a-pull-request:
 `mergeable` is null while GitHub computes it), /pulls/{n}/reviews (rest/pulls/reviews), /issues/{n}/comments,
 /commits/{sha}/check-runs (rest/checks/runs#list-check-runs-for-a-git-reference), /commits/{sha}/status
-(rest/commits/statuses#get-the-combined-status-for-a-specific-reference). Review threads: the REST review comments
+(rest/commits/statuses#get-the-combined-status-for-a-specific-reference), with batches on
+/pulls?state=open&base={branch} (rest/pulls/pulls#list-pull-requests). Review threads: the REST review comments
 carry no resolution state, so they are read through GraphQL, POST /graphql, `PullRequest.reviewThreads.isResolved`
 (docs.github.com/en/graphql/reference/pulls); if that query fails, the line is `unchecked`. Standard library only.
 """
@@ -37,6 +43,7 @@ import pathlib
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 API = "https://api.github.com"
@@ -46,16 +53,16 @@ EXIT_MAY_MERGE, EXIT_NOT_READY, EXIT_COULD_NOT_CHECK = 0, 1, 2
 OK, MISSING, UNCHECKED = "ok", "missing", "unchecked"
 # A comment that carries this marker is a report: its `Open questions` section is read (latest one wins)
 REPORT_MARKER = "<!-- harness:report -->"
-DEFAULTS = {"required_labels": [], "security_labels": ["type: security"], "body_lines": ["issue", "claim", "docs"]}
+DEFAULTS = {"required_labels": [], "security_labels": ["type: security"], "body_lines": ["issue", "claim", "docs", "models"]}
 CI_OK = ("success", "neutral", "skipped")
+NO_VERDICT = "no adversarial verdict on the PR (REVIEW-ROUNDS.md §Traceability)"
 
 SECTION_RE = re.compile(r"^(?:#{1,6}[ \t]*|\*\*)Open questions\b[*: \t]*(.*)$", re.I)
 SECTION_END_RE = re.compile(r"^(?:#{1,6}\s|\*\*[^*]+\*\*|-{3,}\s*$)")
 NONE_RE = re.compile(r"^(?:none|nothing|n/a)\.?$", re.I)
 COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-ISSUE_LINE_RE = re.compile(r"^(?:(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?|refs?)\b:?\s+#\d+|Direct-PR:[ \t]*\S)",
-                           re.I | re.M)
 CLAIM_RE = re.compile(r"^Claim:[ \t]*\S", re.M)
+MODELS_RE = re.compile(r"^Author model:[ \t]*(.*?)[ \t]*[·|;][ \t]*reviewer:[ \t]*(.*?)[ \t]*$", re.M | re.I)
 DOCS_RE = re.compile(r"^Docs:[ \t]*(\S.*)$", re.M)
 DOCS_NONE_RE = re.compile(r"^none\b(?!\s*\(\s*[^)\s])", re.I)
 LEDGER_RE = re.compile(r"^###[ \t]+Ledger\b", re.M)
@@ -83,6 +90,18 @@ def _load_flow():
 
 
 flow = _load_flow()
+
+
+def _load_issue_line():
+    """pr-issue-line.py, vendored in the same folder: the single parser of a PR's issue line."""
+    path = pathlib.Path(__file__).resolve().with_name("pr-issue-line.py")
+    spec = importlib.util.spec_from_file_location("pr_issue_line_shared", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+issue_line = _load_issue_line()
 
 
 class FetchError(Exception):
@@ -189,7 +208,7 @@ def check_approval(items, sha):
                 head = flow.HEAD_RE.search(m.string[m.end():])
                 verdicts.append((at, m.group(2), head.group(1).lower() if head else None))
     if not verdicts:
-        return MISSING, "no adversarial verdict on the PR (REVIEW-ROUNDS.md §Traceability)"
+        return MISSING, NO_VERDICT
     _, verdict, head = sorted(verdicts, key=lambda v: v[0])[-1]
     if verdict != "APPROVED":
         return MISSING, f"latest verdict is {verdict}" + (f" (head {head[:7]})" if head else "")
@@ -219,6 +238,26 @@ def open_questions(text):
     return None
 
 
+def batch_key(ref, prefix):
+    """The batch key of a branch `<prefix><key>`, or None when `ref` is not a batch branch (or batches are off)."""
+    if prefix and isinstance(ref, str) and ref.startswith(prefix) and len(ref) > len(prefix):
+        return ref[len(prefix):]
+    return None
+
+
+def check_slices(http, repo, branch):
+    """(state, detail) of the batch PR's slices: none may still be open against its branch."""
+    try:
+        slices = paged(http, f"/repos/{repo}/pulls?state=open&base={urllib.parse.quote(branch, safe='')}"
+                             f"&per_page={PER_PAGE}")
+    except FetchError as e:
+        return UNCHECKED, str(e)
+    if slices:
+        return MISSING, (f"{len(slices)} still open: " + ", ".join(f"#{p.get('number', '?')}" for p in slices)
+                         + "; merge or retarget them first (an open slice would be retargeted to the base, unreviewed)")
+    return OK, ""
+
+
 def check_questions(body, comments):
     """(state, detail), or None when the project has no report with an `Open questions` section."""
     reports = [c for c in comments if REPORT_MARKER in (c.get("body") or "")]
@@ -242,10 +281,17 @@ def check_body(body, lines, ledger):
         return None
     text = COMMENT_RE.sub("", body)
     gaps = []
-    if "issue" in lines and not ISSUE_LINE_RE.search(text):
+    if "issue" in lines and not (issue_line.linked(text) or issue_line.direct_pr(text)):
         gaps.append("Closes/Refs #n (or Direct-PR:)")
     if "claim" in lines and not CLAIM_RE.search(text):
         gaps.append("Claim:")
+    if "models" in lines:
+        m = MODELS_RE.search(text)
+        names = [re.sub(r"\s+", " ", re.sub(r"\(.*?\)", "", g)).strip().lower() for g in m.groups()] if m else []
+        if not m or any(n.strip("…. ") in ("", "tbd", "?") for n in names):
+            gaps.append("Author model: … · reviewer: … (both models named)")
+        elif names[0] == names[1]:
+            gaps.append("Author model and reviewer model must differ")
     docs_scope = text
     if ledger:
         m = LEDGER_RE.search(text)
@@ -275,6 +321,15 @@ def load_config(path):
         raise ValueError(f"{path}: a JSON object was expected")
     gate = dict(DEFAULTS)
     gate.update(data.get("merge_gate") or {})
+    # Off unless `batches.enabled` is literally true: any other value (missing, false, "false", not an object) leaves
+    # the gate as it was before batches existed; only a bad prefix of an enabled batch setting is an error.
+    batches = data.get("batches")
+    gate["batch_prefix"] = None
+    if isinstance(batches, dict) and batches.get("enabled") is True:
+        prefix = batches.get("prefix", "batch/")
+        if not isinstance(prefix, str) or not prefix.strip():
+            raise ValueError(f"{path}: `batches.prefix` must be a non-empty string")
+        gate["batch_prefix"] = prefix.strip()
     return gate, bool((data.get("ledger") or {}).get("enabled"))
 
 
@@ -308,7 +363,11 @@ def evaluate(http, repo, number, gate, ledger):
     else:
         items = [(r.get("body") or "", r["submitted_at"]) for r in reviews if r.get("submitted_at")]
         items += [(c.get("body") or "", c.get("created_at") or "") for c in comments]
-        add("adversarial review APPROVED on the head", check_approval(items, sha))
+        approval = check_approval(items, sha)
+        slice_of = batch_key((pull.get("base") or {}).get("ref"), gate.get("batch_prefix"))
+        if slice_of and approval[0] == MISSING and approval[1] == NO_VERDICT:
+            approval = (OK, f"slice of batch {slice_of}: the intent review is given once, on the batch PR")
+        add("adversarial review APPROVED on the head", approval)
         add("no open question in the report", check_questions(pull.get("body") or "", comments))
 
     try:
@@ -325,6 +384,11 @@ def evaluate(http, repo, number, gate, ledger):
         add("no open review thread", (OK, "") if not threads else
             (MISSING, f"{len(threads)} open: {'; '.join(detail)}"
              + ("; a security thread: the operator decides" if security else "")))
+
+    head_ref = (pull.get("head") or {}).get("ref")
+    if batch_key(head_ref, gate.get("batch_prefix")) and not batch_key((pull.get("base") or {}).get("ref"),
+                                                                       gate.get("batch_prefix")):
+        add(f"no open slice into {head_ref}", check_slices(http, repo, head_ref))
 
     labels = _labels(pull)
     required = [lb for lb in gate.get("required_labels") or [] if lb not in labels]

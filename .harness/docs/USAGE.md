@@ -57,9 +57,7 @@ calls to the reusable workflows of a private harness (ADR 0001); vendoring is en
 {
   "language": "en",
   "exclude": [".github/ISSUE_TEMPLATE/*", ".github/pull_request_template.md", "docs/lots/TEMPLATE.md",
-              ".markdownlint-cli2.jsonc", ".github/workflows/harness*.yml",
-              ".claude/agents/compliance-tisax.md", ".claude/agents/compliance-pci.md",
-              ".claude/agents/compliance-hds.md", ".claude/agents/compliance-soc2.md"],
+              ".markdownlint-cli2.jsonc", ".github/workflows/harness*.yml"],
   "protected_branches": ["master", "dev-swift"],
   "integration_branch": "dev-swift",
   "branch_model": "B",
@@ -72,7 +70,7 @@ the maintainer to confirm, not a legal qualification.
 **Adoption** (cloud session with `ezzz/HFRnow` and `francoisgn/belayline-agentic-harness` attached, or Mac):
 ```bash
 git fetch origin && git switch -c chore/adoption-harness origin/dev-swift
-git clone --depth 1 --branch v0.5.0 https://github.com/francoisgn/belayline-agentic-harness.git ../belayline
+git clone --depth 1 --branch v0.9.0 https://github.com/francoisgn/belayline-agentic-harness.git ../belayline
 ../belayline/scripts/harness-sync.sh --target . --dry-run && ../belayline/scripts/harness-sync.sh --target .
 ```
 
@@ -83,9 +81,9 @@ git clone --depth 1 --branch v0.5.0 https://github.com/francoisgn/belayline-agen
    `/lot-start 312 LOT-082`: it sees the claim under its id, posts its plan, branches `lot/082-reader-links` from
    `dev-swift`.
 3. TDD in `HFRKit` (engine, testable on Linux): red Swift Testing tests, then code, then green
-   (`swift test --filter`, checking that tests did run: L01). The SwiftUI UI is reviewed with a compiler's rigour
+   (`swift test --filter` through `tests-ran.py`, which fails when no test ran: L01). The SwiftUI UI is reviewed with a compiler's rigour
    (L58); the Xcode build is done on a Mac ([MAC-HANDOFF](MAC-HANDOFF.md)).
-4. `/lessons-check` (lessons of the harness **and** of HFRnow), then the `adversarial-reviewer` subagent on Opus
+4. `/lessons-check` (lessons of the harness **and** of HFRnow), then the `adversarial-reviewer` subagent on Opus (passed explicitly as `model`; the agent pins none)
    (`hfrnow.orc-0711.rev.pr340`), then `/compliance-review`: the diff touches cookie storage → `compliance-gdpr`
    (`hfrnow.orc-0711.conf-gdpr.pr340`).
 5. Frequent pushes to the draft PR (body: `LOT-082`, `Closes #312`, `Claim: hfrnow.orc-0711.lot.LOT-082`, and

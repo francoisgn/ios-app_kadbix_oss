@@ -16,7 +16,7 @@ Reported, never changed ("check" lines):
 Never moved: `status: needs-decision` (a human's) and `status: on-hold` (held by a decision).
 A claim: a comment whose first line is `/claim <id>`; `/release` or `/release <id>` hands it back; comments replay in
 order, the first claim wins, only repository members' comments count (CONVENTIONS.md §GitHub comments). A PR is
-linked as in readme-progress.py (Closes/Fixes/Resolves/Refs #n in its body).
+linked by pr-issue-line.py, through readme-progress.py (Closes/Fixes/Resolves/Refs #n in its body).
 
 Usage: issue-reconcile.py [--repo owner/name] [--apply]
 Exit codes: 0 nothing to change (or every change applied); 1 changes to apply (dry run); 2 nothing done or stopped:
@@ -45,8 +45,8 @@ import urllib.request
 _spec = importlib.util.spec_from_file_location("readme_progress", pathlib.Path(__file__).with_name("readme-progress.py"))
 _rp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_rp)
-API, PER_PAGE, LINK_RE, FetchError, paged, labels_of = (_rp.API, _rp.PER_PAGE, _rp.LINK_RE, _rp.FetchError,
-                                                        _rp.paged, _rp._labels)
+API, PER_PAGE, linked_issues, FetchError, paged, labels_of = (_rp.API, _rp.PER_PAGE, _rp.linked_issues,
+                                                              _rp.FetchError, _rp.paged, _rp._labels)
 
 STATUS_PREFIX, TYPE_PREFIX = "status: ", "type: "
 TRIAGE, READY, CLAIMED, BLOCKED = "status: needs-triage", "status: ready", "status: claimed", "status: blocked"
@@ -177,7 +177,7 @@ def plan(items, comments, now):
                 changes.append({"issue": n, "add": None, "remove": statuses, "reason": "closed issue"})
             continue
         open_issues += 1
-        prs = sorted(p["number"] for p in open_prs if n in {int(x) for x in LINK_RE.findall(p.get("body") or "")})
+        prs = sorted(p["number"] for p in open_prs if n in linked_issues(p.get("body")))
         if EPIC in names:
             prs = []
         claim = live_claim(comments.get(n, []))

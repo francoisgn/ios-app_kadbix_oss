@@ -47,8 +47,14 @@ Free order after the header. The rest (FAQ, roadmap, credits) belongs to the pro
   sub-issue after `Closes`/`Fixes`/`Resolves`/`Refs`). Without any epic: one row per GitHub milestone (closed/total
   issues). The text outside the markers is never touched; without markers the script refuses to write.
 - **States**, first rule that applies: 🟢 shipped (every sub-issue closed) · 🟠 in review (a linked PR open and
-  ready) · 🔵 in progress (`status: claimed`) · 🔴 blocked (`status: blocked` or `status: needs-decision`) · ⚪ to do.
-  The labels are read on the epic and its open sub-issues.
+  ready) · 🔵 in progress (`status: claimed`) · 🔴 blocked · ⚪ to do. The labels are read on the epic and its open
+  sub-issues. 🔴 means work cannot move: the epic itself is `status: blocked`/`needs-decision`, or its open sub-issues
+  are and none is `status: ready` or claimed. With one ready or claimed, the blocked ones are only counted: "⚪ to do
+  (8 waiting)". A project with one epic per milestone and one issue per lot gets a **Lots** column: the `LOT-…` ids
+  at the start of the sub-issues' titles, which is what `readme-check.py` looks for from `docs/LOTS.md` (a sub-issue
+  title without its `LOT-…` id cannot be named). With a Lots column, `readme-check.py` only **warns** about ids of
+  `docs/LOTS.md` that no row names (a planned lot without issue yet); without it (one epic per lot, hand-written
+  table) every id is required. The model is chosen by the data: no config key.
 - **Never guessed**: an epic without sub-issue, or an open issue with zero or several `status:` labels, is shown
   with a ⚠ mark; such an issue's labels do not choose the state.
 - `--check` writes nothing and exits 1 if the committed block differs from the issues (diff printed). No token or no
