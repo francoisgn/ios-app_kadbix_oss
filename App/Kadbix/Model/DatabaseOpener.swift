@@ -21,6 +21,11 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     struct EntryRow: Identifiable, Equatable, Sendable {
         let id: UUID
         let title: String
+        /// The engine's entry, for its detail screen (LOT-025); dropped with the outline when the vault locks.
+        let entry: Entry
+
+        /// Rows compare by what the list shows (the entry holds secrets and is not compared).
+        static func == (lhs: EntryRow, rhs: EntryRow) -> Bool { lhs.id == rhs.id && lhs.title == rhs.title }
     }
 
     let id: UUID
@@ -41,7 +46,7 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
-        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "") }
+        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
@@ -70,6 +75,15 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
             return nil
         }
         return uuid
+    }
+
+    /// An entry anywhere in this group or below (the recycle bin included).
+    func entry(_ id: UUID) -> EntryRow? {
+        if let row = entries.first(where: { $0.id == id }) { return row }
+        for child in groups + recycleBins {
+            if let row = child.entry(id) { return row }
+        }
+        return nil
     }
 
     /// The title of the open vault (#114): the database's name, else the file's name without its extension; never

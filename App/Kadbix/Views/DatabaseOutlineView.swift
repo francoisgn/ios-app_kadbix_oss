@@ -31,7 +31,10 @@ private struct GroupRows: View {
                     Label(child.name, systemImage: KadbixSymbol.group.name)
                 }
             case .entry(let entry):
-                Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
+                // Opens the entry's detail (LOT-025): the route is handled by RootView's navigation stack.
+                NavigationLink(value: VaultSession.Route.entry(entry.id)) {
+                    Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
+                }
             case .recycleBin(let bin):
                 DisclosureGroup {
                     GroupRows(group: bin)
