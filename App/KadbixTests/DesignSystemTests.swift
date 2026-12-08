@@ -62,7 +62,7 @@ struct DesignSystemTests {
         // space and the margins of a row stay dead (#109). Rows use the default style, which the List makes whole.
         let partial = #"buttonStyle\(\s*\.(plain|borderless)|PlainButtonStyle\(|BorderlessButtonStyle\(|\.onTapGesture"#
         for (name, text) in try Self.sources() {
-            let code = text.replacing(try Regex(#"//[^\n]*"#), with: "")
+            let code = text.replacing(try Regex(#"/\*[\s\S]*?\*/"#), with: "").replacing(try Regex(#"//[^\n]*"#), with: "")
             #expect(try Self.count(partial, in: code) == 0, "\(name)")
         }
     }
