@@ -13,8 +13,10 @@ import UIKit
 @Suite("My Vaults row colours", .timeLimit(.minutes(1)))
 struct VaultRowColourTests {
     #if os(iOS)
-    /// Pixels close to the brand yellow (#FFB703 light, #FFCB2E dark): strong red, mid green, little blue.
-    static func yellowPixels(in image: UIImage) throws -> Int {
+    /// Counts what a render holds: brand-yellow pixels (hue 40°–55°: #FFB703 is 42.9°, #FFCB2E 45.1°, and their faded
+    /// forms down to the tertiary tint; system orange, about 28°, is left out) and "ink" (text-like pixels, the
+    /// positive control), with the pixel total.
+    static func count(in image: UIImage, dark: Bool) throws -> Counts {
         let cgImage = try #require(image.cgImage)
         let width = cgImage.width, height = cgImage.height
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -22,31 +24,93 @@ struct VaultRowColourTests {
             data: &bytes, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         context.draw(cgImage, in: CGRect(x: 0, y: 0, width: width, height: height))
-        var count = 0
+        var yellow = 0, ink = 0
         for index in stride(from: 0, to: bytes.count, by: 4) {
-            let (red, green, blue) = (Int(bytes[index]), Int(bytes[index + 1]), Int(bytes[index + 2]))
-            if red > 200, (130...215).contains(green), blue < 110 { count += 1 }
+            let red = Double(bytes[index]) / 255, green = Double(bytes[index + 1]) / 255, blue = Double(bytes[index + 2]) / 255
+            let high = max(red, green, blue), low = min(red, green, blue)
+            // A low gate: the tertiary tint over white is only about 0.2 apart (review round 1).
+            if high - low > 0.12, red == high {
+                let hue = 60 * (green - blue) / (high - low)
+                if (40...55).contains(hue) { yellow += 1 }
+            }
+            let luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+            if dark ? luminance > 0.85 : luminance < 0.15 { ink += 1 }
         }
-        return count
+        return Counts(yellow: yellow, ink: ink, total: width * height)
     }
 
-    @Test("A vault row renders its texts without the yellow tint (light)")
-    func noYellowText() async throws {
-        let sandbox = try VaultsModelTests.Sandbox()
-        let vaults = VaultsModelTests.patient(sandbox.store)
-        try vaults.recordOpened(sandbox.file("Personal.kdbx"))
-        let window = try #require((UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first)
-        let previous = window.rootViewController
-        defer { window.rootViewController = previous }
-        window.overrideUserInterfaceStyle = .light
+    struct Counts {
+        var yellow = 0
+        var ink = 0
+        var total = 1
+        /// Drawn: some text in ink, or in the yellow tint this test guards against; never a blank or all-dark frame.
+        var drawn: Bool { ink + yellow > 200 && ink < total / 2 }
+    }
+
+    /// Renders My Vaults in a window of its own (never the app's shared window, which another test could swap), until
+    /// the row's text is drawn (polled, no fixed wait; given up after 10 s so a broken row fails on the control, not
+    /// on the suite's time limit), then counts.
+    static func render(_ vaults: VaultsModel, dark: Bool) async throws -> Counts {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.rootViewController = UIHostingController(rootView: MyVaultsView(
             vaults: vaults, open: { _ in }, openNew: {}, locate: { _ in }))
-        window.makeKeyAndVisible()
-        try await Task.sleep(for: .seconds(1))
-        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        var counts = Counts()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while ContinuousClock.now < deadline {
+            var snapshotted = false
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                snapshotted = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            if snapshotted {
+                counts = try count(in: image, dark: dark)
+                if counts.drawn { break }
+            }
+            try await Task.sleep(for: .milliseconds(50))
         }
-        #expect(try Self.yellowPixels(in: image) == 0)
+        return counts
+    }
+
+    @Test("A vault row renders its texts without the yellow tint", arguments: [
+        (dark: false, unreachable: false), (dark: true, unreachable: false), (dark: false, unreachable: true),
+        (dark: true, unreachable: true)
+    ])
+    func noYellowText(dark: Bool, unreachable: Bool) async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let vaults = VaultsModelTests.patient(sandbox.store)
+        let file = try sandbox.file("Personal.kdbx")
+        let id = try vaults.recordOpened(file)
+        if unreachable {
+            // An unreachable row shows its reason in words and an orange badge (system orange, not the brand yellow).
+            try FileManager.default.removeItem(at: file)
+            await vaults.check(id)
+        }
+        let counts = try await Self.render(vaults, dark: dark)
+        #expect(counts.drawn, "positive control: the row was drawn")
+        #expect(counts.yellow == 0)
+    }
+
+    @Test("The yellow detector sees the brand tints and not system orange (its own control)")
+    func detectorControl() throws {
+        func swatch(_ color: UIColor) -> UIImage {
+            UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { context in
+                color.setFill()
+                context.fill(CGRect(x: 0, y: 0, width: 10, height: 10))
+            }
+        }
+        let brandLight = UIColor(red: 1, green: 0xB7 / 255.0, blue: 0x03 / 255.0, alpha: 1)
+        let brandDark = UIColor(red: 1, green: 0xCB / 255.0, blue: 0x2E / 255.0, alpha: 1)
+        #expect(try Self.count(in: swatch(brandLight), dark: false).yellow > 0)
+        #expect(try Self.count(in: swatch(brandDark), dark: true).yellow > 0)
+        #expect(try Self.count(in: swatch(.systemOrange), dark: false).yellow == 0)
+        // The faintest tint the app could use for text: the brand yellow at a third over white.
+        let tertiary = UIColor(red: 1, green: (0xB7 + 2 * 0xFF) / 3 / 255.0, blue: (0x03 + 2 * 0xFF) / 3 / 255.0, alpha: 1)
+        #expect(try Self.count(in: swatch(tertiary), dark: false).yellow > 0)
+        #expect(try Self.count(in: swatch(.systemGroupedBackground), dark: false).yellow == 0, "the list background")
     }
     #endif
 }
