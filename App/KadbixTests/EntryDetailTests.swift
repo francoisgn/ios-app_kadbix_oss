@@ -89,7 +89,7 @@ struct EntryDetailTests {
     func toolbarLockPops() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let outline = try Self.outline()
-        let session = VaultSession(vaults: VaultsModel(store: sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first)
@@ -157,7 +157,7 @@ struct EntryDetailTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let outline = try Self.outline()
         let session = VaultSession(
-            vaults: VaultsModel(store: sandbox.store),
+            vaults: VaultsModelTests.patient(sandbox.store),
             unlock: UnlockModel { _, _ in .success(outline) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
