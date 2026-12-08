@@ -30,7 +30,18 @@ full-bleed: rendered from `docs/assets/icon/*.svg` without their preview mask (t
 
 The K-Key is **glass, not flat** (owner, 2026-12-03): 90 % opaque so the background shows through, a vertical
 gradient, a soft drop shadow for depth and a specular highlight from the upper left: one gradient painted through the key's shape (the strokes
-form a mask), so it has no edge and cannot add up where strokes overlap. The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
+form a mask), so it has no edge and cannot add up where strokes overlap.
+
+A second, lighter **glass layer surrounds the whole K-Key** (owner, 2026-12-08, #116; it used to be a halo behind the
+bow only): the key's silhouette widened by 44 px, the bow as a full disc so the layer also covers its hole, filled
+with a 14 to 20 % tint of the key's colour and edged by a 4 px lit rim, brighter at the upper left. Like the
+highlight, it is one rect painted through a mask of the widened strokes, so it has a single opacity where strokes
+meet. Before/after and small sizes (180, 120, 87, 58 px): `docs/assets/screenshots/logo-116/`. The social preview
+(`docs/assets/social-preview.svg`) embeds the light icon. The PNGs are rendered from the SVGs with headless
+Chromium (SVG masks and filters as a browser draws them); `AppIcon*.png` are the same renders without the
+`mask-preview` clip and without alpha.
+
+The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
 specular, clear look) needs the Icon Composer app: pending (#30), see HIG
 [App icons](https://developer.apple.com/design/human-interface-guidelines/app-icons).
 
