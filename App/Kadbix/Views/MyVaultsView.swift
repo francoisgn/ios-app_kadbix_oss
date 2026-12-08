@@ -12,6 +12,8 @@ struct MyVaultsView: View {
     let locate: (VaultRecord) -> Void
 
     @State private var generator: GeneratorModel?
+    /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
+    @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
     var body: some View {
         List {
@@ -36,7 +38,7 @@ struct MyVaultsView: View {
                     Label {
                         Text("No Vault Yet")
                     } icon: {
-                        KadbixLogo(size: 72)
+                        KadbixLogo(size: emptyLogoSize)
                     }
                 } description: {
                     Text("Open a KeePass database (.kdbx) from Files. It will be listed here next time.")

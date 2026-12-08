@@ -3,8 +3,6 @@
 /// Every SF Symbol the app shows, in one place (docs/DESIGN.md): screens never spell a symbol name, so a concept keeps
 /// one symbol everywhere and a test checks each one exists on the platform.
 enum KadbixSymbol: CaseIterable, Sendable {
-    /// A vault (KeePass database), and the empty state with no vault yet.
-    case vault
     /// The action that picks a vault in Files.
     case openVault
     /// The action that locks the open vault.
@@ -81,7 +79,6 @@ enum KadbixSymbol: CaseIterable, Sendable {
     /// The SF Symbols name.
     var name: String {
         switch self {
-        case .vault: "key.horizontal"
         case .openVault: "folder"
         case .lock: "lock"
         case .group: "folder"
