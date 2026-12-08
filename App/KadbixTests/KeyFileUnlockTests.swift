@@ -12,6 +12,8 @@ struct KeyFileUnlockTests {
     static let vault = "pykeepass/kdbx40-argon2d-chacha20-keyfile.kdbx"
     static let keyFile = "pykeepass/kdbx40-argon2d-chacha20-keyfile.key"
 
+    static let keyFileOnlyURL = DatabaseOpenerTests.fixtures.appending(path: "keepassxc-2.7.10/kdbx-keyfile-only.keyx")
+
     static func keyFileURL() -> URL {
         DatabaseOpenerTests.fixtures.appending(path: keyFile)
     }
