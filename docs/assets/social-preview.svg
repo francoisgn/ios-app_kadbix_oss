@@ -12,50 +12,44 @@
     <linearGradient id="s-glass" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="906"><stop offset="0" stop-color="#2B2C33"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
     <linearGradient id="s-specular" gradientUnits="userSpaceOnUse" x1="300" y1="176" x2="600" y2="700"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
     <linearGradient id="s-rim" gradientUnits="userSpaceOnUse" x1="260" y1="100" x2="700" y2="940"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.25"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.6"/></linearGradient>
-    <!-- the K-Key's own shape: the mask of the specular highlight -->
-    <mask id="s-keyShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0)" stroke="#FFFFFF">
-      <circle cx="400" cy="288" r="112" stroke-width="92"/>
-      <path d="M400 400V850" stroke-width="112"/>
-      <path d="M650 520L412 690L650 850" stroke-width="104"/>
-    </g></mask>
-    <!-- the glass layer's shape: the same strokes, 44 px wider on each side, the bow as a full disc (the layer covers its hole) -->
-    <mask id="s-keyGlass" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0)" stroke="#FFFFFF" color="#FFFFFF">
-      <circle cx="400" cy="288" r="202" fill="currentColor" stroke="none"/>
-      <path d="M400 400V850" stroke-width="200"/>
-      <path d="M650 520L412 690L650 850" stroke-width="192"/>
-    </g></mask>
-    <!-- the glass layer's edge: its shape minus the same shape 4 px narrower (the black strokes cut the inside out) -->
-    <mask id="s-keyGlassRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 0)">
-      <g stroke="#FFFFFF" color="#FFFFFF">
-        <circle cx="400" cy="288" r="202" fill="currentColor" stroke="none"/>
-        <path d="M400 400V850" stroke-width="200"/>
-        <path d="M650 520L412 690L650 850" stroke-width="192"/>
-      </g>
-      <g stroke="#000000" color="#000000">
-        <circle cx="400" cy="288" r="198" fill="currentColor" stroke="none"/>
-        <path d="M400 400V850" stroke-width="192"/>
-        <path d="M650 520L412 690L650 850" stroke-width="184"/>
-      </g>
-    </g></mask>
-    <filter id="s-depth" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="16"/><feOffset dy="20" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.30"/><feComposite in2="blur" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="s-planeRim" gradientUnits="userSpaceOnUse" x1="260" y1="100" x2="700" y2="940"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.15"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.45"/></linearGradient>
+    <mask id="s-keyShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/><path d="M400 400V850" stroke-width="112"/><path d="M650 520L412 690L650 850" stroke-width="104"/></g></mask>
+    <mask id="s-keyGlass" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="202" fill="#FFFFFF" stroke="none"/><path d="M400 400V850" stroke-width="200"/><path d="M650 520L412 690L650 850" stroke-width="192"/></g></mask>
+    <mask id="s-keyGlassRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><circle cx="400" cy="288" r="202" fill="#FFFFFF" stroke="none"/><path d="M400 400V850" stroke-width="200"/><path d="M650 520L412 690L650 850" stroke-width="192"/></g><g stroke="#000000"><circle cx="400" cy="288" r="198" fill="#000000" stroke="none"/><path d="M400 400V850" stroke-width="192"/><path d="M650 520L412 690L650 850" stroke-width="184"/></g></g></mask>
+    <mask id="s-ringShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/></g></mask>
+    <mask id="s-ringRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/></g><g stroke="#000000"><circle cx="400" cy="288" r="112" stroke-width="82"/></g></g></mask>
+    <!-- plane ring: its translucency (alpha x 0.84) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="s-ringPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="18" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.30"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.84"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
+    <mask id="s-stemShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><path d="M400 400V850" stroke-width="112"/></g></mask>
+    <mask id="s-stemRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><path d="M400 400V850" stroke-width="112"/></g><g stroke="#000000"><path d="M400 400V850" stroke-width="102"/></g></g></mask>
+    <!-- plane stem: its translucency (alpha x 0.89) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="s-stemPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.45"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.89"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
+    <mask id="s-armsShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><path d="M650 520L412 690L650 850" stroke-width="104"/></g></mask>
+    <mask id="s-armsRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><path d="M650 520L412 690L650 850" stroke-width="104"/></g><g stroke="#000000"><path d="M650 520L412 690L650 850" stroke-width="94"/></g></g></mask>
+    <!-- plane arms: its translucency (alpha x 0.94) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="s-armsPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.45"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.94"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
   </defs>
   <g id="s-mask-preview" clip-path="url(#s-mask)">
   <g id="s-background"><rect width="1024" height="1024" fill="url(#s-bg)"/></g>
   <g id="s-foreground">
-    <!-- glass layer around the whole K-Key (owner, 2026-12-08: around the K, no longer around the bow): one flat
-         translucent rect painted through the widened strokes (a mask, so overlaps cannot add up), then its lit edge -->
+    <!-- base plate: the glass layer around the whole K-Key -->
     <rect id="s-k-glass" width="1024" height="1024" fill="#17181C" opacity="0.14" mask="url(#s-keyGlass)"/>
     <rect id="s-k-glass-rim" width="1024" height="1024" fill="url(#s-rim)" opacity="0.55" mask="url(#s-keyGlassRim)"/>
-    <g transform="translate(40 0)">
-      <!-- K-Key as a glass glyph: depth shadow, vertical gradient, 90 % opaque so the background shows through -->
-      <g id="s-k-key" fill="none" stroke="url(#s-glass)" opacity="0.9" stroke-linecap="round" stroke-linejoin="round" filter="url(#s-depth)">
-        <circle cx="400" cy="288" r="112" stroke-width="92"/>
-        <path d="M400 400V850" stroke-width="112"/>
-        <path d="M650 520L412 690L650 850" stroke-width="104"/>
-      </g>
-    </g>
-    <!-- specular highlight: one gradient rect painted through the key's shape (the strokes form the mask, so overlaps cannot add up) -->
-    <rect id="s-k-key-specular" width="1024" height="1024" fill="url(#s-specular)" opacity="0.30" mask="url(#s-keyShape)"/>
+    <!-- back plane: the bow ring: frosted tint, cast shadow, lit rim -->
+    <g id="s-plane-ring" filter="url(#s-ringPlane)"><rect width="1024" height="1024" fill="url(#s-glass)" mask="url(#s-ringShape)"/></g>
+    <rect id="s-plane-ring-rim" width="1024" height="1024" fill="url(#s-planeRim)" opacity="0.60" mask="url(#s-ringRim)"/>
+    <!-- mid plane: the stem: frosted tint, cast shadow, lit rim -->
+    <g id="s-plane-stem" filter="url(#s-stemPlane)"><rect width="1024" height="1024" fill="url(#s-glass)" mask="url(#s-stemShape)"/></g>
+    <rect id="s-plane-stem-rim" width="1024" height="1024" fill="url(#s-planeRim)" opacity="0.60" mask="url(#s-stemRim)"/>
+    <!-- where it overlaps the plane behind, the glass brightens -->
+    <g mask="url(#s-ringShape)"><rect width="1024" height="1024" fill="#FFFFFF" opacity="0.12" mask="url(#s-stemShape)"/></g>
+    <!-- front plane: the arms: frosted tint, cast shadow, lit rim -->
+    <g id="s-plane-arms" filter="url(#s-armsPlane)"><rect width="1024" height="1024" fill="url(#s-glass)" mask="url(#s-armsShape)"/></g>
+    <rect id="s-plane-arms-rim" width="1024" height="1024" fill="url(#s-planeRim)" opacity="0.60" mask="url(#s-armsRim)"/>
+    <!-- where it overlaps the plane behind, the glass brightens -->
+    <g mask="url(#s-stemShape)"><rect width="1024" height="1024" fill="#FFFFFF" opacity="0.12" mask="url(#s-armsShape)"/></g>
+    <!-- specular highlight over the whole key -->
+    <rect id="s-k-key-specular" width="1024" height="1024" fill="url(#s-specular)" opacity="0.26" mask="url(#s-keyShape)"/>
   </g>
   </g>
   </svg>

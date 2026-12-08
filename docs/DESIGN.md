@@ -28,15 +28,26 @@ full-bleed: rendered from `docs/assets/icon/*.svg` without their preview mask (t
 | Dark | near black | **yellow** glass: the light icon inverted (owner, 2026-12-03) |
 | Tinted | dark grey | light grey glass: iOS recolours it with the user's tint, so it stays neutral |
 
-The K-Key is **glass, not flat** (owner, 2026-12-03): 90 % opaque so the background shows through, a vertical
-gradient, a soft drop shadow for depth and a specular highlight from the upper left: one gradient painted through the key's shape (the strokes
-form a mask), so it has no edge and cannot add up where strokes overlap.
+The K-Key is **glass, not flat** (owner, 2026-12-03, `docs/DECISIONS.md` brand.icon_style), **tilted 45° clockwise
+and built of three stacked glass planes** (owner, 2026-12-08, brand.icon_tilt_layers, #116):
 
-A second, lighter **glass layer surrounds the whole K-Key** (owner, 2026-12-08, #116; it used to be a halo behind the
-bow only): the key's silhouette widened by 44 px, the bow as a full disc so the layer also covers its hole, filled
-with a 14 to 20 % tint of the key's colour and edged by a 4 px lit rim, brighter at the upper left. Like the
-highlight, it is one rect painted through a mask of the widened strokes, so it has a single opacity where strokes
-meet. Before/after and small sizes (180, 120, 87, 58 px): `docs/assets/screenshots/logo-116/`. The social preview
+- **Tilt.** The key and its glass plate turn 45° clockwise around the icon centre, then move by (40, −19) px so
+  the plate's bounding box is centred again. Nothing is scaled; the plate stays 70 px or more from the edge and
+  from the corner mask. At 45° the mark reads as a key before it reads as a letter k, most of all at 58 px: the
+  owner's choice, with the upright and 12° renders seen beside it.
+- **Planes**, back to front: the bow ring (84 % opaque on the light icon, 62 % on dark and tinted), the stem (89 %,
+  76 %), the two arms (94 %, 90 %). Each plane has the key's vertical gradient, a 5 px lit rim, and casts a soft
+  shadow on what lies behind it (cut out under the plane itself, so its tint stays clean). Where a plane overlaps
+  the one behind, the glass brightens (white at 12 to 16 %). One specular highlight from the upper left covers the
+  whole key.
+- **Plate.** Under the planes, a lighter glass layer surrounds the whole key (it used to be a halo behind the bow
+  only): the key's silhouette widened by 44 px, the bow as a full disc, filled with a 14 to 20 % tint of the key's
+  colour and edged by a 4 px lit rim.
+- **Fixed lighting.** Every shape is a full-size rect painted through a mask; only the masks carry the tilt. So the
+  gradients, the rims' upper-left light, the highlight and the shadows (straight down) keep their direction, and
+  no opacity adds up where strokes of one plane meet.
+
+Before/after and small sizes (180, 120, 87, 58 px): `docs/assets/screenshots/logo-116/`. The social preview
 (`docs/assets/social-preview.svg`) embeds the light icon. The PNGs are rendered from the SVGs with headless
 Chromium (SVG masks and filters as a browser draws them); `AppIcon*.png` are the same renders without the
 `mask-preview` clip and without alpha.
