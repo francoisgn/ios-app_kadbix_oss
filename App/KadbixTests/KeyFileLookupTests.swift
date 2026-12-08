@@ -51,7 +51,7 @@ struct KeyFileLookupTests {
         let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
             await gate.wait()
             if let answer { return answer }
-            return await VaultProbe.resolve(bookmark)
+            return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
         })
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             if credentials.keyFile == nil { await openGate?.wait() }
@@ -168,7 +168,11 @@ struct KeyFileLookupTests {
     @Test("A key file that cannot be bookmarked keeps the one the vault had; the 'not found' notice ends on open")
     func bookmarkFailureAndNotice() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let session = try VaultSessionTests.session(sandbox)
+        // The key file's bookmark answers "not found" at once: no real resolution, whose time a loaded CI runner can
+        // push past VaultProbe.timeout (#122).
+        let outline = try UnlockModelTests.outline()
+        let vaults = VaultsModel(store: sandbox.store, resolver: { _ in .notFound })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(outline) })
         session.picked(try sandbox.file("A.kdbx"))
         session.chooseKeyFile()
         let key = try sandbox.file("a.key", bytes: 32)
@@ -179,7 +183,6 @@ struct KeyFileLookupTests {
         #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
 
         session.path = []
-        try FileManager.default.removeItem(at: key)
         session.openNew()
         session.picked(try sandbox.file("A.kdbx"))
         await session.keyFileLookup?.value

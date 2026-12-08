@@ -82,19 +82,21 @@ extension Database {
             let document = try DatabaseXMLReader.read(
                 bytes[innerHeader.xmlOffset...], configuration: .init(stream: stream, options: options))
             self.init(formatVersion: payload.header.version, document: document, binaries: innerHeader.binaries)
+            saveSettings = KDBXSaveSettings(header: payload.header, innerHeader: innerHeader)
         } else {
             let stream = try Self.stream { () throws(InnerRandomStreamError) in try payload.makeLegacyInnerRandomStream() }
             let configuration = DatabaseXMLReader.Configuration(
                 stream: stream, expectedHeaderHash: payload.headerHash, readsBinaryPool: true, options: options)
             let document = try DatabaseXMLReader.read(bytes[...], configuration: configuration)
             self.init(formatVersion: payload.header.version, document: document, binaries: document.binaryPool)
+            saveSettings = KDBXSaveSettings(header: payload.header, innerHeader: nil)
         }
     }
 
     init(formatVersion: FormatVersion, document: DatabaseXMLReader.Document, binaries: [InnerBinary]) {
         self.init(
             formatVersion: formatVersion, meta: document.meta, root: document.root, deletedObjects: document.deletedObjects,
-            binaries: binaries, unknown: document.unknown)
+            binaries: binaries, unknown: document.unknown, saveSettings: nil)
     }
 
     private static func stream(

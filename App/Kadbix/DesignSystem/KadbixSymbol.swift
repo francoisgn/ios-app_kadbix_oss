@@ -53,6 +53,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case useValue
     /// A key file (choose one to unlock a vault).
     case keyFile
+    /// Biometric unlock, one symbol per biometry.
+    case faceID, touchID, opticID
+    /// The vault's recycle bin (deleted entries and groups, KDBX `Meta.RecycleBinUUID`).
+    case recycleBin
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -63,6 +67,15 @@ enum KadbixSymbol: CaseIterable, Sendable {
     static func generatorAction(copies: Bool, done: Bool) -> KadbixSymbol {
         guard copies else { return .useValue }
         return done ? .copied : .copy
+    }
+
+    /// The symbol of a biometry.
+    static func biometry(_ kind: BiometryKind) -> KadbixSymbol {
+        switch kind {
+        case .faceID: .faceID
+        case .touchID: .touchID
+        case .opticID: .opticID
+        }
     }
 
     /// The SF Symbols name.
@@ -93,6 +106,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .copied: "checkmark"
         case .useValue: "checkmark.circle"
         case .keyFile: "lock.doc"
+        case .faceID: "faceid"
+        case .touchID: "touchid"
+        case .opticID: "opticid"
+        case .recycleBin: "xmark.bin"
         }
     }
 }

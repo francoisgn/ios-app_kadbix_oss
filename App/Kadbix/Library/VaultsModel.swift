@@ -14,15 +14,19 @@ final class VaultsModel {
     private let store: VaultLibraryStore
     private let probe: @Sendable (Data) async -> VaultProbe.Result
     private let resolver: @Sendable (Data) async -> VaultProbe.Resolution
+    /// Where vault passwords are kept behind biometrics (LOT-023 part 3).
+    let biometricStore: any BiometricStore
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
     init(
         store: VaultLibraryStore = .app(),
-        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check,
-        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = VaultProbe.resolve
+        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = { await VaultProbe.check($0) },
+        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = { await VaultProbe.resolve($0) },
+        biometricStore: any BiometricStore = KeychainBiometricStore()
     ) {
         self.store = store
+        self.biometricStore = biometricStore
         self.probe = probe
         self.resolver = resolver
         switch store.load() {
@@ -33,13 +37,33 @@ final class VaultsModel {
             library = VaultLibrary()
             canSave = false
         }
+        sweepBiometricItems()
+    }
+
+    /// The biometry available now, read once per appearance of My Vaults (not for every row menu).
+    private(set) var biometryKind: BiometryKind?
+
+    func refreshBiometry() {
+        biometryKind = biometricStore.availableKind()
+    }
+
+    /// Removes stored passwords whose row no longer exists (a row removed while the list could not be saved, an
+    /// earlier install: Keychain items outlive the app). Only once the list is known.
+    private func sweepBiometricItems() {
+        guard canSave else { return }
+        let rows = Set(library.records.map(\.id))
+        for vault in biometricStore.storedVaults() where !rows.contains(vault) { biometricStore.delete(for: vault) }
     }
 
     /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
     /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
     @discardableResult
     func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
-        let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date, row: row)
+        let file = try VaultProbe.vaultFile(for: url)
+        let before = Set(library.records.map(\.id))
+        let id = library.recordOpen(file, at: date, row: row)
+        // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
+        for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
         reachability[id] = .available
         save()
         return id
@@ -107,10 +131,31 @@ final class VaultsModel {
     func unpin(_ id: VaultRecord.ID) { change { $0.unpin(id) } }
     func movePinned(from source: IndexSet, to destination: Int) { change { $0.movePinned(from: source, to: destination) } }
     func setHidden(_ hidden: Bool, _ id: VaultRecord.ID) { change { $0.setHidden(hidden, id) } }
+    /// Stores the vault's password behind biometrics and records the choice; a failed save records nothing.
+    func enableBiometrics(_ password: String, for id: VaultRecord.ID) -> Bool {
+        guard (try? biometricStore.save(password, for: id)) != nil else { return false }
+        change { $0.setBiometrics(.enabled, for: id) }
+        return true
+    }
+
+    /// The user declined: nothing is stored, and they are not asked again until they opt in.
+    func declineBiometrics(for id: VaultRecord.ID) {
+        biometricStore.delete(for: id)
+        change { $0.setBiometrics(.declined, for: id) }
+    }
+
+    /// Opt in later: asked again after the next unlock with the password. Also used when the stored item is gone.
+    func resetBiometrics(for id: VaultRecord.ID) {
+        biometricStore.delete(for: id)
+        change { $0.setBiometrics(nil, for: id) }
+    }
+
     func setSort(_ sort: VaultSort) { change { $0.sort = sort } }
     func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
 
     func remove(_ id: VaultRecord.ID) {
+        // Its password leaves the Keychain with it.
+        biometricStore.delete(for: id)
         change { $0.remove(id) }
         reachability[id] = nil
     }
@@ -125,8 +170,11 @@ final class VaultsModel {
     private func save() {
         if !canSave {
             guard case .library(let saved) = store.load() else { return }
+            let before = Set(library.records.map(\.id))
             library = Self.merge(saved: saved, into: library)
             canSave = true
+            // Rows whose id the saved list replaced: their items are keyed by an id that no longer exists.
+            for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
         }
         try? store.save(library)
     }
@@ -141,6 +189,8 @@ final class VaultsModel {
                 updated.id = merged.records[index].id
                 updated.pinOrder = merged.records[index].pinOrder
                 updated.isHidden = merged.records[index].isHidden
+                // The Keychain item is keyed by the row's id: the saved row's choice goes with its id.
+                updated.biometrics = merged.records[index].biometrics
                 merged.records[index] = updated
             } else {
                 merged.records.append(record)

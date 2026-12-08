@@ -6,6 +6,8 @@ struct UnlockView: View {
     @Bindable var model: UnlockModel
     /// Opens the file picker for the key file (one picker for the app, in RootView).
     let chooseKeyFile: () -> Void
+    /// Reads the password behind Face ID / Touch ID (shown when the vault has biometric unlock).
+    var unlockWithBiometrics: () -> Void = {}
     @FocusState private var passwordFocused: Bool
 
     var body: some View {
@@ -22,6 +24,27 @@ struct UnlockView: View {
                 if case .failed(let error) = model.phase {
                     Label(error.message, systemImage: KadbixSymbol.warning.name)
                         .foregroundStyle(.red)
+                }
+            }
+            if let kind = model.biometryKind {
+                Section {
+                    // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                    Button(String(localized: "Unlock with \(kind.name)"), systemImage: KadbixSymbol.biometry(kind).name,
+                           action: unlockWithBiometrics)
+                        .foregroundStyle(.primary)
+                        .disabled(model.phase == .opening)
+                }
+            }
+            if let notice = model.biometricNotice {
+                Section {
+                    switch notice {
+                    case .reset:
+                        Text("Biometric unlock was reset on this device. Unlock with the password; it will be offered again.")
+                            .font(.footnote)
+                    case .unavailable:
+                        Text("Biometric unlock is not available right now (locked out or turned off). Use the password.")
+                            .font(.footnote)
+                    }
                 }
             }
             Section {
