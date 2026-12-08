@@ -59,7 +59,7 @@ nothing copied), entries in the recycle bin, no leak, navigation, the pop in the
 no pop on lock; the pop only in `unlockChanged`; OTP fields shown; protected standard fields shown; user part allowed;
 non-ASCII host allowed; no recursion; no recursion into the bin; no pop in `unlockChanged`; backslash allowed; a
 non-UTF-8 password dropped; ids by key. The description test passes without `EntryDetail`'s own
-description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry.
+description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry; a lock (manual, auto-lock, device lock) with an entry on screen; a revealed value after a trip to the background (masked again); the masked URL's menu.
 
 ## Pending
 - Part 2 waits for the engine's TOTP (#26).
