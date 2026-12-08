@@ -56,12 +56,14 @@ struct DesignSystemTests {
         }
     }
 
-    @Test("A plain-style button responds on its whole area: each `.buttonStyle(.plain)` comes with a `contentShape` (#109)")
-    func plainButtonsHaveContentShape() throws {
-        // A plain button only responds where its label draws something (the row's empty space was dead, #109).
+    @Test("No tap target that only responds where it draws: no plain or borderless button style, no onTapGesture (#109)")
+    func noPartialTapTargets() throws {
+        // A plain or borderless button, or a tap gesture, responds only on what its content draws: in a list the empty
+        // space and the margins of a row stay dead (#109). Rows use the default style, which the List makes whole.
+        let partial = #"buttonStyle\(\s*\.(plain|borderless)|PlainButtonStyle\(|BorderlessButtonStyle\(|\.onTapGesture"#
         for (name, text) in try Self.sources() {
-            let plain = try Self.count(#"\.buttonStyle\(\.plain\)"#, in: text)
-            #expect(try Self.count(#"\.contentShape\("#, in: text) >= plain, "\(name)")
+            let code = text.replacing(try Regex(#"//[^\n]*"#), with: "")
+            #expect(try Self.count(partial, in: code) == 0, "\(name)")
         }
     }
 

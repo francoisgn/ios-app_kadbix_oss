@@ -71,10 +71,11 @@ struct MyVaultsView: View {
             if case .unreachable = vaults.reachability[record.id] { locate(record) } else { open(record) }
         } label: {
             VaultRow(record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id))
-                // The whole row responds, empty space included: a plain button only hits what it draws (#109).
-                .contentShape(.rect)
+                // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
+        // The default style in a List: the whole cell responds, margins included (#109; a plain button only hits
+        // what its label draws).
         .swipeActions(edge: .leading) {
             pinButton(record)
         }
