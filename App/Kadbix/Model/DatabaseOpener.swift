@@ -12,15 +12,26 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
 
     let id: UUID
     let name: String
+    /// The database's name (`Meta.DatabaseName`) on the outline of the root; empty on subgroups and when unnamed.
+    let databaseName: String
     let entries: [EntryRow]
     let groups: [DatabaseOutline]
 
     /// The outline of a group of the engine's model, children in document order.
-    init(_ group: Group) {
+    init(_ group: Group, databaseName: String = "") {
         id = group.uuid
         name = group.name
+        self.databaseName = databaseName
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "") }
-        groups = group.groups.map(DatabaseOutline.init)
+        groups = group.groups.map { DatabaseOutline($0) }
+    }
+
+    /// The title of the open vault (#114): the database's name, else the file's name without its extension; never
+    /// the root group's name, which KeePassXC calls "Root" (« Racine »).
+    func title(fileURL: URL?) -> String {
+        let name = databaseName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.isEmpty else { return name }
+        return fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 }
 
@@ -99,7 +110,8 @@ enum DatabaseOpener {
                 throw .damaged
             }
             do {
-                return DatabaseOutline(try KDBXDatabase.open(data, key: key, options: options).root)
+                let database = try KDBXDatabase.open(data, key: key, options: options)
+                return DatabaseOutline(database.root, databaseName: database.meta.databaseName)
             } catch {
                 let mapped = DatabaseOpenError(error)
                 guard mapped == .wrongPassword else { throw mapped }
