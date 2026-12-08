@@ -13,7 +13,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 |---|---|---|
 | 1 | App-switcher cover, auto-lock (background delay, device lock) | #105 (merged) |
 | 2 | Key file: picked in Files, remembered per vault as a bookmark | #106 |
-| 3 | Face ID / Touch ID through the Keychain (`.biometryCurrentSet`), offered after the first unlock | next |
+| 3 | Face ID / Touch ID through the Keychain (`.biometryCurrentSet`), offered after the first unlock | `lot/unlock-biometrics` |
 
 ## Sources
 - `ScenePhase` (SwiftUI): `.active` "The scene is in the foreground and interactive"; `.inactive` "The scene is in
@@ -67,10 +67,43 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   the screen until the vault opens; a provider that times out says nothing (slow is not missing). A new lookup
   cancels the pending one.
 
+### Part 3: Face ID / Touch ID (docs/DECISIONS.md security.biometrics)
+- After a vault opens with a typed password (not empty), and only if biometry is available and the vault was never
+  asked: one alert, "Use Face ID to unlock this vault next time?". "Use Face ID" stores the password in the Keychain;
+  "Not Now" stores nothing and records the refusal; leaving the vault without answering stores nothing and asks again
+  next time. The password waits in memory only until then (`UnlockModel.takeBiometricCandidate`).
+- Keychain item: generic password, service `app.kadbix.biometric-unlock`, account = the vault's row id, access
+  control `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` + `.biometryCurrentSet` (`KeychainBiometricStore`).
+  Sources, iOS 27.2 SDK headers: `SecAccessControl.h` ("When fingers are added or removed, the item is invalidated.
+  When Face ID is re-enrolled this item is invalidated."), `SecItem.h` (never migrates to a new device; "Disabling the
+  device passcode will cause all previously protected items to be deleted"; `kSecUseAuthenticationContext`),
+  `LAContext.h` (`NSFaceIDUsageDescription` required; `biometryType`).
+- Unlock: a tap on the row of an enabled vault asks for Face ID at once; "Unlock with Face ID" stays on the screen to
+  try again; cancelled, the password field is there. Through the picker ("Open Vault" on a listed file), the button
+  only (no prompt the user did not ask for). The stored password never shows in the field.
+- Item gone (re-enrolled, passcode removed): the screen says biometric unlock was reset; the vault is asked about
+  again after its next unlock with the password.
+- A typed password that opens an enabled vault replaces the stored one (changed on another device).
+- My Vaults, row menu: "Stop Using Face ID" (deletes the item, records the refusal) or "Offer Face ID Next Time".
+  Removing a vault from the list deletes its item.
+- `NSFaceIDUsageDescription` in the generated Info.plist, EN and FR (`InfoPlist.xcstrings`).
+- A remembered key file is resolved before a Face ID unlock runs; an answer that arrives for a vault no longer on
+  screen is dropped (the read is also cancelled when the vault is left or locked: the two guards overlap).
+- A lock (auto-lock, device lock) while the offer is up drops the offer and its password: nothing is stored.
+- Rows merged into one (a "Locate…" onto a file already listed) delete their stored passwords; a refusal moves to the
+  surviving row. At launch, stored passwords whose row no longer exists are deleted (items outlive an uninstall).
+- Lockout or biometry turned off: the screen says biometric unlock is not available and to use the password; "Stop
+  Using Face ID" stays in the row menu even then. A cancelled prompt says nothing (the user's choice).
+- The password is a Swift `String`: its copies cannot be wiped (AGENTS.md §3.8, "when the type allows"); it is held
+  only between the unlock and the answer to the offer.
+
 ## Intended differences
-None.
+- `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
+  to put behind biometrics (its key file is already remembered by location), so it is not offered biometric unlock.
+  Gating the remembered key file behind Face ID would add a step without convenience: to confirm with the owner (#32).
 
 ## Data and compatibility
+Part 3: `VaultRecord.biometrics` (`enabled` / `declined`), optional; absent or unknown → not asked (tolerant).
 Part 1: none. Part 2: `VaultRecord.keyFileBookmark`, optional; absent in documents written before it (read as no key
 file), tolerant decoding like every field of the store (CONVENTIONS.md §Persistence).
 
@@ -94,8 +127,17 @@ the bookmark-failure guard, the notice reset and the held key file each removed 
 field.
 Screenshots: `docs/assets/screenshots/lot-023/unlock-keyfile-*`.
 
+`BiometricUnlockTests` (8) and `BiometricEdgeCaseTests` (11) (part 3, after review rounds 1 and 2: also a failed Face ID unlock then the new password, no
+re-store after a Face ID unlock, the late answer, the offer dropped on lock, merged rows and a kept refusal, the launch
+sweep, Face ID waiting for the key file, the unavailable notice when reading and when opening, a late answer after a
+typed unlock, the items of rows replaced by the saved list; each seen red without its code, the late-answer vault
+check excepted, which the cancellation covers; earlier: 8), with a fake store: offer accepted (stored, enabled), declined (nothing stored, not
+asked again, opt-in later), no offer without biometry / without a password / left unanswered, Face ID unlock and
+cancel, item invalidated, resync of a changed password, opt-out and removal delete the item, persistence. Seen red: the
+offer call removed; the resync removed; the deletion on removal removed; the reset on invalidation removed. The real
+Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
+
 ## Pending
 - Owner: auto-lock delay and idle lock in the foreground (#32 comment); the delay becomes a setting with #103/#87.
-- Part 3 (Face ID / Touch ID).
 
 ## Lessons

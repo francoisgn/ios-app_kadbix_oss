@@ -28,6 +28,7 @@ struct MyVaultsView: View {
             }
         }
         .refreshable { await vaults.checkAll() }
+        .onAppear { vaults.refreshBiometry() }
         .overlay {
             if vaults.library.pinned.isEmpty && vaults.library.others.isEmpty {
                 ContentUnavailableView {
@@ -88,6 +89,7 @@ struct MyVaultsView: View {
             pinButton(record)
             hideButton(record)
             Button("Locate…", systemImage: KadbixSymbol.locate.name) { locate(record) }
+            biometricsButton(record)
             Divider()
             Button("Remove from List", systemImage: KadbixSymbol.remove.name, role: .destructive) { vaults.remove(record.id) }
         }
@@ -98,6 +100,27 @@ struct MyVaultsView: View {
             Button("Pin", systemImage: KadbixSymbol.pin.name) { vaults.pin(record.id) }
         } else {
             Button("Unpin", systemImage: KadbixSymbol.unpin.name) { vaults.unpin(record.id) }
+        }
+    }
+
+    /// Opt out of biometric unlock, or opt back in (offered again after the next unlock with the password).
+    @ViewBuilder private func biometricsButton(_ record: VaultRecord) -> some View {
+        switch (record.biometrics, vaults.biometryKind) {
+        case (.enabled, let kind?):
+            Button(String(localized: "Stop Using \(kind.name)"), systemImage: KadbixSymbol.biometry(kind).name) {
+                vaults.declineBiometrics(for: record.id)
+            }
+        case (.enabled, nil):
+            // Opting out stays possible while biometry is unavailable (locked out, turned off): review of #121, S4.
+            Button("Stop Biometric Unlock", systemImage: KadbixSymbol.remove.name) {
+                vaults.declineBiometrics(for: record.id)
+            }
+        case (.declined, let kind?):
+            Button(String(localized: "Offer \(kind.name) Next Time"), systemImage: KadbixSymbol.biometry(kind).name) {
+                vaults.resetBiometrics(for: record.id)
+            }
+        case (.declined, nil), (nil, _):
+            EmptyView()
         }
     }
 
