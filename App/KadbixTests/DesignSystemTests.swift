@@ -38,6 +38,15 @@ struct DesignSystemTests {
         text.matches(of: try Regex(pattern)).count
     }
 
+    @Test("The logo of the app-switcher cover ships in the app (#111)")
+    func logoAsset() {
+        #if canImport(UIKit)
+        #expect(UIImage(named: PrivacyCoverView.logoAsset) != nil)
+        #elseif canImport(AppKit)
+        #expect(NSImage(named: PrivacyCoverView.logoAsset) != nil)
+        #endif
+    }
+
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
     func symbolResolves(symbol: KadbixSymbol) {
         #if canImport(UIKit)
