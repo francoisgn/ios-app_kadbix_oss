@@ -51,6 +51,16 @@
         }
       }
     },
+    "Biometric unlock is not available right now (locked out or turned off). Use the password.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le déverrouillage biométrique n’est pas disponible pour le moment (bloqué ou désactivé). Utilisez le mot de passe."
+          }
+        }
+      }
+    },
     "Biometric unlock was reset on this device. Unlock with the password; it will be offered again.": {
       "localizations": {
         "fr": {
@@ -607,6 +617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Espace"
+          }
+        }
+      }
+    },
+    "Stop Biometric Unlock": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver le déverrouillage biométrique"
           }
         }
       }

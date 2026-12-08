@@ -35,10 +35,16 @@ struct UnlockView: View {
                         .disabled(model.phase == .opening)
                 }
             }
-            if model.biometricsInvalidated {
+            if let notice = model.biometricNotice {
                 Section {
-                    Text("Biometric unlock was reset on this device. Unlock with the password; it will be offered again.")
-                        .font(.footnote)
+                    switch notice {
+                    case .reset:
+                        Text("Biometric unlock was reset on this device. Unlock with the password; it will be offered again.")
+                            .font(.footnote)
+                    case .unavailable:
+                        Text("Biometric unlock is not available right now (locked out or turned off). Use the password.")
+                            .font(.footnote)
+                    }
                 }
             }
             Section {

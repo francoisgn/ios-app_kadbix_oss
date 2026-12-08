@@ -69,6 +69,11 @@ final class VaultSession {
     /// Locks whatever state the unlock screen is in: an open vault closes, an open in progress is cancelled, and a
     /// typed password that was never submitted is cleared too (review round 1).
     private func lockOpenVault() {
+        // An offer still up when the vault locks (auto-lock, device lock) drops its password: nothing is stored
+        // (review of #121, S1). It is asked again after the next unlock.
+        biometricOffer = nil
+        offeredPassword = nil
+        biometricRead?.cancel()
         unlock.lock()
     }
 
@@ -158,6 +163,8 @@ final class VaultSession {
 
     /// Call when the unlock phase changes: a vault that opened joins or updates its row.
     func unlockChanged() {
+        // A Face ID unlock that failed (the password changed elsewhere): the next typed password must be stored.
+        if case .failed = unlock.phase { unlockedWithBiometrics = false }
         guard case .opened = unlock.phase, let url = unlock.fileURL else { return }
         row = try? vaults.recordOpened(url, row: row)
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
@@ -182,8 +189,11 @@ final class VaultSession {
         let vaults = vaults
         let unlock = unlock
         let vault = unlock.fileURL
+        let keyFileLookup = keyFileLookup
         biometricRead = Task {
             let result = await vaults.biometricStore.read(for: row, reason: reason)
+            // The remembered key file first, or the unlock would run without it (review of #121).
+            await keyFileLookup?.value
             // Another vault on screen, or already unlocking: the late answer is dropped.
             guard unlock.fileURL == vault, unlock.phase != .opening, !Task.isCancelled else { return }
             switch result {
@@ -192,10 +202,12 @@ final class VaultSession {
                 unlock.unlock(withStoredPassword: password)
             case .failure(.invalidated):
                 unlock.biometryKind = nil
-                unlock.biometricsInvalidated = true
+                unlock.biometricNotice = .reset
                 vaults.resetBiometrics(for: row)
-            case .failure(.cancelled), .failure(.unavailable):
-                break
+            case .failure(.unavailable):
+                unlock.biometricNotice = .unavailable
+            case .failure(.cancelled):
+                break // the user chose the password field
             }
         }
     }

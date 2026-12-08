@@ -37,13 +37,33 @@ final class VaultsModel {
             library = VaultLibrary()
             canSave = false
         }
+        sweepBiometricItems()
+    }
+
+    /// The biometry available now, read once per appearance of My Vaults (not for every row menu).
+    private(set) var biometryKind: BiometryKind?
+
+    func refreshBiometry() {
+        biometryKind = biometricStore.availableKind()
+    }
+
+    /// Removes stored passwords whose row no longer exists (a row removed while the list could not be saved, an
+    /// earlier install: Keychain items outlive the app). Only once the list is known.
+    private func sweepBiometricItems() {
+        guard canSave else { return }
+        let rows = Set(library.records.map(\.id))
+        for vault in biometricStore.storedVaults() where !rows.contains(vault) { biometricStore.delete(for: vault) }
     }
 
     /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
     /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
     @discardableResult
     func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
-        let id = library.recordOpen(try VaultProbe.vaultFile(for: url), at: date, row: row)
+        let file = try VaultProbe.vaultFile(for: url)
+        let before = Set(library.records.map(\.id))
+        let id = library.recordOpen(file, at: date, row: row)
+        // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
+        for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
         reachability[id] = .available
         save()
         return id
@@ -150,8 +170,11 @@ final class VaultsModel {
     private func save() {
         if !canSave {
             guard case .library(let saved) = store.load() else { return }
+            let before = Set(library.records.map(\.id))
             library = Self.merge(saved: saved, into: library)
             canSave = true
+            // Rows whose id the saved list replaced: their items are keyed by an id that no longer exists.
+            for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
         }
         try? store.save(library)
     }

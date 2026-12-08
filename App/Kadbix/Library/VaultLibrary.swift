@@ -117,6 +117,9 @@ struct VaultLibrary: Equatable, Sendable {
             for other in records where other.key == file.key && other.id != id {
                 if records[index].pinOrder == nil, let pin = other.pinOrder { records[index].pinOrder = pin }
                 if !other.isHidden { records[index].isHidden = false }
+                // A refusal is kept; an enabled row's password goes with its row (its item is deleted by the model),
+                // so the surviving row is asked again rather than claiming an item it does not have.
+                if records[index].biometrics == nil, other.biometrics == .declined { records[index].biometrics = .declined }
             }
             records.removeAll { $0.key == file.key && $0.id != id }
             return id

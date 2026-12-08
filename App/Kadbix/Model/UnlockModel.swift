@@ -42,8 +42,15 @@ final class UnlockModel {
     private var biometricCandidate: String?
     /// The biometry offered on this screen for the chosen vault (its password is behind it); nil: none.
     var biometryKind: BiometryKind?
-    /// Shown once on the screen: the biometric item of this vault was gone (re-enrolled, passcode removed).
-    var biometricsInvalidated = false
+    /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
+    enum BiometricNotice: Equatable, Sendable {
+        /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.
+        case reset
+        /// Locked out, turned off or not allowed for the app right now.
+        case unavailable
+    }
+
+    var biometricNotice: BiometricNotice?
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
     private(set) var phase = Phase.noFile
@@ -65,7 +72,7 @@ final class UnlockModel {
         keyFileSetByUser = false
         heldRememberedKeyFile = nil
         biometryKind = nil
-        biometricsInvalidated = false
+        biometricNotice = nil
         phase = .locked
     }
 

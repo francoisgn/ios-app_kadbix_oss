@@ -38,6 +38,8 @@ protocol BiometricStore: Sendable {
     func read(for vault: UUID, reason: String) async -> Result<String, BiometricReadError>
     /// Removes the password of a vault, if any.
     func delete(for vault: UUID)
+    /// The vaults that have a stored password (attributes only: no prompt), to remove items whose row is gone.
+    func storedVaults() -> [UUID]
 }
 
 /// The Keychain implementation. Sources (iOS 27.2 SDK headers, read 2026-12-08):
@@ -71,8 +73,9 @@ struct KeychainBiometricStore: BiometricStore {
             nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .biometryCurrentSet, &error) else {
             throw error.map { $0.takeRetainedValue() as Error } ?? BiometricReadError.unavailable
         }
-        var data = Data(password.utf8)
-        defer { data.resetBytes(in: 0..<data.count) }
+        // The password is a Swift String: its copies cannot be wiped (AGENTS.md §3.8, "when the type allows"). It is
+        // held only for the time of this call and of the offer (VaultSession).
+        let data = Data(password.utf8)
         let query: [CFString: Any] = [
             kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecAttrAccount: vault.uuidString,
             kSecAttrAccessControl: access, kSecValueData: data
@@ -94,16 +97,29 @@ struct KeychainBiometricStore: BiometricStore {
             let status = SecItemCopyMatching(query as CFDictionary, &item)
             switch status {
             case errSecSuccess:
-                guard var data = item as? Data, let password = String(data: data, encoding: .utf8) else {
+                guard let data = item as? Data, let password = String(data: data, encoding: .utf8) else {
                     return .failure(.invalidated)
                 }
-                data.resetBytes(in: 0..<data.count)
                 return .success(password)
             case errSecUserCanceled: return .failure(.cancelled)
             case errSecItemNotFound: return .failure(.invalidated)
             default: return .failure(.unavailable)
             }
         }.value
+    }
+
+    func storedVaults() -> [UUID] {
+        // Attributes only, never the data, and no authentication UI.
+        let context = LAContext()
+        context.interactionNotAllowed = true
+        let query: [CFString: Any] = [
+            kSecClass: kSecClassGenericPassword, kSecAttrService: Self.service, kSecReturnAttributes: true,
+            kSecMatchLimit: kSecMatchLimitAll, kSecUseAuthenticationContext: context
+        ]
+        var items: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &items) == errSecSuccess,
+              let rows = items as? [[String: Any]] else { return [] }
+        return rows.compactMap { ($0[kSecAttrAccount as String] as? String).flatMap(UUID.init(uuidString:)) }
     }
 
     func delete(for vault: UUID) {
