@@ -93,7 +93,7 @@ struct AutoLockTests {
             try? await Task.sleep(for: .seconds(30))
             return .success(outline)
         }
-        let session = VaultSession(vaults: VaultsModel(store: sandbox.store), unlock: unlock)
+        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
         session.picked(try sandbox.file("A.kdbx"))
         session.unlock.unlock()
         #expect(session.unlock.phase == .opening)

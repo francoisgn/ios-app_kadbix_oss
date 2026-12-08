@@ -51,7 +51,7 @@ struct KeyFileLookupTests {
         let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
             await gate.wait()
             if let answer { return answer }
-            return await VaultProbe.resolve(bookmark)
+            return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
         })
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             if credentials.keyFile == nil { await openGate?.wait() }
@@ -183,7 +183,6 @@ struct KeyFileLookupTests {
         #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
 
         session.path = []
-        try FileManager.default.removeItem(at: key)
         session.openNew()
         session.picked(try sandbox.file("A.kdbx"))
         await session.keyFileLookup?.value

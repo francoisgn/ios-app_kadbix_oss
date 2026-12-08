@@ -7,6 +7,14 @@ import Testing
 /// files (a local file, then the same file deleted).
 @Suite("Vault probe (reachability)", .timeLimit(.minutes(1)))
 struct VaultProbeTests {
+    /// Tests that resolve real files use this limit, not the app's 10 s: a loaded CI runner can take longer, and a
+    /// timeout there is not what those tests check (#122). Timeout behaviour has its own tests below.
+    static let patience = Duration.seconds(120)
+    static let patientCheck: @Sendable (Data) async -> VaultProbe.Result = { await VaultProbe.check($0, limit: patience) }
+    static let patientResolve: @Sendable (Data) async -> VaultProbe.Resolution = {
+        await VaultProbe.resolve($0, limit: patience)
+    }
+
     @Test("Decision table: resolved, scoped, reachable, iCloud state → state shown")
     func classify() {
         typealias Probe = VaultProbe
@@ -35,12 +43,12 @@ struct VaultProbeTests {
         #expect(file.modified != nil)
         #expect(file.key == url.standardizedFileURL.path(percentEncoded: false))
 
-        let result = await VaultProbe.check(file.bookmark)
+        let result = await VaultProbe.check(file.bookmark, limit: Self.patience)
         #expect(result.reachability == .available)
         #expect(result.size == 1234)
 
         try FileManager.default.removeItem(at: url)
-        let gone = await VaultProbe.check(file.bookmark)
+        let gone = await VaultProbe.check(file.bookmark, limit: Self.patience)
         #expect(gone.reachability == .unreachable(.notFound))
     }
 
@@ -102,7 +110,7 @@ struct VaultProbeTests {
         let results = await [first.reachability, second.reachability]
         #expect(results.contains(.available))
         #expect(results.allSatisfy { $0 == .available || $0 == .unreachable(.timedOut) })
-        #expect(await VaultProbe.check(bookmark).reachability == .available, "the slot is free again afterwards")
+        #expect(await VaultProbe.check(bookmark, limit: Self.patience).reachability == .available, "the slot is free again afterwards")
     }
 
     @Test("Resolving a missing bookmark is 'not found'; a real one gives its file")
@@ -114,7 +122,7 @@ struct VaultProbeTests {
         let url = folder.appending(path: "R.kdbx")
         try Data([1]).write(to: url)
         let file = try VaultProbe.vaultFile(for: url)
-        guard case .url(let resolved) = await VaultProbe.resolve(file.bookmark) else {
+        guard case .url(let resolved) = await VaultProbe.resolve(file.bookmark, limit: Self.patience) else {
             Issue.record("not resolved")
             return
         }

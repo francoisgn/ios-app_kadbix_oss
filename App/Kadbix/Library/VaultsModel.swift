@@ -19,8 +19,8 @@ final class VaultsModel {
 
     init(
         store: VaultLibraryStore = .app(),
-        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = VaultProbe.check,
-        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = VaultProbe.resolve
+        probe: @escaping @Sendable (Data) async -> VaultProbe.Result = { await VaultProbe.check($0) },
+        resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = { await VaultProbe.resolve($0) }
     ) {
         self.store = store
         self.probe = probe

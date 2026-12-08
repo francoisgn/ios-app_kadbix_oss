@@ -8,6 +8,11 @@ import Testing
 @MainActor
 @Suite("My Vaults model", .timeLimit(.minutes(1)))
 struct VaultsModelTests {
+    /// A model whose probe and resolver wait as long as a loaded machine needs (#122).
+    static func patient(_ store: VaultLibraryStore) -> VaultsModel {
+        VaultsModel(store: store, probe: VaultProbeTests.patientCheck, resolver: VaultProbeTests.patientResolve)
+    }
+
     /// A temporary store folder and a real vault-like file in it.
     final class Sandbox {
         let folder = FileManager.default.temporaryDirectory.appending(path: "vaults-model-\(UUID().uuidString)")
@@ -29,11 +34,11 @@ struct VaultsModelTests {
     @Test("While the saved list cannot be read, changes are not saved over it; it is merged once it reads again")
     func unreadableNotOverwritten() throws {
         let sandbox = try Sandbox()
-        let first = VaultsModel(store: sandbox.store)
+        let first = VaultsModelTests.patient(sandbox.store)
         first.pin(try first.recordOpened(sandbox.file("Kept.kdbx")))
         let path = sandbox.store.file.path(percentEncoded: false)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
-        let blocked = VaultsModel(store: sandbox.store)
+        let blocked = VaultsModelTests.patient(sandbox.store)
         #expect(!blocked.canSave)
         try blocked.recordOpened(sandbox.file("New.kdbx"))
         try blocked.recordOpened(sandbox.file("Kept.kdbx"))
@@ -104,7 +109,7 @@ struct VaultsModelTests {
     @Test("A successful open records the vault and saves the list")
     func recordOpened() throws {
         let sandbox = try Sandbox()
-        let model = VaultsModel(store: sandbox.store)
+        let model = VaultsModelTests.patient(sandbox.store)
         let url = try sandbox.file("Home.kdbx")
         try model.recordOpened(url)
         #expect(model.library.records.map(\.name) == ["Home.kdbx"])
@@ -117,7 +122,7 @@ struct VaultsModelTests {
     @Test("Pin, hide, remove and sort are saved as soon as they change")
     func changesSaved() throws {
         let sandbox = try Sandbox()
-        let model = VaultsModel(store: sandbox.store)
+        let model = VaultsModelTests.patient(sandbox.store)
         try model.recordOpened(sandbox.file("A.kdbx"))
         try model.recordOpened(sandbox.file("B.kdbx"))
         let vaultA = try #require(model.library.records.first { $0.name == "A.kdbx" }).id
@@ -130,13 +135,13 @@ struct VaultsModelTests {
         #expect(sandbox.store.saved?.records.first { $0.id == vaultB }?.isHidden == true)
         model.remove(vaultB)
         #expect(sandbox.store.saved?.records.map(\.id) == [vaultA])
-        #expect(VaultsModel(store: sandbox.store).library == model.library, "a new model reads what was saved")
+        #expect(VaultsModelTests.patient(sandbox.store).library == model.library, "a new model reads what was saved")
     }
 
     @Test("Check: available with a check mark state, then not found once the file is deleted")
     func check() async throws {
         let sandbox = try Sandbox()
-        let model = VaultsModel(store: sandbox.store)
+        let model = VaultsModelTests.patient(sandbox.store)
         let url = try sandbox.file("Work.kdbx", bytes: 300)
         try model.recordOpened(url)
         let id = try #require(model.library.records.first).id
@@ -152,7 +157,7 @@ struct VaultsModelTests {
     @Test("Resolving a vault for unlocking gives its file URL")
     func resolve() async throws {
         let sandbox = try Sandbox()
-        let model = VaultsModel(store: sandbox.store)
+        let model = VaultsModelTests.patient(sandbox.store)
         let url = try sandbox.file("Open.kdbx")
         try model.recordOpened(url)
         let record = try #require(model.library.records.first)
