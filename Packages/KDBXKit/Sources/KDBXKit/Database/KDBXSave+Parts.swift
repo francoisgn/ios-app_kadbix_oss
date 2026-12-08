@@ -14,9 +14,8 @@ enum OuterHeaderWriter {
         bytes.appendLittleEndian(version.major)
         var compression: [UInt8] = []
         compression.appendLittleEndian(settings.compression.rawValue)
-        let cipher = settings.cipher == .aes256 ? KDBXFile.aes256 : KDBXFile.chaCha20
-        var fields: [HeaderField] = [
-            HeaderField(id: OuterHeader.FieldID.cipherID.rawValue, value: withUnsafeBytes(of: cipher.uuid) { Array($0) }),
+                var fields: [HeaderField] = [
+            HeaderField(id: OuterHeader.FieldID.cipherID.rawValue, value: withUnsafeBytes(of: settings.cipherID.uuid) { Array($0) }),
             HeaderField(id: OuterHeader.FieldID.compression.rawValue, value: compression),
             HeaderField(id: OuterHeader.FieldID.masterSeed.rawValue, value: fileSeed),
             HeaderField(id: OuterHeader.FieldID.encryptionIV.rawValue, value: iv),
@@ -92,9 +91,10 @@ extension Database {
         var byDigest: [[UInt8]: [Int]] = [:]
         var mapping: [Int] = []
         for binary in binaries {
-            var content = binary.content
-            defer { PlatformCrypto.zeroize(&content) }
-            let digest = PlatformCrypto.sha256([binary.flags] + content)
+            let content = binary.content
+            var input = [binary.flags] + content
+            let digest = PlatformCrypto.sha256(input)
+            PlatformCrypto.zeroize(&input)
             let match = byDigest[digest, default: []].first { pool[$0].flags == binary.flags && pool[$0].content == content }
             if let match {
                 mapping.append(match)

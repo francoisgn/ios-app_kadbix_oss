@@ -80,12 +80,20 @@ final class DatabaseXMLWriter {
 
     /// The XML document of `database` (its `meta`, `root`, `deletedObjects` and `unknown`; the pool and the format
     /// version belong to the file around it), protected values masked with `stream` from its current state.
-    static func write(_ database: Database, stream: InnerRandomStream) throws(WriteError) -> [UInt8] {
+    /// `after`: bytes the output starts with (the inner header), so the document is written into the one buffer the
+    /// caller wipes instead of being copied there. On a throw, the partial output is wiped.
+    static func write(_ database: Database, stream: InnerRandomStream, after prefix: [UInt8] = []) throws(WriteError) -> [UInt8] {
         let writer = DatabaseXMLWriter(stream: stream)
-        writer.output.reserveCapacity(64 * 1_024)
+        writer.output.reserveCapacity(prefix.count + 64 * 1_024)
+        writer.output += prefix
         writer.output += declaration
         var top = Children(UnknownXML(), container: "")
-        try writer.document(database, in: &top)
+        do {
+            try writer.document(database, in: &top)
+        } catch {
+            PlatformCrypto.zeroize(&writer.output)
+            throw error
+        }
         writer.output.append(0x0A)
         return writer.output
     }
@@ -126,16 +134,23 @@ final class DatabaseXMLWriter {
         }
     }
 
-    /// A text leaf, written only when not empty (the reader reads an empty element as absent).
-    func text(_ name: String, _ value: String, _ unknown: UnknownXML, _ parent: inout Children) throws(WriteError) {
-        try leaf(name, value.isEmpty ? nil : value, unknown, &parent)
+    /// A text leaf. `always`: written even when empty, as KeePass 2.62 writes the strings it always has (Meta
+    /// `Generator`, `DatabaseName`, `DatabaseDescription`, `DefaultUserName`, `Color`; group `Name`, `Notes`,
+    /// `DefaultAutoTypeSequence`; entry colours, `OverrideURL`, `Tags`), so readers that expect them find them. Otherwise
+    /// an empty value is omitted (the reader reads an empty element as absent) unless it carries unknown attributes.
+    func text(
+        _ name: String, _ value: String, _ unknown: UnknownXML, _ parent: inout Children, always: Bool = false
+    ) throws(WriteError) {
+        try leaf(name, value.isEmpty && !always ? nil : value, unknown, &parent)
     }
 
     /// A known leaf with its unknown attributes; masked when one of them is `Protected="True"` (KDBX-NOTES G10: kept so
-    /// that the writer masks it again). Absent when `value` is nil.
+    /// that the writer masks it again). Absent when `value` is nil and no unknown attribute is kept for it (G4: an
+    /// empty element's attributes are written back on an empty element).
     func leaf(_ name: String, _ value: String?, _ unknown: UnknownXML, _ parent: inout Children) throws(WriteError) {
-        guard let value else { return }
         let attributes = Self.attributes(unknown, of: name)
+        guard value != nil || !attributes.isEmpty else { return }
+        let value = value ?? ""
         let isProtected = attributes.contains { $0.name == "Protected" && (try? XMLValue.bool($0.value)) == true }
         try element(name, attributes: attributes, content: isProtected ? .protected(Array(value.utf8)) : .text(value), in: &parent)
     }

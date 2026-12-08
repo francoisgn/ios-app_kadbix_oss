@@ -67,6 +67,9 @@ public struct KDBXSaveSettings: Sendable {
         unknownInnerFields = innerHeader?.unknownFields ?? []
     }
 
+    /// The cipher's UUID (header field 2).
+    var cipherID: UUID { cipher == .aes256 ? KDBXFile.aes256 : KDBXFile.chaCha20 }
+
     /// The highest outer header ID kdbx.html defines (12, public custom data).
     static let lastKnownOuterID = OuterHeader.FieldID.publicCustomData.rawValue
 }
@@ -80,13 +83,17 @@ public struct KDBXSaveOptions: Sendable {
     public var argon2MemoryCeilingBytes: UInt64
     /// Polled during the KDF; true stops the save with `KDBXSaveError.cancelled`.
     public var shouldCancel: @Sendable () -> Bool
+    /// The limits of the read-back check (XML depth, element and unknown-content budgets, decompressed size): pass the
+    /// options the database was opened with, so that what opened also saves.
+    public var readBack: KDBXOpenOptions
 
     public init(
         upgradesKDBX3: Bool = false, argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
-        shouldCancel: @escaping @Sendable () -> Bool = { false }
+        readBack: KDBXOpenOptions = .init(), shouldCancel: @escaping @Sendable () -> Bool = { false }
     ) {
         self.upgradesKDBX3 = upgradesKDBX3
         self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes
+        self.readBack = readBack
         self.shouldCancel = shouldCancel
     }
 }
@@ -100,6 +107,8 @@ public enum KDBXSaveError: Error, Equatable, Sendable {
     /// The database was read from a version this library does not write (a minor above 4.1): writing 4.1 would
     /// downgrade it (KDBX-NOTES G8).
     case versionNotWritable(FormatVersion)
+    /// An unknown header field carries an ID the format defines (outer 0, 2–12; inner 0–3).
+    case definedFieldID(UInt8)
     /// The KDF parameters are not usable.
     case kdf(KDFError)
     /// `shouldCancel` returned true.

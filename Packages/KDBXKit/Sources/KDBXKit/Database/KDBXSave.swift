@@ -11,6 +11,7 @@ extension KDBXDatabase {
         _ database: Database, key: CompositeKey, options: KDBXSaveOptions = .init()
     ) throws(KDBXSaveError) -> Data {
         guard var settings = database.saveSettings else { throw .noSettings }
+        try check(settings)
         let version = try outputVersion(for: database, options: options)
         settings.kdfParameters = try resalted(settings.kdfParameters)
         let parameters: KDFParameters
@@ -20,22 +21,51 @@ extension KDBXDatabase {
         } catch {
             throw .kdf(error)
         }
-        let fileSeed = try random(32)
-        let iv = try random(settings.cipher == .aes256 ? PlatformCrypto.aesBlockLength : ChaCha20Core.nonceLength)
-        let header = OuterHeaderWriter.bytes(version: version, settings: settings, fileSeed: fileSeed, iv: iv)
-        let keys = try keys(key, parameters: parameters, fileSeed: fileSeed, options: options)
+        // The XML first: a character it cannot carry is refused before the KDF's cost.
         var plaintext = try payload(database, settings: settings)
         defer { PlatformCrypto.zeroize(&plaintext) }
-        var compressed = try compress(plaintext, settings: settings)
+        let layout = FileLayout(
+            version: version, settings: settings, fileSeed: try random(32),
+            iv: try random(settings.cipher == .aes256 ? PlatformCrypto.aesBlockLength : ChaCha20Core.nonceLength))
+        let keys = try keys(key, parameters: parameters, fileSeed: layout.fileSeed, options: options)
+        let file = try assemble(plaintext, layout: layout, keys: keys)
+        try verify(file, layout: layout, keys: keys, plaintext: plaintext, options: options.readBack)
+        return Data(file)
+    }
+
+    /// What the outer header of a save holds: the version, the settings (KDF already re-salted), the seed and IV.
+    struct FileLayout {
+        let version: FormatVersion
+        let settings: KDBXSaveSettings
+        let fileSeed: [UInt8]
+        let iv: [UInt8]
+    }
+
+    /// Unknown header fields must not carry an ID the format defines: written back, they would be read as that field
+    /// (an inner ID 3 as a pool binary) or break the header.
+    static func check(_ settings: KDBXSaveSettings) throws(KDBXSaveError) {
+        if let field = settings.unknownOuterFields.first(where: { $0.id != OuterHeader.FieldID.comment.rawValue
+            && $0.id <= KDBXSaveSettings.lastKnownOuterID }) {
+            throw .definedFieldID(field.id)
+        }
+        if let field = settings.unknownInnerFields.first(where: { $0.id <= InnerHeader.FieldID.binary.rawValue }) {
+            throw .definedFieldID(field.id)
+        }
+    }
+
+    /// The file around a payload (inner header and XML): compression, outer cipher, header, its SHA-256 and HMAC, the
+    /// HMAC block stream.
+    static func assemble(_ plaintext: [UInt8], layout: FileLayout, keys: KDBX4Keys) throws(KDBXSaveError) -> [UInt8] {
+        var compressed = try compress(plaintext, settings: layout.settings)
         defer { PlatformCrypto.zeroize(&compressed) }
-        var encrypted = try encrypt(compressed, settings: settings, keys: keys, iv: iv)
+        var encrypted = try encrypt(compressed, settings: layout.settings, keys: keys, iv: layout.iv)
         defer { PlatformCrypto.zeroize(&encrypted) }
         var headerKey = keys.headerHMACKey()
         defer { PlatformCrypto.zeroize(&headerKey) }
-        let file = header + PlatformCrypto.sha256(header) + PlatformCrypto.hmacSHA256(key: headerKey, message: header)
+        let header = OuterHeaderWriter.bytes(
+            version: layout.version, settings: layout.settings, fileSeed: layout.fileSeed, iv: layout.iv)
+        return header + PlatformCrypto.sha256(header) + PlatformCrypto.hmacSHA256(key: headerKey, message: header)
             + HMACBlockStream.encode(encrypted, keys: keys)
-        try verify(file, version: version, keys: keys, plaintext: plaintext)
-        return Data(file)
     }
 
     /// The version a save writes (KDBX-NOTES G8): 4.1 when the file was 4.1 (never downgraded) or a 4.1 feature is
@@ -94,7 +124,7 @@ extension KDBXDatabase {
         return KDBX4Keys(seed: fileSeed, transformedKey: transformed)
     }
 
-    /// Inner header (fresh ChaCha20 stream, the pool deduplicated, G6) followed by the XML.
+    /// Inner header (fresh ChaCha20 stream, the pool deduplicated, G6) followed by the XML, written into one buffer.
     private static func payload(_ database: Database, settings: KDBXSaveSettings) throws(KDBXSaveError) -> [UInt8] {
         var database = database
         database.deduplicatePool()
@@ -106,14 +136,13 @@ extension KDBXDatabase {
         } catch {
             throw .backendFailure
         }
-        var bytes = InnerHeaderWriter.bytes(streamKey: streamKey, binaries: database.binaries, unknown: settings.unknownInnerFields)
+        var header = InnerHeaderWriter.bytes(streamKey: streamKey, binaries: database.binaries, unknown: settings.unknownInnerFields)
+        defer { PlatformCrypto.zeroize(&header) }
         do {
-            bytes += try DatabaseXMLWriter.write(database, stream: stream)
+            return try DatabaseXMLWriter.write(database, stream: stream, after: header)
         } catch {
-            PlatformCrypto.zeroize(&bytes)
             throw .xml(error)
         }
-        return bytes
     }
 
     /// The payload as the header's compression field says (a copy when uncompressed, wiped by the caller).
@@ -145,10 +174,13 @@ extension KDBXDatabase {
         }
     }
 
-    /// Reads the file back with the same keys (no second KDF): header, its hash and HMAC, block stream, cipher and
-    /// compression must give back the exact payload, and the payload must parse as a database.
-    static func verify(_ file: [UInt8], version: FormatVersion, keys: KDBX4Keys, plaintext: [UInt8]) throws(KDBXSaveError) {
-        let data = Data(file)
+    /// Reads the file back with the same keys (no second KDF): the header must hold what the keys were derived from
+    /// (version, cipher, compression, seed, IV, KDF parameters, public custom data), its hash and HMAC must match,
+    /// block stream, cipher and compression must give back the exact payload, and the payload must parse as a
+    /// database within `options`' limits.
+    static func verify(
+        _ file: [UInt8], layout: FileLayout, keys: KDBX4Keys, plaintext: [UInt8], options: KDBXOpenOptions
+    ) throws(KDBXSaveError) {
         do throws(KDBXError) {
             let header: OuterHeader
             do {
@@ -156,17 +188,23 @@ extension KDBXDatabase {
             } catch {
                 throw .header(error)
             }
+            guard header.version == layout.version, header.cipherID == layout.settings.cipherID,
+                  header.compression == layout.settings.compression, header.masterSeed == layout.fileSeed,
+                  header.encryptionIV == layout.iv, header.kdfParameters == layout.settings.kdfParameters,
+                  header.publicCustomData == layout.settings.publicCustomData
+            else { throw .headerCorrupted }
             let headerBytes = Array(file[header.byteRange])
-            let stored = file[header.byteRange.upperBound...].prefix(KDBXFile.headerAuthenticationLength)
+            let stored = Array(file[header.byteRange.upperBound...].prefix(KDBXFile.headerAuthenticationLength))
             var headerKey = keys.headerHMACKey()
             defer { PlatformCrypto.zeroize(&headerKey) }
-            guard header.version == version,
-                  Array(stored) == PlatformCrypto.sha256(headerBytes) + PlatformCrypto.hmacSHA256(key: headerKey, message: headerBytes)
-            else { throw .headerCorrupted }
-            var decrypted = try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .init())
+            let headerHash = PlatformCrypto.sha256(headerBytes)
+            guard stored == headerHash + PlatformCrypto.hmacSHA256(key: headerKey, message: headerBytes) else {
+                throw .headerCorrupted
+            }
+            var decrypted = try KDBXFile.decryptPayload(from: Data(file), header: header, keys: keys, options: options)
             defer { PlatformCrypto.zeroize(&decrypted) }
             guard PlatformCrypto.constantTimeEqual(decrypted, plaintext) else { throw .payloadCorrupted }
-            _ = try Database(payload: DecryptedPayload(header: header, headerHash: PlatformCrypto.sha256(headerBytes), bytes: decrypted))
+            _ = try Database(payload: DecryptedPayload(header: header, headerHash: headerHash, bytes: decrypted), options: options)
         } catch {
             throw .verification(error)
         }

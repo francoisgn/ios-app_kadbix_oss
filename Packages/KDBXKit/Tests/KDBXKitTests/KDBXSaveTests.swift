@@ -153,23 +153,78 @@ struct KDBXSaveTests {
         #expect(keys[0].count == 64)
     }
 
-    @Test("ADR 0004: the read-back check refuses a damaged file and a payload that differs")
+    /// A file assembled by hand around `plaintext`, with its layout and keys (AES-KDF, one round).
+    struct Assembled {
+        let file: [UInt8]
+        let layout: KDBXDatabase.FileLayout
+        let keys: KDBX4Keys
+    }
+
+    static func assembled(_ plaintext: [UInt8]) throws -> Assembled {
+        let layout = KDBXDatabase.FileLayout(
+            version: .init(major: 4, minor: 0), settings: try settings(.aes256), fileSeed: [UInt8](repeating: 1, count: 32),
+            iv: [UInt8](repeating: 2, count: 16))
+        let parameters = try KDFParameters(dictionary: layout.settings.kdfParameters)
+        let keys = KDBX4Keys(seed: layout.fileSeed, transformedKey: try parameters.transform(key().rawKey))
+        return Assembled(file: try KDBXDatabase.assemble(plaintext, layout: layout, keys: keys), layout: layout, keys: keys)
+    }
+
+    @Test("ADR 0004: read-back refuses a header the keys do not match, a bad hash, a damaged block, another payload, junk")
     func verification() throws {
-        let file = try [UInt8](KDBXDatabase.save(Self.database(), key: Self.key()))
-        let header = try Self.header(Data(file))
-        let keys = try KDBXFile.deriveKeys(header: header, key: Self.key(), options: .init())
-        let plaintext = try KDBXFile.decryptPayload(from: Data(file), key: Self.key()).bytes
-        let version = FormatVersion(major: 4, minor: 0)
-        try KDBXDatabase.verify(file, version: version, keys: keys, plaintext: plaintext)
-        #expect(throws: KDBXSaveError.verification(.payloadCorrupted)) {
-            try KDBXDatabase.verify(file, version: version, keys: keys, plaintext: plaintext + [0])
+        let plaintext = try KDBXFile.decryptPayload(from: KDBXDatabase.save(Self.database(), key: Self.key()), key: Self.key()).bytes
+        let assembled = try Self.assembled(plaintext)
+        let (file, layout, keys) = (assembled.file, assembled.layout, assembled.keys)
+        func verify(_ file: [UInt8], _ layout: KDBXDatabase.FileLayout, plaintext: [UInt8] = plaintext) throws {
+            try KDBXDatabase.verify(file, layout: layout, keys: keys, plaintext: plaintext, options: .init())
         }
-        #expect(throws: KDBXSaveError.verification(.headerCorrupted)) {
-            try KDBXDatabase.verify(file, version: FormatVersion(major: 4, minor: 1), keys: keys, plaintext: plaintext)
-        }
+        try verify(file, layout)
+        #expect(throws: KDBXSaveError.verification(.payloadCorrupted)) { try verify(file, layout, plaintext: plaintext + [0]) }
+        let otherSeed = KDBXDatabase.FileLayout(
+            version: layout.version, settings: layout.settings, fileSeed: [UInt8](repeating: 9, count: 32), iv: layout.iv)
+        #expect(throws: KDBXSaveError.verification(.headerCorrupted)) { try verify(file, otherSeed) }
+        var settings = layout.settings
+        settings.kdfParameters = try Self.cheapKDF(rounds: 65)
+        let otherKDF = KDBXDatabase.FileLayout(version: layout.version, settings: settings, fileSeed: layout.fileSeed, iv: layout.iv)
+        #expect(throws: KDBXSaveError.verification(.headerCorrupted)) { try verify(file, otherKDF) }
+        let headerEnd = try OuterHeader(bytes: file).byteRange.upperBound
+        var badHash = file
+        badHash[headerEnd] ^= 1
+        #expect(throws: KDBXSaveError.verification(.headerCorrupted)) { try verify(badHash, layout) }
         var damaged = file
-        damaged[damaged.count - 1] ^= 1
-        #expect(throws: KDBXSaveError.self) { try KDBXDatabase.verify(damaged, version: version, keys: keys, plaintext: plaintext) }
+        damaged[damaged.count - 40] ^= 1
+        #expect(throws: KDBXSaveError.self) { try verify(damaged, layout) }
+        // Consistent all the way down, but the payload is not an inner header and a document.
+        let garbage: [UInt8] = [1, 2, 3]
+        let junk = try Self.assembled(garbage)
+        #expect(throws: KDBXSaveError.verification(.innerHeader(.truncated))) { try verify(junk.file, junk.layout, plaintext: garbage) }
+    }
+
+    @Test("Read-back limits: a model the default depth refuses saves with the limits it was opened with")
+    func readBackLimits() throws {
+        var database = try Self.database()
+        var group = Group(uuid: UUID(), name: "deepest")
+        for level in 0..<300 { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
+        database.root.groups = [group]
+        let error = #expect(throws: KDBXSaveError.self) { try KDBXDatabase.save(database, key: Self.key()) }
+        guard case .verification(.xml(.depthLimitExceeded))? = error else {
+            Issue.record("expected the depth limit, got \(String(describing: error))")
+            return
+        }
+        let options = KDBXOpenOptions(maximumXMLDepth: 1_000)
+        let data = try KDBXDatabase.save(database, key: Self.key(), options: .init(readBack: options))
+        #expect(try KDBXDatabase.open(data, key: Self.key(), options: options).root.groups.count == 1)
+    }
+
+    @Test("Unknown header fields with an ID the format defines are refused")
+    func definedFieldIDs() throws {
+        for (outer, inner) in [([HeaderField(id: 4, value: [1])], []), ([], [HeaderField(id: 3, value: [0, 1])])] {
+            var settings = try Self.settings()
+            settings.unknownOuterFields = outer
+            settings.unknownInnerFields = inner
+            #expect(throws: KDBXSaveError.definedFieldID(outer.first?.id ?? 3)) {
+                try KDBXDatabase.save(Self.database(settings: settings), key: Self.key())
+            }
+        }
     }
 
     @Test("Refusals: no settings, cancelled KDF")

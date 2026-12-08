@@ -22,16 +22,16 @@ extension DatabaseXMLWriter {
     func meta(_ meta: Meta, in parent: inout Children) throws(WriteError) {
         let unknown = meta.unknown
         try node("Meta", unknown: unknown, in: &parent) { (children: inout Children) throws(WriteError) in
-            try text("Generator", meta.generator, unknown, &children)
+            try text("Generator", meta.generator, unknown, &children, always: true)
             try leaf("SettingsChanged", Self.time(meta.settingsChanged), unknown, &children)
-            try text("DatabaseName", meta.databaseName, unknown, &children)
+            try text("DatabaseName", meta.databaseName, unknown, &children, always: true)
             try leaf("DatabaseNameChanged", Self.time(meta.databaseNameChanged), unknown, &children)
-            try text("DatabaseDescription", meta.databaseDescription, unknown, &children)
+            try text("DatabaseDescription", meta.databaseDescription, unknown, &children, always: true)
             try leaf("DatabaseDescriptionChanged", Self.time(meta.databaseDescriptionChanged), unknown, &children)
-            try text("DefaultUserName", meta.defaultUserName, unknown, &children)
+            try text("DefaultUserName", meta.defaultUserName, unknown, &children, always: true)
             try leaf("DefaultUserNameChanged", Self.time(meta.defaultUserNameChanged), unknown, &children)
             try leaf("MaintenanceHistoryDays", Self.number(meta.maintenanceHistoryDays), unknown, &children)
-            try text("Color", meta.color, unknown, &children)
+            try text("Color", meta.color, unknown, &children, always: true)
             try leaf("MasterKeyChanged", Self.time(meta.masterKeyChanged), unknown, &children)
             try leaf("MasterKeyChangeRec", Self.number(meta.masterKeyChangeRecommended), unknown, &children)
             try leaf("MasterKeyChangeForce", Self.number(meta.masterKeyChangeForced), unknown, &children)
@@ -69,7 +69,7 @@ extension DatabaseXMLWriter {
         try node("Icon", unknown: unknown, in: &parent) { (children: inout Children) throws(WriteError) in
             try leaf("UUID", Self.uuid(icon.uuid), unknown, &children)
             try leaf("Data", Data(icon.data).base64EncodedString(), unknown, &children)
-            try leaf("Name", icon.name, unknown, &children)
+            try text("Name", icon.name ?? "", unknown, &children) // 4.1 item: an empty name is not written (G8)
             try leaf("LastModificationTime", Self.time(icon.lastModificationTime), unknown, &children)
         }
     }
@@ -105,13 +105,13 @@ extension DatabaseXMLWriter {
         let unknown = group.unknown
         try node("Group", unknown: unknown, in: &parent) { (children: inout Children) throws(WriteError) in
             try leaf("UUID", Self.uuid(group.uuid), unknown, &children)
-            try text("Name", group.name, unknown, &children)
-            try text("Notes", group.notes, unknown, &children)
+            try text("Name", group.name, unknown, &children, always: true)
+            try text("Notes", group.notes, unknown, &children, always: true)
             try leaf("IconID", Self.number(group.iconID), unknown, &children)
             try leaf("CustomIconUUID", Self.uuid(group.customIconUUID), unknown, &children)
             try times(group.times, in: &children)
             try leaf("IsExpanded", Self.bool(group.isExpanded), unknown, &children)
-            try text("DefaultAutoTypeSequence", group.defaultAutoTypeSequence, unknown, &children)
+            try text("DefaultAutoTypeSequence", group.defaultAutoTypeSequence, unknown, &children, always: true)
             try leaf("EnableAutoType", Self.inheritable(group.enableAutoType), unknown, &children)
             try leaf("EnableSearching", Self.inheritable(group.enableSearching), unknown, &children)
             try leaf("LastTopVisibleEntry", Self.uuid(group.lastTopVisibleEntry), unknown, &children)
@@ -129,11 +129,11 @@ extension DatabaseXMLWriter {
             try leaf("UUID", Self.uuid(entry.uuid), unknown, &children)
             try leaf("IconID", Self.number(entry.iconID), unknown, &children)
             try leaf("CustomIconUUID", Self.uuid(entry.customIconUUID), unknown, &children)
-            try text("ForegroundColor", entry.foregroundColor, unknown, &children)
-            try text("BackgroundColor", entry.backgroundColor, unknown, &children)
-            try text("OverrideURL", entry.overrideURL, unknown, &children)
+            try text("ForegroundColor", entry.foregroundColor, unknown, &children, always: true)
+            try text("BackgroundColor", entry.backgroundColor, unknown, &children, always: true)
+            try text("OverrideURL", entry.overrideURL, unknown, &children, always: true)
             try leaf("QualityCheck", Self.bool(entry.qualityCheck), unknown, &children)
-            try text("Tags", entry.tags, unknown, &children)
+            try text("Tags", entry.tags, unknown, &children, always: true)
             try leaf("PreviousParentGroup", Self.uuid(entry.previousParentGroup), unknown, &children)
             try times(entry.times, in: &children)
             for field in entry.fields { try self.field(field, in: &children) }

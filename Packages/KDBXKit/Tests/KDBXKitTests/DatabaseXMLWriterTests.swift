@@ -133,12 +133,15 @@ struct DatabaseXMLWriterTests {
                 + "</DeletedObject></DeletedObjects>")
         let written = try Self.roundTrip(xml)
         #expect(Self.tags(written) == [
-            "KeePassFile", "Meta", "Generator", "Color", "CustomData", "Item", "Key", "Value",
-            "Root", "Group", "UUID", "Name", "Tags",
-            "Entry", "UUID", "IconID", "QualityCheck", "Tags", "PreviousParentGroup", "Times", "CreationTime", "UsageCount",
+            "KeePassFile", "Meta", "Generator", "DatabaseName", "DatabaseDescription", "DefaultUserName", "Color",
+            "CustomData", "Item", "Key", "Value",
+            "Root", "Group", "UUID", "Name", "Notes", "DefaultAutoTypeSequence", "Tags",
+            "Entry", "UUID", "IconID", "ForegroundColor", "BackgroundColor", "OverrideURL", "QualityCheck", "Tags",
+            "PreviousParentGroup", "Times", "CreationTime", "UsageCount",
             "String", "Key", "Value", "Binary", "Key", "Value", "AutoType", "Enabled", "Association", "Window",
-            "KeystrokeSequence", "CustomData", "Item", "Key", "Value", "History", "Entry", "UUID",
-            "Group", "UUID", "DeletedObjects", "DeletedObject", "UUID", "DeletionTime"
+            "KeystrokeSequence", "CustomData", "Item", "Key", "Value",
+            "History", "Entry", "UUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "Tags",
+            "Group", "UUID", "Name", "Notes", "DefaultAutoTypeSequence", "DeletedObjects", "DeletedObject", "UUID", "DeletionTime"
         ])
     }
 
@@ -159,14 +162,19 @@ struct DatabaseXMLWriterTests {
         #expect(text.hasSuffix("</KeePassFile>\n"))
     }
 
-    @Test("4.1 items only when the model has them; HeaderHash (KDBX 3.1) never written; empty text omitted")
+    @Test("4.1 items only when the model has them; HeaderHash (KDBX 3.1) never written; empty text written where KeePass does")
     func optionalItems() throws {
         let xml = Reader.document(
             meta: "<HeaderHash>AAAA</HeaderHash><DatabaseName></DatabaseName>",
             group: "<Tags></Tags>" + Reader.entry("<Tags/><String><Key>Title</Key><Value/></String>"))
         let original = Self.database(try Reader.read(xml))
         let written = try Self.write(original)
-        #expect(Self.tags(written) == ["KeePassFile", "Meta", "Root", "Group", "UUID", "Entry", "UUID", "String", "Key", "Value"])
+        // KeePass 2.62 writes these strings even when empty (keepass-2.62 fixtures); an empty group Tags (4.1) is not.
+        #expect(Self.tags(written) == [
+            "KeePassFile", "Meta", "Generator", "DatabaseName", "DatabaseDescription", "DefaultUserName", "Color",
+            "Root", "Group", "UUID", "Name", "Notes", "DefaultAutoTypeSequence",
+            "Entry", "UUID", "ForegroundColor", "BackgroundColor", "OverrideURL", "Tags", "String", "Key", "Value"
+        ])
         #expect(try Self.reread(written).meta.headerHash == nil)
     }
 
@@ -222,6 +230,7 @@ struct DatabaseXMLWriterTests {
     func unknownContent() throws {
         let xml = Reader.document(
             meta: "<Generator>G</Generator><FuturePlugin Version=\"2\"><Setting a=\"1\">on<Deep/>tail</Setting></FuturePlugin>"
+                + "<DatabaseName/><DatabaseDescription/><DefaultUserName/>"
                 + "<CustomIcons Kind=\"i\"><Odd/></CustomIcons><Color>#000000</Color><Late/>",
             group: Reader.entry("<Future>x</Future><String Kind=\"k\"><Key>Title</Key><Value Lang=\"fr\">T</Value></String>"
                 + "<History Note=\"n\"><Odd/>" + Reader.entry("") + "<After/></History><Times Z=\"1\"><Odd/></Times>"
@@ -238,21 +247,10 @@ struct DatabaseXMLWriterTests {
         #expect(ModelDump.text(again) == ModelDump.text(original))
         // Positions are kept because the writer writes the same known children in the same order here.
         func places(_ unknown: UnknownXML) -> [String] { unknown.elements.map { "\($0.container):\($0.position):\($0.fragment.name)" } }
-        #expect(places(again.meta.unknown) == [":1:FuturePlugin", "CustomIcons:0:Odd", ":4:Late"])
+        #expect(places(again.meta.unknown) == [":1:FuturePlugin", "CustomIcons:0:Odd", ":7:Late"])
         #expect(places(again.root.entries[0].unknown) == [":1:Future", "History:0:Odd", "History:2:After"])
         #expect(places(again.root.unknown) == ["CustomData:0:First", "CustomData:2:Last"])
         #expect(places(again.unknown) == ["Root/DeletedObjects:0:Before", "Root:2:RootExtra", ":2:AfterRoot"])
-    }
-
-    @Test("An unknown element whose position is past the end of its container is written last")
-    func unknownPastEnd() throws {
-        var database = Self.database(try Reader.read(Reader.document(group: "<Name>N</Name>")))
-        database.root.unknown.elements = [
-            UnknownXMLElement(container: "", position: 99, fragment: XMLFragment(name: "Far", attributes: [], content: [])),
-            UnknownXMLElement(container: "", position: 0, fragment: XMLFragment(name: "Near", attributes: [], content: []))
-        ]
-        let again = try Self.reread(Self.write(database))
-        #expect(again.root.unknown.elements.map { "\($0.position):\($0.fragment.name)" } == ["0:Near", "3:Far"])
     }
 
     // MARK: - Protected values (G10, K5)
@@ -332,47 +330,32 @@ struct DatabaseXMLWriterFixtureTests {
     }
 }
 
-/// A canonical text of a model value, protected plaintext included, for equality in tests (the model types are not
-/// `Equatable`: `SecretBytes` is a class, and `EntryField` hides its value from its mirror).
-enum ModelDump {
-    static func text(_ database: Database) -> String {
-        // The format version and the pool are the file's, not the XML's.
-        text(of: (database.meta, database.root, database.deletedObjects, database.unknown))
+extension DatabaseXMLWriterTests {
+    @Test("G4: unknown attributes of an empty or unreadable known leaf are written back on an empty element")
+    func attributesOfEmptyLeaves() throws {
+        let xml = Reader.document(
+            meta: "<DatabaseName kept=\"1\"/><RecycleBinUUID r=\"2\"/>",
+            group: "<Notes foo=\"bar\"></Notes><CustomIconUUID q=\"1\"/>" + Reader.entry("<OverrideURL z=\"3\"/>"))
+        let original = DatabaseXMLWriterTests.database(try Reader.read(xml))
+        let written = try DatabaseXMLWriterTests.write(original)
+        let text = DatabaseXMLWriterTests.string(written)
+        let tags = ["<DatabaseName kept=\"1\"", "<RecycleBinUUID r=\"2\"", "<Notes foo=\"bar\"", "<CustomIconUUID q=\"1\"",
+                    "<OverrideURL z=\"3\""]
+        for tag in tags {
+            #expect(text.contains(tag), "\(tag)")
+        }
+        #expect(ModelDump.text(try DatabaseXMLWriterTests.reread(written)) == ModelDump.text(original))
     }
 
-    static func text(of value: EntryValue) -> String {
-        switch value {
-        case .plain(let plain): "plain(\(plain.debugDescription))"
-        case .protected(let secret): "protected(\(text(of: secret)))"
-        }
-    }
-
-    static func text(of value: Any) -> String {
-        switch value {
-        case let field as EntryField:
-            return "Field(\(field.key)=\(text(of: field.value)) \(text(of: field.unknown)))"
-        case let entryValue as EntryValue:
-            return text(of: entryValue)
-        case let secret as SecretBytes:
-            return secret.bytes.map { String(format: "%02x", $0) }.joined()
-        case let unknown as UnknownXML:
-            // Across containers and elements the order says nothing (the writer follows the XSD order): sorted; within
-            // a container the positions give it.
-            let elements = unknown.elements.sorted { ($0.container, $0.position) < ($1.container, $1.position) }
-            let attributes = unknown.attributes.sorted { ($0.element, $0.name) < ($1.element, $1.name) }
-            return "Unknown(" + text(of: elements) + "," + text(of: attributes) + ")"
-        case let uuid as UUID:
-            return uuid.uuidString
-        case let string as String:
-            return string.debugDescription
-        default:
-            let mirror = Mirror(reflecting: value)
-            if mirror.displayStyle == .optional {
-                return mirror.children.first.map { text(of: $0.value) } ?? "nil"
-            }
-            if mirror.children.isEmpty { return "\(value)" }
-            let children = mirror.children.map { ($0.label.map { $0 + ":" } ?? "") + text(of: $0.value) }
-            return "\(mirror.subjectType)(" + children.joined(separator: ",") + ")"
-        }
+    @Test("An unknown element whose position is past the end of its container is written last")
+    // UUID, Name, Notes, DefaultAutoTypeSequence (always written) and Near come before it: position 5 on reading.
+    func unknownPastEnd() throws {
+        var database = DatabaseXMLWriterTests.database(try Reader.read(Reader.document(group: "<Name>N</Name>")))
+        database.root.unknown.elements = [
+            UnknownXMLElement(container: "", position: 99, fragment: XMLFragment(name: "Far", attributes: [], content: [])),
+            UnknownXMLElement(container: "", position: 0, fragment: XMLFragment(name: "Near", attributes: [], content: []))
+        ]
+        let again = try DatabaseXMLWriterTests.reread(DatabaseXMLWriterTests.write(database))
+        #expect(again.root.unknown.elements.map { "\($0.position):\($0.fragment.name)" } == ["0:Near", "5:Far"])
     }
 }

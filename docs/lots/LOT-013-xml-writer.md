@@ -77,13 +77,25 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
 - **Outer layer**: fresh 32-byte master seed and IV (16 bytes AES, 12 ChaCha20), KDF, outer cipher, HMAC block stream
   (1 MiB blocks); header fields in ascending ID order (G5, ties in file order), end field `0D 0A 0D 0A`, then its
   SHA-256 and HMAC-SHA-256.
-- **Read back** (ADR 0004): before returning, the bytes are checked with the derived keys (no second KDF): header and
-  version, hash and HMAC, block stream, cipher and compression give back the exact payload, and it parses as a
-  database; otherwise `verification(KDBXError)`. Writing the file and reading it from disk is the app's (LOT-041).
+- **Read back** (ADR 0004): before returning, the bytes are checked with the derived keys (no second KDF): the parsed
+  header holds what the keys came from (version, cipher, compression, seed, IV, KDF parameters, public custom data),
+  hash and HMAC match, block stream, cipher and compression give back the exact payload, and it parses as a database
+  within `KDBXSaveOptions.readBack` (pass the options the vault was opened with); otherwise `verification(KDBXError)`.
+  The read-back does not compare models: the tests do. Writing the file and reading it from disk is the app's (LOT-041).
+- **Order**: the XML is written before the KDF, so a character XML cannot carry is refused without the KDF's cost. An
+  unknown header field with an ID the format defines (outer 0, 2–12; inner 0–3) is refused (`definedFieldID`).
+- **Secrets**: the XML is written into the buffer that holds the inner header and is wiped by the caller; a partial
+  output is wiped on a throw. Limit: a Swift array that grows leaves its old storage unwiped (capacity is reserved,
+  not sized exactly), as for every buffer in the engine (AGENTS.md §3.8, best effort).
 
 ## Intended differences
-- Content, not bytes (G4): attribute order, quoting, character-reference spelling, CDATA boundaries, comments and empty
-  elements are not reproduced. An unknown element may move by as many places as the file had known children the writer
+- Content, not bytes (G4): attribute order, quoting, character-reference spelling, CDATA boundaries and comments are
+  not reproduced. Empty elements: the strings KeePass 2.62 always writes (Meta `Generator`, `DatabaseName`,
+  `DatabaseDescription`, `DefaultUserName`, `Color`; group `Name`, `Notes`, `DefaultAutoTypeSequence`; entry
+  `ForegroundColor`, `BackgroundColor`, `OverrideURL`, `Tags`) are written even when empty, as KeePass does and as
+  some readers expect (pykeepass reads `DatabaseDescription` without a fallback; review round 1); other empty
+  elements are omitted unless they carry unknown attributes, which are written back on an empty element. An empty
+  custom icon `Name` (a 4.1 item) is not written. An unknown element may move by as many places as the file had known children the writer
   does not write (empty or absent ones); it never leaves its container and keeps its order among the unknown ones.
 - Outer header: the legacy IDs 5, 6, 8, 9, 10 in a 4.x file are dropped; the end field's value and an inner
   header's end value are written as KeePass writes them (`0D 0A 0D 0A`, empty), not as read. Identical pool binaries
