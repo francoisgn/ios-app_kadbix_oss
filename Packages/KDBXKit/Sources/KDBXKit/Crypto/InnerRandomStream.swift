@@ -62,4 +62,18 @@ public final class InnerRandomStream {
         }
         return SecretBytes(bytes)
     }
+
+    /// Masks the next protected value for the writer (LOT-013): Base64 of (plaintext XOR keystream), the inverse of
+    /// `unprotect` (the stream cipher is its own inverse), consuming exactly `plaintext.count` keystream bytes. The
+    /// masked copy is zeroed once encoded; an empty value consumes nothing and gives "".
+    func protect(_ plaintext: [UInt8]) throws(InnerRandomStreamError) -> String {
+        var bytes = plaintext
+        defer { for index in bytes.indices { bytes[index] = 0 } }
+        do {
+            try cipher.xor(&bytes)
+        } catch {
+            throw .keystreamExhausted
+        }
+        return Data(bytes).base64EncodedString()
+    }
 }
