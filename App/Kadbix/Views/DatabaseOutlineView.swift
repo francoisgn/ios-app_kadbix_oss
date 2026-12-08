@@ -23,7 +23,7 @@ private struct GroupRows: View {
 
     var body: some View {
         ForEach(group.rows) { row in
-            switch row {
+            switch row.kind {
             case .group(let child):
                 DisclosureGroup {
                     GroupRows(group: child)

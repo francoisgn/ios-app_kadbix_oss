@@ -38,28 +38,29 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     }
 
     /// One line of a group's listing, in the order shown: subgroups, entries, then the recycle bin (#113).
-    enum Row: Identifiable, Equatable, Sendable {
-        case group(DatabaseOutline)
-        case entry(EntryRow)
-        case recycleBin(DatabaseOutline)
-
-        var id: UUID {
-            switch self {
-            case .group(let group), .recycleBin(let group): group.id
-            case .entry(let entry): entry.id
-            }
+    struct Row: Identifiable, Equatable, Sendable {
+        enum Kind: Equatable, Sendable {
+            case group(DatabaseOutline)
+            case entry(EntryRow)
+            case recycleBin(DatabaseOutline)
         }
+
+        /// The position in the listing: unique even when a malformed file repeats a UUID (review round 2).
+        let id: Int
+        let kind: Kind
     }
 
     /// The listing of this group, in display order: the view only walks it.
     var rows: [Row] {
-        groups.map(Row.group) + entries.map(Row.entry) + recycleBins.map(Row.recycleBin)
+        let kinds = groups.map(Row.Kind.group) + entries.map(Row.Kind.entry) + recycleBins.map(Row.Kind.recycleBin)
+        return kinds.enumerated().map { Row(id: $0.offset, kind: $0.element) }
     }
 
-    /// The recycle bin's group: `RecycleBinUUID` unless `RecycleBinEnabled` is false; none while the UUID is zero (the
-    /// bin is not created yet) or absent. Sources: the engine's `Meta` (`Database.swift`, read from the XML).
-    static func recycleBinID(enabled: Bool?, uuid: UUID?) -> UUID? {
-        guard enabled != false, let uuid, uuid != UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) else {
+    /// The recycle bin's group: `RecycleBinUUID` when the bin is enabled (an absent `RecycleBinEnabled` reads as
+    /// enabled, at the call site); none while the UUID is zero (the bin is not created yet) or absent. Sources: the
+    /// engine's `Meta` (`Database.swift`, read from the XML).
+    static func recycleBinID(enabled: Bool, uuid: UUID?) -> UUID? {
+        guard enabled, let uuid, uuid != UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) else {
             return nil
         }
         return uuid
@@ -150,7 +151,8 @@ enum DatabaseOpener {
             }
             do {
                 let database = try KDBXDatabase.open(data, key: key, options: options)
-                let bin = DatabaseOutline.recycleBinID(enabled: database.meta.recycleBinEnabled, uuid: database.meta.recycleBinUUID)
+                let bin = DatabaseOutline.recycleBinID(
+                    enabled: database.meta.recycleBinEnabled ?? true, uuid: database.meta.recycleBinUUID)
                 return DatabaseOutline(database.root, databaseName: database.meta.databaseName, recycleBin: bin)
             } catch {
                 let mapped = DatabaseOpenError(error)

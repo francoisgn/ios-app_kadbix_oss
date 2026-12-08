@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
-import KDBXKit
+@testable import KDBXKit
 import Testing
 @testable import Kadbix
 
@@ -30,7 +30,7 @@ struct RecycleBinOutlineTests {
     func rowsOrder() throws {
         let rows = try Self.open().rows
         let labels = rows.map { row -> String in
-            switch row {
+            switch row.kind {
             case .group(let group): "group:\(group.name)"
             case .entry(let entry): "entry:\(entry.title)"
             case .recycleBin(let bin): "bin:\(bin.name)"
@@ -39,12 +39,46 @@ struct RecycleBinOutlineTests {
         #expect(labels == ["group:Zeta", "group:Alpha", "group:Omega", "entry:Kept", "bin:Corbeille"])
     }
 
+    static func labels(_ rows: [DatabaseOutline.Row]) -> [String] {
+        rows.map { row in
+            switch row.kind {
+            case .group(let group): "group:\(group.name)"
+            case .entry(let entry): "entry:\(entry.title)"
+            case .recycleBin(let bin): "bin:\(bin.name)"
+            }
+        }
+    }
+
+    static func group(_ name: String, uuid: UUID = UUID(), groups: [Group] = []) -> Group {
+        var group = Group(uuid: uuid)
+        group.name = name
+        group.groups = groups
+        return group
+    }
+
+    @Test("A bin inside a subgroup is listed last inside that subgroup")
+    func nestedBin() {
+        let binID = UUID()
+        let parent = Self.group("Parent", groups: [Self.group("Bin", uuid: binID), Self.group("Child")])
+        let outline = DatabaseOutline(Self.group("Root", groups: [parent]), recycleBin: binID)
+        #expect(Self.labels(outline.rows) == ["group:Parent"])
+        #expect(Self.labels(outline.groups[0].rows) == ["group:Child", "bin:Bin"])
+    }
+
+    @Test("Two groups with the bin's UUID: the first is the bin, the second stays listed; row ids stay unique")
+    func duplicateBinUUID() {
+        let binID = UUID()
+        let root = Self.group("Root", groups: [Self.group("First", uuid: binID), Self.group("X"), Self.group("Second", uuid: binID)])
+        let rows = DatabaseOutline(root, recycleBin: binID).rows
+        #expect(Self.labels(rows) == ["group:X", "group:Second", "bin:First"])
+        #expect(Set(rows.map(\.id)).count == rows.count)
+    }
+
     @Test("Which group is the bin: Meta.RecycleBinUUID unless disabled; none when unset (zero UUID) or absent")
     func binRule() {
         let uuid = UUID()
         let zero = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
         #expect(DatabaseOutline.recycleBinID(enabled: true, uuid: uuid) == uuid)
-        #expect(DatabaseOutline.recycleBinID(enabled: nil, uuid: uuid) == uuid, "absent RecycleBinEnabled: on")
         #expect(DatabaseOutline.recycleBinID(enabled: false, uuid: uuid) == nil)
         #expect(DatabaseOutline.recycleBinID(enabled: true, uuid: zero) == nil)
         #expect(DatabaseOutline.recycleBinID(enabled: true, uuid: nil) == nil)
