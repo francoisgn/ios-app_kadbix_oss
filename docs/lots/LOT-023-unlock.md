@@ -31,7 +31,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   (`docs/assets/screenshots/lot-023/`).
 
 ## Behaviour
-- **Cover**: whenever the scene is not active, a window holding `PrivacyCoverView` (symbol + name) lies above every
+- **Cover**: whenever the scene is not active, a window holding `PrivacyCoverView` (the app logo, `KadbixLogo`, and its name; #111) lies above every
   window of that scene, sheets included; removed when the scene is active again. One per scene (iPad windows).
 - **Auto-lock** (`AutoLock`, monotonic `ContinuousClock`): the clock starts when the scene first enters the
   background; coming back after the delay or more locks (`UnlockModel.lock()`: the vault closes, an open in progress

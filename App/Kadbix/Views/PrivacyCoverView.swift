@@ -4,14 +4,12 @@ import SwiftUI
 import UIKit
 #endif
 
-/// What the app switcher shows instead of the app (LOT-023, AGENTS.md §3.8): the app's symbol and name, nothing else.
-/// Shared view (ADR 0008).
+/// What the app switcher shows instead of the app (LOT-023, AGENTS.md §3.8): the app's logo and name, nothing else
+/// (owner feedback #111: the logo, not a key symbol). Shared view (ADR 0008).
 struct PrivacyCoverView: View {
     var body: some View {
-        VStack(spacing: 12) {
-            Image(systemName: KadbixSymbol.vault.name)
-                .font(.system(size: 56, weight: .semibold))
-                .foregroundStyle(.tint)
+        VStack(spacing: 16) {
+            KadbixLogo(size: 112)
             Text(verbatim: "Kadbix").font(.title.weight(.semibold))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

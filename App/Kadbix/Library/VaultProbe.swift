@@ -74,10 +74,11 @@ enum VaultProbe {
 
     /// Checks a stored bookmark, within `timeout`. A bookmark whose previous probe is still blocked answers "timed
     /// out" at once instead of blocking another thread (blocked provider calls would otherwise pile up).
-    static func check(_ bookmark: Data) async -> Result {
+    /// `limit`: `timeout` in the app; tests that resolve real files on a loaded machine pass a longer one (#122).
+    static func check(_ bookmark: Data, limit: Duration = timeout) async -> Result {
         let timedOut = Result(reachability: .unreachable(.timedOut))
         guard inFlight.begin(bookmark) else { return timedOut }
-        return await withTimeout(timeout, fallback: timedOut) {
+        return await withTimeout(limit, fallback: timedOut) {
             defer { inFlight.end(bookmark) }
             return probe(bookmark)
         }
@@ -91,9 +92,9 @@ enum VaultProbe {
     }
 
     /// Resolves a bookmark to open its vault, within `timeout` (a provider can hang in resolution too).
-    static func resolve(_ bookmark: Data) async -> Resolution {
+    static func resolve(_ bookmark: Data, limit: Duration = timeout) async -> Resolution {
         guard inFlight.begin(bookmark) else { return .timedOut }
-        return await withTimeout(timeout, fallback: .timedOut) {
+        return await withTimeout(limit, fallback: .timedOut) {
             defer { inFlight.end(bookmark) }
             var stale = false
             guard let url = try? URL(resolvingBookmarkData: bookmark, bookmarkDataIsStale: &stale) else { return .notFound }

@@ -33,7 +33,7 @@ struct VaultRowColourTests {
     @Test("A vault row renders its texts without the yellow tint (light)")
     func noYellowText() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let vaults = VaultsModel(store: sandbox.store)
+        let vaults = VaultsModelTests.patient(sandbox.store)
         try vaults.recordOpened(sandbox.file("Personal.kdbx"))
         let window = try #require((UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first)
         let previous = window.rootViewController
