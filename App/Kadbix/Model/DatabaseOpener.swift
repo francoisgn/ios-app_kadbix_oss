@@ -2,6 +2,19 @@
 import Foundation
 import KDBXKit
 
+/// One line of a group's listing, in the order shown: subgroups, entries, then the recycle bin (#113).
+struct OutlineRow: Identifiable, Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        case group(DatabaseOutline)
+        case entry(DatabaseOutline.EntryRow)
+        case recycleBin(DatabaseOutline)
+    }
+
+    /// The position in the listing: unique even when a malformed file repeats a UUID (review round 2).
+    let id: Int
+    let kind: Kind
+}
+
 /// What the first screen lists of an opened database: group names and entry titles, no secret (AGENTS.md §3.8).
 struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// An entry, by its title.
@@ -37,23 +50,11 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
     }
 
-    /// One line of a group's listing, in the order shown: subgroups, entries, then the recycle bin (#113).
-    struct Row: Identifiable, Equatable, Sendable {
-        enum Kind: Equatable, Sendable {
-            case group(DatabaseOutline)
-            case entry(EntryRow)
-            case recycleBin(DatabaseOutline)
-        }
-
-        /// The position in the listing: unique even when a malformed file repeats a UUID (review round 2).
-        let id: Int
-        let kind: Kind
-    }
-
     /// The listing of this group, in display order: the view only walks it.
-    var rows: [Row] {
-        let kinds = groups.map(Row.Kind.group) + entries.map(Row.Kind.entry) + recycleBins.map(Row.Kind.recycleBin)
-        return kinds.enumerated().map { Row(id: $0.offset, kind: $0.element) }
+    var rows: [OutlineRow] {
+        let kinds = groups.map(OutlineRow.Kind.group) + entries.map(OutlineRow.Kind.entry)
+            + recycleBins.map(OutlineRow.Kind.recycleBin)
+        return kinds.enumerated().map { OutlineRow(id: $0.offset, kind: $0.element) }
     }
 
     /// The recycle bin's group: `RecycleBinUUID` when the bin is enabled (an absent `RecycleBinEnabled` reads as

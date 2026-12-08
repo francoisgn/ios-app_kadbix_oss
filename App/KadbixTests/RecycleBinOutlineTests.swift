@@ -39,7 +39,7 @@ struct RecycleBinOutlineTests {
         #expect(labels == ["group:Zeta", "group:Alpha", "group:Omega", "entry:Kept", "bin:Corbeille"])
     }
 
-    static func labels(_ rows: [DatabaseOutline.Row]) -> [String] {
+    static func labels(_ rows: [OutlineRow]) -> [String] {
         rows.map { row in
             switch row.kind {
             case .group(let group): "group:\(group.name)"
