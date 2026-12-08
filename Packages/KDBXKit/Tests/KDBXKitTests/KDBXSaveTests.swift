@@ -199,20 +199,33 @@ struct KDBXSaveTests {
         #expect(throws: KDBXSaveError.verification(.innerHeader(.truncated))) { try verify(junk.file, junk.layout, plaintext: garbage) }
     }
 
-    @Test("Read-back limits: a model the default depth refuses saves with the limits it was opened with")
+    @Test("Deep trees: refused beyond the read-back depth, saved within raised limits, on a 512 KiB caller stack")
     func readBackLimits() throws {
         var database = try Self.database()
         var group = Group(uuid: UUID(), name: "deepest")
         for level in 0..<300 { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
         database.root.groups = [group]
-        let error = #expect(throws: KDBXSaveError.self) { try KDBXDatabase.save(database, key: Self.key()) }
-        guard case .verification(.xml(.depthLimitExceeded))? = error else {
-            Issue.record("expected the depth limit, got \(String(describing: error))")
-            return
-        }
+        #expect(throws: KDBXSaveError.tooDeep(304)) { try KDBXDatabase.save(database, key: Self.key()) }
         let options = KDBXOpenOptions(maximumXMLDepth: 1_000)
-        let data = try KDBXDatabase.save(database, key: Self.key(), options: .init(readBack: options))
+        let frozen = database
+        // The caller's thread has the small stack of a secondary thread on Apple platforms (512 KiB): the writer's
+        // recursion must not depend on it (macOS CI crashed with SIGBUS before the writer got its own thread).
+        let data = try Self.onSmallStack { try KDBXDatabase.save(frozen, key: Self.key(), options: .init(readBack: options)) }
         #expect(try KDBXDatabase.open(data, key: Self.key(), options: options).root.groups.count == 1)
+    }
+
+    /// Runs `body` on a thread with a 512 KiB stack and waits for it.
+    static func onSmallStack<T: Sendable>(_ body: @escaping @Sendable () throws -> T) throws -> T {
+        let box = SmallStackBox<T>()
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread {
+            box.result = Result { try body() }
+            done.signal()
+        }
+        thread.stackSize = 512 * 1_024
+        thread.start()
+        done.wait()
+        return try #require(box.result).get()
     }
 
     @Test("Unknown header fields with an ID the format defines are refused")
@@ -287,4 +300,9 @@ struct KDBXSaveFixtureTests {
         #expect(after.unknownOuterFields == before.unknownOuterFields)
         #expect(after.unknownInnerFields == before.unknownInnerFields)
     }
+}
+
+/// The result of `KDBXSaveTests.onSmallStack`'s thread: written before the semaphore is signalled, read after the wait.
+final class SmallStackBox<T: Sendable>: @unchecked Sendable {
+    var result: Result<T, any Error>?
 }

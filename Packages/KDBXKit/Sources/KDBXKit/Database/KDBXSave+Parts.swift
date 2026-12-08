@@ -66,22 +66,40 @@ extension Database {
     /// True when the document uses an item KeePass writes only in 4.1 (kdbx_4.1.html, KDBX-NOTES G8): a tagged group,
     /// a disabled quality check, a named or timestamped custom icon, a timestamped custom data item.
     /// `PreviousParentGroup` alone does not count.
+    /// Walks the tree with an explicit stack: callable on any thread, whatever the depth.
     var usesKDBX41Features: Bool {
-        meta.customIcons.contains { !($0.name ?? "").isEmpty || $0.lastModificationTime != nil }
-            || Self.timestamped(meta.customData) || Self.uses41(root)
+        if meta.customIcons.contains(where: { !($0.name ?? "").isEmpty || $0.lastModificationTime != nil })
+            || Self.timestamped(meta.customData) {
+            return true
+        }
+        var groups = [root]
+        var entries: [Entry] = []
+        while let group = groups.popLast() {
+            if !group.tags.isEmpty || Self.timestamped(group.customData) { return true }
+            groups += group.groups
+            entries += group.entries
+            while let entry = entries.popLast() {
+                if entry.qualityCheck == false || Self.timestamped(entry.customData) { return true }
+                entries += entry.history
+            }
+        }
+        return false
     }
 
     private static func timestamped(_ items: [CustomDataItem]) -> Bool {
         items.contains { $0.lastModificationTime != nil }
     }
 
-    private static func uses41(_ group: Group) -> Bool {
-        !group.tags.isEmpty || timestamped(group.customData) || group.entries.contains(where: uses41)
-            || group.groups.contains(where: uses41)
-    }
-
-    private static func uses41(_ entry: Entry) -> Bool {
-        entry.qualityCheck == false || timestamped(entry.customData) || entry.history.contains(where: uses41)
+    /// The XML depth of the group tree, counted without recursion: `KeePassFile/Root/Group` and one level per group
+    /// below. Unknown fragments and entries add levels the read-back limit bounds.
+    var groupXMLDepth: Int {
+        var deepest = 0
+        var pending: [(Group, Int)] = [(root, 3)]
+        while let (group, depth) = pending.popLast() {
+            deepest = max(deepest, depth)
+            pending += group.groups.map { ($0, depth + 1) }
+        }
+        return deepest
     }
 
     /// Merges identical binaries (same flags, same content) and renumbers the references to them (KDBX-NOTES G6);

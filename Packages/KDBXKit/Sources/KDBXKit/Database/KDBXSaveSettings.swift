@@ -107,6 +107,9 @@ public enum KDBXSaveError: Error, Equatable, Sendable {
     /// The database was read from a version this library does not write (a minor above 4.1): writing 4.1 would
     /// downgrade it (KDBX-NOTES G8).
     case versionNotWritable(FormatVersion)
+    /// The model nests deeper (XML levels) than `KDBXSaveOptions.readBack.maximumXMLDepth`: the file could not be read
+    /// back within those limits.
+    case tooDeep(Int)
     /// An unknown header field carries an ID the format defines (outer 0, 2–12; inner 0–3).
     case definedFieldID(UInt8)
     /// The KDF parameters are not usable.

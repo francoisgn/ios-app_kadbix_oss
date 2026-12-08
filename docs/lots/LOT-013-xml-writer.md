@@ -82,6 +82,11 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
   hash and HMAC match, block stream, cipher and compression give back the exact payload, and it parses as a database
   within `KDBXSaveOptions.readBack` (pass the options the vault was opened with); otherwise `verification(KDBXError)`.
   The read-back does not compare models: the tests do. Writing the file and reading it from disk is the app's (LOT-041).
+- **Deep trees**: the XML writer recurses once per XML level (about 6 KiB of stack per group level in a debug build).
+  A secondary thread on Apple platforms has 512 KiB: the macOS CI crashed (SIGBUS) saving 300 nested groups. The writer
+  now runs on its own thread, with a stack sized for `readBack.maximumXMLDepth` levels (1 MiB + 24 KiB per level,
+  capped at 4 096 levels). A group tree deeper than that limit is refused before writing (`tooDeep`), since it could not
+  be read back. The 4.1 detection walks the tree with an explicit stack. Test: 300 levels saved from a 512 KiB thread.
 - **Order**: the XML is written before the KDF, so a character XML cannot carry is refused without the KDF's cost. An
   unknown header field with an ID the format defines (outer 0, 2–12; inner 0–3) is refused (`definedFieldID`).
 - **Secrets**: the XML is written into the buffer that holds the inner header and is wiped by the caller; a partial
@@ -147,3 +152,7 @@ writes the neighbours of U+FFFE/U+FFFF that share their bytes.
 Mutation runs: restoring a source file from a copy gives it an older modification time, and SwiftPM's incremental build
 then keeps the mutated object file; the next runs report failures the source no longer has. Touch the restored file
 (or rebuild) before trusting the next result.
+
+Stack depth is a platform fact: Linux test threads have 8 MiB of stack, a secondary thread on Apple platforms 512 KiB.
+A recursive walk over a user's tree passed every Linux test and crashed on the macOS CI. Run deep-input tests on a
+512 KiB thread (`KDBXSaveTests.onSmallStack`), and give recursive writers their own sized stack or an explicit stack.

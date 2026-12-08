@@ -21,8 +21,16 @@ extension KDBXDatabase {
         } catch {
             throw .kdf(error)
         }
-        // The XML first: a character it cannot carry is refused before the KDF's cost.
-        var plaintext = try payload(database, settings: settings)
+        // The XML first: a character it cannot carry is refused before the KDF's cost. The writer recurses once per XML
+        // level (groups, unknown fragments): it runs on a thread whose stack fits the read-back depth limit, which
+        // bounds what can be read back; a deeper group tree is refused before writing.
+        let limit = options.readBack.maximumXMLDepth
+        let depth = database.groupXMLDepth
+        guard depth <= limit else { throw .tooDeep(depth) }
+        let frozenSettings = settings
+        var plaintext = try onDeepStack(depth: min(limit, maximumStackLevels)) { () throws(KDBXSaveError) in
+            try payload(database, settings: frozenSettings)
+        }
         defer { PlatformCrypto.zeroize(&plaintext) }
         let layout = FileLayout(
             version: version, settings: settings, fileSeed: try random(32),
@@ -31,6 +39,36 @@ extension KDBXDatabase {
         let file = try assemble(plaintext, layout: layout, keys: keys)
         try verify(file, layout: layout, keys: keys, plaintext: plaintext, options: options.readBack)
         return Data(file)
+    }
+
+    /// Stack bytes per XML level of the writer's recursion: a debug build on Linux uses about 6 KiB per group level
+    /// (measured: a 512 KiB stack overflows below 100 levels); four times that, plus a base, keeps a margin.
+    static let stackPerLevel = 24 * 1_024
+    static let stackBase = 1_024 * 1_024
+    /// The stack is sized for at most this many levels (97 MiB); a deeper limit is honoured by the read-back only.
+    static let maximumStackLevels = 4_096
+
+    /// Runs `body` on a thread with a stack for `depth` levels and waits for it. A secondary thread's default stack
+    /// (512 KiB on Apple platforms) is too small for a deep tree.
+    static func onDeepStack<T: Sendable>(
+        depth: Int, _ body: @escaping @Sendable () throws(KDBXSaveError) -> T
+    ) throws(KDBXSaveError) -> T {
+        let box = ResultBox<T>()
+        let done = DispatchSemaphore(value: 0)
+        let thread = Thread {
+            box.result = Result { () throws(KDBXSaveError) in try body() }
+            done.signal()
+        }
+        thread.stackSize = stackBase + depth * stackPerLevel
+        thread.start()
+        done.wait()
+        guard let result = box.result else { throw .backendFailure }
+        return try result.get()
+    }
+
+    /// The writer thread's result; written once before the semaphore is signalled, read after the wait.
+    private final class ResultBox<T: Sendable>: @unchecked Sendable {
+        var result: Result<T, KDBXSaveError>?
     }
 
     /// What the outer header of a save holds: the version, the settings (KDF already re-salted), the seed and IV.
