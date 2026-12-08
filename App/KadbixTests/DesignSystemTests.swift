@@ -38,12 +38,12 @@ struct DesignSystemTests {
         text.matches(of: try Regex(pattern)).count
     }
 
-    @Test("The logo of the app-switcher cover ships in the app (#111)")
+    @Test("The logo of the app-switcher cover and the empty My Vaults screen ships in the app (#111, #116)")
     func logoAsset() {
         #if canImport(UIKit)
-        #expect(UIImage(named: PrivacyCoverView.logoAsset) != nil)
+        #expect(UIImage(named: KadbixLogo.asset) != nil)
         #elseif canImport(AppKit)
-        #expect(NSImage(named: PrivacyCoverView.logoAsset) != nil)
+        #expect(NSImage(named: KadbixLogo.asset) != nil)
         #endif
     }
 

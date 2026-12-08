@@ -32,7 +32,12 @@ struct MyVaultsView: View {
         .overlay {
             if vaults.library.pinned.isEmpty && vaults.library.others.isEmpty {
                 ContentUnavailableView {
-                    Label("No Vault Yet", systemImage: KadbixSymbol.vault.name)
+                    // The app's logo, not a generic key symbol (owner feedback, #116).
+                    Label {
+                        Text("No Vault Yet")
+                    } icon: {
+                        KadbixLogo(size: 72)
+                    }
                 } description: {
                     Text("Open a KeePass database (.kdbx) from Files. It will be listed here next time.")
                 } actions: {
