@@ -136,6 +136,9 @@ elsewhere: export the PNG on a Mac, or convert text to outlines, before uploadin
 
 ## Production notes
 
+These notes describe the 2026-12-02 proposal files. The adopted K-Key (tilted, three planes with blur and shadow
+filters, no halo) is described in `docs/DESIGN.md`.
+
 - The rounded mask (`<clipPath>` on the `mask-preview` group, rx 229) is a preview only. Icon Composer wants
   square, unmasked layers: export the `background` and `foreground` groups without the clip. The background is a plain
   two-stop gradient that Icon Composer can recreate natively.
