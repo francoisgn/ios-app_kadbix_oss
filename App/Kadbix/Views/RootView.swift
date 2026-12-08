@@ -71,7 +71,6 @@ struct VaultScreen: View {
             }
     }
 
-
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .noFile, .locked, .opening, .failed:
