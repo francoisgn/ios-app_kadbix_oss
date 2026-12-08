@@ -56,6 +56,17 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("No tap target that only responds where it draws: no plain or borderless button style, no onTapGesture (#109)")
+    func noPartialTapTargets() throws {
+        // A plain or borderless button, or a tap gesture, responds only on what its content draws: in a list the empty
+        // space and the margins of a row stay dead (#109). Rows use the default style, which the List makes whole.
+        let partial = #"buttonStyle\(\s*\.(plain|borderless)|PlainButtonStyle\(|BorderlessButtonStyle\(|\.onTapGesture"#
+        for (name, text) in try Self.sources() {
+            let code = text.replacing(try Regex(#"/\*[\s\S]*?\*/"#), with: "").replacing(try Regex(#"//[^\n]*"#), with: "")
+            #expect(try Self.count(partial, in: code) == 0, "\(name)")
+        }
+    }
+
     @Test("Every symbol argument (systemImage:, systemName:, systemSymbolName:) is a KadbixSymbol, nothing else")
     func noLiteralSymbols() throws {
         // Positive rule: a literal, a raw string, a comment before it or a local constant all fail it.
