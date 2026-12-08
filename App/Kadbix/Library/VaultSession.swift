@@ -78,6 +78,8 @@ final class VaultSession {
         biometricOffer = nil
         offeredPassword = nil
         biometricRead?.cancel()
+        // In the lock itself, not only through the view's onChange (review of #125).
+        popEntries()
         unlock.lock()
     }
 
@@ -165,21 +167,26 @@ final class VaultSession {
         }
     }
 
-    /// Call when the unlock phase changes: a vault that opened joins or updates its row.
-    private var isOpened: Bool {
-        if case .opened = unlock.phase { return true }
-        return false
-    }
-
     /// The detail of an entry of the open vault; nil when locked or not found.
     func entryDetail(_ id: UUID) -> EntryDetail? {
         guard case .opened(let outline) = unlock.phase, let row = outline.entry(id) else { return nil }
         return EntryDetail(row.entry)
     }
 
+    private var isOpened: Bool {
+        if case .opened = unlock.phase { return true }
+        return false
+    }
+
+    /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
+    private func popEntries() {
+        if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
+    }
+
+    /// Call when the unlock phase changes: a vault that opened joins or updates its row.
     func unlockChanged() {
         // Locked (or failed, or another vault): an entry screen must not stay on top.
-        if !isOpened, path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
+        if !isOpened { popEntries() }
         // A Face ID unlock that failed (the password changed elsewhere): the next typed password must be stored.
         if case .failed = unlock.phase { unlockedWithBiometrics = false }
         guard case .opened = unlock.phase, let url = unlock.fileURL else { return }

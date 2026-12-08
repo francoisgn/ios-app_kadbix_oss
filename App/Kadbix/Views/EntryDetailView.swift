@@ -9,8 +9,9 @@ struct EntryDetailView: View {
     let detail: EntryDetail?
 
     @Environment(\.openURL) private var openURL
-    @State private var revealed: Set<String> = []
-    @State private var copied: String?
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var revealed: Set<Int> = []
+    @State private var copied: Int?
 
     var body: some View {
         if let detail {
@@ -37,8 +38,9 @@ struct EntryDetailView: View {
                 }
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
-            // Revealed secrets do not survive leaving the screen.
+            // Revealed secrets do not survive leaving the screen, nor the app going to the background.
             .onDisappear { revealed = [] }
+            .onChange(of: scenePhase) { if scenePhase != .active { revealed = [] } }
         } else {
             ContentUnavailableView {
                 Label("Entry Not Available", systemImage: KadbixSymbol.lock.name)
@@ -50,13 +52,13 @@ struct EntryDetailView: View {
 
     private func row(_ field: EntryDetail.Field) -> some View {
         Button {
-            copied = SecurePasteboard.copy(field.text ?? "") ? field.key : nil
+            copy(field)
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     label(field).font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    if copied == field.key {
+                    if copied == field.id {
                         Label("Copied", systemImage: KadbixSymbol.copied.name)
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -71,23 +73,32 @@ struct EntryDetailView: View {
         .swipeActions(edge: .leading) { extraActions(field) }
         .contextMenu {
             Button("Copy", systemImage: KadbixSymbol.copy.name) {
-                copied = SecurePasteboard.copy(field.text ?? "") ? field.key : nil
+                copy(field)
             }
             extraActions(field)
         }
     }
 
     @ViewBuilder private func extraActions(_ field: EntryDetail.Field) -> some View {
-        if field.kind == .secret {
-            if revealed.contains(field.key) {
-                Button("Hide", systemImage: KadbixSymbol.hide.name) { revealed.remove(field.key) }
+        if field.isMasked {
+            if revealed.contains(field.id) {
+                Button("Hide", systemImage: KadbixSymbol.hide.name) { revealed.remove(field.id) }
             } else {
-                Button("Show", systemImage: KadbixSymbol.show.name) { revealed.insert(field.key) }
+                Button("Show", systemImage: KadbixSymbol.show.name) { revealed.insert(field.id) }
             }
         }
         if field.kind == .url, let url = EntryDetail.openableURL(field.text ?? "") {
-            Button("Open in Browser", systemImage: KadbixSymbol.openURL.name) { openURL(url) }
+            // The host that will really open (punycode for a look-alike name), not the text of the field.
+            Button(String(localized: "Open \(EntryDetail.openHost(url))"), systemImage: KadbixSymbol.openURL.name) {
+                openURL(url)
+            }
         }
+    }
+
+    /// Copies a value; a value that is not text (non-UTF-8 protected bytes) copies nothing and says nothing.
+    private func copy(_ field: EntryDetail.Field) {
+        guard let text = field.text else { return }
+        copied = SecurePasteboard.copy(text) ? field.id : nil
     }
 
     private func label(_ field: EntryDetail.Field) -> Text {
@@ -102,11 +113,11 @@ struct EntryDetailView: View {
     }
 
     @ViewBuilder private func value(_ field: EntryDetail.Field) -> some View {
-        if field.kind == .secret && !revealed.contains(field.key) {
+        if field.isMasked && !revealed.contains(field.id) {
             Text(verbatim: "••••••••").font(.body.monospaced()).accessibilityLabel(Text("Hidden"))
         } else {
             Text(verbatim: field.text ?? "")
-                .font(field.kind == .secret ? .body.monospaced() : .body)
+                .font(field.isMasked ? .body.monospaced() : .body)
                 .lineLimit(field.kind == .notes ? nil : 3)
                 .multilineTextAlignment(.leading)
         }

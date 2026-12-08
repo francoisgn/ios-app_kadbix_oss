@@ -45,7 +45,7 @@ session ≈ 0.5 day), excluding the owner's review time.
 | LOT-022 | Files app: pick, bookmarks, coordinated read, recent databases | storage | medium | 020 | ✓ | | 1.5 |
 | LOT-023 | Unlock: password, key file, Face ID/Touch ID via Keychain, auto-lock, app-switcher privacy | security | hard | 022, M1 | ✓ | | 2.5 |
 | LOT-024 | Browse + search: adaptive root (TabView ↔ NavigationSplitView), iPad windows, iPhone Duo fold handoff | app | hard | 023 | ✓ | | 3 |
-| LOT-025 | Entry detail: copy with expiry, reveal, TOTP ring, attachments preview, URL open | app | medium | 024 | ✓ | | 1.5 |
+| LOT-025 | Entry detail: copy with expiry, reveal, TOTP ring, attachments preview, URL open (two parts; part 1 taken before 024, owner feedback F2 #115) | app | medium | 024 (part 2: 017) | ✓ | | 1.5 |
 | LOT-026 | Accessibility + localisation (EN/FR first), Dynamic Type, VoiceOver, Reduce Transparency | app | medium | 025 | ✓ | ✓ | 1.5 |
 
 ## M4 — AutoFill

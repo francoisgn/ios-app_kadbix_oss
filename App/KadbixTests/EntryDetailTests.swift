@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import Testing
+@testable import KDBXKit
 @testable import Kadbix
 
 /// LOT-025 part 1 (#34, owner feedback F2): an entry's detail, from the KeePassXC 2.7.6 fixture `password.kdbx`, whose
@@ -36,6 +37,45 @@ struct EntryDetailTests {
         #expect(kinds["URL"] == .url)
         #expect(kinds["Notes"] == .notes)
         #expect(kinds["Recovery code"] == .secret, "protected in memory: masked like a password")
+        let masked = Dictionary(uniqueKeysWithValues: detail.fields.map { ($0.key, $0.isMasked) })
+        #expect(masked == ["UserName": false, "Password": true, "URL": false, "Notes": false, "Recovery code": true])
+    }
+
+    /// An entry built in the test (the engine's model), for cases no fixture holds.
+    static func entry(_ fields: [(String, EntryValue)]) -> Entry {
+        var entry = Entry(uuid: UUID())
+        entry.fields = fields.map { EntryField(key: $0.0, value: $0.1) }
+        return entry
+    }
+
+    @Test("A standard field the file protects (user name, URL, notes) is masked too; empty ones are not listed")
+    func protectedStandardAndEmpty() {
+        let detail = EntryDetail(Self.entry([
+            ("Title", .plain("T")), ("UserName", .protected(SecretBytes(Array("hidden user".utf8)))),
+            ("Password", .plain("")), ("URL", .plain("")), ("Notes", .protected(SecretBytes(Array("secret note".utf8))))
+        ]))
+        #expect(detail.fields.map(\.key) == ["UserName", "Notes"], "empty password and URL not listed")
+        #expect(detail.fields.allSatisfy { $0.isMasked })
+        #expect(detail.fields.first { $0.key == "Notes" }?.kind == .notes, "kind kept: notes stay multi-line")
+    }
+
+    @Test("Repeated keys get distinct rows; only the TOTP names of G11 are left out")
+    func duplicatesAndOTPNames() {
+        let detail = EntryDetail(Self.entry([
+            ("Dup", .plain("a")), ("Dup", .plain("b")), ("TOTP Seed", .plain("s")), ("TOTP backup codes", .plain("c")),
+            ("TimeOtp-Secret-Base32", .plain("x")), ("otp", .plain("y"))
+        ]))
+        #expect(detail.fields.map(\.key) == ["Dup", "Dup", "TOTP backup codes"])
+        #expect(Set(detail.fields.map(\.id)).count == detail.fields.count)
+    }
+
+    @Test("An entry in a sub-group or in the recycle bin is found by the session")
+    func nestedEntries() throws {
+        let outline = try Self.outline()
+        // keepassxc-2.7.6 MANIFEST: groups Banking and Banking/Nested hold entries.
+        let nested = try #require(outline.groups.flatMap { [$0] + $0.groups }.flatMap(\.entries).first)
+        #expect(outline.entry(nested.id)?.title == nested.title)
+        #expect(outline.entry(UUID()) == nil)
     }
 
     @Test("Values as written by KeePassXC, Unicode included; tags split")
@@ -57,7 +97,7 @@ struct EntryDetailTests {
     }
 
     @Test("Only http and https URLs open; never cmd://, javascript: or a field reference")
-    func openableURLs() {
+    func openableURLs() throws {
         #expect(EntryDetail.openableURL("https://example.invalid/login")?.host() == "example.invalid")
         #expect(EntryDetail.openableURL("  http://example.invalid  ") != nil)
         #expect(EntryDetail.openableURL("HTTPS://EXAMPLE.INVALID") != nil)
@@ -66,6 +106,15 @@ struct EntryDetailTests {
         #expect(EntryDetail.openableURL("{REF:U@I:46C9B1FFBD4ABC4BBB260C6190BAD20C}") == nil)
         #expect(EntryDetail.openableURL("example.invalid") == nil)
         #expect(EntryDetail.openableURL("") == nil)
+        #expect(EntryDetail.openableURL("https://") == nil, "no host")
+        #expect(EntryDetail.openableURL("http:///path") == nil)
+        #expect(EntryDetail.openableURL("https://apple.com@evil.example/login") == nil, "user part: looks like another site")
+        #expect(EntryDetail.openableURL("https://user:pw@example.invalid/") == nil)
+        #expect(EntryDetail.openableURL("https://example.invalid\\@evil.example/") == nil, "backslash")
+        #expect(EntryDetail.openableURL("https://ex\u{0430}mple.com/") == nil, "look-alike (Cyrillic a): copied, not opened")
+        #expect(EntryDetail.openableURL("https://example.com%00.evil.example/") == nil, "encoded byte in the host")
+        let url = try #require(EntryDetail.openableURL("https://example.invalid/login"))
+        #expect(EntryDetail.openHost(url) == "example.invalid", "the button names the host that opens")
     }
 
     @Test("No value in descriptions or dumps of the detail")
@@ -93,8 +142,7 @@ struct EntryDetailTests {
         #expect(session.path == [.vault, .entry(entry.id)])
         #expect(session.entryDetail(entry.id)?.title == "Sample login")
         session.deviceLocked()
-        session.unlockChanged()
-        #expect(session.path == [.vault], "the entry screen is gone once locked")
+        #expect(session.path == [.vault], "the lock itself pops the entry screen (not only the view's onChange)")
         #expect(session.entryDetail(entry.id) == nil, "nothing to show while locked")
     }
 }

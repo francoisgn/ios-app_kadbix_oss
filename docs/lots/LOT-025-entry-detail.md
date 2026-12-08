@@ -13,25 +13,31 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 |---|---|---|
 | 1 | Entry screen: standard and custom fields, copy, reveal, URL open, tags, dates; lock pops it | `lot/entry-detail` |
 | 2 | TOTP code with its ring (engine LOT-017 #26), attachments preview, history | next |
+| later | Password strength and reuse on the entry (owner addition on #34; decision `ui.password_audit`, #99) | #99 |
 
 ## Sources
 - KeePass standard field names Title, UserName, Password, URL, Notes, and custom `String`s (XSD `TEntry/String`,
   docs/specs/README.md); protected values (`Protected`, `ProtectInMemory`): the engine's `EntryValue`.
-- TOTP field conventions `otp`, `TimeOtp-*`, `HmacOtp-*`: docs/specs/KDBX-NOTES.md G11 (shown as codes in part 2).
+- TOTP field conventions `otp`, `TimeOtp-*`, `TOTP Seed`: docs/specs/KDBX-NOTES.md G11 (shown as codes in part 2).
 - Pasteboard: `SecurePasteboard` (local-only, expiring; docs/DECISIONS.md security.clipboard_lifetime).
 - Content of the test entry: `keepassxc-2.7.6/password.expected.xml` (`keepassxc-cli export`), entry "Sample login".
 
 ## Behaviour
 - Order: user name, password, URL, notes (empty standard fields omitted), then custom fields in document order; OTP
   fields left out until part 2.
-- Kinds: the password and every protected custom field are secret (masked "••••••••" until "Show"; "Hide" again;
-  revealed state reset when the screen goes away); URL; notes (multi-line); others text.
+- Kinds: password and protected custom fields are secret; URL; notes (multi-line); others text. Masked
+  ("••••••••" until "Show", "Hide" again): the password and every value the file protects, standard ones included (a
+  KeePass user can protect the user name, URL or notes). Revealed state resets when the screen goes away or the app
+  leaves the foreground. Rows are identified by position (a file can repeat a key).
 - A tap on a field copies its value (`SecurePasteboard`, 60 s, local-only); "Copied" shows on that row; the footer
   says how long the copy lasts. Row menu and leading swipe: Copy, Show / Hide (secrets), Open in Browser (URL).
-- A URL opens only when it is `http` or `https` with a host; `cmd://`, `javascript:`, field references and the rest
-  are only copied.
+- A URL opens only when it is `http` or `https` with an ASCII host and no user, password or backslash; the button
+  names the host ("Open example.com"). `cmd://`, `javascript:`, field references, look-alike hosts and the rest are
+  only copied.
 - The entry's values live in the opened outline (`DatabaseOutline.EntryRow.entry`), dropped when the vault locks;
-  any lock or failure pops entry screens (`VaultSession.unlockChanged`); a stale screen shows "Entry Not Available".
+  a lock pops entry screens in the lock itself (`VaultSession.lockOpenVault`) and any failure or other vault through
+  `unlockChanged`; a stale screen shows "Entry Not Available". A value that is not text (non-UTF-8 protected bytes)
+  copies nothing.
 - No value in descriptions or dumps of `EntryDetail` (AGENTS.md §3.8). Values shown are `String` copies (not wiped).
 
 ## Intended differences
@@ -41,9 +47,12 @@ None.
 None (nothing persisted).
 
 ## Tests
-`EntryDetailTests` (7): field order and OTP exclusion, kinds, values (Unicode) and tags, empty fields, URL policy, no
-leak, navigation and the pop on lock. Seen red: any scheme allowed; no pop on lock; OTP fields shown; a value in the
-description. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry.
+`EntryDetailTests` (10): field order and OTP exclusion, kinds and masking, values (Unicode) and tags, protected standard
+fields and empty ones, repeated keys and the G11 names, entries in sub-groups, URL policy (schemes, host, user part,
+backslash, look-alike host, encoded byte), no leak, navigation and the pop in the lock itself. Seen red: any scheme;
+no pop on lock; the pop only in `unlockChanged`; OTP fields shown; protected standard fields shown; user part allowed;
+non-ASCII host allowed; no recursion; ids by key. The description test passes without `EntryDetail`'s own
+description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry.
 
 ## Pending
 - Part 2 waits for the engine's TOTP (#26).

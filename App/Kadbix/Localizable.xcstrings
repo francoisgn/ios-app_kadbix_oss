@@ -471,6 +471,16 @@
         }
       }
     },
+    "Open %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %@"
+          }
+        }
+      }
+    },
     "Open Vault": {
       "localizations": {
         "fr": {
@@ -487,16 +497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrez une base KeePass (.kdbx) depuis Fichiers. Elle apparaîtra ici la prochaine fois."
-          }
-        }
-      }
-    },
-    "Open in Browser": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir dans le navigateur"
           }
         }
       }

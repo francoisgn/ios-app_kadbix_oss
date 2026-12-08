@@ -5,7 +5,7 @@ import KDBXKit
 /// What the entry screen shows (LOT-025 part 1, #34): the standard fields in a fixed order, then the custom fields in
 /// document order; secrets masked until revealed (the view decides), never in descriptions (AGENTS.md §3.8).
 /// Field keys: KeePass's standard strings Title, UserName, Password, URL, Notes (docs/specs/README.md, XSD
-/// `TEntry/String`); TOTP fields (`otp`, `TimeOtp-*`, `HmacOtp-*`: docs/specs/KDBX-NOTES.md G11) wait for part 2.
+/// `TEntry/String`); TOTP fields (`otp`, `TimeOtp-*`, `TOTP Seed`: docs/specs/KDBX-NOTES.md G11) wait for part 2.
 struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     enum Kind: Equatable, Sendable {
         case text
@@ -15,9 +15,13 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
     }
 
     struct Field: Identifiable {
-        var id: String { key }
+        /// The position: unique even when a file repeats a key (review round 1).
+        let id: Int
         let key: String
         let kind: Kind
+        /// Masked until revealed: the password, and any value the file protects, standard fields included (a user can
+        /// protect the user name, URL or notes in KeePass: review round 1).
+        var isMasked: Bool { kind == .secret || value.isProtected }
         /// Whether `key` is one of KeePass's standard names (the view localises those).
         let isStandard: Bool
         fileprivate let value: EntryValue
@@ -36,18 +40,20 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
     init(_ entry: Entry) {
         title = entry.field("Title")?.value.text ?? ""
-        var fields: [Field] = []
+        var fields: [(key: String, kind: Kind, isStandard: Bool, value: EntryValue)] = []
         for key in Self.standardOrder {
             guard let field = entry.field(key) else { continue }
             // An empty standard field is not listed (KeePass writes all five, often empty).
             guard !(field.value.text ?? "").isEmpty else { continue }
-            fields.append(Field(key: key, kind: Self.standardKind(key), isStandard: true, value: field.value))
+            fields.append((key, Self.standardKind(key), true, field.value))
         }
         for field in entry.fields where !Self.isStandard(field.key) && !Self.isOTP(field.key) {
-            fields.append(Field(
-                key: field.key, kind: field.value.isProtected ? .secret : .text, isStandard: false, value: field.value))
+            fields.append((field.key, field.value.isProtected ? .secret : .text, false, field.value))
         }
-        self.fields = fields
+        self.fields = fields.enumerated().map {
+            Field(id: $0.offset, key: $0.element.key, kind: $0.element.kind, isStandard: $0.element.isStandard,
+                  value: $0.element.value)
+        }
         tags = entry.tagList
         modified = entry.times?.lastModification?.date
         created = entry.times?.creation?.date
@@ -55,9 +61,10 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
     static func isStandard(_ key: String) -> Bool { key == "Title" || standardOrder.contains(key) }
 
-    /// TOTP / HOTP fields of the three conventions (KDBX-NOTES G11): shown as a code in part 2, not as raw fields.
+    /// TOTP fields of the three conventions KDBX-NOTES G11 names (`otp`, `TimeOtp-*`, legacy `TOTP Seed`): shown as
+    /// a code in part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
     static func isOTP(_ key: String) -> Bool {
-        key == "otp" || key.hasPrefix("TimeOtp-") || key.hasPrefix("HmacOtp-") || key.hasPrefix("TOTP ")
+        key == "otp" || key.hasPrefix("TimeOtp-") || key == "TOTP Seed"
     }
 
     private static func standardKind(_ key: String) -> Kind {
@@ -69,13 +76,22 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         }
     }
 
-    /// A URL the app may open: http or https only. KeePass URL fields can hold `cmd://` commands, field references or
-    /// other schemes; those are copied, never opened.
+    /// A URL the app may open: http or https with an ASCII host, and no user, password or backslash: a URL written to
+    /// look like one site and open another (a look-alike letter, `apple.com@evil`) is copied, never opened (review
+    /// round 1). KeePass URL fields can hold `cmd://` commands, field references or other schemes; those are copied
+    /// too. The button names the host that opens (`openHost`).
     static func openableURL(_ text: String) -> URL? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(),
-              scheme == "http" || scheme == "https", url.host() != nil else { return nil }
+        guard !trimmed.contains("\\"), let url = URL(string: trimmed), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https", let host = url.host(), !host.isEmpty,
+              host.unicodeScalars.allSatisfy(\.isASCII), !host.contains("%"),
+              url.user() == nil, url.password() == nil else { return nil }
         return url
+    }
+
+    /// The host the browser will reach (ASCII, see `openableURL`), for the button.
+    static func openHost(_ url: URL) -> String {
+        url.host() ?? ""
     }
 
     /// Never a value: only the title and the field names.
