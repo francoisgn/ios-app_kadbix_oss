@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
-import KDBXKit
+@testable import KDBXKit
 import Testing
 @testable import Kadbix
 
@@ -36,6 +36,15 @@ struct VaultTitleTests {
         #expect(outline.databaseName.isEmpty)
         #expect(outline.title(fileURL: URL(filePath: "/x/My Vault.kdbx")) == "My Vault")
         #expect(outline.title(fileURL: nil).isEmpty)
+    }
+
+    @Test("A database name made of white space falls back to the file name; one with spaces around is trimmed")
+    func whiteSpaceName() {
+        let root = Group(uuid: UUID())
+        for blank in ["  ", "\n\t", "\u{00A0}"] {
+            #expect(DatabaseOutline(root, databaseName: blank).title(fileURL: URL(filePath: "/x/My Vault.kdbx")) == "My Vault")
+        }
+        #expect(DatabaseOutline(root, databaseName: " Named ").title(fileURL: nil) == "Named")
     }
 
     @Test("The screen's title in every phase: the file name until it opens, then the database's name")
