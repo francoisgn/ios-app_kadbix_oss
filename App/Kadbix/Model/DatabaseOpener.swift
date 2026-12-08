@@ -15,15 +15,31 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// The database's name (`Meta.DatabaseName`) on the outline of the root; empty on subgroups and when unnamed.
     let databaseName: String
     let entries: [EntryRow]
+    /// Subgroups in document order, the recycle bin excepted.
     let groups: [DatabaseOutline]
+    /// The recycle bin, when it is a child of this group (#113): listed apart, after the groups and the entries.
+    /// Held in an array of zero or one (a struct cannot hold an optional of itself).
+    private let recycleBins: [DatabaseOutline]
+    var recycleBin: DatabaseOutline? { recycleBins.first }
 
-    /// The outline of a group of the engine's model, children in document order.
-    init(_ group: Group, databaseName: String = "") {
+    /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
+    /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete).
+    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "") }
-        groups = group.groups.map { DatabaseOutline($0) }
+        groups = group.groups.filter { $0.uuid != recycleBin }.map { DatabaseOutline($0, recycleBin: recycleBin) }
+        recycleBins = group.groups.filter { $0.uuid == recycleBin }.prefix(1).map { DatabaseOutline($0) }
+    }
+
+    /// The recycle bin's group: `RecycleBinUUID` unless `RecycleBinEnabled` is false; none while the UUID is zero (the
+    /// bin is not created yet) or absent. Sources: the engine's `Meta` (`Database.swift`, read from the XML).
+    static func recycleBinID(enabled: Bool?, uuid: UUID?) -> UUID? {
+        guard enabled != false, let uuid, uuid != UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) else {
+            return nil
+        }
+        return uuid
     }
 
     /// The title of the open vault (#114): the database's name, else the file's name without its extension; never
@@ -110,7 +126,8 @@ enum DatabaseOpener {
             }
             do {
                 let database = try KDBXDatabase.open(data, key: key, options: options)
-                return DatabaseOutline(database.root, databaseName: database.meta.databaseName)
+                let bin = DatabaseOutline.recycleBinID(enabled: database.meta.recycleBinEnabled, uuid: database.meta.recycleBinUUID)
+                return DatabaseOutline(database.root, databaseName: database.meta.databaseName, recycleBin: bin)
             } catch {
                 let mapped = DatabaseOpenError(error)
                 guard mapped == .wrongPassword else { throw mapped }

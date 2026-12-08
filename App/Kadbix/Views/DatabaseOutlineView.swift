@@ -10,7 +10,7 @@ struct DatabaseOutlineView: View {
             GroupRows(group: outline)
         }
         .overlay {
-            if outline.entries.isEmpty && outline.groups.isEmpty {
+            if outline.entries.isEmpty && outline.groups.isEmpty && outline.recycleBin == nil {
                 ContentUnavailableView("Empty Vault", systemImage: KadbixSymbol.emptyVault.name)
             }
         }
@@ -31,6 +31,14 @@ private struct GroupRows: View {
         }
         ForEach(group.entries) { entry in
             Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
+        }
+        // The recycle bin last, whatever its place in the file (#113).
+        if let bin = group.recycleBin {
+            DisclosureGroup {
+                GroupRows(group: bin)
+            } label: {
+                Label(bin.name, systemImage: KadbixSymbol.recycleBin.name)
+            }
         }
     }
 }

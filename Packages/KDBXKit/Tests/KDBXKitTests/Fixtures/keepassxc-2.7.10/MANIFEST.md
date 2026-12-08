@@ -73,8 +73,13 @@ update the table above. Every file changes (random seeds and IVs): commit them w
 | `kdbx-keyfile-only.keyx` | the same command | — | `82f59b12a70a39877d53f139913687116f5fb54af2f01ccf2a811aee1ab64382` |
 | `kdbx-keyfile-emptypw.kdbx` | `printf '\ny\n' \| LC_ALL=en_US.UTF-8 keepassxc-cli db-create -p --set-key-file kdbx-keyfile-emptypw.keyx -t 100 kdbx-keyfile-emptypw.kdbx` (KeePassXC 2.7.10, 2026-12-07; empty password confirmed with "y"): AES-256, AES-KDF (13 043 478 rounds), one empty root group | **empty password** + key file `kdbx-keyfile-emptypw.keyx` | `c1ba5146e01f02791844fa55b25a2e502fc363c84538bdb8a0813fa9f1b94be4` |
 | `kdbx-keyfile-emptypw.keyx` | the same command | — | `9e18b2c201e1805cf6d9b532f6adbb638870bcf6324829e0d8236db429f2de8a` |
+| `kdbx-recyclebin.kdbx` | `make-recyclebin.sh` (KeePassXC 2.7.10, 2026-12-08): groups Zeta, Alpha; entry "Alpha/Old login" added then removed with `keepassxc-cli rm`, which creates the recycle bin and moves the entry into it; then group Omega and entry Kept. KeePassXC named the groups in French ("Mots de passe" root, "Corbeille" bin) despite `LC_ALL=en_US` | **no password** + key file `kdbx-recyclebin.keyx` | `a4534636ada4ef639251d26d9ea28351d3faa084f674595f9def37f879cedb50` |
+| `kdbx-recyclebin.keyx` | the same script | — | `016c4748871ac29c4829b2e08fe8e90a5f9ab754b435df3decbbe4e847065b36` |
 
-Expected values from `keepassxc-cli db-info`: both files hold 1 group, 0 entries. `kdbx-keyfile-only` opens with
+Expected values from `keepassxc-cli db-info`: the two key-file files hold 1 group, 0 entries. `kdbx-recyclebin`, from
+`keepassxc-cli export` and `ls -R`: root "Mots de passe" with groups in document order Zeta, Alpha, Corbeille, Omega
+and entry Kept; `Meta/RecycleBinEnabled` True, `Meta/RecycleBinUUID` = the UUID of "Corbeille"
+(`dxC+otSJSiO3SdvwGSikNA==`), which holds "Old login". `kdbx-keyfile-only` opens with
 `--no-password -k …keyx`; `kdbx-keyfile-emptypw` opens with an empty password typed and `-k …keyx`, and refuses
 `--no-password` ("invalid credentials"): the two composite keys differ (lesson K11). Used by
 the app's `KeyFileUnlockTests` (an empty password field with a key file tries "no password", then the empty password:
