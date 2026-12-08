@@ -14,7 +14,7 @@ enum OuterHeaderWriter {
         bytes.appendLittleEndian(version.major)
         var compression: [UInt8] = []
         compression.appendLittleEndian(settings.compression.rawValue)
-                var fields: [HeaderField] = [
+        var fields: [HeaderField] = [
             HeaderField(id: OuterHeader.FieldID.cipherID.rawValue, value: withUnsafeBytes(of: settings.cipherID.uuid) { Array($0) }),
             HeaderField(id: OuterHeader.FieldID.compression.rawValue, value: compression),
             HeaderField(id: OuterHeader.FieldID.masterSeed.rawValue, value: fileSeed),

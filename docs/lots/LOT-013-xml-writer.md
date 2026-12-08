@@ -1,7 +1,7 @@
 # LOT-013: Streaming XML writer and serialiser
 
 - **Module / layer:** engine (`Packages/KDBXKit/Sources/KDBXKit/Database/`, then the KDBX 4 file writer)
-- **Model:** Claude Opus (kadbix.cloud.lot.013) → reviewer: another model, pending
+- **Model:** Claude Opus (kadbix.cloud.lot.013) → reviewer: Fable 5.2 (kadbix.cloud.rev.013), round 1 changes requested, round 2 approved
 - **Difficulty:** hard (one layer, the engine; delivered in two parts)
 - **Issue:** #22  ·  **Depends on:** LOT-010 (#19, merged)
 
