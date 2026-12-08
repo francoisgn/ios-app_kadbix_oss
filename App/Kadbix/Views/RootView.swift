@@ -72,7 +72,7 @@ struct VaultScreen: View {
             } message: { offer in
                 Text("The password stays on this device, behind \(offer.kind.name). You can turn this off in My Vaults.")
             }
-            .navigationTitle(title)
+            .navigationTitle(model.title)
             .toolbar {
                 if case .opened = model.phase {
                     ToolbarItem(placement: .primaryAction) {
@@ -80,11 +80,6 @@ struct VaultScreen: View {
                     }
                 }
             }
-    }
-
-    private var title: String {
-        if case .opened(let outline) = model.phase, !outline.name.isEmpty { return outline.name }
-        return model.fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 
     private var offerTitle: String {
