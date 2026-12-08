@@ -53,6 +53,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case useValue
     /// A key file (choose one to unlock a vault).
     case keyFile
+    /// The vault's recycle bin (deleted entries and groups, KDBX `Meta.RecycleBinUUID`).
+    case recycleBin
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -93,6 +95,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .copied: "checkmark"
         case .useValue: "checkmark.circle"
         case .keyFile: "lock.doc"
+        case .recycleBin: "xmark.bin"
         }
     }
 }

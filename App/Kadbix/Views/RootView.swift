@@ -61,7 +61,7 @@ struct VaultScreen: View {
 
     var body: some View {
         content
-            .navigationTitle(title)
+            .navigationTitle(model.title)
             .toolbar {
                 if case .opened = model.phase {
                     ToolbarItem(placement: .primaryAction) {
@@ -69,11 +69,6 @@ struct VaultScreen: View {
                     }
                 }
             }
-    }
-
-    private var title: String {
-        if case .opened(let outline) = model.phase, !outline.name.isEmpty { return outline.name }
-        return model.fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 
     @ViewBuilder private var content: some View {
