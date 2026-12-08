@@ -7,8 +7,9 @@ import UIKit
 /// What the app switcher shows instead of the app (LOT-023, AGENTS.md §3.8): the app's logo and name, nothing else
 /// (owner feedback #111: the logo, not a key symbol). Shared view (ADR 0008).
 struct PrivacyCoverView: View {
-    /// The app icon artwork (`AppIcon.png`, glass K-key), as an image the views can show.
-    static let logoAsset = "KadbixLogo"
+    /// The app icon artwork (`AppIcon.png`, glass K-key), as an image the views can show. Made from the icon, to
+    /// redo whenever it changes: `sips -Z 224 AppIcon.png --out KadbixLogo@2x.png` and `-Z 336` for `@3x`.
+    nonisolated static let logoAsset = "KadbixLogo"
 
     var body: some View {
         VStack(spacing: 16) {
