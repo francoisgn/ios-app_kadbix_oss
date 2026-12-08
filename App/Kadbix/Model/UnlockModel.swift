@@ -37,6 +37,13 @@ final class UnlockModel {
     private(set) var rememberedKeyFileMissing = false
     /// The user chose or removed a key file on this screen: a remembered one arriving later never overrides that.
     private var keyFileSetByUser = false
+    /// The password of the last successful unlock, kept only until the session offers (or updates) biometric unlock,
+    /// then dropped; never stored or logged (LOT-023 part 3).
+    private var biometricCandidate: String?
+    /// The biometry offered on this screen for the chosen vault (its password is behind it); nil: none.
+    var biometryKind: BiometryKind?
+    /// Shown once on the screen: the biometric item of this vault was gone (re-enrolled, passcode removed).
+    var biometricsInvalidated = false
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
     private(set) var phase = Phase.noFile
@@ -57,7 +64,21 @@ final class UnlockModel {
         rememberedKeyFileMissing = false
         keyFileSetByUser = false
         heldRememberedKeyFile = nil
+        biometryKind = nil
+        biometricsInvalidated = false
         phase = .locked
+    }
+
+    /// Hands the password of the last successful unlock to the caller, once.
+    func takeBiometricCandidate() -> String? {
+        defer { biometricCandidate = nil }
+        return biometricCandidate
+    }
+
+    /// Unlocks with a password read from the Keychain (biometric unlock); the field is not shown it.
+    func unlock(withStoredPassword stored: String) {
+        password = stored
+        unlock()
     }
 
     /// What looking up the remembered key file gave.
@@ -116,6 +137,8 @@ final class UnlockModel {
             guard !Task.isCancelled else { return }
             switch result {
             case .success(let outline):
+                // Only a password that opened the vault may be offered for biometric unlock.
+                biometricCandidate = credentials.password.isEmpty ? nil : credentials.password
                 rememberedKeyFileMissing = false
                 heldRememberedKeyFile = nil
                 phase = .opened(outline)
@@ -134,6 +157,7 @@ final class UnlockModel {
         openTask?.cancel()
         openTask = nil
         password = ""
+        biometricCandidate = nil
         phase = fileURL == nil ? .noFile : .locked
         // An unlock cancelled while a remembered key file arrived: offer it now.
         if let held = heldRememberedKeyFile {

@@ -51,6 +51,16 @@
         }
       }
     },
+    "Biometric unlock was reset on this device. Unlock with the password; it will be offered again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
@@ -351,12 +361,32 @@
         }
       }
     },
+    "Not Now": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        }
+      }
+    },
     "Not found: moved, renamed or deleted": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Introuvable : déplacé, renommé ou supprimé"
+          }
+        }
+      }
+    },
+    "Offer %@ Next Time": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proposer %@ la prochaine fois"
           }
         }
       }
@@ -581,6 +611,16 @@
         }
       }
     },
+    "Stop Using %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne plus utiliser %@"
+          }
+        }
+      }
+    },
     "Strong": {
       "localizations": {
         "fr": {
@@ -627,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
+          }
+        }
+      }
+    },
+    "The password stays on this device, behind %@. You can turn this off in My Vaults.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mot de passe reste sur cet appareil, protégé par %@. Vous pouvez désactiver cette option dans Mes coffres."
           }
         }
       }
@@ -741,6 +791,26 @@
         }
       }
     },
+    "Unlock this vault": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller ce coffre"
+          }
+        }
+      }
+    },
+    "Unlock with %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouiller avec %@"
+          }
+        }
+      }
+    },
     "Unpin": {
       "localizations": {
         "fr": {
@@ -767,6 +837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Majuscules (A–Z)"
+          }
+        }
+      }
+    },
+    "Use %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %@"
+          }
+        }
+      }
+    },
+    "Use %@ to unlock this vault next time?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %@ pour déverrouiller ce coffre la prochaine fois ?"
           }
         }
       }

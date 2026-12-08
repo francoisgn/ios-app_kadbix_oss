@@ -88,6 +88,7 @@ struct MyVaultsView: View {
             pinButton(record)
             hideButton(record)
             Button("Locate…", systemImage: KadbixSymbol.locate.name) { locate(record) }
+            biometricsButton(record)
             Divider()
             Button("Remove from List", systemImage: KadbixSymbol.remove.name, role: .destructive) { vaults.remove(record.id) }
         }
@@ -98,6 +99,24 @@ struct MyVaultsView: View {
             Button("Pin", systemImage: KadbixSymbol.pin.name) { vaults.pin(record.id) }
         } else {
             Button("Unpin", systemImage: KadbixSymbol.unpin.name) { vaults.unpin(record.id) }
+        }
+    }
+
+    /// Opt out of biometric unlock, or opt back in (offered again after the next unlock with the password).
+    @ViewBuilder private func biometricsButton(_ record: VaultRecord) -> some View {
+        if let kind = vaults.biometricStore.availableKind() {
+            switch record.biometrics {
+            case .enabled:
+                Button(String(localized: "Stop Using \(kind.name)"), systemImage: KadbixSymbol.biometry(kind).name) {
+                    vaults.declineBiometrics(for: record.id)
+                }
+            case .declined:
+                Button(String(localized: "Offer \(kind.name) Next Time"), systemImage: KadbixSymbol.biometry(kind).name) {
+                    vaults.resetBiometrics(for: record.id)
+                }
+            case nil:
+                EmptyView()
+            }
         }
     }
 

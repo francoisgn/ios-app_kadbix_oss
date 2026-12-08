@@ -33,6 +33,16 @@ struct VaultRecord: Identifiable, Equatable, Sendable {
     var isHidden: Bool
     /// The key file used to unlock this vault, as a bookmark (its location, never its content; LOT-023 part 2).
     var keyFileBookmark: Data?
+    /// The user's answer to "unlock with Face ID next time?" (LOT-023 part 3); nil: not asked yet (or asked again).
+    var biometrics: BiometricChoice?
+}
+
+/// Whether a vault unlocks with biometrics (docs/DECISIONS.md security.biometrics).
+enum BiometricChoice: String, Sendable {
+    /// Its password is in the Keychain behind biometrics.
+    case enabled
+    /// The user said no: never asked again unless they opt in from My Vaults.
+    case declined
 }
 
 /// How the unpinned vaults are ordered.
@@ -73,6 +83,12 @@ struct VaultLibrary: Equatable, Sendable {
             }
             return lhs.name.localizedStandardCompare(rhs.name) == .orderedAscending
         }
+    }
+
+    /// Records the biometric choice of a vault.
+    mutating func setBiometrics(_ choice: BiometricChoice?, for id: VaultRecord.ID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].biometrics = choice
     }
 
     /// Remembers (or forgets, with nil) the key file of a vault.

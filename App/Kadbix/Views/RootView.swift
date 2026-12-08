@@ -21,7 +21,7 @@ struct RootView: View {
                 openNew: session.openNew,
                 locate: session.locate)
                 .navigationDestination(for: VaultSession.Route.self) { _ in
-                    VaultScreen(model: session.unlock, chooseKeyFile: session.chooseKeyFile)
+                    VaultScreen(session: session)
                 }
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
@@ -56,11 +56,22 @@ struct RootView: View {
 
 /// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form.
 struct VaultScreen: View {
-    @Bindable var model: UnlockModel
-    let chooseKeyFile: () -> Void
+    @Bindable var session: VaultSession
+    private var model: UnlockModel { session.unlock }
 
     var body: some View {
         content
+            // Asked once, after a vault first opens with its password (docs/DECISIONS.md security.biometrics).
+            .alert(
+                Text(offerTitle), isPresented: Binding(
+                    get: { session.biometricOffer != nil }, set: { if !$0 { session.declineBiometricOffer() } }),
+                presenting: session.biometricOffer
+            ) { offer in
+                Button(String(localized: "Use \(offer.kind.name)")) { session.acceptBiometricOffer() }
+                Button("Not Now", role: .cancel) { session.declineBiometricOffer() }
+            } message: { offer in
+                Text("The password stays on this device, behind \(offer.kind.name). You can turn this off in My Vaults.")
+            }
             .navigationTitle(title)
             .toolbar {
                 if case .opened = model.phase {
@@ -76,10 +87,15 @@ struct VaultScreen: View {
         return model.fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 
+    private var offerTitle: String {
+        guard let kind = session.biometricOffer?.kind else { return "" }
+        return String(localized: "Use \(kind.name) to unlock this vault next time?")
+    }
+
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .noFile, .locked, .opening, .failed:
-            UnlockView(model: model, chooseKeyFile: chooseKeyFile)
+            UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(outline: outline)
         }
