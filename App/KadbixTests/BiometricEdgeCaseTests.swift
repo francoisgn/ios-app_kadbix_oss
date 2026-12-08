@@ -193,4 +193,57 @@ struct BiometricEdgeCaseTests {
         #expect(session.unlock.biometricNotice == .unavailable)
         #expect(session.unlock.phase == .locked)
     }
+
+    @Test("Enabled vault, biometry unavailable when it is opened: no button, and the screen says why")
+    func unavailableWhenOpened() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.acceptBiometricOffer()
+        session.path = []
+        store.kind = nil
+        await session.open(try #require(session.vaults.library.records.first))
+        #expect(session.unlock.biometryKind == nil)
+        #expect(session.unlock.biometricNotice == .unavailable)
+    }
+
+    @Test("A Face ID answer that lands after the vault was opened by typing does not unlock it again")
+    func lateAnswerAfterTypedUnlock() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let gate = KeyFileLookupTests.Gate()
+        let store = BiometricUnlockTests.FakeStore(readGate: gate)
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        session.unlock.password = "right"
+        await VaultSessionTests.unlockAndWait(session)
+        session.acceptBiometricOffer()
+        session.path = []
+        await session.open(try #require(session.vaults.library.records.first))
+        let pending = session.biometricRead
+        await BiometricUnlockTests.unlock(session, with: "right")
+        guard case .opened = session.unlock.phase else { Issue.record("not opened by typing"); return }
+        gate.release()
+        await pending?.value
+        guard case .opened = session.unlock.phase else { Issue.record("the late answer re-ran the unlock"); return }
+    }
+
+    @Test("Rows replaced when the unreadable list reads again: their stored passwords are deleted")
+    func savedMergeDeletesItems() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let first = VaultsModel(store: sandbox.store, biometricStore: store)
+        try first.recordOpened(sandbox.file("Kept.kdbx"))
+        let path = sandbox.store.file.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        let blocked = VaultsModel(store: sandbox.store, biometricStore: store)
+        let memoryID = try blocked.recordOpened(sandbox.file("Kept.kdbx"))
+        #expect(blocked.enableBiometrics("pw", for: memoryID))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        blocked.setSort(.name)
+        #expect(blocked.canSave)
+        #expect(blocked.library.records.first?.id != memoryID, "the saved row's id won")
+        #expect(store.stored[memoryID] == nil, "the item keyed by the replaced id is gone")
+    }
 }

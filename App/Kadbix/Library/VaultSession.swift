@@ -177,7 +177,12 @@ final class VaultSession {
     /// Shows the biometric button for a vault whose password is stored and whose biometry is available now.
     private func prepareBiometrics(_ record: VaultRecord) -> Bool {
         unlockedWithBiometrics = false
-        guard record.biometrics == .enabled, let kind = vaults.biometricStore.availableKind() else { return false }
+        guard record.biometrics == .enabled else { return false }
+        guard let kind = vaults.biometricStore.availableKind() else {
+            // Enabled, but biometry is locked out or turned off now: say why there is no button (review round 2).
+            unlock.biometricNotice = .unavailable
+            return false
+        }
         unlock.biometryKind = kind
         return true
     }
@@ -195,7 +200,12 @@ final class VaultSession {
             // The remembered key file first, or the unlock would run without it (review of #121).
             await keyFileLookup?.value
             // Another vault on screen, or already unlocking: the late answer is dropped.
-            guard unlock.fileURL == vault, unlock.phase != .opening, !Task.isCancelled else { return }
+            // Only on the locked (or failed) screen: a vault opened by typing meanwhile is left alone (review round 2).
+            guard unlock.fileURL == vault, !Task.isCancelled else { return }
+            switch unlock.phase {
+            case .locked, .failed: break
+            case .noFile, .opening, .opened: return
+            }
             switch result {
             case .success(let password):
                 unlockedWithBiometrics = true

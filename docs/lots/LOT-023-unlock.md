@@ -127,9 +127,10 @@ the bookmark-failure guard, the notice reset and the held key file each removed 
 field.
 Screenshots: `docs/assets/screenshots/lot-023/unlock-keyfile-*`.
 
-`BiometricUnlockTests` (part 3, 16 after review round 1: also a failed Face ID unlock then the new password, no
+`BiometricUnlockTests` (8) and `BiometricEdgeCaseTests` (11) (part 3, after review rounds 1 and 2: also a failed Face ID unlock then the new password, no
 re-store after a Face ID unlock, the late answer, the offer dropped on lock, merged rows and a kept refusal, the launch
-sweep, Face ID waiting for the key file, the unavailable notice; each seen red without its code, the late-answer vault
+sweep, Face ID waiting for the key file, the unavailable notice when reading and when opening, a late answer after a
+typed unlock, the items of rows replaced by the saved list; each seen red without its code, the late-answer vault
 check excepted, which the cancellation covers; earlier: 8), with a fake store: offer accepted (stored, enabled), declined (nothing stored, not
 asked again, opt-in later), no offer without biometry / without a password / left unanswered, Face ID unlock and
 cancel, item invalidated, resync of a changed password, opt-out and removal delete the item, persistence. Seen red: the
