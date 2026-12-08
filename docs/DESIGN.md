@@ -32,7 +32,8 @@ The K-Key is **glass, not flat** (owner, 2026-12-03, `docs/DECISIONS.md` brand.i
 and built of three stacked glass planes** (owner, 2026-12-08, brand.icon_tilt_layers, #116):
 
 - **Tilt.** The key and its glass plate turn 45° clockwise around the icon centre, then move by (40, −19) px so
-  the plate's bounding box is centred again. Nothing is scaled; the plate stays 70 px or more from the edge and
+  the plate's bounding box is centred horizontally (162 px each side); vertically it sits 82 px from the top
+  and 70 px from the bottom. Nothing is scaled; the plate stays 70 px or more from the edge and
   from the corner mask. At 45° the mark reads as a key before it reads as a letter k, most of all at 58 px: the
   owner's choice, with the upright and 12° renders seen beside it.
 - **Planes**, back to front: the bow ring (84 % opaque on the light icon, 62 % on dark and tinted), the stem (89 %,
@@ -49,8 +50,10 @@ and built of three stacked glass planes** (owner, 2026-12-08, brand.icon_tilt_la
 
 Before/after and small sizes (180, 120, 87, 58 px): `docs/assets/screenshots/logo-116/`. The social preview
 (`docs/assets/social-preview.svg`) embeds the light icon. The PNGs are rendered from the SVGs with headless
-Chromium (SVG masks and filters as a browser draws them); `AppIcon*.png` are the same renders without the
-`mask-preview` clip and without alpha.
+Chromium (SVG masks and filters as a browser draws them):
+`google-chrome --headless=new --force-device-scale-factor=1 --window-size=1024,1024 --default-background-color=00000000 --screenshot=<out.png> <icon.svg>`
+(`1280,640` for the social preview). `AppIcon*.png` are the same renders without the `mask-preview` clip and
+without alpha.
 
 The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
 specular, clear look) needs the Icon Composer app: pending (#30), see HIG
