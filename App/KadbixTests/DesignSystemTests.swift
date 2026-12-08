@@ -56,6 +56,15 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("A plain-style button responds on its whole area: each `.buttonStyle(.plain)` comes with a `contentShape` (#109)")
+    func plainButtonsHaveContentShape() throws {
+        // A plain button only responds where its label draws something (the row's empty space was dead, #109).
+        for (name, text) in try Self.sources() {
+            let plain = try Self.count(#"\.buttonStyle\(\.plain\)"#, in: text)
+            #expect(try Self.count(#"\.contentShape\("#, in: text) >= plain, "\(name)")
+        }
+    }
+
     @Test("Every symbol argument (systemImage:, systemName:, systemSymbolName:) is a KadbixSymbol, nothing else")
     func noLiteralSymbols() throws {
         // Positive rule: a literal, a raw string, a comment before it or a local constant all fail it.
