@@ -87,7 +87,9 @@ struct EntryDetailView: View {
                 Button("Show", systemImage: KadbixSymbol.show.name) { revealed.insert(field.id) }
             }
         }
-        if field.kind == .url, let url = EntryDetail.openableURL(field.text ?? "") {
+        // A masked URL is opened only once shown (its menu would otherwise name its host).
+        if field.kind == .url, !field.isMasked || revealed.contains(field.id),
+           let url = EntryDetail.openableURL(field.text ?? "") {
             // The host that will really open (punycode for a look-alike name), not the text of the field.
             Button(String(localized: "Open \(EntryDetail.openHost(url))"), systemImage: KadbixSymbol.openURL.name) {
                 openURL(url)

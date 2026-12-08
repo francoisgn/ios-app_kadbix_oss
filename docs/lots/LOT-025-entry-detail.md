@@ -30,10 +30,11 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
   KeePass user can protect the user name, URL or notes). Revealed state resets when the screen goes away or the app
   leaves the foreground. Rows are identified by position (a file can repeat a key).
 - A tap on a field copies its value (`SecurePasteboard`, 60 s, local-only); "Copied" shows on that row; the footer
-  says how long the copy lasts. Row menu and leading swipe: Copy, Show / Hide (secrets), Open in Browser (URL).
+  says how long the copy lasts. Row menu and leading swipe: Copy, Show / Hide (masked values), "Open <host>" (URL;
+  for a masked URL, only once shown).
 - A URL opens only when it is `http` or `https` with an ASCII host and no user, password or backslash; the button
-  names the host ("Open example.com"). `cmd://`, `javascript:`, field references, look-alike hosts and the rest are
-  only copied.
+  names the host and port ("Open example.com:8443"). `cmd://`, `javascript:`, field references, look-alike hosts and
+  the rest are only copied.
 - The entry's values live in the opened outline (`DatabaseOutline.EntryRow.entry`), dropped when the vault locks;
   a lock pops entry screens in the lock itself (`VaultSession.lockOpenVault`) and any failure or other vault through
   `unlockChanged`; a stale screen shows "Entry Not Available". A value that is not text (non-UTF-8 protected bytes)
@@ -41,17 +42,23 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 - No value in descriptions or dumps of `EntryDetail` (AGENTS.md §3.8). Values shown are `String` copies (not wiped).
 
 ## Intended differences
-None.
+- A URL whose host is not ASCII (`https://müller.de/`, `https://例え.jp`) is copied, not opened: the app cannot show
+  which host the system would really reach, and a look-alike letter would pass for a real site. The same site written
+  in punycode (`xn--…`) opens.
+- Only the TOTP names of KDBX-NOTES G11 are left out of the list; other fields that look like OTP data (for example
+  `HmacOtp-Secret`, `TOTP Settings`) are listed like any custom field, masked when the file protects them.
 
 ## Data and compatibility
 None (nothing persisted).
 
 ## Tests
-`EntryDetailTests` (10): field order and OTP exclusion, kinds and masking, values (Unicode) and tags, protected standard
+`EntryDetailTests` (11): field order and OTP exclusion, kinds and masking, values (Unicode) and tags, protected standard
 fields and empty ones, repeated keys and the G11 names, entries in sub-groups, URL policy (schemes, host, user part,
-backslash, look-alike host, encoded byte), no leak, navigation and the pop in the lock itself. Seen red: any scheme;
+backslash anywhere, look-alike host, encoded byte, port in the button), a non-UTF-8 password (listed, masked,
+nothing copied), entries in the recycle bin, no leak, navigation, the pop in the lock itself and from the toolbar. Seen red: any scheme;
 no pop on lock; the pop only in `unlockChanged`; OTP fields shown; protected standard fields shown; user part allowed;
-non-ASCII host allowed; no recursion; ids by key. The description test passes without `EntryDetail`'s own
+non-ASCII host allowed; no recursion; no recursion into the bin; no pop in `unlockChanged`; backslash allowed; a
+non-UTF-8 password dropped; ids by key. The description test passes without `EntryDetail`'s own
 description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry.
 
 ## Pending

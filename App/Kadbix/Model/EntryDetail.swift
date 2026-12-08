@@ -40,20 +40,21 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
     init(_ entry: Entry) {
         title = entry.field("Title")?.value.text ?? ""
-        var fields: [(key: String, kind: Kind, isStandard: Bool, value: EntryValue)] = []
+        var fields: [Field] = []
+        func add(_ key: String, _ kind: Kind, standard: Bool, _ value: EntryValue) {
+            fields.append(Field(id: fields.count, key: key, kind: kind, isStandard: standard, value: value))
+        }
         for key in Self.standardOrder {
             guard let field = entry.field(key) else { continue }
-            // An empty standard field is not listed (KeePass writes all five, often empty).
-            guard !(field.value.text ?? "").isEmpty else { continue }
-            fields.append((key, Self.standardKind(key), true, field.value))
+            // An empty standard field is not listed (KeePass writes all five, often empty); a value that is not text
+            // (non-UTF-8 protected bytes) is listed, masked, and copies nothing.
+            guard field.value.text != "" else { continue }
+            add(key, Self.standardKind(key), standard: true, field.value)
         }
         for field in entry.fields where !Self.isStandard(field.key) && !Self.isOTP(field.key) {
-            fields.append((field.key, field.value.isProtected ? .secret : .text, false, field.value))
+            add(field.key, field.value.isProtected ? .secret : .text, standard: false, field.value)
         }
-        self.fields = fields.enumerated().map {
-            Field(id: $0.offset, key: $0.element.key, kind: $0.element.kind, isStandard: $0.element.isStandard,
-                  value: $0.element.value)
-        }
+        self.fields = fields
         tags = entry.tagList
         modified = entry.times?.lastModification?.date
         created = entry.times?.creation?.date
@@ -89,9 +90,9 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         return url
     }
 
-    /// The host the browser will reach (ASCII, see `openableURL`), for the button.
+    /// The host the browser will reach (ASCII, see `openableURL`) and its port, for the button.
     static func openHost(_ url: URL) -> String {
-        url.host() ?? ""
+        (url.host() ?? "") + (url.port.map { ":\($0)" } ?? "")
     }
 
     /// Never a value: only the title and the field names.

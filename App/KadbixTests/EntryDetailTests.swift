@@ -56,6 +56,9 @@ struct EntryDetailTests {
         ]))
         #expect(detail.fields.map(\.key) == ["UserName", "Notes"], "empty password and URL not listed")
         #expect(detail.fields.allSatisfy { $0.isMasked })
+        let notText = EntryDetail(Self.entry([("Password", .protected(SecretBytes([0xFF, 0xFE])))]))
+        #expect(notText.fields.map(\.key) == ["Password"], "a password that is not UTF-8 is listed (masked)")
+        #expect(notText.fields.first?.text == nil)
         #expect(detail.fields.first { $0.key == "Notes" }?.kind == .notes, "kind kept: notes stay multi-line")
     }
 
@@ -76,6 +79,24 @@ struct EntryDetailTests {
         let nested = try #require(outline.groups.flatMap { [$0] + $0.groups }.flatMap(\.entries).first)
         #expect(outline.entry(nested.id)?.title == nested.title)
         #expect(outline.entry(UUID()) == nil)
+        // keepassxc-2.7.10/MANIFEST.md: the recycle bin "Corbeille" holds "Old login".
+        let binVault = try RecycleBinOutlineTests.open()
+        let old = try #require(binVault.recycleBin?.entries.first)
+        #expect(binVault.entry(old.id)?.title == "Old login")
+    }
+
+    @Test("Locking from the vault screen's toolbar (the unlock model directly) pops the entry screen too")
+    func toolbarLockPops() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let outline = try Self.outline()
+        let session = VaultSession(vaults: VaultsModel(store: sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        session.picked(try sandbox.file("A.kdbx"))
+        await VaultSessionTests.unlockAndWait(session)
+        let entry = try #require(outline.entries.first)
+        session.path.append(.entry(entry.id))
+        session.unlock.lock()
+        session.unlockChanged()  // what RootView's onChange(of: phase) does
+        #expect(session.path == [.vault])
     }
 
     @Test("Values as written by KeePassXC, Unicode included; tags split")
@@ -111,10 +132,13 @@ struct EntryDetailTests {
         #expect(EntryDetail.openableURL("https://apple.com@evil.example/login") == nil, "user part: looks like another site")
         #expect(EntryDetail.openableURL("https://user:pw@example.invalid/") == nil)
         #expect(EntryDetail.openableURL("https://example.invalid\\@evil.example/") == nil, "backslash")
+        #expect(EntryDetail.openableURL("https://example.invalid/a\\b") == nil, "backslash anywhere")
         #expect(EntryDetail.openableURL("https://ex\u{0430}mple.com/") == nil, "look-alike (Cyrillic a): copied, not opened")
         #expect(EntryDetail.openableURL("https://example.com%00.evil.example/") == nil, "encoded byte in the host")
         let url = try #require(EntryDetail.openableURL("https://example.invalid/login"))
         #expect(EntryDetail.openHost(url) == "example.invalid", "the button names the host that opens")
+        let withPort = try #require(EntryDetail.openableURL("https://example.invalid:8443/"))
+        #expect(EntryDetail.openHost(withPort) == "example.invalid:8443")
     }
 
     @Test("No value in descriptions or dumps of the detail")
