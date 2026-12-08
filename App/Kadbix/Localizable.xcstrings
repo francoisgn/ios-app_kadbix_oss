@@ -141,12 +141,32 @@
         }
       }
     },
+    "Copies the value": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie la valeur"
+          }
+        }
+      }
+    },
     "Copy": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Copier"
+          }
+        }
+      }
+    },
+    "Created %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créé %@"
           }
         }
       }
@@ -167,6 +187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coffre vide"
+          }
+        }
+      }
+    },
+    "Entry Not Available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrée indisponible"
           }
         }
       }
@@ -207,6 +237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Générateur"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masqué"
           }
         }
       }
@@ -391,6 +431,16 @@
         }
       }
     },
+    "Notes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        }
+      }
+    },
     "Offer %@ Next Time": {
       "localizations": {
         "fr": {
@@ -417,6 +467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %@"
           }
         }
       }
@@ -661,6 +721,26 @@
         }
       }
     },
+    "Tags": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Étiquettes"
+          }
+        }
+      }
+    },
+    "Tap a field to copy it. The copy stays on this device and is cleared after %@.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez un champ pour le copier. La copie reste sur cet appareil et est effacée après %@."
+          }
+        }
+      }
+    },
     "The file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
@@ -707,6 +787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le service de stockage n’a pas répondu"
+          }
+        }
+      }
+    },
+    "The vault is locked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est verrouillé."
           }
         }
       }
@@ -777,6 +867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Type"
+          }
+        }
+      }
+    },
+    "URL": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "URL"
           }
         }
       }
@@ -887,6 +987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utiliser le mot de passe"
+          }
+        }
+      }
+    },
+    "User Name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom d’utilisateur"
           }
         }
       }

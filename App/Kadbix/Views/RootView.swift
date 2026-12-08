@@ -20,8 +20,11 @@ struct RootView: View {
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
                 locate: session.locate)
-                .navigationDestination(for: VaultSession.Route.self) { _ in
-                    VaultScreen(session: session)
+                .navigationDestination(for: VaultSession.Route.self) { route in
+                    switch route {
+                    case .vault: VaultScreen(session: session)
+                    case .entry(let id): EntryDetailView(detail: session.entryDetail(id))
+                    }
                 }
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
