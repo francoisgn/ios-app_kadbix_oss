@@ -72,7 +72,10 @@ struct MyVaultsView: View {
         } label: {
             VaultRow(record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id))
         }
-        .buttonStyle(.plain)
+        // The default style in a List: the whole cell responds, margins included (#109; a plain button only hits
+        // what its label draws). The text colour goes on the button, not on its label, where the tint would win
+        // (brand.colors: never yellow text on a light background; review round 2).
+        .foregroundStyle(.primary)
         .swipeActions(edge: .leading) {
             pinButton(record)
         }
