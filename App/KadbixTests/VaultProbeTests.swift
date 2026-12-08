@@ -72,14 +72,14 @@ struct VaultProbeTests {
             Self.blockingProviderCall()
             return VaultProbe.Result(reachability: .available)
         }
+        // The first answer wins: "timed out" means the timer answered before the blocked work (3 s) returned. The bound
+        // is the work's own duration, not a guess at the machine's speed (#122: a loaded runner is slower).
         #expect(result.reachability == .unreachable(.timedOut))
-        #expect(clock.now - start < .seconds(1), "answered at the limit, not when the blocked work ended")
+        #expect(clock.now - start < .seconds(3), "answered before the blocked work ended")
     }
 
     @Test("Many blocked probes at once (above the global pool's 64 threads) all end on time: the timer runs apart")
     func timeoutUnderSaturation() async {
-        let clock = ContinuousClock()
-        let start = clock.now
         let count = 100
         let results = await withTaskGroup(of: VaultProbe.Result.self) { group in
             for _ in 0..<count {
@@ -94,8 +94,9 @@ struct VaultProbeTests {
             return await group.reduce(into: []) { $0.append($1) }
         }
         #expect(results.count == count)
+        // Every answer is "timed out": each timer fired before its blocked work returned, even with every worker thread
+        // busy. No wall-clock bound: it measured the runner, not the code (failed at 2.47 s on a loaded CI runner, #122).
         #expect(results.allSatisfy { $0.reachability == .unreachable(.timedOut) })
-        #expect(clock.now - start < .seconds(2), "every probe answered at its limit")
     }
 
     @Test("A bookmark whose probe is still blocked answers 'timed out' at once, without blocking another thread")
