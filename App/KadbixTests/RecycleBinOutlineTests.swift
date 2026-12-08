@@ -82,5 +82,10 @@ struct RecycleBinOutlineTests {
         #expect(DatabaseOutline.recycleBinID(enabled: false, uuid: uuid) == nil)
         #expect(DatabaseOutline.recycleBinID(enabled: true, uuid: zero) == nil)
         #expect(DatabaseOutline.recycleBinID(enabled: true, uuid: nil) == nil)
+        var meta = Meta()
+        meta.recycleBinUUID = uuid
+        #expect(DatabaseOutline.recycleBinID(meta) == uuid, "RecycleBinEnabled absent: enabled")
+        meta.recycleBinEnabled = false
+        #expect(DatabaseOutline.recycleBinID(meta) == nil)
     }
 }

@@ -60,6 +60,11 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// The recycle bin's group: `RecycleBinUUID` when the bin is enabled (an absent `RecycleBinEnabled` reads as
     /// enabled, at the call site); none while the UUID is zero (the bin is not created yet) or absent. Sources: the
     /// engine's `Meta` (`Database.swift`, read from the XML).
+    /// The bin of a database's `Meta`: an absent `RecycleBinEnabled` reads as enabled (review round 3).
+    static func recycleBinID(_ meta: Meta) -> UUID? {
+        recycleBinID(enabled: meta.recycleBinEnabled ?? true, uuid: meta.recycleBinUUID)
+    }
+
     static func recycleBinID(enabled: Bool, uuid: UUID?) -> UUID? {
         guard enabled, let uuid, uuid != UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) else {
             return nil
@@ -152,8 +157,7 @@ enum DatabaseOpener {
             }
             do {
                 let database = try KDBXDatabase.open(data, key: key, options: options)
-                let bin = DatabaseOutline.recycleBinID(
-                    enabled: database.meta.recycleBinEnabled ?? true, uuid: database.meta.recycleBinUUID)
+                let bin = DatabaseOutline.recycleBinID(database.meta)
                 return DatabaseOutline(database.root, databaseName: database.meta.databaseName, recycleBin: bin)
             } catch {
                 let mapped = DatabaseOpenError(error)
