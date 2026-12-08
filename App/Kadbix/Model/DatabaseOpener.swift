@@ -29,7 +29,8 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// The title of the open vault (#114): the database's name, else the file's name without its extension; never
     /// the root group's name, which KeePassXC calls "Root" (« Racine »).
     func title(fileURL: URL?) -> String {
-        guard databaseName.isEmpty else { return databaseName }
+        let name = databaseName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard name.isEmpty else { return name }
         return fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 }

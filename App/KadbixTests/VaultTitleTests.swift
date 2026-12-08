@@ -25,6 +25,7 @@ struct VaultTitleTests {
         let outline = try UnlockModelTests.outline()
         #expect(outline.databaseName == "Passwords")
         #expect(outline.name == "Root")
+        #expect(outline.title(fileURL: URL(filePath: "/x/f.kdbx")) == "Passwords")
     }
 
     @Test("No database name (KeePassXC db-create leaves it empty): the file name without its extension")
@@ -35,5 +36,21 @@ struct VaultTitleTests {
         #expect(outline.databaseName.isEmpty)
         #expect(outline.title(fileURL: URL(filePath: "/x/My Vault.kdbx")) == "My Vault")
         #expect(outline.title(fileURL: nil).isEmpty)
+    }
+
+    @Test("The screen's title in every phase: the file name until it opens, then the database's name")
+    func screenTitle() async throws {
+        let outline = try DatabaseOpener.open(
+            DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),
+            options: DatabaseOpener.options())
+        let model = UnlockModel { _, _ in .success(outline) }
+        #expect(model.title.isEmpty)
+        model.choose(URL(filePath: "/x/password.kdbx"))
+        #expect(model.title == "password")
+        model.unlock()
+        await model.openTask?.value
+        #expect(model.title == "Kadbix fixture", "never the root group 'Passwords'")
+        model.lock()
+        #expect(model.title == "password")
     }
 }
