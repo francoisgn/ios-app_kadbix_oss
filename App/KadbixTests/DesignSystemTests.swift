@@ -38,13 +38,21 @@ struct DesignSystemTests {
         text.matches(of: try Regex(pattern)).count
     }
 
-    @Test("The logo of the app-switcher cover ships in the app (#111)")
+    @Test("The logo of the app-switcher cover and the empty My Vaults screen ships in the app (#111, #116)")
     func logoAsset() {
         #if canImport(UIKit)
-        #expect(UIImage(named: PrivacyCoverView.logoAsset) != nil)
+        #expect(UIImage(named: KadbixLogo.asset) != nil)
         #elseif canImport(AppKit)
-        #expect(NSImage(named: PrivacyCoverView.logoAsset) != nil)
+        #expect(NSImage(named: KadbixLogo.asset) != nil)
         #endif
+    }
+
+    @Test("The app-switcher cover and the empty My Vaults screen show the app's logo, not a symbol (#111, #116)")
+    func logoScreens() throws {
+        for screen in ["Kadbix/Views/PrivacyCoverView.swift", "Kadbix/Views/MyVaultsView.swift"] {
+            let text = try String(contentsOf: Self.app.appending(path: screen), encoding: .utf8)
+            #expect(try Self.count(#"KadbixLogo\("#, in: text) == 1, "\(screen)")
+        }
     }
 
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
