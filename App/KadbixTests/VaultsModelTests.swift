@@ -9,8 +9,10 @@ import Testing
 @Suite("My Vaults model", .timeLimit(.minutes(1)))
 struct VaultsModelTests {
     /// A model whose probe and resolver wait as long as a loaded machine needs (#122).
-    static func patient(_ store: VaultLibraryStore) -> VaultsModel {
-        VaultsModel(store: store, probe: VaultProbeTests.patientCheck, resolver: VaultProbeTests.patientResolve)
+    static func patient(_ store: VaultLibraryStore, biometricStore: any BiometricStore = KeychainBiometricStore()) -> VaultsModel {
+        VaultsModel(
+            store: store, probe: VaultProbeTests.patientCheck, resolver: VaultProbeTests.patientResolve,
+            biometricStore: biometricStore)
     }
 
     /// A temporary store folder and a real vault-like file in it.
