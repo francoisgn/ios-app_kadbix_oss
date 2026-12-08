@@ -72,7 +72,7 @@ struct VaultScreen: View {
     }
 
     private var title: String {
-        if case .opened(let outline) = model.phase, !outline.name.isEmpty { return outline.name }
+        if case .opened(let outline) = model.phase { return outline.title(fileURL: model.fileURL) }
         return model.fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
 
