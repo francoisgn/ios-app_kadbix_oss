@@ -63,8 +63,9 @@ secondary brand motif (README, website), or the reverse if the owner wants the o
 
 - **Idea.** A lowercase k whose ascender ends in a key bow; the two arms are the key's bit. The initial and the
   object in one mark.
-- **Trends.** HIG: a first-letter mnemonic is acceptable, simple filled shapes, few elements. A soft glass halo behind
-  the bow is the only second layer. Yellow and black stand out among blue icons.
+- **Trends.** HIG: a first-letter mnemonic is acceptable, simple filled shapes, few elements. A soft glass layer around
+  the K-Key is the only second layer (first a halo behind the bow, moved around the whole K in #116). Yellow and
+  black stand out among blue icons.
 - **Palette.** Background #FFE066 to #FFB703, ink #17181C. Dark: yellow #FFCB2E key on #22231F. Tinted: white on grey.
 - **Legible small.** Three thick strokes and one ring, stroke width above 10 % of the canvas; still a "k" at 29 pt.
 - **Risks.** Yellow and black is the Norton colour pair (their mark is a check in a circle, shape is unrelated). Key-letter
