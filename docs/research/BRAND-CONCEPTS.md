@@ -27,6 +27,9 @@ Consequence: concept 1 is an original mark. The faithful variant exists only as
 
 ## Ranking
 
+State of 2026-12-02, upright K-Key. Since #116 the adopted icon is tilted 45° and built of three glass planes on a
+plate (`docs/DESIGN.md`); at 58 px and below it reads as a key more than as a letter k.
+
 | Rank | Concept | Why |
 |---|---|---|
 | 1 | K-Key | Strongest at 29 pt, ownable (letter + object), yellow is unused in the category, no trademark exposure |
@@ -63,10 +66,13 @@ secondary brand motif (README, website), or the reverse if the owner wants the o
 
 - **Idea.** A lowercase k whose ascender ends in a key bow; the two arms are the key's bit. The initial and the
   object in one mark.
-- **Trends.** HIG: a first-letter mnemonic is acceptable, simple filled shapes, few elements. A soft glass halo behind
-  the bow is the only second layer. Yellow and black stand out among blue icons.
+- **Trends.** HIG: a first-letter mnemonic is acceptable, simple filled shapes, few elements. In the 2026-12-02 proposal a soft
+  halo behind the bow was the only second layer; since #116 the key is three stacked glass planes on a plate that
+  follows the whole key (`docs/DESIGN.md`). Yellow and
+  black stand out among blue icons.
 - **Palette.** Background #FFE066 to #FFB703, ink #17181C. Dark: yellow #FFCB2E key on #22231F. Tinted: white on grey.
-- **Legible small.** Three thick strokes and one ring, stroke width above 10 % of the canvas; still a "k" at 29 pt.
+- **Legible small.** Three thick strokes and one ring, stroke width above 10 % of the canvas; still a "k" at 29 pt upright
+  (2026-12-02); tilted 45° (#116) it reads as a key first at small sizes.
 - **Risks.** Yellow and black is the Norton colour pair (their mark is a check in a circle, shape is unrelated). Key-letter
   hybrids exist in other fields; a trademark search on "k + key" marks in class 9 is advised before adoption. A key
   shape is also what Google Password Manager and Apple Passwords use, though neither is a letter.
@@ -129,6 +135,9 @@ elsewhere: export the PNG on a Mac, or convert text to outlines, before uploadin
 "Open-source KDBX password manager"; no KeePass word or logo anywhere.
 
 ## Production notes
+
+These notes describe the 2026-12-02 proposal files. The adopted K-Key (tilted, three planes with blur and shadow
+filters, no halo) is described in `docs/DESIGN.md`.
 
 - The rounded mask (`<clipPath>` on the `mask-preview` group, rx 229) is a preview only. Icon Composer wants
   square, unmasked layers: export the `background` and `foreground` groups without the clip. The background is a plain
