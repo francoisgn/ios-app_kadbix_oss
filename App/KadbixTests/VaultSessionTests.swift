@@ -10,7 +10,7 @@ import Testing
 struct VaultSessionTests {
     static func session(_ sandbox: VaultsModelTests.Sandbox) throws -> VaultSession {
         let outline = try UnlockModelTests.outline()
-        return VaultSession(vaults: VaultsModel(store: sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        return VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
     }
 
     /// Unlocks what the session chose and waits for the open to finish, as the unlock screen would.
@@ -97,7 +97,7 @@ struct VaultSessionTests {
                 for await _ in gate { break }
                 return .url(slowFile)
             }
-            return await VaultProbe.resolve(bookmark)
+            return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
         })
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(outline) })
         try vaults.recordOpened(slowFile)

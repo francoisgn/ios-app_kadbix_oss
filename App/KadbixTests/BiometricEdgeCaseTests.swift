@@ -50,7 +50,7 @@ struct BiometricEdgeCaseTests {
         let gated = BiometricUnlockTests.FakeStore(readGate: gate)
         try gated.save("right", for: id)
         let late = VaultSession(
-            vaults: VaultsModel(store: sandbox.store, biometricStore: gated),
+            vaults: VaultsModelTests.patient(sandbox.store, biometricStore: gated),
             unlock: UnlockModel { [outline = try UnlockModelTests.outline()] _, credentials in
                 credentials.password == "right" ? .success(outline) : .failure(.wrongPassword)
             })
@@ -141,7 +141,7 @@ struct BiometricEdgeCaseTests {
         // Only the key file's resolution waits for the gate; the vault's own bookmark resolves at once.
         let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
             if bookmark == gatedBookmark.value { await gate.wait() }
-            return await VaultProbe.resolve(bookmark)
+            return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
         }, biometricStore: store)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             keys.record(credentials.keyFile)
@@ -170,11 +170,11 @@ struct BiometricEdgeCaseTests {
     func sweep() throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let store = BiometricUnlockTests.FakeStore()
-        let first = VaultsModel(store: sandbox.store, biometricStore: store)
+        let first = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         let kept = try first.recordOpened(sandbox.file("A.kdbx"))
         try store.save("kept", for: kept)
         try store.save("orphan", for: UUID())
-        _ = VaultsModel(store: sandbox.store, biometricStore: store)
+        _ = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         #expect(store.stored.keys.sorted { $0.uuidString < $1.uuidString } == [kept])
     }
 
@@ -233,11 +233,11 @@ struct BiometricEdgeCaseTests {
     func savedMergeDeletesItems() throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let store = BiometricUnlockTests.FakeStore()
-        let first = VaultsModel(store: sandbox.store, biometricStore: store)
+        let first = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         try first.recordOpened(sandbox.file("Kept.kdbx"))
         let path = sandbox.store.file.path(percentEncoded: false)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
-        let blocked = VaultsModel(store: sandbox.store, biometricStore: store)
+        let blocked = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         let memoryID = try blocked.recordOpened(sandbox.file("Kept.kdbx"))
         #expect(blocked.enableBiometrics("pw", for: memoryID))
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)

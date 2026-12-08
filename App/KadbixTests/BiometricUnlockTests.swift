@@ -53,7 +53,7 @@ struct BiometricUnlockTests {
     static func session(_ sandbox: VaultsModelTests.Sandbox, store: FakeStore, password: String = "right")
         throws -> VaultSession {
         let outline = try UnlockModelTests.outline()
-        let vaults = VaultsModel(store: sandbox.store, biometricStore: store)
+        let vaults = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         return VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             credentials.password == password ? .success(outline) : .failure(.wrongPassword)
         })
