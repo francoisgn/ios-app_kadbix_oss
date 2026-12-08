@@ -16,6 +16,11 @@ final class VaultSession {
         didSet { if path.isEmpty { leave() } }
     }
     var isImporting = false
+    /// What the file picker is choosing.
+    enum ImportTarget: Equatable { case vault, keyFile }
+    private(set) var importTarget = ImportTarget.vault
+    /// The remembered key file being resolved for the vault on screen (tests await it).
+    private(set) var keyFileLookup: Task<Void, Never>?
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
     private(set) var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
@@ -58,6 +63,7 @@ final class VaultSession {
     func openNew() {
         generation += 1
         locating = nil
+        importTarget = .vault
         isImporting = true
     }
 
@@ -65,16 +71,47 @@ final class VaultSession {
     func locate(_ record: VaultRecord) {
         generation += 1
         locating = record.id
+        importTarget = .vault
+        isImporting = true
+    }
+
+    /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
+    func chooseKeyFile() {
+        importTarget = .keyFile
         isImporting = true
     }
 
     /// The picker returned a file.
     func picked(_ url: URL) {
+        if importTarget == .keyFile {
+            importTarget = .vault
+            unlock.setKeyFile(url)
+            return
+        }
         generation += 1
         row = locating
         locating = nil
         unlock.choose(url)
         path = [.vault]
+        // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
+        let key = url.standardizedFileURL.path(percentEncoded: false)
+        // The located row first; if it has no key file, the row already listed for that file (they merge on open).
+        let candidates = [vaults.library.records.first { $0.id == row }, vaults.library.records.first { $0.key == key }]
+        lookUpKeyFile(candidates.compactMap(\.self).first { $0.keyFileBookmark != nil }, for: url)
+    }
+
+    /// Resolves the row's remembered key file without holding up the unlock screen (review round 1: a hung provider
+    /// delayed it); a key file that no longer resolves is said on the screen.
+    private func lookUpKeyFile(_ record: VaultRecord?, for url: URL) {
+        keyFileLookup?.cancel()
+        keyFileLookup = nil
+        guard let record, record.keyFileBookmark != nil else { return }
+        let vaults = vaults
+        let unlock = unlock
+        keyFileLookup = Task {
+            guard let found = await vaults.keyFile(for: record), !Task.isCancelled else { return }
+            unlock.offerRememberedKeyFile(found, for: url)
+        }
     }
 
     /// A row was tapped: reopen it from its bookmark, or locate it when the bookmark no longer resolves.
@@ -90,6 +127,7 @@ final class VaultSession {
             row = record.id
             unlock.choose(url)
             path = [.vault]
+            lookUpKeyFile(record, for: url)
         case .notFound:
             locate(record)
         case .timedOut:
@@ -101,6 +139,8 @@ final class VaultSession {
     func unlockChanged() {
         guard case .opened = unlock.phase, let url = unlock.fileURL else { return }
         row = try? vaults.recordOpened(url, row: row)
+        // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
+        if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
     }
 
     /// Leaving a vault locks it: the unlocked state must not outlive its screen.

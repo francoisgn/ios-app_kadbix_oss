@@ -120,9 +120,12 @@ private struct StoredRecord: Codable {
     var isCloud = false
     var pinOrder: Int?
     var isHidden = false
+    /// Added by LOT-023 part 2: absent in older documents (read as no key file).
+    var keyFileBookmark: Data?
 
     private enum CodingKeys: String, CodingKey {
         case id, key, bookmark, name, location, lastOpened, lastModified, fileSize, isCloud, pinOrder, isHidden
+        case keyFileBookmark
     }
 
     init(from decoder: any Decoder) throws {
@@ -141,6 +144,7 @@ private struct StoredRecord: Codable {
         isCloud = field(Bool.self, .isCloud) ?? false
         pinOrder = field(Int.self, .pinOrder)
         isHidden = field(Bool.self, .isHidden) ?? false
+        keyFileBookmark = field(Data.self, .keyFileBookmark)
     }
 
     init(_ record: VaultRecord) {
@@ -155,6 +159,7 @@ private struct StoredRecord: Codable {
         isCloud = record.isCloud
         pinOrder = record.pinOrder
         isHidden = record.isHidden
+        keyFileBookmark = record.keyFileBookmark
     }
 
     /// A row needs its identity, bookmark and name; one without them cannot be reopened and is dropped.
@@ -163,7 +168,7 @@ private struct StoredRecord: Codable {
         return VaultRecord(
             id: id, key: key, bookmark: bookmark, name: name, location: location, lastOpened: lastOpened,
             lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
-            isHidden: isHidden)
+            isHidden: isHidden, keyFileBookmark: keyFileBookmark)
     }
 }
 

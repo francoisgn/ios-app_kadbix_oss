@@ -20,7 +20,9 @@ struct RootView: View {
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
                 locate: session.locate)
-                .navigationDestination(for: VaultSession.Route.self) { _ in VaultScreen(model: session.unlock) }
+                .navigationDestination(for: VaultSession.Route.self) { _ in
+                    VaultScreen(model: session.unlock, chooseKeyFile: session.chooseKeyFile)
+                }
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
         .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
@@ -55,6 +57,7 @@ struct RootView: View {
 /// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form.
 struct VaultScreen: View {
     @Bindable var model: UnlockModel
+    let chooseKeyFile: () -> Void
 
     var body: some View {
         content
@@ -76,7 +79,7 @@ struct VaultScreen: View {
     @ViewBuilder private var content: some View {
         switch model.phase {
         case .noFile, .locked, .opening, .failed:
-            UnlockView(model: model)
+            UnlockView(model: model, chooseKeyFile: chooseKeyFile)
         case .opened(let outline):
             DatabaseOutlineView(outline: outline)
         }

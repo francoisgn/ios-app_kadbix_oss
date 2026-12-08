@@ -57,7 +57,9 @@ struct GeneratorView: View {
                 .accessibilityLabel(Text("Generated password"))
                 .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
             StrengthMeter(generated: model.generated)
+            // Plain text colour: the yellow tint is never text on a light background (brand.colors).
             Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
+                .foregroundStyle(.primary)
         }
     }
 

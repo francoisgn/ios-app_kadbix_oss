@@ -42,6 +42,17 @@ enum DatabaseOpenError: Error, Equatable, Sendable {
     case damaged
     /// The file cannot be read (provider error, permission, not downloaded).
     case unreadable
+    /// The key file cannot be read (moved, not downloaded, permission).
+    case keyFileUnreadable
+    /// The key file is not a usable key file (empty, too large, malformed XML key file, damaged).
+    case keyFileInvalid
+}
+
+extension DatabaseOpenError {
+    /// A key file that could not be used.
+    init(keyFile error: KeyFileError) {
+        self = error == .unreadable ? .keyFileUnreadable : .keyFileInvalid
+    }
 }
 
 /// Opens a database file for the app: the engine's `KDBXDatabase.open` with limits chosen for this device.
@@ -67,19 +78,33 @@ enum DatabaseOpener {
             shouldCancel: shouldCancel)
     }
 
-    /// Opens `data` with a password-only key and returns its outline.
-    static func open(_ data: Data, password: String, options: KDBXOpenOptions) throws(DatabaseOpenError) -> DatabaseOutline {
-        let key: CompositeKey
-        do {
-            key = try CompositeKey(password: password, keyFile: nil)
-        } catch {
-            // Unreachable: a password, even empty, is a key component (lesson K11); no `try!` (AGENTS.md §3.4).
-            throw .damaged
+    /// The passwords to try for what the user typed. An empty field with a key file is ambiguous: the vault may have
+    /// no password (key file only) or an empty one, two different composite keys (lesson K11, CompositeKey). No
+    /// password is tried first (the usual case), then the empty one; a wrong key costs two key derivations only then.
+    static func passwordAttempts(typed: String, hasKeyFile: Bool) -> [String?] {
+        guard hasKeyFile, typed.isEmpty else { return [typed] }
+        return [nil, ""]
+    }
+
+    /// Opens `data` with a password and an optional key file, and returns its outline.
+    static func open(
+        _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
+    ) throws(DatabaseOpenError) -> DatabaseOutline {
+        for attempt in passwordAttempts(typed: password, hasKeyFile: keyFile != nil) {
+            let key: CompositeKey
+            do {
+                key = try CompositeKey(password: attempt, keyFile: keyFile)
+            } catch {
+                // Unreachable: every attempt has a password or a key file (lesson K11); no `try!` (AGENTS.md §3.4).
+                throw .damaged
+            }
+            do {
+                return DatabaseOutline(try KDBXDatabase.open(data, key: key, options: options).root)
+            } catch {
+                let mapped = DatabaseOpenError(error)
+                guard mapped == .wrongPassword else { throw mapped }
+            }
         }
-        do {
-            return DatabaseOutline(try KDBXDatabase.open(data, key: key, options: options).root)
-        } catch {
-            throw DatabaseOpenError(error)
-        }
+        throw .wrongPassword
     }
 }

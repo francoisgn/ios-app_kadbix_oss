@@ -65,6 +65,13 @@ enum VaultProbe {
             size: values?.fileSize.map(Int64.init), isCloud: values?.isUbiquitousItem ?? false)
     }
 
+    /// A bookmark of a file the user picked (a key file): its location only, made while the URL is accessible.
+    static func bookmark(for url: URL) throws -> Data {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        return try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
+    }
+
     /// Checks a stored bookmark, within `timeout`. A bookmark whose previous probe is still blocked answers "timed
     /// out" at once instead of blocking another thread (blocked provider calls would otherwise pile up).
     static func check(_ bookmark: Data) async -> Result {

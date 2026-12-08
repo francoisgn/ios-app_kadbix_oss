@@ -91,6 +91,16 @@
         }
       }
     },
+    "Choose Key File…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un fichier clé…"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "fr": {
@@ -221,6 +231,16 @@
         }
       }
     },
+    "Key File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier clé"
+          }
+        }
+      }
+    },
     "Last Modified": {
       "localizations": {
         "fr": {
@@ -337,6 +357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Introuvable : déplacé, renommé ou supprimé"
+          }
+        }
+      }
+    },
+    "Only if this vault uses one. Kadbix remembers where the key file is, never its content.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement si ce coffre en utilise un. Kadbix retient l’emplacement du fichier clé, jamais son contenu."
           }
         }
       }
@@ -471,6 +501,16 @@
         }
       }
     },
+    "Remove Key File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer le fichier clé"
+          }
+        }
+      }
+    },
     "Remove from List": {
       "localizations": {
         "fr": {
@@ -571,6 +611,26 @@
         }
       }
     },
+    "The key file cannot be read. Check that it is downloaded and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier clé est illisible. Vérifiez qu’il est téléchargé et réessayez."
+          }
+        }
+      }
+    },
+    "The key file used last time was not found. Choose it again if this vault needs it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
+          }
+        }
+      }
+    },
     "The storage provider did not answer": {
       "localizations": {
         "fr": {
@@ -587,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce fichier n’est pas une base KeePass."
+          }
+        }
+      }
+    },
+    "This file is not a valid key file, or it is damaged.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier n’est pas un fichier clé valide, ou il est endommagé."
           }
         }
       }
@@ -761,12 +831,12 @@
         }
       }
     },
-    "Wrong password, or the file was altered.": {
+    "Wrong password or key file, or the file was altered.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mot de passe incorrect, ou fichier modifié."
+            "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
           }
         }
       }
