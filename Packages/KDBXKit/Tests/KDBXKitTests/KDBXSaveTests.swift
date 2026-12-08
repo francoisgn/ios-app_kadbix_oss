@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import KDBXKit
+
+/// Saving a database as KDBX 4.x (LOT-013 part 2): written, read back by `KDBXDatabase.open` to the same model; version
+/// by KDBX-NOTES G8; KDBX 3.1 upgraded only on request (`format.kdbx31_save`); pool deduplicated (G6); unknown header
+/// fields kept (G4) in ascending ID order (G5); fresh randomness on every save.
+struct KDBXSaveTests {
+    /// AES-KDF with few rounds: the tests are about the file, not the KDF's cost.
+    static func cheapKDF(rounds: UInt64 = 64) throws -> VariantDictionary {
+        try VariantDictionary(items: [
+            .init(key: "$UUID", value: .bytes(KDFParameters.aesKDFUUID)),
+            .init(key: "R", value: .uint64(rounds)),
+            .init(key: "S", value: .bytes([UInt8](repeating: 7, count: 32)))
+        ])
+    }
+
+    static func settings(_ cipher: KDBXSaveSettings.Cipher = .chaCha20, compression: OuterHeader.CompressionAlgorithm = .gzip) throws
+        -> KDBXSaveSettings {
+        KDBXSaveSettings(cipher: cipher, compression: compression, kdfParameters: try cheapKDF())
+    }
+
+    static func key() throws -> CompositeKey {
+        try CompositeKey(password: "correct horse", keyFile: nil)
+    }
+
+    static func entry(_ title: String, binaries: [EntryBinary] = []) -> Entry {
+        Entry(uuid: UUID(), fields: [
+            EntryField(key: "Title", value: .plain(title)),
+            EntryField(key: "Password", value: .protected(SecretBytes(Array("pw-\(title)".utf8))))
+        ], binaries: binaries)
+    }
+
+    static func database(version: FormatVersion = .init(major: 4, minor: 0), settings: KDBXSaveSettings? = nil) throws -> Database {
+        var root = Group(uuid: UUID(), name: "Root")
+        root.entries = [entry("one"), entry("two")]
+        return Database(
+            formatVersion: version, meta: Meta(), root: root, deletedObjects: [], binaries: [], unknown: UnknownXML(),
+            saveSettings: try settings ?? Self.settings())
+    }
+
+    static func header(_ data: Data) throws -> OuterHeader {
+        try OuterHeader(bytes: data)
+    }
+
+    @Test("Each cipher and compression: saved, opened with the key, same model, 4.0", arguments: [
+        (KDBXSaveSettings.Cipher.aes256, OuterHeader.CompressionAlgorithm.gzip), (.aes256, .none), (.chaCha20, .gzip), (.chaCha20, .none)
+    ])
+    func roundTrip(cipher: KDBXSaveSettings.Cipher, compression: OuterHeader.CompressionAlgorithm) throws {
+        let database = try Self.database(settings: Self.settings(cipher, compression: compression))
+        let data = try KDBXDatabase.save(database, key: Self.key())
+        let reopened = try KDBXDatabase.open(data, key: Self.key())
+        #expect(ModelDump.text(reopened) == ModelDump.text(database))
+        #expect(reopened.formatVersion == FormatVersion(major: 4, minor: 0))
+        #expect(reopened.saveSettings?.cipher == cipher)
+        #expect(reopened.saveSettings?.compression == compression)
+        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXDatabase.open(data, key: CompositeKey(password: "wrong", keyFile: nil)) }
+    }
+
+    @Test("G8: 4.0 unless a 4.1 feature is used; a 4.1 file stays 4.1; 4.2 refused; 3.1 only as an upgrade")
+    func versionChoice() throws {
+        let v40 = FormatVersion(major: 4, minor: 0), v41 = FormatVersion(major: 4, minor: 1)
+        let base = try Self.database()
+        func version(_ change: (inout Database) -> Void, options: KDBXSaveOptions = .init()) throws -> FormatVersion {
+            var database = base
+            change(&database)
+            return try KDBXDatabase.outputVersion(for: database, options: options)
+        }
+        let item = CustomDataItem(key: "k", value: "v", lastModificationTime: KDBXTimestamp(secondsSinceYearOne: 1))
+        #expect(try version { _ in } == v40)
+        #expect(try version { $0.root.previousParentGroup = UUID(); $0.root.entries[0].previousParentGroup = UUID() } == v40)
+        #expect(try version { $0.root.entries[0].tags = "entry tags exist since 2.x" } == v40)
+        #expect(try version { $0.root.entries[0].qualityCheck = true } == v40)
+        #expect(try version { $0.meta.customData = [CustomDataItem(key: "k", value: "v")] } == v40)
+        #expect(try version { $0.meta.customIcons = [CustomIcon(uuid: UUID(), data: [1])] } == v40)
+        #expect(try version { $0.root.groups = [Group(uuid: UUID(), tags: "t")] } == v41)
+        #expect(try version { $0.root.entries[0].qualityCheck = false } == v41)
+        #expect(try version { $0.root.entries[0].history = [Entry(uuid: UUID(), qualityCheck: false)] } == v41)
+        #expect(try version { $0.meta.customIcons = [CustomIcon(uuid: UUID(), data: [1], name: "n")] } == v41)
+        #expect(try version {
+            $0.meta.customIcons = [CustomIcon(uuid: UUID(), data: [1], lastModificationTime: KDBXTimestamp(secondsSinceYearOne: 1))]
+        } == v41)
+        #expect(try version { $0.meta.customData = [item] } == v41)
+        #expect(try version { $0.root.entries[0].customData = [item] } == v41)
+        #expect(try version { $0.formatVersion = v41 } == v41)
+        #expect(throws: KDBXSaveError.versionNotWritable(.init(major: 4, minor: 2))) {
+            try version { $0.formatVersion = .init(major: 4, minor: 2) }
+        }
+        #expect(throws: KDBXSaveError.kdbx3RequiresUpgrade) { try version { $0.formatVersion = .init(major: 3, minor: 1) } }
+        #expect(try version({ $0.formatVersion = .init(major: 3, minor: 1) }, options: .init(upgradesKDBX3: true)) == v40)
+    }
+
+    @Test("A 4.1 feature is written as 4.1 and read back")
+    func writes41() throws {
+        var database = try Self.database()
+        database.root.entries[0].qualityCheck = false
+        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: Self.key()), key: Self.key())
+        #expect(reopened.formatVersion == FormatVersion(major: 4, minor: 1))
+        #expect(reopened.root.entries[0].qualityCheck == false)
+    }
+
+    @Test("G6: identical binaries merged, references renumbered, unreferenced and protected ones kept apart")
+    func poolDeduplication() throws {
+        var database = try Self.database()
+        let pool: [[UInt8]] = [[0, 1, 2], [0, 3], [1, 1, 2], [0, 1, 2], [0, 9]] // flags, then content
+        database.binaries = pool.map { InnerBinary(flags: $0[0], content: Array($0.dropFirst())) }
+        let refs = [0, 2, 3, 1, 7]
+        database.root.entries[0].binaries = refs.map { EntryBinary(key: "f\($0)", ref: $0) }
+        database.root.entries[1].history = [Self.entry("old", binaries: [EntryBinary(key: "h", ref: 3)])]
+        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: Self.key()), key: Self.key())
+        #expect(reopened.binaries.map(\.content) == [[1, 2], [3], [1, 2], [9]])
+        #expect(reopened.binaries.map(\.flags) == [0, 0, 1, 0])
+        #expect(reopened.root.entries[0].binaries.map(\.ref) == [0, 2, 0, 1, 6])
+        #expect(reopened.root.entries[1].history[0].binaries.map(\.ref) == [0])
+        // Each reference still names the same content.
+        for (old, new) in zip(refs, reopened.root.entries[0].binaries) where old < database.binaries.count {
+            #expect(reopened.binary(new)?.content == database.binaries[old].content)
+        }
+    }
+
+    @Test("G4, G5: unknown outer and inner header fields kept, outer fields in ascending ID order, legacy IDs dropped")
+    func unknownHeaderFields() throws {
+        var settings = try Self.settings()
+        settings.unknownOuterFields = [HeaderField(id: 200, value: [1]), HeaderField(id: 1, value: Array("comment".utf8)),
+                                       HeaderField(id: 200, value: [2])]
+        settings.unknownInnerFields = [HeaderField(id: 9, value: [4, 5])]
+        settings.publicCustomData = try VariantDictionary(items: [.init(key: "plugin", value: .string("x"))])
+        let data = try KDBXDatabase.save(Self.database(settings: settings), key: Self.key())
+        let header = try Self.header(data)
+        #expect(header.fields.map(\.id) == [1, 2, 3, 4, 7, 11, 12, 200, 200, 0])
+        #expect(header.fields.last?.value == [0x0D, 0x0A, 0x0D, 0x0A])
+        let reopened = try KDBXDatabase.open(data, key: Self.key())
+        #expect(reopened.saveSettings?.unknownOuterFields == settings.unknownOuterFields.sorted { $0.id < $1.id })
+        #expect(reopened.saveSettings?.unknownInnerFields == settings.unknownInnerFields)
+        #expect(reopened.saveSettings?.publicCustomData == settings.publicCustomData)
+    }
+
+    @Test("Every save draws a fresh master seed, IV, KDF seed and inner stream key")
+    func freshRandomness() throws {
+        let database = try Self.database()
+        let (first, second) = (try KDBXDatabase.save(database, key: Self.key()), try KDBXDatabase.save(database, key: Self.key()))
+        let (one, two) = (try Self.header(first), try Self.header(second))
+        #expect(one.masterSeed != two.masterSeed)
+        #expect(one.encryptionIV != two.encryptionIV)
+        #expect(one.kdfParameters?["S"] != two.kdfParameters?["S"])
+        #expect(one.kdfParameters?["S"] != database.saveSettings?.kdfParameters["S"])
+        #expect(one.kdfParameters?["R"] == database.saveSettings?.kdfParameters["R"])
+        let keys = try [first, second].map { data in
+            try KDBXFile.decryptPayload(from: data, key: Self.key()).innerHeader().streamKey
+        }
+        #expect(keys[0] != keys[1])
+        #expect(keys[0].count == 64)
+    }
+
+    @Test("ADR 0004: the read-back check refuses a damaged file and a payload that differs")
+    func verification() throws {
+        let file = try [UInt8](KDBXDatabase.save(Self.database(), key: Self.key()))
+        let header = try Self.header(Data(file))
+        let keys = try KDBXFile.deriveKeys(header: header, key: Self.key(), options: .init())
+        let plaintext = try KDBXFile.decryptPayload(from: Data(file), key: Self.key()).bytes
+        let version = FormatVersion(major: 4, minor: 0)
+        try KDBXDatabase.verify(file, version: version, keys: keys, plaintext: plaintext)
+        #expect(throws: KDBXSaveError.verification(.payloadCorrupted)) {
+            try KDBXDatabase.verify(file, version: version, keys: keys, plaintext: plaintext + [0])
+        }
+        #expect(throws: KDBXSaveError.verification(.headerCorrupted)) {
+            try KDBXDatabase.verify(file, version: FormatVersion(major: 4, minor: 1), keys: keys, plaintext: plaintext)
+        }
+        var damaged = file
+        damaged[damaged.count - 1] ^= 1
+        #expect(throws: KDBXSaveError.self) { try KDBXDatabase.verify(damaged, version: version, keys: keys, plaintext: plaintext) }
+    }
+
+    @Test("Refusals: no settings, cancelled KDF")
+    func refusals() throws {
+        var database = try Self.database()
+        #expect(throws: KDBXSaveError.cancelled) {
+            try KDBXDatabase.save(database, key: Self.key(), options: .init(shouldCancel: { true }))
+        }
+        database.saveSettings = nil
+        #expect(throws: KDBXSaveError.noSettings) { try KDBXDatabase.save(database, key: Self.key()) }
+    }
+
+    @Test("format.kdbx31_save: a KDBX 3.1 database is refused, then upgraded to 4.0 on request with the same model")
+    func kdbx31Upgrade() throws {
+        var database = try Database(payload: DatabaseFixtureTests.kdbx31Payload())
+        let settings = try #require(database.saveSettings)
+        let header = try OuterHeader(bytes: KDBX3FileTests.password.data())
+        let legacy = try #require(header.legacy)
+        #expect(settings.cipher == .aes256)
+        #expect(settings.kdfParameters["$UUID"] == .bytes(KDFParameters.aesKDFUUID))
+        #expect(settings.kdfParameters["R"] == .uint64(legacy.transformRounds))
+        #expect(settings.unknownOuterFields.allSatisfy { $0.id == 1 || $0.id > 12 })
+        #expect(throws: KDBXSaveError.kdbx3RequiresUpgrade) { try KDBXDatabase.save(database, key: KDBX3FileTests.password.key()) }
+        database.saveSettings?.kdfParameters = try Self.cheapKDF() // the file's rounds take seconds on Linux
+        let key = try KDBX3FileTests.password.key()
+        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: key, options: .init(upgradesKDBX3: true)), key: key)
+        #expect(reopened.formatVersion.major == 4)
+        database.meta.headerHash = nil // KDBX 3.1 only, never written
+        #expect(ModelDump.text(reopened) == ModelDump.text(database))
+        #expect(reopened.binaries.map(\.content) == database.binaries.map(\.content))
+    }
+}
+
+/// Every reference file KDBXKit opens (KeePassXC 2.7.10, KeePass 2.62): saved with its own settings and key, opened
+/// again to the same model, same cipher, compression and KDF, version by G8.
+struct KDBXSaveFixtureTests {
+    @Test("Reference files: saved and opened again to the same model and settings", arguments: ReferenceFixtureTests.files)
+    func referenceSave(file: ReferenceFixtureTests.File) throws {
+        guard let original = try ReferenceFixtureTests.open(file) else { return }
+        let key = try ReferenceFixtureTests.key(file)
+        let data = try KDBXDatabase.save(original, key: key)
+        let reopened = try KDBXDatabase.open(data, key: key)
+        var expected = original
+        expected.deduplicatePool()
+        #expect(ModelDump.text(reopened) == ModelDump.text(expected))
+        #expect(reopened.binaries.map(\.content) == expected.binaries.map(\.content))
+        #expect(reopened.binaries.map(\.flags) == expected.binaries.map(\.flags))
+        #expect(reopened.formatVersion == (try KDBXDatabase.outputVersion(for: original)))
+        if file.writer == "keepass-2.62" {
+            // KeePass 2.62 follows G8 itself: the same version comes back.
+            #expect(reopened.formatVersion == original.formatVersion)
+        }
+        #expect(reopened.formatVersion >= original.formatVersion)
+        let (before, after) = (try #require(original.saveSettings), try #require(reopened.saveSettings))
+        #expect(after.cipher == before.cipher)
+        #expect(after.compression == before.compression)
+        #expect(after.kdfParameters.items.map(\.key) == before.kdfParameters.items.map(\.key))
+        #expect(after.kdfParameters.items.filter { $0.key != "S" } == before.kdfParameters.items.filter { $0.key != "S" })
+        #expect(after.publicCustomData == before.publicCustomData)
+        #expect(after.unknownOuterFields == before.unknownOuterFields)
+        #expect(after.unknownInnerFields == before.unknownInnerFields)
+    }
+}

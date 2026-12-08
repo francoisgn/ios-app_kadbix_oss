@@ -58,25 +58,45 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
   U+FFFE; U+FFFF) cannot be written: `DatabaseXMLWriteError.invalidCharacter(path:)`, nothing written. An unknown
   element or attribute name that is not an XML name (a hand-built model) is `invalidName(path:)`.
 
-### Part 2: file serialiser (pending)
-`KDBXDatabase.save`: inner header (stream ID 3, fresh 64-byte key, the pool deduplicated, G6), XML, GZip, outer cipher
-(AES-256-CBC or ChaCha20), HMAC block stream, outer header in ascending ID order (G5) with a fresh master seed and IV;
-version 4.0 or 4.1 by G8, never downgrading a file opened as 4.1. A database read from KDBX 3.1 is never saved in
-place (owner decision `format.kdbx31_save`, docs/DECISIONS.md): the save refuses it unless the caller asks for the
-upgrade explicitly, and the app writes that 4.x copy to a new file, the original untouched (app flow: #107).
-Read back after writing (ADR 0004).
+### Part 2: file serialiser
+`KDBXDatabase.save(_:key:options:)` returns the bytes of a KDBX 4.x file (`KDBXSave.swift`, `KDBXSave+Parts.swift`):
+- **Settings** (`KDBXSaveSettings`, kept in `Database.saveSettings` when a file is opened): cipher (AES-256-CBC or
+  ChaCha20), compression, KDF variant dictionary (every item kept, `S` replaced by fresh random bytes of the same
+  length on each save), public custom data, unknown outer fields (ID 1 and IDs above 12; the legacy IDs 5, 6, 8, 9, 10
+  mean nothing in KDBX 4 and are dropped), unknown inner fields. A 3.1 header gives AES-KDF with its rounds (fields 5,
+  6) and its cipher. No settings (Twofish, #64): `noSettings`.
+- **Version** (`outputVersion(for:options:)`, G8): 4.1 when the file was 4.1 or a 4.1 feature is used (tagged group,
+  `QualityCheck` False in an entry or a history item, named or timestamped custom icon, timestamped custom data item
+  anywhere), else 4.0; `PreviousParentGroup` and entry tags alone do not count. A minor above 4.1 is refused
+  (`versionNotWritable`: writing 4.1 would downgrade it). A database read from KDBX 3.1 is never saved in place (owner
+  decision `format.kdbx31_save`): refused (`kdbx3RequiresUpgrade`) unless `KDBXSaveOptions.upgradesKDBX3`; the app
+  writes that 4.x copy to a new file, the original untouched (app flow: #107).
+- **Inner header**: stream ID 3 (ChaCha20), fresh 64-byte key, the pool deduplicated (G6: same flags and content;
+  references renumbered in entries and history; unreferenced binaries kept; a dangling reference keeps its distance
+  past the end), unknown fields, end field with no value. Then the XML (part 1), GZip if the settings say so.
+- **Outer layer**: fresh 32-byte master seed and IV (16 bytes AES, 12 ChaCha20), KDF, outer cipher, HMAC block stream
+  (1 MiB blocks); header fields in ascending ID order (G5, ties in file order), end field `0D 0A 0D 0A`, then its
+  SHA-256 and HMAC-SHA-256.
+- **Read back** (ADR 0004): before returning, the bytes are checked with the derived keys (no second KDF): header and
+  version, hash and HMAC, block stream, cipher and compression give back the exact payload, and it parses as a
+  database; otherwise `verification(KDBXError)`. Writing the file and reading it from disk is the app's (LOT-041).
 
 ## Intended differences
 - Content, not bytes (G4): attribute order, quoting, character-reference spelling, CDATA boundaries, comments and empty
   elements are not reproduced. An unknown element may move by as many places as the file had known children the writer
   does not write (empty or absent ones); it never leaves its container and keeps its order among the unknown ones.
+- Outer header: the legacy IDs 5, 6, 8, 9, 10 in a 4.x file are dropped; the end field's value and an inner
+  header's end value are written as KeePass writes them (`0D 0A 0D 0A`, empty), not as read. Identical pool binaries
+  are merged (G6), so references are renumbered.
 - Unknown attributes of a KDBX 3.1 pool binary (`Binaries/Binary#<ID>`) have no place in a KDBX 4 document: not
   written. Only the 3.1 → 4.x upgrade reaches them, and it writes a copy (`format.kdbx31_save`), so the original keeps
   them; neither KeePass 2.62 nor KeePassXC writes any (G20).
 
 ## Data and compatibility
-None persisted. New internal API (`DatabaseXMLWriter`, `InnerRandomStream.protect`); new public error type
-`DatabaseXMLWriteError` for part 2's save.
+Writes KDBX 4.0/4.1 files that every later version must read (persistence rule). New public API:
+`KDBXDatabase.save`, `KDBXDatabase.outputVersion`, `KDBXSaveSettings`, `KDBXSaveOptions`, `KDBXSaveError`,
+`Database.saveSettings` (nil for a hand-built model), `DatabaseXMLWriteError`. Internal: `DatabaseXMLWriter`,
+`InnerRandomStream.protect`.
 
 ## Tests
 `DatabaseXMLWriterTests` (synthetic): every modelled element written and read back to the same model; the XSD order
@@ -91,11 +111,27 @@ same bytes. Model equality through `ModelDump` (test-only canonical text, protec
 Seen red: all 13 against a stub writer (empty output); then one mutation each: a known leaf's `Protected` ignored, no
 positional interleaving, CR not escaped, protected unknown text written in clear: each turns its tests red.
 
+`KDBXSaveTests`: both ciphers with and without GZip saved and opened to the same model (wrong key refused); the G8
+table (each 4.1 feature, the non-triggers, 4.1 kept, 4.2 refused, 3.1 refused then upgraded); a 4.1 file written;
+pool deduplication with protected, unreferenced and dangling binaries and a history reference; unknown outer and inner
+fields and public custom data kept, outer IDs ascending; fresh master seed, IV, KDF seed and stream key on each save;
+the read-back check refusing a damaged file, another version, another payload; no settings, cancel; the KeePassXC
+2.7.6 3.1 file refused, then upgraded to 4.0 with the same model and pool. `KDBXSaveFixtureTests`: every reference
+file KDBXKit opens (KeePassXC 2.7.10, KeePass 2.62) saved with its own settings and opened again to the same model,
+cipher, compression, KDF items (`S` apart) and unknown fields; KeePass 2.62 files keep their version.
+Seen red, one mutation each (the tests were written after a first draft of the code, so each check was mutated):
+version always 4.0, no deduplication, no re-salt, no 3.1 guard, fields not sorted, inner unknown fields dropped,
+dangling reference not shifted, payload comparison of the read-back removed: each turns its test red. Removing the
+flags comparison in deduplication changes nothing: the digest already covers the flags.
+
 ## Pending
-- Part 2 (file serialiser, G8 version choice, save budget of docs/PERFORMANCE.md: 5 000 entries ≤ 500 ms after KDF).
 - KeePass 2.62 and KeePassXC re-opening a Kadbix file: LOT-015 (round-trip gate).
 
 ## Lessons
 A `case 0xBE, 0xBF where …` guard applies only to the last pattern: the compiler's warning ("'where' only applies to
 the second pattern") caught a check that would have refused every character whose UTF-8 holds a 0xBE byte ("ž" is C5 BE); the test now
 writes the neighbours of U+FFFE/U+FFFF that share their bytes.
+
+Mutation runs: restoring a source file from a copy gives it an older modification time, and SwiftPM's incremental build
+then keeps the mutated object file; the next runs report failures the source no longer has. Touch the restored file
+(or rebuild) before trusting the next result.

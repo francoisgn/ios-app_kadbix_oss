@@ -23,6 +23,9 @@ public struct Database: Sendable {
     public var binaries: [InnerBinary]
     /// Unknown content of `KeePassFile` (container "") and of `Root` (container "Root").
     public var unknown: UnknownXML
+    /// The outer settings `KDBXDatabase.save` uses: the file's own when opened; nil when its cipher is not one this
+    /// library writes.
+    public var saveSettings: KDBXSaveSettings?
 
     /// The pool binary an entry's reference points to; nil for a dangling reference, which is kept as read.
     public func binary(_ reference: EntryBinary) -> InnerBinary? {
