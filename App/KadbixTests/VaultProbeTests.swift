@@ -8,8 +8,9 @@ import Testing
 @Suite("Vault probe (reachability)", .timeLimit(.minutes(1)))
 struct VaultProbeTests {
     /// Tests that resolve real files use this limit, not the app's 10 s: a loaded CI runner can take longer, and a
-    /// timeout there is not what those tests check (#122). Timeout behaviour has its own tests below.
-    static let patience = Duration.seconds(120)
+    /// timeout there is not what those tests check (#122). Kept under the suites' one-minute time limit. Timeout
+    /// behaviour has its own tests below.
+    static let patience = Duration.seconds(45)
     static let patientCheck: @Sendable (Data) async -> VaultProbe.Result = { await VaultProbe.check($0, limit: patience) }
     static let patientResolve: @Sendable (Data) async -> VaultProbe.Resolution = {
         await VaultProbe.resolve($0, limit: patience)
@@ -54,7 +55,8 @@ struct VaultProbeTests {
 
     @Test("Garbage bookmark data is not found, never a crash")
     func garbage() async {
-        #expect(await VaultProbe.check(Data("not a bookmark".utf8)).reachability == .unreachable(.notFound))
+        let result = await VaultProbe.check(Data("not a bookmark".utf8), limit: Self.patience)
+        #expect(result.reachability == .unreachable(.notFound))
     }
 
     /// Stands for a file-provider call that blocks and cannot be cancelled.
@@ -105,17 +107,18 @@ struct VaultProbeTests {
         try Data([1]).write(to: url)
         let bookmark = try VaultProbe.vaultFile(for: url).bookmark
         // Two checks of one bookmark in parallel: both answer (at most one probe runs at a time per bookmark).
-        async let first = VaultProbe.check(bookmark)
-        async let second = VaultProbe.check(bookmark)
+        async let first = VaultProbe.check(bookmark, limit: Self.patience)
+        async let second = VaultProbe.check(bookmark, limit: Self.patience)
         let results = await [first.reachability, second.reachability]
         #expect(results.contains(.available))
         #expect(results.allSatisfy { $0 == .available || $0 == .unreachable(.timedOut) })
-        #expect(await VaultProbe.check(bookmark, limit: Self.patience).reachability == .available, "the slot is free again afterwards")
+        let again = await VaultProbe.check(bookmark, limit: Self.patience)
+        #expect(again.reachability == .available, "the slot is free again afterwards")
     }
 
     @Test("Resolving a missing bookmark is 'not found'; a real one gives its file")
     func resolve() async throws {
-        #expect(await VaultProbe.resolve(Data("garbage".utf8)) == .notFound)
+        #expect(await VaultProbe.resolve(Data("garbage".utf8), limit: Self.patience) == .notFound)
         let folder = FileManager.default.temporaryDirectory.appending(path: "vault-resolve-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
