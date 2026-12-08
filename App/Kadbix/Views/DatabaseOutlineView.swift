@@ -10,27 +10,35 @@ struct DatabaseOutlineView: View {
             GroupRows(group: outline)
         }
         .overlay {
-            if outline.entries.isEmpty && outline.groups.isEmpty {
+            if outline.entries.isEmpty && outline.groups.isEmpty && outline.recycleBin == nil {
                 ContentUnavailableView("Empty Vault", systemImage: KadbixSymbol.emptyVault.name)
             }
         }
     }
 }
 
-/// One group's subgroups (expandable) then its entries.
+/// One group's rows, in the order `DatabaseOutline.rows` gives: subgroups (expandable), entries, the recycle bin.
 private struct GroupRows: View {
     let group: DatabaseOutline
 
     var body: some View {
-        ForEach(group.groups) { child in
-            DisclosureGroup {
-                GroupRows(group: child)
-            } label: {
-                Label(child.name, systemImage: KadbixSymbol.group.name)
+        ForEach(group.rows) { row in
+            switch row.kind {
+            case .group(let child):
+                DisclosureGroup {
+                    GroupRows(group: child)
+                } label: {
+                    Label(child.name, systemImage: KadbixSymbol.group.name)
+                }
+            case .entry(let entry):
+                Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
+            case .recycleBin(let bin):
+                DisclosureGroup {
+                    GroupRows(group: bin)
+                } label: {
+                    Label(bin.name, systemImage: KadbixSymbol.recycleBin.name)
+                }
             }
-        }
-        ForEach(group.entries) { entry in
-            Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
         }
     }
 }
