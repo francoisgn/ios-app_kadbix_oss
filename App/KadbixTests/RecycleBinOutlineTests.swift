@@ -26,6 +26,19 @@ struct RecycleBinOutlineTests {
         #expect(outline.groups.allSatisfy { $0.recycleBin == nil }, "only the root holds the bin")
     }
 
+    @Test("Display order: the groups, then the entries, then the bin, whatever the order in the file")
+    func rowsOrder() throws {
+        let rows = try Self.open().rows
+        let labels = rows.map { row -> String in
+            switch row {
+            case .group(let group): "group:\(group.name)"
+            case .entry(let entry): "entry:\(entry.title)"
+            case .recycleBin(let bin): "bin:\(bin.name)"
+            }
+        }
+        #expect(labels == ["group:Zeta", "group:Alpha", "group:Omega", "entry:Kept", "bin:Corbeille"])
+    }
+
     @Test("Which group is the bin: Meta.RecycleBinUUID unless disabled; none when unset (zero UUID) or absent")
     func binRule() {
         let uuid = UUID()

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Makes kdbx-recyclebin.kdbx with KeePassXC 2.7.10 (black box): groups Zeta, Alpha; an entry deleted (KeePassXC creates
 # its recycle bin); then group Omega and entry Kept after it, so the bin is not last in document order.
+# Usage: make-recyclebin.sh OUTDIR   (an empty folder outside the repo; copy the two files here once checked).
+# Needs: KeePassXC 2.7.10 (KEEPASSXC_CLI, default the macOS app's) and `timeout` (GNU coreutils, e.g. Homebrew).
 set -euo pipefail
-cd "$(dirname "$0")"
-CLI=/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli
+OUT=${1:?usage: make-recyclebin.sh OUTDIR}
+mkdir -p "$OUT" && cd "$OUT"
+CLI=${KEEPASSXC_CLI:-/Applications/KeePassXC.app/Contents/MacOS/keepassxc-cli}
+command -v timeout >/dev/null || { echo "ko: timeout not found (GNU coreutils)" >&2; exit 1; }
 export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 rm -f kdbx-recyclebin.kdbx kdbx-recyclebin.keyx recyclebin.xml
 K=(--no-password -k kdbx-recyclebin.keyx)

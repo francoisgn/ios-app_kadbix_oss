@@ -17,27 +17,27 @@ struct DatabaseOutlineView: View {
     }
 }
 
-/// One group's subgroups (expandable) then its entries.
+/// One group's rows, in the order `DatabaseOutline.rows` gives: subgroups (expandable), entries, the recycle bin.
 private struct GroupRows: View {
     let group: DatabaseOutline
 
     var body: some View {
-        ForEach(group.groups) { child in
-            DisclosureGroup {
-                GroupRows(group: child)
-            } label: {
-                Label(child.name, systemImage: KadbixSymbol.group.name)
-            }
-        }
-        ForEach(group.entries) { entry in
-            Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
-        }
-        // The recycle bin last, whatever its place in the file (#113).
-        if let bin = group.recycleBin {
-            DisclosureGroup {
-                GroupRows(group: bin)
-            } label: {
-                Label(bin.name, systemImage: KadbixSymbol.recycleBin.name)
+        ForEach(group.rows) { row in
+            switch row {
+            case .group(let child):
+                DisclosureGroup {
+                    GroupRows(group: child)
+                } label: {
+                    Label(child.name, systemImage: KadbixSymbol.group.name)
+                }
+            case .entry(let entry):
+                Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
+            case .recycleBin(let bin):
+                DisclosureGroup {
+                    GroupRows(group: bin)
+                } label: {
+                    Label(bin.name, systemImage: KadbixSymbol.recycleBin.name)
+                }
             }
         }
     }

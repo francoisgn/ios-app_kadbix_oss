@@ -29,8 +29,31 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         name = group.name
         self.databaseName = databaseName
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "") }
-        groups = group.groups.filter { $0.uuid != recycleBin }.map { DatabaseOutline($0, recycleBin: recycleBin) }
-        recycleBins = group.groups.filter { $0.uuid == recycleBin }.prefix(1).map { DatabaseOutline($0) }
+        // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
+        // group, so nothing disappears from the outline (review round 1).
+        let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
+        groups = group.groups.indices.filter { $0 != binIndex }
+            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin) }
+        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
+    }
+
+    /// One line of a group's listing, in the order shown: subgroups, entries, then the recycle bin (#113).
+    enum Row: Identifiable, Equatable, Sendable {
+        case group(DatabaseOutline)
+        case entry(EntryRow)
+        case recycleBin(DatabaseOutline)
+
+        var id: UUID {
+            switch self {
+            case .group(let group), .recycleBin(let group): group.id
+            case .entry(let entry): entry.id
+            }
+        }
+    }
+
+    /// The listing of this group, in display order: the view only walks it.
+    var rows: [Row] {
+        groups.map(Row.group) + entries.map(Row.entry) + recycleBins.map(Row.recycleBin)
     }
 
     /// The recycle bin's group: `RecycleBinUUID` unless `RecycleBinEnabled` is false; none while the UUID is zero (the
