@@ -26,6 +26,13 @@ struct RecycleBinOutlineTests {
         #expect(outline.groups.allSatisfy { $0.recycleBin == nil }, "only the root holds the bin")
     }
 
+    @Test("The listing without the bin keeps everything else in order, for the bin's own section (#129)")
+    func rowsWithoutBin() throws {
+        let outline = try Self.open()
+        #expect(Self.labels(outline.rowsWithoutRecycleBin) == ["group:Zeta", "group:Alpha", "group:Omega", "entry:Kept"])
+        #expect(outline.recycleBin?.name == "Corbeille")
+    }
+
     @Test("Display order: the groups, then the entries, then the bin, whatever the order in the file")
     func rowsOrder() throws {
         let rows = try Self.open().rows

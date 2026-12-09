@@ -55,6 +55,11 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
     }
 
+    /// The listing without the recycle bin, for a list that shows the bin apart (#129).
+    var rowsWithoutRecycleBin: [OutlineRow] {
+        rows.filter { if case .recycleBin = $0.kind { false } else { true } }
+    }
+
     /// The listing of this group, in display order: the view only walks it.
     var rows: [OutlineRow] {
         let kinds = groups.map(OutlineRow.Kind.group) + entries.map(OutlineRow.Kind.entry)
