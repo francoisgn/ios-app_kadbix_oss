@@ -47,7 +47,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - **Known limit**: a vault left in the background past the delay stays decrypted in memory until the app comes back
   (then locks before showing anything) or the system ends the process; the background task lasts less than the
   default delay. A lock inside the background task's time is part 3's question (Face ID makes an immediate lock cheap).
-- Defaults (provisional, owner question on #32): 60 s in the background; device lock immediate.
+- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. Lock after inactivity in the app: still an open question on #32.
 
 ### Part 2: key file
 - The unlock screen has a "Key File" section: "Choose Key File…" opens the app's one file picker
