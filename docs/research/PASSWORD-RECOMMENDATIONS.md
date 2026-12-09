@@ -44,7 +44,7 @@ the headings' order), which NIST scopes to centrally verified passwords:
   owner's call.
 - Strength labels (an interpretation, not a mapping ANSSI makes): Kadbix's thresholds (weak < 40, fair < 60, strong < 80,
   very strong ≥ 80 bits; docs/DESIGN.md) are lower than the bit figures of ANSSI's table 3 (≈ 65, ≈ 85, ≥ 100), which
-  describe context sensitivity levels for memorised passwords. Using them as strength labels is a product decision.
+  describe context sensitivity levels for passwords that are mainly (« surtout ») memorised. Using them as strength labels is a product decision.
 - The "128 bits" figure in the guide is the salt length (R28), not a password target; for a password, ANSSI's highest
   level is ≥ 100 bits.
 
