@@ -191,6 +191,10 @@ struct EntryDetailTests {
         let detail = EntryDetail(Self.entry([("UserName", .plain("  \n")), ("Password", .protected(SecretBytes([0xFF])))]))
         #expect(detail.emptyStandard == ["UserName", "URL", "Notes"])
         #expect(detail.fields.map(\.key) == ["Password"])
+        // A password, or a protected value, made of spaces is a secret: kept, masked, copyable.
+        let spaces = EntryDetail(Self.entry([("Password", .plain("   ")), ("Notes", .protected(SecretBytes(Array("  ".utf8))))]))
+        #expect(spaces.fields.map(\.key) == ["Password", "Notes"])
+        #expect(spaces.fields.allSatisfy { $0.isMasked })
     }
 
     @Test("The filled rows' accent stands apart from the empty rows' default card in both appearances (review of #128)")

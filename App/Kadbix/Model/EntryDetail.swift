@@ -51,9 +51,12 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         for key in Self.standardOrder {
             // A missing or empty standard field goes to the empty group; a value that is not text (non-UTF-8 protected
             // bytes) counts as filled: listed, masked, and copies nothing.
-            // White space only counts as empty: nothing worth copying (review of #128).
+            // White space only counts as empty for plain, non-secret fields; a password or a protected value made of
+            // spaces is a real secret: masked and copyable (review round 2 of #128).
+            let isSecret = key == "Password" || entry.field(key)?.value.isProtected == true
             guard let field = entry.field(key),
-                  field.value.text?.trimmingCharacters(in: .whitespacesAndNewlines) != "" else {
+                  (isSecret ? field.value.text : field.value.text?.trimmingCharacters(in: .whitespacesAndNewlines)) != ""
+            else {
                 empty.append(key)
                 continue
             }
