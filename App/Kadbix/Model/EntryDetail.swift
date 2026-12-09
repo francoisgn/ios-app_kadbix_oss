@@ -51,7 +51,9 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         for key in Self.standardOrder {
             // A missing or empty standard field goes to the empty group; a value that is not text (non-UTF-8 protected
             // bytes) counts as filled: listed, masked, and copies nothing.
-            guard let field = entry.field(key), field.value.text != "" else {
+            // White space only counts as empty: nothing worth copying (review of #128).
+            guard let field = entry.field(key),
+                  field.value.text?.trimmingCharacters(in: .whitespacesAndNewlines) != "" else {
                 empty.append(key)
                 continue
             }

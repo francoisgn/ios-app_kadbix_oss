@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import SwiftUI
 import Testing
 @testable import KDBXKit
 @testable import Kadbix
@@ -183,5 +184,29 @@ struct EntryDetailTests {
                                               ("Notes", .plain("")), ("Extra", .plain("x"))]))
         #expect(partial.fields.map(\.key) == ["URL", "Extra"], "filled standard, then custom")
         #expect(partial.emptyStandard == ["UserName", "Password", "Notes"], "missing or empty, in KeePass order")
+    }
+
+    @Test("White space only is empty; a non-UTF-8 value is filled")
+    func whiteSpaceIsEmpty() {
+        let detail = EntryDetail(Self.entry([("UserName", .plain("  \n")), ("Password", .protected(SecretBytes([0xFF])))]))
+        #expect(detail.emptyStandard == ["UserName", "URL", "Notes"])
+        #expect(detail.fields.map(\.key) == ["Password"])
+    }
+
+    @Test("The filled rows' accent stands apart from the empty rows' default card in both appearances (review of #128)")
+    func accentContrast() {
+        // Default grouped cards (iOS): white in light, about 0.11 (28, 28, 30) in dark; the accent must differ the
+        // owner's way: darker than white in light, brighter than the dark card in dark.
+        // What the eye sees: the colour composited over the page (about 0.95 in light, black in dark).
+        func white(_ color: Color, _ scheme: ColorScheme) -> Double {
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            let resolved = color.resolve(in: environment)
+            let page = scheme == .dark ? 0.0 : 0.95
+            let value = Double(resolved.red + resolved.green + resolved.blue) / 3
+            return value * Double(resolved.opacity) + page * (1 - Double(resolved.opacity))
+        }
+        #expect(white(EntryDetailView.filledBackground(.light), .light) < 0.95)
+        #expect(white(EntryDetailView.filledBackground(.dark), .dark) > 0.15)
     }
 }
