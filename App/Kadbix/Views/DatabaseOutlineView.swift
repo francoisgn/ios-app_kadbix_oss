@@ -18,6 +18,8 @@ struct DatabaseOutlineView: View {
                 }
             }
         }
+        // A gap of a few points, not the full section spacing (owner: "petit écart de quelques points", #129).
+        .listSectionSpacing(.compact)
         .overlay {
             if outline.entries.isEmpty && outline.groups.isEmpty && outline.recycleBin == nil {
                 ContentUnavailableView("Empty Vault", systemImage: KadbixSymbol.emptyVault.name)
