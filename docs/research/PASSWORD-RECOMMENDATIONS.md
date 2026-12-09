@@ -65,17 +65,22 @@ https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-p
 | PasswordLength | "**Minimum**: 8 characters", "**Maximum**: 64 characters", "If not specified, this setting defaults to 14 characters." |
 | PassphraseLength | "**Minimum**: 3 words", "**Maximum**: 10 words", "If not specified, this setting defaults to 6 words." |
 
+On the same page, under PasswordComplexity: "`PasswordComplexity` values 5 through 8 are only supported in Windows 11,
+version 24H2, Windows Server 2025, and later releases."; under PassphraseLength: "`PassphraseLength` is only supported
+in Windows 11, version 24H2, Windows Server 2025, and later releases." A preset modelled on LAPS passphrases matches
+those releases only.
+
 Not stated on the page: which word lists the passphrase values use, and what "improved readability" removes.
 
 ## Wi-Fi WPA2-Personal passphrase (IEEE 802.11i)
 
-The rule is the "pass-phrase to PSK mapping" of IEEE Std 802.11i-2004 (Annex H.4.1), carried into the later
-consolidated 802.11 editions. No edition of the standard itself has been read: IEEE's pages refuse automated access,
-and only 802.11-2024 is offered free (IEEE GET Program, with an IEEE account), per
+The rule is the "pass-phrase to PSK mapping" of IEEE Std 802.11i-2004 (Annex H.4.1 per Wikipedia's citation of the
+standard, below). No edition of the standard itself has been read: IEEE's pages refuse automated access, and
+802.11-2024 is the only edition offered free (IEEE GET Program, with an IEEE account), per
 https://standards.ieee.org/ieee/802.11/10548/ (read 2026-12-09). 802.11-2020 is superseded and sold
 (https://standards.ieee.org/ieee/802.11/7028/).
 
-What has been read is the annex as quoted, set apart and introduced « (from 802.11i) », in a CWNP white paper: Devin
+What has been read is the annex as quoted, set apart and introduced "(from 802.11i)", in a CWNP white paper: Devin
 Akin, "802.11i Authentication and Key Management (AKM) White Paper", Planet3 Wireless / The CWNP Program, May 2005,
 https://www.cwnp.com/uploads/802-11i_key_management.pdf (read 2026-12-09), pages 8–9:
 
