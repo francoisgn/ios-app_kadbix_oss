@@ -39,20 +39,51 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// Held in an array of zero or one (a struct cannot hold an optional of itself).
     private let recycleBins: [DatabaseOutline]
     var recycleBin: DatabaseOutline? { recycleBins.first }
+    /// Whether a search looks in this group's entries: its `EnableSearching`, inherited from its parent (LOT-024).
+    let isSearchable: Bool
 
     /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
     /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete).
-    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil) {
+    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
+        isSearchable = group.enableSearching.resolved(parent: parentSearchable)
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
+        let searchable = isSearchable
         groups = group.groups.indices.filter { $0 != binIndex }
-            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin) }
+            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable) }
         recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
+    }
+
+    /// One search result: the entry and the names of the groups that lead to it, below the root.
+    struct SearchResult: Identifiable, Equatable, Sendable {
+        /// The position in the results (a malformed file may repeat an entry's UUID).
+        let id: Int
+        let row: EntryRow
+        let path: [String]
+    }
+
+    /// The entries `query` matches (KDBXKit `EntrySearch`), in document order: this group's entries, then each
+    /// subgroup's. Groups whose searching is off are skipped (their subgroups still count, with their own setting);
+    /// the recycle bin never is searched.
+    func search(_ query: EntrySearch) -> [SearchResult] {
+        guard !query.isEmpty else { return [] }
+        var found: [(EntryRow, [String])] = []
+        collect(query, path: [], into: &found)
+        return found.enumerated().map { SearchResult(id: $0.offset, row: $0.element.0, path: $0.element.1) }
+    }
+
+    private func collect(_ query: EntrySearch, path: [String], into found: inout [(EntryRow, [String])]) {
+        if isSearchable {
+            found += entries.filter { query.matches($0.entry) }.map { ($0, path) }
+        }
+        for child in groups {
+            child.collect(query, path: path + [child.name], into: &found)
+        }
     }
 
     /// The listing without the recycle bin, for a list that shows the bin apart (#129).

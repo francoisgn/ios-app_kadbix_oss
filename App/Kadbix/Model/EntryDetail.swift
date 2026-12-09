@@ -74,10 +74,10 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
     static func isStandard(_ key: String) -> Bool { key == "Title" || standardOrder.contains(key) }
 
-    /// TOTP fields of the three conventions KDBX-NOTES G11 names (`otp`, `TimeOtp-*`, legacy `TOTP Seed`): shown as
-    /// a code in part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
+    /// One-time-password fields (the engine's `EntryField.isOneTimePassword`, KDBX-NOTES G11): shown as a code in
+    /// part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
     static func isOTP(_ key: String) -> Bool {
-        key == "otp" || key.hasPrefix("TimeOtp-") || key == "TOTP Seed"
+        EntryField.isOneTimePassword(key)
     }
 
     private static func standardKind(_ key: String) -> Kind {
