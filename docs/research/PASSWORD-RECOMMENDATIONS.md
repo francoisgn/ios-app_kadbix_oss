@@ -67,14 +67,31 @@ https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-p
 
 Not stated on the page: which word lists the passphrase values use, and what "improved readability" removes.
 
-## Wi-Fi WPA2-Personal passphrase
+## Wi-Fi WPA2-Personal passphrase (IEEE 802.11i)
 
-The rule is in IEEE Std 802.11i-2004, Annex H.4.1, which is paywalled and has not been read. A secondary source,
-Wikipedia, "Wi-Fi Protected Access", https://en.wikipedia.org/wiki/Wi-Fi_Protected_Access (read 2026-12-09):
-"This key may be entered either as a string of 64 hexadecimal digits, or as a passphrase of 8 to 63 printable ASCII
-characters." Its footnote 26: "Each character in the passphrase must have an encoding in the range of 32 to 126
-(decimal), inclusive. (IEEE Std. 802.11i-2004, Annex H.4.1)" and "The space character is included in this range."
-A preset may rely on it only as Wikipedia's citation of the standard, said as such, until the annex is read.
+The rule is the "pass-phrase to PSK mapping" of IEEE Std 802.11i-2004 (Annex H.4.1), carried into the later
+consolidated 802.11 editions. No edition of the standard itself has been read: IEEE's pages refuse automated access,
+and only 802.11-2024 is offered free (IEEE GET Program, with an IEEE account), per
+https://standards.ieee.org/ieee/802.11/10548/ (read 2026-12-09). 802.11-2020 is superseded and sold
+(https://standards.ieee.org/ieee/802.11/7028/).
+
+What has been read is the annex as quoted, set apart and introduced « (from 802.11i) », in a CWNP white paper: Devin
+Akin, "802.11i Authentication and Key Management (AKM) White Paper", Planet3 Wireless / The CWNP Program, May 2005,
+https://www.cwnp.com/uploads/802-11i_key_management.pdf (read 2026-12-09), pages 8–9:
+
+| Quote (802.11i, through CWNP) | Page |
+|---|---|
+| "This clause defines a pass-phrase–to–PSK mapping that is the recommended practice for use with RSNAs." | 8 |
+| "A pass-phrase typically has about 2.5 bits of security per character, so the pass-phrase mapping converts an n octet password into a key with about 2.5n + 12 bits of security." | 8 |
+| "A key generated from a pass-phrase of less than about 20 characters is unlikely to deter attacks." | 8 |
+| "PSK = PBKDF2(PassPhrase, ssid, ssidLength, 4096, 256)" | 8 |
+| "A pass-phrase is a sequence of between 8 and 63 ASCII-encoded characters. The limit of 63 comes from the desire to distinguish between a pass-phrase and a PSK displayed as 64 hexadecimal characters." | 9 |
+| "Each character in the pass-phrase must have an encoding in the range of 32 to 126 (decimal), inclusive." | 9 |
+
+Wikipedia, "Wi-Fi Protected Access" (https://en.wikipedia.org/wiki/Wi-Fi_Protected_Access, read 2026-12-09) states the
+same range, citing "IEEE Std. 802.11i-2004, Annex H.4.1". Both are secondary: a preset cites them as such until the
+annex of a current edition (802.11-2024) is read; the "2.5 bits per character" figure is for human-chosen pass-phrases,
+not for random ones.
 
 ## What follows for Kadbix (proposals; owner decisions on #135, #136)
 
@@ -88,5 +105,5 @@ A preset may rely on it only as Wikipedia's citation of the standard, said as su
   level is ≥ 100 bits.
 
 ## Not read yet (to read before a preset cites them)
-IEEE Std 802.11i-2004 Annex H.4.1 (or 802.11-2020), for the WPA2 passphrase rule above; the word lists behind Windows
-LAPS passphrases.
+The pass-phrase annex of IEEE 802.11-2024 (free through IEEE GET with an IEEE account; the owner can download it), to
+replace the secondary quotes above; the word lists behind Windows LAPS passphrases.
