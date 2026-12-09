@@ -22,7 +22,7 @@ struct GeneratorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                valueSection
+                // The kind of secret first, right under the title (owner feedback F11, #133).
                 Section {
                     Picker("Type", selection: $model.mode) {
                         Text("Password").tag(GeneratorModel.Mode.random)
@@ -30,6 +30,7 @@ struct GeneratorView: View {
                     }
                     .pickerStyle(.segmented)
                 }
+                valueSection
                 switch model.mode {
                 case .random: randomOptions
                 case .passphrase: passphraseOptions
@@ -38,10 +39,11 @@ struct GeneratorView: View {
             .navigationTitle("Generator")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
+                    // A cross, read "Close" by VoiceOver (owner feedback F12, #134).
+                    Button("Close", systemImage: KadbixSymbol.close.name) { dismiss() }
                 }
             }
-            .safeAreaInset(edge: .bottom) { actions }
+            .safeAreaInset(edge: .bottom) { useAction }
             .onChange(of: model.generated.value) { copied = false }
         }
     }
@@ -57,9 +59,25 @@ struct GeneratorView: View {
                 .accessibilityLabel(Text("Generated password"))
                 .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
             StrengthMeter(generated: model.generated)
-            // Plain text colour: the yellow tint is never text on a light background (brand.colors).
-            Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
-                .foregroundStyle(.primary)
+            // Regenerate on the left, Copy on the right, both drawn as buttons (owner feedback F10, #132). Primary text
+            // colour: the yellow tint is never text on a light background (brand.colors).
+            // Side by side when they fit; stacked at the largest text sizes, never a word cut in two.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    regenerateButton
+                    Spacer()
+                    copyButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    regenerateButton
+                    copyButton
+                }
+            }
+            .foregroundStyle(.primary)
+            if copied {
+                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -114,31 +132,22 @@ struct GeneratorView: View {
         }
     }
 
-    /// The one primary action: "Copy" standalone, "Use Password" from the entry editor.
-    private var actions: some View {
-        VStack(spacing: 6) {
-            Button(action: primary) {
-                Label {
-                    Text(primaryTitle)
-                } icon: {
-                    Image(systemName: KadbixSymbol.generatorAction(copies: isCopy, done: copied).name)
-                }
-            }
-            .kadbixPrimaryAction()
-            if copied {
-                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
-                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            }
-        }
-        .padding()
-        .frame(maxWidth: .infinity)
+    private var regenerateButton: some View {
+        Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
+            .buttonStyle(.glass)
+            .labelStyle(.titleAndIcon)
+            .lineLimit(1)
+            .fixedSize()
     }
 
-    private var primaryTitle: LocalizedStringKey {
-        switch purpose {
-        case .copy: copied ? "Copied" : "Copy"
-        case .use: "Use Password"
+    private var copyButton: some View {
+        Button(copied ? "Copied" : "Copy", systemImage: KadbixSymbol.generatorAction(copies: true, done: copied).name) {
+            copied = SecurePasteboard.copy(model.generated.value)
         }
+        .buttonStyle(.glass)
+        .labelStyle(.titleAndIcon)
+        .lineLimit(1)
+        .fixedSize()
     }
 
     /// The value, or a mask while the app is inactive or in the background.
@@ -146,17 +155,23 @@ struct GeneratorView: View {
         phase == .active ? value : String(repeating: "•", count: 12)
     }
 
-    private var isCopy: Bool {
-        if case .copy = purpose { true } else { false }
-    }
-
-    private func primary() {
-        switch purpose {
-        case .copy:
-            copied = SecurePasteboard.copy(model.generated.value)
-        case .use(let use):
-            use(model.generated.value)
-            dismiss()
+    /// The one primary action, from the entry editor only: "Use Password" fills the field. Standalone, the Copy
+    /// button of the value's row is the action.
+    @ViewBuilder private var useAction: some View {
+        if case .use(let use) = purpose {
+            Button {
+                use(model.generated.value)
+                dismiss()
+            } label: {
+                Label {
+                    Text("Use Password")
+                } icon: {
+                    Image(systemName: KadbixSymbol.generatorAction(copies: false, done: false).name)
+                }
+            }
+            .kadbixPrimaryAction()
+            .padding()
+            .frame(maxWidth: .infinity)
         }
     }
 }
