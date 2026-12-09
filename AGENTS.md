@@ -136,7 +136,10 @@ merge.
    reviewed (at least 7 hex digits; the gate and the flow dashboard parse it, `.harness/docs/REVIEW-ROUNDS.md`
    §Traceability): `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`.
 4. Never merge on a last verdict CHANGES REQUESTED: run one more round (fix, then a new verdict on the new head), or
-   the owner writes their decision on the PR; the gate still refuses, so that merge is the owner's (§6).
+   the owner decides to merge anyway. The owner may ask for that merge in the agent's session; the agent then writes
+   on the PR, before merging, a comment that quotes the owner's request, its date and where it was given, and names
+   the head sha and the gate lines still missing, then merges pinned to that sha. The merge is the owner's decision
+   (`merge.owner_override` in docs/DECISIONS.md), never the agent's.
 5. Any commit after an APPROVED, even a nit or a wording fix, needs a new verdict on the new head before the merge
    (for a form-only delta, a short confirmation by the same reviewer: REVIEW-ROUNDS.md §Convergence, "Re-check
    after an approval").
