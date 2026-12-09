@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import SwiftUI
 import Testing
 @testable import KDBXKit
 @testable import Kadbix
@@ -54,7 +55,8 @@ struct EntryDetailTests {
             ("Title", .plain("T")), ("UserName", .protected(SecretBytes(Array("hidden user".utf8)))),
             ("Password", .plain("")), ("URL", .plain("")), ("Notes", .protected(SecretBytes(Array("secret note".utf8))))
         ]))
-        #expect(detail.fields.map(\.key) == ["UserName", "Notes"], "empty password and URL not listed")
+        #expect(detail.fields.map(\.key) == ["UserName", "Notes"], "filled on top")
+        #expect(detail.emptyStandard == ["Password", "URL"], "empty password and URL in the empty group")
         #expect(detail.fields.allSatisfy { $0.isMasked })
         let notText = EntryDetail(Self.entry([("Password", .protected(SecretBytes([0xFF, 0xFE])))]))
         #expect(notText.fields.map(\.key) == ["Password"], "a password that is not UTF-8 is listed (masked)")
@@ -168,5 +170,47 @@ struct EntryDetailTests {
         session.deviceLocked()
         #expect(session.path == [.vault], "the lock itself pops the entry screen (not only the view's onChange)")
         #expect(session.entryDetail(entry.id) == nil, "nothing to show while locked")
+    }
+
+    @Test("Every standard field is listed: filled ones on top, empty ones in their own group (owner feedback F5, #127)")
+    func emptyStandardFields() throws {
+        #expect(try Self.sampleLogin().emptyStandard.isEmpty, "Sample login fills all four")
+        // keepassxc-2.7.10/MANIFEST.md: "Kept" was made by `keepassxc-cli add` with no field given.
+        let kept = try #require(RecycleBinOutlineTests.open().entries.first { $0.title == "Kept" })
+        let detail = EntryDetail(kept.entry)
+        #expect(detail.fields.isEmpty)
+        #expect(detail.emptyStandard == ["UserName", "Password", "URL", "Notes"])
+        let partial = EntryDetail(Self.entry([("Title", .plain("T")), ("URL", .plain("https://example.invalid")),
+                                              ("Notes", .plain("")), ("Extra", .plain("x"))]))
+        #expect(partial.fields.map(\.key) == ["URL", "Extra"], "filled standard, then custom")
+        #expect(partial.emptyStandard == ["UserName", "Password", "Notes"], "missing or empty, in KeePass order")
+    }
+
+    @Test("White space only is empty; a non-UTF-8 value is filled")
+    func whiteSpaceIsEmpty() {
+        let detail = EntryDetail(Self.entry([("UserName", .plain("  \n")), ("Password", .protected(SecretBytes([0xFF])))]))
+        #expect(detail.emptyStandard == ["UserName", "URL", "Notes"])
+        #expect(detail.fields.map(\.key) == ["Password"])
+        // A password, or a protected value, made of spaces is a secret: kept, masked, copyable.
+        let spaces = EntryDetail(Self.entry([("Password", .plain("   ")), ("Notes", .protected(SecretBytes(Array("  ".utf8))))]))
+        #expect(spaces.fields.map(\.key) == ["Password", "Notes"])
+        #expect(spaces.fields.allSatisfy { $0.isMasked })
+    }
+
+    @Test("The filled rows' accent stands apart from the empty rows' default card in both appearances (review of #128)")
+    func accentContrast() {
+        // Default grouped cards (iOS): white in light, about 0.11 (28, 28, 30) in dark; the accent must differ the
+        // owner's way: darker than white in light, brighter than the dark card in dark.
+        // What the eye sees: the colour composited over the page (about 0.95 in light, black in dark).
+        func white(_ color: Color, _ scheme: ColorScheme) -> Double {
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            let resolved = color.resolve(in: environment)
+            let page = scheme == .dark ? 0.0 : 0.95
+            let value = Double(resolved.red + resolved.green + resolved.blue) / 3
+            return value * Double(resolved.opacity) + page * (1 - Double(resolved.opacity))
+        }
+        #expect(white(EntryDetailView.filledBackground(.light), .light) < 0.95)
+        #expect(white(EntryDetailView.filledBackground(.dark), .dark) > 0.15)
     }
 }

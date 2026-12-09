@@ -181,6 +181,16 @@
         }
       }
     },
+    "Empty": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vide"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "fr": {
