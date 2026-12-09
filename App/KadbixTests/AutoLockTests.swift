@@ -93,7 +93,10 @@ struct AutoLockTests {
         store.kind = nil
         session.scenePhaseChanged(.background, at: Self.at(400))
         session.scenePhaseChanged(.active, at: Self.at(431))
-        #expect(session.hasOpenVault, "biometry unavailable: back to 60 s")
+        #expect(session.hasOpenVault, "biometry unavailable: 31 s is within 60 s")
+        session.scenePhaseChanged(.background, at: Self.at(440))
+        session.scenePhaseChanged(.active, at: Self.at(500))
+        #expect(session.unlock.phase == .locked, "biometry unavailable: 60 s locks")
     }
 
     @Test("The cover is up whenever the scene is not active")

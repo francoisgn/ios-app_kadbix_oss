@@ -62,7 +62,9 @@ final class VaultSession {
     }
 
     /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
-    /// device offers biometry now.
+    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
+    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
+    /// the shorter delay, never a longer one.
     private var canReopenWithBiometrics: Bool {
         guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
         return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
