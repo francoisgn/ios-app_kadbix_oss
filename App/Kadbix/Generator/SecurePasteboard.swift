@@ -10,13 +10,13 @@ import UniformTypeIdentifiers
 /// available to other devices through the Handoff feature"; `.expirationDate`: "The time and date that you want the
 /// system to remove the pasteboard items from the pasteboard" (UIKit, iOS 10+, read 2026-12-06).
 enum SecurePasteboard {
-    /// How long a copied secret stays (provisional until an owner decision; #97).
-    static let lifetime: TimeInterval = 60
+    /// How long a copied secret stays: the user's choice (#103), 1 minute by default.
+    static func lifetime(defaults: UserDefaults = .standard) -> TimeInterval {
+        ClipboardLifetime.stored(in: defaults).seconds
+    }
 
     /// The lifetime in words, in the user's language ("1 minute", « 1 minute »).
-    static var lifetimeText: String {
-        Duration.seconds(lifetime).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
-    }
+    static var lifetimeText: String { ClipboardLifetime.stored().text }
 
     /// Copies `value`; false where the platform has no expiring pasteboard yet (macOS, ADR 0008 M7).
     @MainActor
@@ -31,9 +31,9 @@ enum SecurePasteboard {
     }
 
     #if os(iOS)
-    /// Local-only (no Handoff), removed by the system after `lifetime`.
-    static func options(now: Date) -> [UIPasteboard.OptionsKey: Any] {
-        [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime)]
+    /// Local-only (no Handoff), removed by the system after the chosen lifetime.
+    static func options(now: Date, defaults: UserDefaults = .standard) -> [UIPasteboard.OptionsKey: Any] {
+        [.localOnly: true, .expirationDate: now.addingTimeInterval(lifetime(defaults: defaults))]
     }
     #endif
 }

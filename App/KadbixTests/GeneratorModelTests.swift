@@ -95,7 +95,7 @@ struct SecurePasteboardTests {
         let now = Date(timeIntervalSinceReferenceDate: 1_000)
         let options = SecurePasteboard.options(now: now)
         #expect(options[.localOnly] as? Bool == true)
-        #expect(options[.expirationDate] as? Date == now.addingTimeInterval(SecurePasteboard.lifetime))
+        #expect(options[.expirationDate] as? Date == now.addingTimeInterval(SecurePasteboard.lifetime()))
     }
 }
 #endif
