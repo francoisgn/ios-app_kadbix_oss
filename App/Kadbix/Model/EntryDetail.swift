@@ -31,7 +31,10 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
     }
 
     let title: String
+    /// Filled fields: the filled standard ones in KeePass order, then the custom ones (shown on top).
     let fields: [Field]
+    /// Standard fields that are empty, in KeePass order: always listed, dimmed, below (owner feedback F5, #127).
+    let emptyStandard: [String]
     let tags: [String]
     let modified: Date?
     let created: Date?
@@ -41,20 +44,24 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
     init(_ entry: Entry) {
         title = entry.field("Title")?.value.text ?? ""
         var fields: [Field] = []
+        var empty: [String] = []
         func add(_ key: String, _ kind: Kind, standard: Bool, _ value: EntryValue) {
             fields.append(Field(id: fields.count, key: key, kind: kind, isStandard: standard, value: value))
         }
         for key in Self.standardOrder {
-            guard let field = entry.field(key) else { continue }
-            // An empty standard field is not listed (KeePass writes all five, often empty); a value that is not text
-            // (non-UTF-8 protected bytes) is listed, masked, and copies nothing.
-            guard field.value.text != "" else { continue }
+            // A missing or empty standard field goes to the empty group; a value that is not text (non-UTF-8 protected
+            // bytes) counts as filled: listed, masked, and copies nothing.
+            guard let field = entry.field(key), field.value.text != "" else {
+                empty.append(key)
+                continue
+            }
             add(key, Self.standardKind(key), standard: true, field.value)
         }
         for field in entry.fields where !Self.isStandard(field.key) && !Self.isOTP(field.key) {
             add(field.key, field.value.isProtected ? .secret : .text, standard: false, field.value)
         }
         self.fields = fields
+        emptyStandard = empty
         tags = entry.tagList
         modified = entry.times?.lastModification?.date
         created = entry.times?.creation?.date

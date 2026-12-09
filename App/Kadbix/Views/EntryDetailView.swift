@@ -17,9 +17,23 @@ struct EntryDetailView: View {
         if let detail {
             List {
                 Section {
-                    ForEach(detail.fields) { row($0) }
+                    // Filled fields on top, slightly accented (owner feedback F5, #127).
+                    ForEach(detail.fields) { row($0).listRowBackground(Self.filledBackground) }
                 } footer: {
                     Text("Tap a field to copy it. The copy stays on this device and is cleared after \(SecurePasteboard.lifetimeText).")
+                }
+                if !detail.emptyStandard.isEmpty {
+                    // Empty standard fields stay listed, dimmed: nothing to copy, no menu.
+                    Section {
+                        ForEach(detail.emptyStandard, id: \.self) { key in
+                            VStack(alignment: .leading, spacing: 4) {
+                                label(standardKey: key).font(.caption)
+                                Text("Empty")
+                            }
+                            .foregroundStyle(.tertiary)
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
                 }
                 if !detail.tags.isEmpty {
                     Section("Tags") {
@@ -103,14 +117,21 @@ struct EntryDetailView: View {
         copied = SecurePasteboard.copy(text) ? field.id : nil
     }
 
+    /// The accent of filled rows: a light grey over the row (light) or a lighter one (dark).
+    static let filledBackground = Color.primary.opacity(0.06)
+
     private func label(_ field: EntryDetail.Field) -> Text {
         guard field.isStandard else { return Text(verbatim: field.key) }
-        switch field.key {
+        return label(standardKey: field.key)
+    }
+
+    private func label(standardKey: String) -> Text {
+        switch standardKey {
         case "UserName": return Text("User Name")
         case "Password": return Text("Password")
         case "URL": return Text("URL")
         case "Notes": return Text("Notes")
-        default: return Text(verbatim: field.key)
+        default: return Text(verbatim: standardKey)
         }
     }
 

@@ -23,8 +23,9 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 - Content of the test entry: `keepassxc-2.7.6/password.expected.xml` (`keepassxc-cli export`), entry "Sample login".
 
 ## Behaviour
-- Order: user name, password, URL, notes (empty standard fields omitted), then custom fields in document order; OTP
-  fields left out until part 2.
+- Order: the filled standard fields (user name, password, URL, notes), then custom fields in document order, on a
+  slightly accented row background; below, every empty standard field, dimmed ("Empty", no copy, no menu; owner
+  feedback F5, #127). OTP fields left out until part 2.
 - Kinds: password and protected custom fields are secret; URL; notes (multi-line); others text. Masked
   ("••••••••" until "Show", "Hide" again): the password and every value the file protects, standard ones included (a
   KeePass user can protect the user name, URL or notes). Revealed state resets when the screen goes away or the app
