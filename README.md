@@ -45,7 +45,7 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
 | **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults (from an entry with LOT-040); a copy stays on the device and expires. |
-| **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: weak, fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), marked on the generator's length slider ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
+| **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), marked on the generator's length slider ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
 | **Safe saves** | Every save is verified before it replaces your file; conflicts are merged, never overwritten. |
 
 ## Architecture

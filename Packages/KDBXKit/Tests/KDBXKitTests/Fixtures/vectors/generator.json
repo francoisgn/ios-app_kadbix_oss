@@ -42,7 +42,7 @@
  {
   "id": "landmarks-all",
   "group": "landmarks",
-  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
   "groups": "uppercase,lowercase,digits,symbols",
   "excludeLookAlikes": "false",
   "fair": "11",
@@ -52,7 +52,7 @@
  {
   "id": "landmarks-alnum",
   "group": "landmarks",
-  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
   "groups": "uppercase,lowercase,digits",
   "excludeLookAlikes": "false",
   "fair": "11",
@@ -62,7 +62,7 @@
  {
   "id": "landmarks-lowercase",
   "group": "landmarks",
-  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
   "groups": "lowercase",
   "excludeLookAlikes": "false",
   "fair": "14",
@@ -70,23 +70,33 @@
   "veryStrong": "22"
  },
  {
-  "id": "landmarks-all-no-look-alikes",
-  "group": "landmarks",
-  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
-  "groups": "uppercase,lowercase,digits,symbols",
-  "excludeLookAlikes": "true",
-  "fair": "11",
-  "strong": "14",
-  "veryStrong": "16"
- },
- {
   "id": "landmarks-digits",
   "group": "landmarks",
-  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
   "groups": "digits",
   "excludeLookAlikes": "false",
   "fair": "20",
   "strong": "26",
   "veryStrong": "31"
+ },
+ {
+  "id": "landmarks-alnum-no-look-alikes",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
+  "groups": "uppercase,lowercase,digits",
+  "excludeLookAlikes": "true",
+  "fair": "12",
+  "strong": "15",
+  "veryStrong": "18"
+ },
+ {
+  "id": "landmarks-digits-no-look-alikes",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
+  "groups": "digits",
+  "excludeLookAlikes": "true",
+  "fair": "22",
+  "strong": "29",
+  "veryStrong": "34"
  }
 ]

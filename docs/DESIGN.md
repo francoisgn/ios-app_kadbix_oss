@@ -83,13 +83,18 @@ from its options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/ge
 
 | Label (EN / FR) | Entropy | ANSSI table 3 |
 |---|---|---|
-| Weak / Faible | under 65 bits | below « faible à moyen » |
-| Fair / Moyen | 65 to under 85 bits | « faible à moyen », ≈ 65 |
-| Strong / Fort | 85 to under 100 bits | « moyen à fort », ≈ 85 |
-| Very Strong / Très fort | 100 bits and more | « fort à très fort », ≥ 100 |
+| Weak / Faible | under 65 bits | below « Faible à moyen » |
+| Fair / Moyen | 65 to under 85 bits | « Faible à moyen », ≈ 65 |
+| Strong / Fort | 85 to under 100 bits | « Moyen à fort », ≈ 85 |
+| Very Strong / Très fort | 100 bits and more | « Fort à très fort », ≥ 100 |
 
 The length slider marks the lengths where fair, strong and very strong start for the chosen groups
 (`RandomPasswordOptions.shortestLength(for:)`; SwiftUI `SliderTick`), and its footer gives the very strong length with the
-ANSSI 🇫🇷 credit. Past 100 bits the gain is real but marginal for a stored password: the bar still grows to 128 bits.
+ANSSI 🇫🇷 credit. Past 100 bits the gain is marginal: the owner's feedback (F13, #135), not an ANSSI statement; the bar
+still grows to 128 bits.
+
+Visible effect of the change from the former 40 / 60 / 80 bits: the default passphrase (6 EFF words, 6·log2(7776) ≈
+77.5 bits) reads Fair (it read Strong), 7 words (≈ 90.5 bits) Strong, 8 words (≈ 103.4 bits) Very Strong, 3 words (≈
+38.8 bits) Weak; the default password (20 characters, the four groups, ≈ 130.9 bits) stays Very Strong.
 
 The label is always written next to the bar: colour never carries it alone.

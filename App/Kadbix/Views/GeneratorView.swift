@@ -97,8 +97,8 @@ struct GeneratorView: View {
                 SliderTickContentForEach(landmarks, id: \.self) { (length: Double) in SliderTick(length) }
             }
         } footer: {
-            if let length = model.veryStrongLength {
-                Text("Marks: fair, strong, very strong per ANSSI 🇫🇷. Very strong (100 bits) from \(length.formatted()) characters.")
+            if let length = model.veryStrongLength?.formatted() {
+                Text("Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
             }
         }
         Section {

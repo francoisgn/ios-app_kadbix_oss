@@ -371,12 +371,12 @@
         }
       }
     },
-    "Marks: fair, strong, very strong per ANSSI 🇫🇷. Very strong (100 bits) from %@ characters.": {
+    "Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repères : moyen, fort, très fort selon l’ANSSI 🇫🇷. Très fort (100 bits) dès %@ caractères."
+            "value": "Repères aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
           }
         }
       }
