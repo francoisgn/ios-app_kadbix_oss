@@ -55,6 +55,13 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
+    func myVaultsToolbarVisible() throws {
+        let text = try #require(try Self.sources().first { $0.name.hasSuffix("MyVaultsView.swift") }?.text)
+        #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
+        #expect(try Self.count(#"KadbixSymbol\.(sort|openVault|generator)\.name"#, in: text) == 3)
+    }
+
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
     func symbolResolves(symbol: KadbixSymbol) {
         #if canImport(UIKit)

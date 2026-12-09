@@ -51,13 +51,9 @@ struct MyVaultsView: View {
         .navigationTitle("My Vaults")
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
-            }
-            ToolbarItem(placement: .secondaryAction) {
+            // Three visible buttons, larger, none in a "…" overflow menu (owner feedback F9, #131): sort, Files,
+            // generator. The large title sits below them.
+            ToolbarItemGroup(placement: .primaryAction) {
                 Menu("Sort", systemImage: KadbixSymbol.sort.name) {
                     Picker("Sort", selection: Binding(get: { vaults.library.sort }, set: { vaults.setSort($0) })) {
                         Text("Last Opened").tag(VaultSort.lastOpened)
@@ -70,6 +66,11 @@ struct MyVaultsView: View {
                         systemImage: KadbixSymbol.show.name,
                         isOn: Binding(get: { vaults.library.showHidden }, set: { vaults.setShowHidden($0) }))
                 }
+                .imageScale(.large)
+                Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
+                    .imageScale(.large)
+                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
+                    .imageScale(.large)
             }
         }
     }
