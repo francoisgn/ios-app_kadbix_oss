@@ -76,14 +76,20 @@ iPhone Duo simulator (unfolded size): the outline list leaves a wider margin on 
 
 ## Password strength
 
-Project thresholds (#97; a project choice, not an owner decision), on the exact entropy the generator computes from its
-options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/generator.json`):
+Thresholds from ANSSI (owner decision 2026-12-09, #135; `generator.strength_reference` in docs/DECISIONS.md): the
+« taille de clé équivalente en bits » of the guide [ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) v2.0, table 3 p. 28, quoted in
+[PASSWORD-RECOMMENDATIONS.md](research/PASSWORD-RECOMMENDATIONS.md). Applied to the exact entropy the generator computes
+from its options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/generator.json`):
 
-| Label (EN / FR) | Entropy |
-|---|---|
-| Weak / Faible | under 40 bits |
-| Fair / Moyen | 40 to under 60 bits |
-| Strong / Fort | 60 to under 80 bits |
-| Very Strong / Très fort | 80 bits and more |
+| Label (EN / FR) | Entropy | ANSSI table 3 |
+|---|---|---|
+| Weak / Faible | under 65 bits | below « faible à moyen » |
+| Fair / Moyen | 65 to under 85 bits | « faible à moyen », ≈ 65 |
+| Strong / Fort | 85 to under 100 bits | « moyen à fort », ≈ 85 |
+| Very Strong / Très fort | 100 bits and more | « fort à très fort », ≥ 100 |
+
+The length slider marks the lengths where fair, strong and very strong start for the chosen groups
+(`RandomPasswordOptions.shortestLength(for:)`; SwiftUI `SliderTick`), and its footer gives the very strong length with the
+ANSSI 🇫🇷 credit. Past 100 bits the gain is real but marginal for a stored password: the bar still grows to 128 bits.
 
 The label is always written next to the bar: colour never carries it alone.

@@ -75,6 +75,15 @@ final class GeneratorModel {
         random[keyPath: group] && random.groups.count == 1
     }
 
+    /// Lengths where the fair, strong and very strong levels start with the chosen groups: the slider's marks
+    /// (ANSSI figures, #135). A level that no length reaches has no mark.
+    var lengthLandmarks: [Int] {
+        [PasswordStrength.fair, .strong, .veryStrong].compactMap(random.shortestLength(for:))
+    }
+
+    /// The length where very strong (100 bits, ANSSI's highest level) starts, said under the slider.
+    var veryStrongLength: Int? { random.shortestLength(for: .veryStrong) }
+
     /// Switches a group; switching off the last one is refused.
     func setGroup(_ group: WritableKeyPath<RandomPasswordOptions, Bool>, _ isOn: Bool) {
         random[keyPath: group] = isOn

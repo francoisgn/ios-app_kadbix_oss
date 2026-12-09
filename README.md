@@ -8,6 +8,7 @@
 [![KDBX 4.1](https://img.shields.io/badge/format-KDBX%204.1-2b8a3e)](docs/specs/README.md)
 [![CodeRabbit](https://img.shields.io/coderabbit/prs/github/francoisgn/ios-app_kadbix_oss?label=CodeRabbit%20reviews&labelColor=171717&color=FF570A)](https://coderabbit.ai)
 [![Belayline](https://img.shields.io/badge/harness-Belayline%200.5-111111)](https://github.com/francoisgn/belayline-agentic-harness)
+[![Strength: ANSSI 🇫🇷](https://img.shields.io/badge/strength-ANSSI%20%F0%9F%87%AB%F0%9F%87%B7-002395)](docs/research/PASSWORD-RECOMMENDATIONS.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)](CONTRIBUTING.md)
 
 ![Kadbix: the K-Key, a lowercase k whose ascender ends in a key bow, tilted 45° clockwise and built of three stacked dark glass planes on a yellow app icon; "Your keys. Your files. Free." Open-source KDBX password manager for iPhone and iPad, MPL-2.0, no tracking](docs/assets/social-preview.png)
@@ -44,6 +45,7 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
 | **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults (from an entry with LOT-040); a copy stays on the device and expires. |
+| **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: weak, fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), marked on the generator's length slider ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
 | **Safe saves** | Every save is verified before it replaces your file; conflicts are merged, never overwritten. |
 
 ## Architecture

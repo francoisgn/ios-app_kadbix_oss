@@ -34,9 +34,59 @@
  {
   "id": "strength-thresholds",
   "group": "strength",
-  "source": "project thresholds (issue #97, docs/DESIGN.md §Password strength): weak < 40 bits ≤ fair < 60 ≤ strong < 80 ≤ very strong",
-  "weak": "40",
-  "fair": "60",
-  "strong": "80"
+  "source": "ANSSI guide ANSSI-PG-078 v2.0 (08/10/2021), table 3 p. 28, « Taille de clé équivalente en bits »: ≈ 65, ≈ 85, ≥ 100 (owner decision 2026-12-09, #135): weak < 65 bits ≤ fair < 85 ≤ strong < 100 ≤ very strong",
+  "weak": "65",
+  "fair": "85",
+  "strong": "100"
+ },
+ {
+  "id": "landmarks-all",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "groups": "uppercase,lowercase,digits,symbols",
+  "excludeLookAlikes": "false",
+  "fair": "11",
+  "strong": "14",
+  "veryStrong": "16"
+ },
+ {
+  "id": "landmarks-alnum",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "groups": "uppercase,lowercase,digits",
+  "excludeLookAlikes": "false",
+  "fair": "11",
+  "strong": "15",
+  "veryStrong": "17"
+ },
+ {
+  "id": "landmarks-lowercase",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "groups": "lowercase",
+  "excludeLookAlikes": "false",
+  "fair": "14",
+  "strong": "19",
+  "veryStrong": "22"
+ },
+ {
+  "id": "landmarks-all-no-look-alikes",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "groups": "uppercase,lowercase,digits,symbols",
+  "excludeLookAlikes": "true",
+  "fair": "11",
+  "strong": "14",
+  "veryStrong": "16"
+ },
+ {
+  "id": "landmarks-digits",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits; computed outside KDBXKit with exact big-integer inclusion-exclusion (Python), the length below stays under each figure",
+  "groups": "digits",
+  "excludeLookAlikes": "false",
+  "fair": "20",
+  "strong": "26",
+  "veryStrong": "31"
  }
 ]

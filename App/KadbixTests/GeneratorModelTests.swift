@@ -74,6 +74,16 @@ struct GeneratorModelTests {
         model.random = RandomPasswordOptions(length: 4, lowercase: true)
         #expect(model.generated.strength == .weak)
     }
+
+    @Test("Slider marks follow the chosen groups: where fair, strong and very strong start (ANSSI, #135)")
+    func landmarks() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        #expect(model.lengthLandmarks == [11, 14, 16])
+        #expect(model.veryStrongLength == 16)
+        model.random = RandomPasswordOptions(length: 20, lowercase: true)
+        #expect(model.lengthLandmarks == [14, 19, 22])
+        #expect(model.veryStrongLength == 22)
+    }
 }
 
 #if os(iOS)
