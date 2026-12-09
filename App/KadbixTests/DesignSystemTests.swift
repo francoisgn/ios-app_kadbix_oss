@@ -55,6 +55,13 @@ struct DesignSystemTests {
         }
     }
 
+    @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
+    func vaultMetadataSmall() throws {
+        #expect(VaultRow.metadataFont == .caption2)
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
+        #expect(try Self.count(#"\.font\(Self\.metadataFont\)"#, in: text) == 2, "the modified/size group and the opened line")
+    }
+
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
     func symbolResolves(symbol: KadbixSymbol) {
         #if canImport(UIKit)
