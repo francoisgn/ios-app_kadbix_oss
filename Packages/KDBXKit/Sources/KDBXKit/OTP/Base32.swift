@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MPL-2.0
+
+/// Base32 decoding (RFC 4648 §6, alphabet A–Z then 2–7, "=" padding), as one-time-password secrets use it.
+/// Lenient where people type secrets by hand (LOT-017 §Intended differences; RFC 4648 §3.2 and §3.3 let the referring
+/// specification relax padding and ignored characters): letters of either case, spaces anywhere, padding optional
+/// but only at the end. Refused: any other character, and a length no whole byte count gives (RFC 4648 §6: the
+/// last quantum has 2, 4, 5 or 7 characters).
+public enum Base32 {
+    /// The bytes `text` encodes, or nil when it is not Base32.
+    public static func decode(_ text: String) -> [UInt8]? {
+        var symbols: [UInt8] = []
+        var padding = false
+        for scalar in text.unicodeScalars where scalar != " " {
+            if scalar == "=" {
+                padding = true
+                continue
+            }
+            guard !padding, let value = value(of: scalar) else { return nil }
+            symbols.append(value)
+        }
+        guard [0, 2, 4, 5, 7].contains(symbols.count % 8) else { return nil }
+        var bytes: [UInt8] = []
+        var buffer: UInt32 = 0
+        var bits = 0
+        for symbol in symbols {
+            buffer = (buffer << 5) | UInt32(symbol)
+            bits += 5
+            if bits >= 8 {
+                bits -= 8
+                bytes.append(UInt8(truncatingIfNeeded: buffer >> UInt32(bits)))
+            }
+        }
+        return bytes
+    }
+
+    /// The 5-bit value of one character (RFC 4648 §6, Table 3), either case.
+    private static func value(of scalar: Unicode.Scalar) -> UInt8? {
+        switch scalar {
+        case "A"..."Z": UInt8(scalar.value - 65)
+        case "a"..."z": UInt8(scalar.value - 97)
+        case "2"..."7": UInt8(scalar.value - 50 + 26)
+        default: nil
+        }
+    }
+}

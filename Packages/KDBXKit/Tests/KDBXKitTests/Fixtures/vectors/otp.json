@@ -1,0 +1,364 @@
+[
+ {
+  "id": "hotp-0",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "0",
+  "digits": "6",
+  "otp": "755224"
+ },
+ {
+  "id": "hotp-1",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "1",
+  "digits": "6",
+  "otp": "287082"
+ },
+ {
+  "id": "hotp-2",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "2",
+  "digits": "6",
+  "otp": "359152"
+ },
+ {
+  "id": "hotp-3",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "3",
+  "digits": "6",
+  "otp": "969429"
+ },
+ {
+  "id": "hotp-4",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "4",
+  "digits": "6",
+  "otp": "338314"
+ },
+ {
+  "id": "hotp-5",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "5",
+  "digits": "6",
+  "otp": "254676"
+ },
+ {
+  "id": "hotp-6",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "6",
+  "digits": "6",
+  "otp": "287922"
+ },
+ {
+  "id": "hotp-7",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "7",
+  "digits": "6",
+  "otp": "162583"
+ },
+ {
+  "id": "hotp-8",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "8",
+  "digits": "6",
+  "otp": "399871"
+ },
+ {
+  "id": "hotp-9",
+  "group": "hotp",
+  "source": "RFC 4226 Appendix D (https://www.rfc-editor.org/rfc/rfc4226, December 2005), Table 2: secret ASCII \"12345678901234567890\", 6 digits",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "9",
+  "digits": "6",
+  "otp": "520489"
+ },
+ {
+  "id": "totp-59-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "59",
+  "step": "0000000000000001",
+  "period": "30",
+  "digits": "8",
+  "otp": "94287082"
+ },
+ {
+  "id": "totp-59-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "59",
+  "step": "0000000000000001",
+  "period": "30",
+  "digits": "8",
+  "otp": "46119246"
+ },
+ {
+  "id": "totp-59-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "59",
+  "step": "0000000000000001",
+  "period": "30",
+  "digits": "8",
+  "otp": "90693936"
+ },
+ {
+  "id": "totp-1111111109-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "1111111109",
+  "step": "00000000023523EC",
+  "period": "30",
+  "digits": "8",
+  "otp": "07081804"
+ },
+ {
+  "id": "totp-1111111109-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "1111111109",
+  "step": "00000000023523EC",
+  "period": "30",
+  "digits": "8",
+  "otp": "68084774"
+ },
+ {
+  "id": "totp-1111111109-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "1111111109",
+  "step": "00000000023523EC",
+  "period": "30",
+  "digits": "8",
+  "otp": "25091201"
+ },
+ {
+  "id": "totp-1111111111-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "1111111111",
+  "step": "00000000023523ED",
+  "period": "30",
+  "digits": "8",
+  "otp": "14050471"
+ },
+ {
+  "id": "totp-1111111111-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "1111111111",
+  "step": "00000000023523ED",
+  "period": "30",
+  "digits": "8",
+  "otp": "67062674"
+ },
+ {
+  "id": "totp-1111111111-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "1111111111",
+  "step": "00000000023523ED",
+  "period": "30",
+  "digits": "8",
+  "otp": "99943326"
+ },
+ {
+  "id": "totp-1234567890-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "1234567890",
+  "step": "000000000273EF07",
+  "period": "30",
+  "digits": "8",
+  "otp": "89005924"
+ },
+ {
+  "id": "totp-1234567890-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "1234567890",
+  "step": "000000000273EF07",
+  "period": "30",
+  "digits": "8",
+  "otp": "91819424"
+ },
+ {
+  "id": "totp-1234567890-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "1234567890",
+  "step": "000000000273EF07",
+  "period": "30",
+  "digits": "8",
+  "otp": "93441116"
+ },
+ {
+  "id": "totp-2000000000-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "2000000000",
+  "step": "0000000003F940AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "69279037"
+ },
+ {
+  "id": "totp-2000000000-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "2000000000",
+  "step": "0000000003F940AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "90698825"
+ },
+ {
+  "id": "totp-2000000000-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "2000000000",
+  "step": "0000000003F940AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "38618901"
+ },
+ {
+  "id": "totp-20000000000-SHA1",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930",
+  "algorithm": "SHA1",
+  "time": "20000000000",
+  "step": "0000000027BC86AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "65353130"
+ },
+ {
+  "id": "totp-20000000000-SHA256",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "3132333435363738393031323334353637383930313233343536373839303132",
+  "algorithm": "SHA256",
+  "time": "20000000000",
+  "step": "0000000027BC86AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "77737706"
+ },
+ {
+  "id": "totp-20000000000-SHA512",
+  "group": "totp",
+  "source": "RFC 6238 Appendix B Table 1 (https://www.rfc-editor.org/rfc/rfc6238, May 2011), 8 digits, X = 30, T0 = 0; seeds of Appendix A main(): 20, 32 and 64 bytes",
+  "secret": "31323334353637383930313233343536373839303132333435363738393031323334353637383930313233343536373839303132333435363738393031323334",
+  "algorithm": "SHA512",
+  "time": "20000000000",
+  "step": "0000000027BC86AA",
+  "period": "30",
+  "digits": "8",
+  "otp": "47863826"
+ },
+ {
+  "id": "base32-empty",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "",
+  "encoded": ""
+ },
+ {
+  "id": "base32-f",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "66",
+  "encoded": "MY======"
+ },
+ {
+  "id": "base32-fo",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "666f",
+  "encoded": "MZXQ===="
+ },
+ {
+  "id": "base32-foo",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "666f6f",
+  "encoded": "MZXW6==="
+ },
+ {
+  "id": "base32-foob",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "666f6f62",
+  "encoded": "MZXW6YQ="
+ },
+ {
+  "id": "base32-fooba",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "666f6f6261",
+  "encoded": "MZXW6YTB"
+ },
+ {
+  "id": "base32-foobar",
+  "group": "base32",
+  "source": "RFC 4648 §10 (https://www.rfc-editor.org/rfc/rfc4648, October 2006)",
+  "plain": "666f6f626172",
+  "encoded": "MZXW6YTBOI======"
+ },
+ {
+  "id": "key-uri-example",
+  "group": "base32",
+  "source": "Key Uri Format (https://github.com/google/google-authenticator/wiki/Key-Uri-Format, edited 2018-11-26): the key JBSWY3DPEHPK3PXP is the bytes 'H','e','l','l','o','!',0xDE,0xAD,0xBE,0xEF",
+  "plain": "48656c6c6f21deadbeef",
+  "encoded": "JBSWY3DPEHPK3PXP"
+ }
+]

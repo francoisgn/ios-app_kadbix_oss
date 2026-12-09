@@ -1,0 +1,68 @@
+# LOT-017: One-time passwords (HOTP, TOTP) and their three conventions
+
+- **Module / layer:** engine (KDBXKit, UI-free, Linux and Apple)
+- **Model:** Opus 5.5 (kadbix.mac.opus) → Fable 5.2 (adversarial review)
+- **Difficulty:** easy (`difficulty: easy`)
+- **Issue:** #26  ·  **Depends on:** #19 (closed)
+
+## Summary
+As a user whose entries hold a two-factor secret, I see the current code in Kadbix (LOT-025 part 2 shows it). This
+lot computes the codes and reads the secret and settings from the three ways KeePass clients store them. Writing
+them is out of scope (KDBX-NOTES G11: new entries need a decision).
+
+## Sources
+Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/vectors/otp.json`).
+- RFC 4226 (HOTP, December 2005), https://www.rfc-editor.org/rfc/rfc4226: §5.2 "HOTP(K,C) = Truncate(HMAC-SHA-1(K,C))";
+  §5.3 dynamic truncation ("Let OffsetBits be the low-order 4 bits of String[19]", "Return the Last 31 bits of P",
+  reduction "modulo 10^Digit"); "Implementations MUST extract a 6-digit code at a minimum and possibly 7 and 8-digit
+  code."; Appendix D, test values (secret ASCII "12345678901234567890", counts 0–9).
+- RFC 6238 (TOTP, May 2011), https://www.rfc-editor.org/rfc/rfc6238: §1.2 "TOTP implementations MAY use HMAC-SHA-256
+  or HMAC-SHA-512 functions"; §4.1 "default value X = 30 seconds", T0 default 0; §4.2 "T = (Current Unix time - T0) /
+  X, where the default floor function is used", and "MUST support a time value T larger than a 32-bit integer";
+  Appendix B (8-digit codes, SHA-1/256/512; seeds of 20, 32 and 64 bytes from Appendix A's code).
+- RFC 4648 (Base32, October 2006), https://www.rfc-editor.org/rfc/rfc4648: §6 alphabet and padding, §10 vectors;
+  §3.2 and §3.3 allow the referring specification to relax padding and ignored characters.
+- KeePass, https://keepass.info/help/base/placeholders.html (OTP section, "KeePass 2.x Only"): `HmacOtp-Secret`,
+  `-Secret-Hex`, `-Secret-Base32`, `-Secret-Base64`, "Exactly one of these fields must be present"; the plain form is
+  "the UTF-8 encoding of the value"; `HmacOtp-Counter` "The default value is 0", "KeePass updates the counter value
+  automatically"; `TimeOtp-*` secret fields alike; `TimeOtp-Length` "The default value is 6; the maximum is 8";
+  `TimeOtp-Period` "The default value is 30"; `TimeOtp-Algorithm` HMAC-SHA-1 (default), HMAC-SHA-256, HMAC-SHA-512.
+  No HOTP length or algorithm field.
+- Key Uri Format (KeePassXC's `otp` field), https://github.com/google/google-authenticator/wiki/Key-Uri-Format (edited
+  2018-11-26): "otpauth://TYPE/LABEL?PARAMETERS", types hotp and totp; `secret` REQUIRED (Base32); `algorithm` SHA1
+  (default), SHA256, SHA512; `digits` "The default is 6"; `counter` REQUIRED for hotp; `period` "The default value is
+  30".
+- Legacy `TOTP Seed` / `TOTP Settings` ("period;digits"): docs/specs/README.md §TOTP (de facto, secondary sources).
+
+## Behaviour
+- `OneTimePassword.hotp` (RFC 4226 §5.3) with SHA-1, SHA-256 or SHA-512 (CryptoKit, swift-crypto on Linux), 6 to 8
+  digits, leading zeros kept. `timeStep` (RFC 6238 §4.2, 64-bit; none before 1970 or for a period under 1 s) and
+  `secondsRemaining` (for the countdown ring).
+- `OTPConfiguration(entry)`: nil when the entry has no one-time-password field. Order when several conventions are
+  present (no source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the
+  legacy seed. HOTP from KeePass fields: 6 digits, SHA-1.
+- Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
+  in its encoding, digits outside 6–8, a period ≤ 0 or not a number, a negative or non-numeric counter, another
+  algorithm, a URI that is not `otpauth://totp|hotp`, a Steam variant (`encoder` parameter, or "S" as digits).
+- The secret is kept in `SecretBytes`; descriptions and mirrors show kind, digits and algorithm only.
+
+## Intended differences
+- Base32 is read leniently: either case, spaces anywhere, padding optional (secrets are often typed by hand or shown
+  grouped). Still refused: other characters and lengths no byte count gives.
+- Codes of fewer than 6 digits are refused (RFC 4226 minimum), though KeePass states no minimum for `TimeOtp-Length`.
+
+## Data and compatibility
+None: nothing written. The HOTP counter is read, never incremented here.
+
+## Tests
+`OneTimePasswordTests` (13 tests, 18 malformed cases): RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to
+2603), RFC 4648 §10 and the Key Uri example, lenient Base32, each convention and encoding, defaults, order, malformed
+values, no secret in descriptions. The vectors were also checked with Python's `hmac` before use. Mutations: dropping
+the 31-bit mask fails 26 checks; ignoring the `otp` field fails 3 tests.
+
+## Pending
+- Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).
+- Display: LOT-025 part 2 (#34).
+
+## Lessons
+None yet.
