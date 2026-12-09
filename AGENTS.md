@@ -120,15 +120,34 @@ project's (`.github/labels.local.json`): `area:` (format, crypto, storage, app, 
 Branch model B (`.harness/docs/BRANCHING-RELEASE.md`): one integration branch, `master`, protected; branches
 `lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…` (agent sessions may use `claude/…`). Draft PR from the first push;
 "Ready for review" when done and reviewed by another model: the macOS CI runs then. Squash merge. A PR is merged
-when the required checks are green, every conversation (CodeRabbit's included) is resolved, and it meets §9. No
-human approval is required; a third-party PR needs the owner's merge.
+when the required checks are green, every conversation (CodeRabbit's included) is resolved, its last adversarial
+verdict is APPROVED on the head, and it meets §9. No human approval is required; a third-party PR needs the owner's
+merge.
+
+**Merge procedure** (whoever merges, agent or owner; #150, `.harness/docs/CONVENTIONS.md` §Pull requests):
+
+1. Run the gate: `python3 .harness/scripts/merge-gate.py <pr>` (locally:
+   `GH_TOKEN=$(gh auth token) python3 .harness/scripts/merge-gate.py <pr> --repo francoisgn/ios-app_kadbix_oss`).
+   Merge only on exit 0, "may merge"; exit 1 (a line missing) or 2 (could not check) is never a go.
+2. Merge pinned to the head sha the gate prints: `gh pr merge <pr> --squash --match-head-commit <sha>`, or `sha` in
+   the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
+   again.
+3. Every adversarial verdict is posted on the PR, word for word, with this first line, naming the sha of the head it
+   reviewed (at least 7 hex digits; the gate and the flow dashboard parse it, `.harness/docs/REVIEW-ROUNDS.md`
+   §Traceability): `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`.
+4. Never merge on a last verdict CHANGES REQUESTED: run one more round (fix, then a new verdict on the new head), or
+   the owner writes their decision on the PR; the gate still refuses, so that merge is the owner's (§6).
+5. Any commit after an APPROVED, even a nit or a wording fix, needs a new verdict on the new head before the merge
+   (for a form-only delta, a short confirmation by the same reviewer: REVIEW-ROUNDS.md §Convergence, "Re-check
+   after an approval").
+   This holds until the harness accepts declared nit commits (Belayline #230).
 
 ## 9. Definition of done
 
 - Tests written first and green on Linux; macOS/iOS jobs green on the ready PR.
 - Spec sections cited; `spec-gap` decisions recorded.
 - No duplicated logic; performance budget respected or its change explained.
-- Review by another model posted on the PR; findings settled.
+- Review by another model posted on the PR, last verdict APPROVED on the head (§8); findings settled.
 - README and diagrams still true (`/readme-update`); `Docs:` line filled.
 - UI: iPhone + iPad screenshots (light/dark, largest Dynamic Type) in the PR, from the Mac session.
 
