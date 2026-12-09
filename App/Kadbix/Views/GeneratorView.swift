@@ -61,7 +61,7 @@ struct GeneratorView: View {
             StrengthMeter(generated: model.generated)
             // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
             // colour: the yellow tint is never text on a light background (brand.colors).
-            // Side by side when they fit; stacked full width at the largest text sizes, a label wrapping rather than
+            // Side by side when they fit; stacked and centred at the largest text sizes, a label wrapping rather than
             // being cut (review of #138).
             ViewThatFits(in: .horizontal) {
                 HStack {
