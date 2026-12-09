@@ -37,6 +37,45 @@ the headings' order), which NIST scopes to centrally verified passwords:
 - "Verifiers and CSPs SHALL NOT impose other composition rules (e.g., requiring mixtures of different character types)
   for passwords."
 
+## Canadian Centre for Cyber Security: ITSAP.30.032
+
+"Best practices for passphrases and passwords (ITSAP.30.032)", February 2024 (date modified 2024-02-19).
+https://www.cyber.gc.ca/en/guidance/best-practices-passphrases-and-passwords-itsap30032 (read 2026-12-09).
+
+| Section | Quote |
+|---|---|
+| Introduction | "For passwords, we recommend that you use a minimum of 12 characters." |
+| Use passphrases | "Your passphrase should be at least 4 words and 15 characters in length." |
+| Use passphrases | "A passphrase is a memorized phrase consisting of a sequence of mixed words with or without spaces." |
+| Create complex passwords | "A password made up of lowercase and uppercase letters, as well as numbers and special characters, is more complex than a password containing only lowercase letters." |
+| Password managers | "you can use a password manager to generate and track your many passwords." |
+| Password managers | "Use a password manager to store passwords for your lower sensitivity accounts but not for sensitive accounts such as those with administrative privileges or banking credentials" |
+
+Not stated: a maximum length, a word list, how a password should be drawn at random.
+
+## Microsoft Windows LAPS: policy settings
+
+"Configure Policy Settings for Windows LAPS", Microsoft Learn,
+https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-policy-settings (page metadata updated
+2026-07-06; read 2026-12-09). Settings of the local administrator password that Windows LAPS generates.
+
+| Setting | Quote |
+|---|---|
+| PasswordComplexity | Values 1 to 8: "Large letters"; "Large letters + small letters"; "Large letters + small letters + numbers"; "Large letters + small letters + numbers + special characters"; "… (improved readability)"; "Passphrase (long words)"; "Passphrase (short words)"; "Passphrase (short words with unique prefixes)". "If not specified, this setting defaults to *4*." "We recommend that you always configure this setting to 4 (or a higher value if supported)." |
+| PasswordLength | "**Minimum**: 8 characters", "**Maximum**: 64 characters", "If not specified, this setting defaults to 14 characters." |
+| PassphraseLength | "**Minimum**: 3 words", "**Maximum**: 10 words", "If not specified, this setting defaults to 6 words." |
+
+Not stated on the page: which word lists the passphrase values use, and what "improved readability" removes.
+
+## Wi-Fi WPA2-Personal passphrase
+
+The rule is in IEEE Std 802.11i-2004, Annex H.4.1, which is paywalled and has not been read. A secondary source,
+Wikipedia, "Wi-Fi Protected Access", https://en.wikipedia.org/wiki/Wi-Fi_Protected_Access (read 2026-12-09):
+"This key may be entered either as a string of 64 hexadecimal digits, or as a passphrase of 8 to 63 printable ASCII
+characters." Its footnote 26: "Each character in the passphrase must have an encoding in the range of 32 to 126
+(decimal), inclusive. (IEEE Std. 802.11i-2004, Annex H.4.1)" and "The space character is included in this range."
+A preset may rely on it only as Wikipedia's citation of the standard, said as such, until the annex is read.
+
 ## What follows for Kadbix (proposals; owner decisions on #135, #136)
 
 - Generated passwords are not memorised; for those ANSSI writes « supérieure à 20 caractères par exemple ». The
@@ -49,5 +88,5 @@ the headings' order), which NIST scopes to centrally verified passwords:
   level is ≥ 100 bits.
 
 ## Not read yet (to read before a preset cites them)
-Canadian Centre for Cyber Security; Microsoft Windows LAPS passphrase settings; Wi-Fi WPA2 passphrase rules (IEEE
-802.11i).
+IEEE Std 802.11i-2004 Annex H.4.1 (or 802.11-2020), for the WPA2 passphrase rule above; the word lists behind Windows
+LAPS passphrases.
