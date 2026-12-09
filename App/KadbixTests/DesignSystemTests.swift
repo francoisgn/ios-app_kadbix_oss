@@ -57,9 +57,12 @@ struct DesignSystemTests {
 
     @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
     func myVaultsToolbarVisible() throws {
-        let text = try #require(try Self.sources().first { $0.name.hasSuffix("MyVaultsView.swift") }?.text)
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
+        // One group in the primary placement holds the three, each drawn larger (owner F9: "plus gros").
+        #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
         #expect(try Self.count(#"KadbixSymbol\.(sort|openVault|generator)\.name"#, in: text) == 3)
+        #expect(try Self.count(#"\.imageScale\(\.large\)"#, in: text) == 3)
     }
 
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
