@@ -25,6 +25,9 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
    swiftlint lint --strict                          # style
    scripts/local-check.sh                           # what CI runs on Linux
    ```
+   Commit hooks: `pre-commit install` once per clone (needs [pre-commit](https://pre-commit.com)); each commit then
+   checks YAML/JSON, merge markers, large files, private keys, ShellCheck, Ruff, gitleaks and SwiftLint at CI's
+   versions (`.pre-commit-config.yaml`). `pre-commit run --all-files` runs them on everything; CI replays them.
 5. **Draft PR** from the first push (template), `Closes #N`, `Claim:`, tests, `Docs:` line. Commits signed off
    (`git commit -s`, [DCO](https://developercertificate.org/)).
 6. **Review by another model or a human**, posted on the PR; then **Ready for review**: the macOS CI and

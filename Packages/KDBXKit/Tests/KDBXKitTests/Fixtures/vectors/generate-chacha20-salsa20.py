@@ -130,7 +130,7 @@ vectors.append({
 
 
 def estream_vectors(lines, wanted):
-    start = next(i for i, l in enumerate(lines) if l.strip() == "Key size: 256 bits")
+    start = next(i for i, line in enumerate(lines) if line.strip() == "Key size: 256 bits")
     found = {}
     i = start
     while i < len(lines):

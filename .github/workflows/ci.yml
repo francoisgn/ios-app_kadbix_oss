@@ -33,6 +33,20 @@ jobs:
         with: { persist-credentials: false }
       - run: swiftlint lint --strict --reporter github-actions-logging
 
+  pre-commit:
+    # Replays the commit hooks (.pre-commit-config.yaml, #154): a safety net when a hook was skipped (--no-verify,
+    # web edit). SwiftLint and gitleaks have their own jobs (above, and the security job): skipped here.
+    name: pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --user pre-commit==4.7.0
+      - run: python3 -m pre_commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: swiftlint,gitleaks
+
   kdbxkit-linux:
     name: KDBXKit tests (Linux)
     runs-on: ubuntu-latest
