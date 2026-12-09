@@ -134,23 +134,31 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         guard query["encoder"] == nil else { throw .unsupportedFormat }
         guard let encoded = query["secret"] else { throw .missingSecret }
         guard let secret = Base32.decode(encoded) else { throw .invalidSecret }
-        let kind: Kind
-        switch components.host?.lowercased() {
-        case "totp": kind = .totp(period: try period(query["period"]))
-        case "hotp":
-            guard query["counter"] != nil else { throw .invalidCounter }
-            kind = .hotp(counter: try counter(query["counter"]))
-        default: throw .unsupportedFormat
-        }
-        let algorithm: OTPAlgorithm
-        switch (query["algorithm"] ?? "SHA1").uppercased() {
-        case "SHA1": algorithm = .sha1
-        case "SHA256": algorithm = .sha256
-        case "SHA512": algorithm = .sha512
-        default: throw .unsupportedAlgorithm
-        }
+        let kind = try uriKind(type: components.host, query)
+        let algorithm = try uriAlgorithm(query["algorithm"] ?? "SHA1")
         let digits = try number(query["digits"], default: 6, error: .invalidDigits)
         return try OTPConfiguration(kind: kind, digits: digits, algorithm: algorithm, secret: secret)
+    }
+
+    /// The URI's TYPE: `totp` with its `period`, or `hotp` with its required `counter`.
+    private static func uriKind(type: String?, _ query: [String: String]) throws(OTPError) -> Kind {
+        switch type?.lowercased() {
+        case "totp": return .totp(period: try period(query["period"]))
+        case "hotp":
+            guard query["counter"] != nil else { throw .invalidCounter }
+            return .hotp(counter: try counter(query["counter"]))
+        default: throw .unsupportedFormat
+        }
+    }
+
+    /// The URI's `algorithm` value, either case.
+    private static func uriAlgorithm(_ name: String) throws(OTPError) -> OTPAlgorithm {
+        switch name.uppercased() {
+        case "SHA1": .sha1
+        case "SHA256": .sha256
+        case "SHA512": .sha512
+        default: throw .unsupportedAlgorithm
+        }
     }
 
     /// The legacy pair (docs/specs/README.md §TOTP, de facto): `TOTP Seed` in Base32, `TOTP Settings` "period;digits";
