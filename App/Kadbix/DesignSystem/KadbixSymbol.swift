@@ -47,6 +47,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case copy
     /// The value was copied.
     case copied
+    /// Close a sheet (a cross).
+    case close
     /// Open an entry's URL in the browser.
     case openURL
     /// Put the generated value into the entry being edited.
@@ -103,6 +105,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .regenerate: "arrow.triangle.2.circlepath"
         case .copy: "doc.on.doc"
         case .copied: "checkmark"
+        case .close: "xmark"
         case .openURL: "safari"
         case .useValue: "checkmark.circle"
         case .keyFile: "lock.doc"
