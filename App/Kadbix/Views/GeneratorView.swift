@@ -59,18 +59,19 @@ struct GeneratorView: View {
                 .accessibilityLabel(Text("Generated password"))
                 .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
             StrengthMeter(generated: model.generated)
-            // Regenerate on the left, Copy on the right, both drawn as buttons (owner feedback F10, #132). Primary text
+            // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
             // colour: the yellow tint is never text on a light background (brand.colors).
-            // Side by side when they fit; stacked at the largest text sizes, never a word cut in two.
+            // Side by side when they fit; stacked full width at the largest text sizes, a label wrapping rather than
+            // being cut (review of #138).
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    regenerateButton
+                    regenerateButton.fixedSize()
                     Spacer()
-                    copyButton
+                    copyButton.fixedSize()
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    regenerateButton
-                    copyButton
+                VStack(spacing: 8) {
+                    regenerateButton.frame(maxWidth: .infinity)
+                    copyButton.frame(maxWidth: .infinity)
                 }
             }
             .foregroundStyle(.primary)
@@ -134,20 +135,18 @@ struct GeneratorView: View {
 
     private var regenerateButton: some View {
         Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
-            .buttonStyle(.glass)
+            // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
+            .buttonStyle(.bordered)
             .labelStyle(.titleAndIcon)
-            .lineLimit(1)
-            .fixedSize()
     }
 
     private var copyButton: some View {
         Button(copied ? "Copied" : "Copy", systemImage: KadbixSymbol.generatorAction(copies: true, done: copied).name) {
             copied = SecurePasteboard.copy(model.generated.value)
         }
-        .buttonStyle(.glass)
+        // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
+        .buttonStyle(.bordered)
         .labelStyle(.titleAndIcon)
-        .lineLimit(1)
-        .fixedSize()
     }
 
     /// The value, or a mask while the app is inactive or in the background.
