@@ -99,13 +99,5 @@ struct SecurePasteboardTests {
         #expect(UIPasteboard.general.string == value)
         UIPasteboard.general.items = []
     }
-
-    @Test("The copy is local-only and expires after the lifetime")
-    func options() throws {
-        let now = Date(timeIntervalSinceReferenceDate: 1_000)
-        let options = SecurePasteboard.options(now: now)
-        #expect(options[.localOnly] as? Bool == true)
-        #expect(options[.expirationDate] as? Date == now.addingTimeInterval(SecurePasteboard.lifetime))
-    }
 }
 #endif

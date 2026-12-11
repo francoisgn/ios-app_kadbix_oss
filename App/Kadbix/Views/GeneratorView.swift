@@ -76,7 +76,7 @@ struct GeneratorView: View {
             }
             .foregroundStyle(.primary)
             if copied {
-                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
+                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText()).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }

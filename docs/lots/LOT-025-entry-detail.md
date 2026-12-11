@@ -32,7 +32,7 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
   ("••••••••" until "Show", "Hide" again): the password and every value the file protects, standard ones included (a
   KeePass user can protect the user name, URL or notes). Revealed state resets when the screen goes away or the app
   leaves the foreground. Rows are identified by position (a file can repeat a key).
-- A tap on a field copies its value (`SecurePasteboard`, 60 s, local-only); "Copied" shows on that row; the footer
+- A tap on a field copies its value (`SecurePasteboard`, the chosen lifetime, 1 min by default (#103), local-only); "Copied" shows on that row; the footer
   says how long the copy lasts. Row menu and leading swipe: Copy, Show / Hide (masked values), "Open <host>" (URL;
   for a masked URL, only once shown).
 - A URL opens only when it is `http` or `https` with an ASCII host and no user, password or backslash; the button
