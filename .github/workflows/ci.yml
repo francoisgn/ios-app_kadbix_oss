@@ -1,17 +1,16 @@
 name: CI
 
-# Tiers (docs/CI.md): Linux first, macOS only when it can tell something Linux cannot.
-#   draft PR  → Linux jobs only (SwiftLint, KDBXKit tests on Linux). The macOS jobs fail fast on a Linux runner.
-#   ready PR  → + KDBXKit on macOS and the iOS build/tests, only when the PR touches the code they cover.
-#   develop   → everything, never cancelled (integration branch, model A). PRs to beta and master run the same
-#               PR tiers; a push to beta or master is a promotion of checked code: nothing reruns.
+# When it runs (docs/CI.md, owner baseline 2026-12-11): verified once on the ready PR, promoted without a re-run.
+#   draft PR                         → nothing (every job skipped; marking the PR ready runs them);
+#   ready PR to develop, hotfix/* PR → everything below; macOS jobs only when the PR touches the code they cover;
+#   PR develop → beta, beta → master → nothing here: the branch-flow guard (harness.yml › pr) is the only check;
+#   push to develop/beta/master      → nothing: the code was verified on its PR (CodeQL runs on develop, codeql.yml).
+# One concurrency group per PR; `converted_to_draft` cancels the running jobs.
 # Public repository: GitHub-hosted standard runners cost no minutes here; the budget we protect is the queue time
 # of the macOS pool and the feedback delay, not money.
 on:
-  push:
-    branches: [develop]
   pull_request:
-    # `ready_for_review` starts the macOS jobs; `converted_to_draft` cancels them (same concurrency group).
+    branches: [develop, beta, master]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
@@ -24,8 +23,41 @@ concurrency:
 
 # macOS runner label: repository variable MACOS_RUNNER, default `macos-26` (docs/CI.md §Runners).
 jobs:
+  changes:
+    # The gate of every other job: a ready PR to develop, or a hotfix PR (it never went through develop), or a manual
+    # run. Skipped → every job is skipped, and a skipped required check counts as passed (docs-only PRs, drafts).
+    name: Ready PR gate + changes
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft
+          && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      # Detection failure → empty output → `true`: the macOS jobs run rather than being skipped silently.
+      kit: ${{ steps.diff.outputs.kit || 'true' }}
+      app: ${{ steps.diff.outputs.app || 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: diff
+        name: Does this change touch the engine, the app or this workflow?
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # No pipe into grep -q: SIGPIPE + pipefail can turn a match into a miss on a large diff.
+          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
+          if grep -qE '^(Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
+          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
+            echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
+
   lint:
     name: SwiftLint
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     container: ghcr.io/realm/swiftlint:0.65.1
@@ -44,6 +76,7 @@ jobs:
     # pre-commit is pinned by version, its own dependencies are not hash-pinned: accepted on a public repository
     # (no secret in this job, read-only token).
     name: pre-commit
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -56,6 +89,7 @@ jobs:
 
   kdbxkit-linux:
     name: KDBXKit tests (Linux)
+    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container: swift:6.2
@@ -65,45 +99,14 @@ jobs:
       - run: swift --version
       - run: swift test --package-path Packages/KDBXKit --parallel
 
-  changes:
-    name: Detect code changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      kit: ${{ steps.diff.outputs.kit }}
-      app: ${{ steps.diff.outputs.app }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { fetch-depth: 0, persist-credentials: false }
-      - id: diff
-        name: Does this change touch the engine, the app or this workflow?
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          if [ "$EVENT" != "pull_request" ]; then
-            echo "kit=true" >> "$GITHUB_OUTPUT"; echo "app=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          # No pipe into grep -q: SIGPIPE + pipefail can turn a match into a miss on a large diff.
-          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
-          if grep -qE '^(Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
-            echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
-          if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
-            echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
-
   kdbxkit-apple:
     name: KDBXKit tests (macOS) + iOS build
     needs: changes
-    # Skipped (counts as passed) when the PR leaves the engine alone; runs anyway if change detection failed.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.kit == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || vars.MACOS_RUNNER || 'macos-26' }}
+    # Skipped (counts as passed) when the PR leaves the engine alone.
+    if: ${{ needs.changes.outputs.kit == 'true' }}
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
-      - name: Draft PR (macOS jobs run when the PR is marked ready for review)
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (docs/CI.md)."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: xcodebuild -version && swift --version
@@ -118,16 +121,11 @@ jobs:
   app:
     name: App build + tests (iPhone, iPad simulators)
     needs: changes
-    # Same gate as the engine job: skipped when the PR touches neither App/ nor Packages/; runs if detection failed.
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.app == 'true') }}
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ubuntu-latest' || vars.MACOS_RUNNER || 'macos-26' }}
+    # Skipped (counts as passed) when the PR touches neither App/ nor Packages/.
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
     timeout-minutes: 45
     steps:
-      - name: Draft PR (macOS jobs run when the PR is marked ready for review)
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
-        run: |
-          echo "::error title=Draft PR::macOS jobs run when the PR is marked ready for review (docs/CI.md)."
-          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: xcodebuild -version
@@ -154,3 +152,16 @@ jobs:
           xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix
           -destination "id=$IPHONE" -destination "id=$IPAD"
           -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+
+  dependency-review:
+    # SCA on the PR's dependency changes (GitHub dependency graph: Package.resolved, workflow actions). Fails on a
+    # known high or critical vulnerability. Continuous alerts on the default branch: Dependabot alerts.
+    name: Dependency review
+    needs: changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

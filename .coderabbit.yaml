@@ -13,6 +13,20 @@ reviews:
     auto_pause_after_reviewed_commits: 2  # default 5: "Pause automatic reviews after this many reviewed commits
                                           # since the last pause. Set to 0 to disable." Backstop if the line above
                                           # is turned back on.
+    # Base branches: the default branch (develop) is always included. beta and master are not listed: a promotion
+    # (develop → beta, beta → master) carries code already reviewed on develop. A hotfix PR to beta/master gets its
+    # review from .github/workflows/coderabbit-trigger.yml (`@coderabbitai review`), which also covers the OSS tier
+    # giving no automatic review to a repository under 10 stars.
+  # Generated, vendored or binary files: nothing to review.
+  path_filters:
+    - "!.harness/**"            # vendored copy of the Belayline harness (harness-sync.sh)
+    - "!**/*.png"
+    - "!**/*.jpg"
+    - "!**/*.svg"
+    - "!**/*.excalidraw"
+    - "!**/*.xcassets/**"
+    - "!**/Package.resolved"
+    - "!Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/**"   # synthetic binary databases (MANIFEST.md per folder)
   profile: assertive
   high_level_summary: true
   poem: false
