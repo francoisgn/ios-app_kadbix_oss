@@ -75,12 +75,15 @@ Not stated on the page: which word lists the passphrase values use, and what "im
 ## Wi-Fi WPA2-Personal passphrase (IEEE 802.11i)
 
 The rule is the "pass-phrase to PSK mapping" of IEEE Std 802.11i-2004 (Annex H.4.1 per Wikipedia's citation of the
-standard, below). No edition of the standard itself has been read: IEEE's pages refuse automated access, and
-802.11-2024 is the only edition offered free (IEEE GET Program, with an IEEE account), per
+standard, below). No edition of the standard itself has been read. The IEEE Xplore download pages refused this
+session's automated fetches (observed 2026-12-09), and 802.11-2024 is the only edition offered free ("Access via the
+IEEE Get Program"; the download asked for an IEEE account sign-in when tried, observed, not stated on the page), per
 https://standards.ieee.org/ieee/802.11/10548/ (read 2026-12-09). 802.11-2020 is superseded and sold
 (https://standards.ieee.org/ieee/802.11/7028/).
 
-What has been read is the annex as quoted, set apart and introduced "(from 802.11i)", in a CWNP white paper: Devin
+What has been read is the annex as quoted in a CWNP white paper: the first three rows below are a block introduced
+"(from 802.11i)"; the formula follows "The formula used by the 802.11i standard for deriving a PSK from a passphrase is
+as follows:"; the page 9 rows follow "Here, the following assumptions apply:". The paper: Devin
 Akin, "802.11i Authentication and Key Management (AKM) White Paper", Planet3 Wireless / The CWNP Program, May 2005,
 https://www.cwnp.com/uploads/802-11i_key_management.pdf (read 2026-12-09), pages 8–9:
 
@@ -95,8 +98,9 @@ https://www.cwnp.com/uploads/802-11i_key_management.pdf (read 2026-12-09), pages
 
 Wikipedia, "Wi-Fi Protected Access" (https://en.wikipedia.org/wiki/Wi-Fi_Protected_Access, read 2026-12-09) states the
 same range, citing "IEEE Std. 802.11i-2004, Annex H.4.1". Both are secondary: a preset cites them as such until the
-annex of a current edition (802.11-2024) is read; the "2.5 bits per character" figure is for human-chosen pass-phrases,
-not for random ones.
+annex of a current edition (802.11-2024) is read. Kadbix's reading (an interpretation; the source only says a
+pass-phrase "typically has about 2.5 bits of security per character"): the figure describes human-chosen pass-phrases,
+not random ones.
 
 ## What follows for Kadbix (proposals; owner decisions on #135, #136)
 
