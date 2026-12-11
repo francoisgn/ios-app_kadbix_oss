@@ -41,12 +41,13 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 
 ## CodeRabbit
 
-`.coderabbit.yaml`: never a draft, one review per ready head (no incremental review), vendored and binary files
-filtered out. The free OSS tier gives no automatic review to a repository under 10 stars, so
-`coderabbit-trigger.yml` posts `@coderabbitai review` on a ready PR to `develop` (or a hotfix PR), once per burst of
-pushes; Dependabot and fork PRs are skipped. It uses the secret `CODERABBIT_TRIGGER_TOKEN` when present
-(fine-grained token of the owner, this repository only, "Pull requests: write"), the `GITHUB_TOKEN` otherwise: if
-CodeRabbit ignores the comment of `github-actions[bot]`, create that secret.
+`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out. The free OSS tier
+gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
+**once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
+commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
+Dependabot and fork PRs are skipped. It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained token of the owner,
+"Pull requests: write"): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
+secret the job only prints a notice.
 
 ## Runners and minutes
 
