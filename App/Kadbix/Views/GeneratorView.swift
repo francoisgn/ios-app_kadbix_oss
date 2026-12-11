@@ -90,12 +90,7 @@ struct GeneratorView: View {
                 }
                 .fixedSize()
             }
-            // No `step:`: with it SwiftUI marks every step; the binding rounds to whole characters instead.
-            Slider(value: lengthValue, in: Self.lengthBounds) {
-                Text("Length")
-            } ticks: {
-                SliderTickContentForEach(landmarks, id: \.self) { (length: Double) in SliderTick(length) }
-            }
+            LengthSlider(length: $model.random.length, range: RandomPasswordOptions.lengthRange, marks: model.lengthLandmarks)
         } footer: {
             if let length = model.veryStrongLength?.formatted() {
                 Text("Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
@@ -111,15 +106,6 @@ struct GeneratorView: View {
             Text("At least one character of each chosen group. One group always stays on.")
         }
     }
-
-    private static let lengthBounds: ClosedRange<Double> =
-        Double(RandomPasswordOptions.lengthRange.lowerBound)...Double(RandomPasswordOptions.lengthRange.upperBound)
-
-    private var lengthValue: Binding<Double> {
-        Binding(get: { Double(model.random.length) }, set: { model.random.length = Int($0.rounded()) })
-    }
-
-    private var landmarks: [Double] { model.lengthLandmarks.map(Double.init) }
 
     private func groupToggle(_ title: LocalizedStringKey, _ group: WritableKeyPath<RandomPasswordOptions, Bool>) -> some View {
         Toggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))

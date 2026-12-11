@@ -26,6 +26,8 @@ CASES = [
     ("landmarks-alnum", ["uppercase", "lowercase", "digits"], False),
     ("landmarks-lowercase", ["lowercase"], False),
     ("landmarks-digits", ["digits"], False),
+    # 32 symbols, 5 bits each: 13 / 17 / 20 characters give exactly 65 / 85 / 100 bits (pins >= against >).
+    ("landmarks-symbols", ["symbols"], False),
     # Look-alikes excluded: each case's landmarks differ from the same groups with every character.
     ("landmarks-alnum-no-look-alikes", ["uppercase", "lowercase", "digits"], True),
     ("landmarks-digits-no-look-alikes", ["digits"], True),

@@ -185,8 +185,8 @@ struct PasswordGeneratorTests {
     @Test(
         "Slider landmarks: the shortest length reaching each strength (ANSSI figures, #135)",
         arguments: [
-            "landmarks-all", "landmarks-alnum", "landmarks-lowercase", "landmarks-digits", "landmarks-alnum-no-look-alikes",
-            "landmarks-digits-no-look-alikes"
+            "landmarks-all", "landmarks-alnum", "landmarks-lowercase", "landmarks-digits", "landmarks-symbols",
+            "landmarks-alnum-no-look-alikes", "landmarks-digits-no-look-alikes"
         ]
     )
     func landmarks(id: String) throws {

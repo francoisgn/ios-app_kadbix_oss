@@ -89,7 +89,8 @@ from its options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/ge
 | Very Strong / Très fort | 100 bits and more | « Fort à très fort », ≥ 100 |
 
 The length slider marks the lengths where fair, strong and very strong start for the chosen groups
-(`RandomPasswordOptions.shortestLength(for:)`; SwiftUI `SliderTick`), and its footer gives the very strong length with the
+(`RandomPasswordOptions.shortestLength(for:)`), drawn under a plain slider so that every length stays reachable
+(`LengthSlider`: native ticks snap the thumb onto or near the marks on iOS 26), and its footer gives the very strong length with the
 ANSSI 🇫🇷 credit. Past 100 bits the gain is marginal: the owner's feedback (F13, #135), not an ANSSI statement; the bar
 still grows to 128 bits.
 

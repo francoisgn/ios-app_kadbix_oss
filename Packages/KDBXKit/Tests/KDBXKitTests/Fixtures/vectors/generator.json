@@ -80,6 +80,16 @@
   "veryStrong": "31"
  },
  {
+  "id": "landmarks-symbols",
+  "group": "landmarks",
+  "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
+  "groups": "symbols",
+  "excludeLookAlikes": "false",
+  "fair": "13",
+  "strong": "17",
+  "veryStrong": "20"
+ },
+ {
   "id": "landmarks-alnum-no-look-alikes",
   "group": "landmarks",
   "source": "shortest length whose entropy reaches 65 / 85 / 100 bits (ANSSI-PG-078 v2.0, table 3); exact big-integer inclusion-exclusion outside KDBXKit, generate-landmarks.py (this folder)",
