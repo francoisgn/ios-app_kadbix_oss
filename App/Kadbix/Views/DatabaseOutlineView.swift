@@ -18,6 +18,9 @@ struct DatabaseOutlineView: View {
             }
         }
         .searchable(text: $query, prompt: Text("Search"))
+        // Queries may be fragments of what the vault holds: not learned or reshaped by the keyboard.
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
     }
 
     private var listing: some View {

@@ -79,16 +79,22 @@ public struct EntrySearch: Sendable, Equatable {
         }
     }
 
-    /// Appends `value` folded, as UTF-8: case and accents removed, then composed (NFC), so that a decomposed accent and
-    /// a precomposed one fold alike. ASCII text, most of a vault, only needs its letters lowered: the same result
-    /// without Foundation's folding, which dominates the cost of opening a large vault (docs/PERFORMANCE.md).
+    /// Appends `value` folded, as UTF-8: case and accents removed (Foundation's folding), composed (NFC) so that
+    /// canonically equivalent text folds alike (a decomposed accent, Hangul jamo), then every remaining nonspacing mark
+    /// (general category Mn: Arabic harakat, Hebrew niqqud, Thai tone marks, the Devanagari nukta), which the folding
+    /// keeps but `range(of:options: .diacriticInsensitive)` ignores. ASCII text, most of a vault, only needs its
+    /// letters lowered: the same result without Foundation's folding, which dominates the cost of opening a large vault
+    /// (docs/PERFORMANCE.md).
     static func appendFolded(_ value: String, to bytes: inout [UInt8]) {
         let utf8 = value.utf8
         if utf8.allSatisfy({ $0 < 0x80 }) {
             bytes += utf8.lazy.map { (0x41...0x5A).contains($0) ? $0 | 0x20 : $0 }
         } else {
-            bytes += value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-                .precomposedStringWithCanonicalMapping.utf8
+            let composed = value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                .precomposedStringWithCanonicalMapping
+            for scalar in composed.unicodeScalars where scalar.properties.generalCategory != .nonspacingMark {
+                bytes += scalar.utf8
+            }
         }
     }
 

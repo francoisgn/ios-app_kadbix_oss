@@ -18,21 +18,35 @@ struct EntrySearchBenchmark {
         (0..<runs).map { _ in ContinuousClock().measure(body) }.min() ?? .zero
     }
 
-    @Test("5 000 entries: the folded texts are built once; each keystroke's search ≤ 16 ms")
-    func fiveThousandEntries() throws {
-        let entries = try Self.entries()
+    /// The same entries with accented text in every plain value, so that each value goes through Foundation's folding
+    /// and the nonspacing-mark filter instead of the ASCII shortcut.
+    static func accented(_ entries: [Entry]) -> [Entry] {
+        entries.map { entry in
+            var entry = entry
+            entry.fields = entry.fields.map { field in
+                guard case .plain(let value) = field.value else { return field }
+                return EntryField(key: field.key, value: .plain(value + " Élodie café"))
+            }
+            return entry
+        }
+    }
+
+    @Test("5 000 entries, ASCII then accented: the folded texts are built once; each keystroke's search ≤ 16 ms",
+          arguments: [false, true])
+    func fiveThousandEntries(accented: Bool) throws {
+        let entries = accented ? Self.accented(try Self.entries()) : try Self.entries()
+        let label = accented ? "accented" : "ASCII"
         #expect(entries.count == 5_000)
         var texts: [EntrySearch.Text] = []
         let build = Self.best(10) { texts = entries.map(EntrySearch.Text.init) }
-        print("BENCHMARK search index 5000 entries: built in \(KDBXPayloadBenchmark.milliseconds(build)) (best of 10)")
+        print("BENCHMARK search index 5000 entries (\(label)): built in \(KDBXPayloadBenchmark.milliseconds(build)) (best of 10)")
         // No match (every value read to the end), one match, every entry, and two terms.
         for query in ["zzzz", "entry 4999", "e", "example invalid"] {
             let search = EntrySearch(query)
             var count = 0
             let elapsed = Self.best(20) { count = texts.filter(search.matches).count }
-            let unindexed = Self.best(3) { _ = entries.filter(search.matches).count }
-            print("BENCHMARK search 5000 entries \"\(query)\": \(count) found in \(KDBXPayloadBenchmark.milliseconds(elapsed)) "
-                + "(best of 20); folding every entry at each keystroke instead: \(KDBXPayloadBenchmark.milliseconds(unindexed))")
+            print("BENCHMARK search 5000 entries (\(label)) \"\(query)\": \(count) found in "
+                + "\(KDBXPayloadBenchmark.milliseconds(elapsed)) (best of 20)")
             #expect(elapsed < .milliseconds(16), "\(query)")
         }
     }

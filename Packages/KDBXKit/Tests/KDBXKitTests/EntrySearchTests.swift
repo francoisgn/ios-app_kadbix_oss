@@ -66,6 +66,35 @@ struct EntrySearchTests {
                 "a decomposed accent folds like a precomposed one")
     }
 
+    /// A word without marks and with them: Arabic harakat, Hebrew niqqud, a Thai tone mark, the Devanagari nukta
+    /// (decomposed, and the precomposed U+0958 that canonical composition decomposes).
+    static let marked: [(String, String)] = [
+        ("كتب", "كَتَبَ"), ("שלום", "שָׁלוֹם"), ("กา", "ก่า"), ("कम", "क\u{093C}म"), ("कम", "\u{0958}म")
+    ]
+
+    @Test("Nonspacing marks are ignored in every script, both ways, as Foundation's diacritic-insensitive search does")
+    func nonspacingMarks() {
+        for (plain, marked) in Self.marked {
+            #expect(EntrySearch(plain).matches(Self.entry([("Title", .plain(marked))])), "\(plain) in \(marked)")
+            #expect(EntrySearch(marked).matches(Self.entry([("Title", .plain(plain))])), "\(marked) in \(plain)")
+        }
+    }
+
+    @Test("Canonically equivalent text matches: a Hangul syllable and its conjoining jamo")
+    func canonicalEquivalence() {
+        #expect(EntrySearch("가").matches(Self.entry([("Title", .plain("\u{1100}\u{1161}"))])))
+        #expect(EntrySearch("\u{1100}\u{1161}").matches(Self.entry([("Title", .plain("가"))])))
+    }
+
+    @Test("History items are never searched: an entry whose only match is in its history is not found")
+    func historyNotSearched() {
+        var entry = Self.entry([("Title", .plain("Current title"))])
+        entry.history = [Self.entry([("Title", .plain("Former title")), ("Notes", .plain("oldnote"))])]
+        #expect(!EntrySearch("former").matches(entry))
+        #expect(!EntrySearch("oldnote").matches(EntrySearch.Text(entry)))
+        #expect(EntrySearch("current").matches(entry))
+    }
+
     @Test("ASCII values take a shortcut that folds exactly as Foundation does, every byte checked")
     func asciiFold() {
         let ascii = String((0..<128).map { Character(Unicode.Scalar(UInt8($0))) })
