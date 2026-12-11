@@ -54,7 +54,20 @@ final class VaultSession {
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
     func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
+        // The delay is chosen when the app leaves, from the vault open then (#32): only the first background counts.
+        if phase == .background, autoLock.leftAt == nil {
+            autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
+        }
         if autoLock.handle(phase, at: now) { lockOpenVault() }
+    }
+
+    /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
+    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
+    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
+    /// the shorter delay, never a longer one.
+    private var canReopenWithBiometrics: Bool {
+        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
+        return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
     }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
