@@ -108,6 +108,8 @@ exceptions, recorded here so agents do not stop on them:
 - may bypass the ruleset through a pull request in an emergency (repository admin bypass), and says why in the PR;
 - may label an issue `status: ready` without the full intent template when it is a chore or a spike;
 - decides alone on product, licence, trademark, App Store matters and third-party merges.
+- may ask an agent to merge a PR the merge gate refuses for its review verdict alone (§8 step 4,
+  `merge.owner_override`): an exception to the harness's "merge only on may merge" (CONVENTIONS.md §Pull requests).
 
 ## 7. Labels
 
@@ -136,16 +138,18 @@ merge.
    the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
    again.
 4. Never merge on a last verdict CHANGES REQUESTED: run one more round (fix, then a new verdict on the new head), or
-   the owner decides to merge anyway. The owner may ask for that merge in the agent's session; the agent then writes
-   on the PR, before merging, a comment that quotes the owner's request, its date and where it was given, and names
-   the head sha and the gate lines still missing, then merges pinned to that sha. The merge is the owner's decision
+   the owner decides to merge anyway. The owner may ask for that merge in the agent's session, in their own message
+   (a request relayed by another agent, a parent orchestrator included, does not count); the agent then writes on the
+   PR, before merging, a comment that quotes the owner's request, its date and where it was given, and names the head
+   sha and the verdict line missing, then merges pinned to that sha. The merge is the owner's decision
    (`merge.owner_override` in docs/DECISIONS.md), never the agent's. The override covers the review verdict only: it
    never bypasses a required check that is red or missing (the ruleset still applies), an unresolved conversation,
    or a security label (`type: security`) or security finding; those are settled first, as for any merge.
 5. Any commit after an APPROVED, even a nit or a wording fix, needs a new verdict on the new head before the merge
    (for a form-only delta, a short confirmation by the same reviewer: REVIEW-ROUNDS.md §Convergence, "Re-check
    after an approval").
-   This holds until the harness accepts declared nit commits (Belayline #230).
+   This holds until a harness update brings declared nit commits (Belayline #233, closed 2026-12-09; not in the vendored
+   0.5.0, #151).
 
 ## 9. Definition of done
 
@@ -175,4 +179,5 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
   a single maintainer, releases tagged on `master`; workflows that run from the default branch then just work.
 - **Third-party intake** (`intake.yml`, labels `third-party`, `external: ready`): not in the harness; the project is
   public and wants outside contributions reviewed by the owner first.
-- **Owner exceptions** (§6) on top of the harness's consequential-action rule.
+- **Owner exceptions** (§6) on top of the harness's consequential-action rule, including the owner-requested merge
+  past a review verdict (§8 step 4) where the harness says "merge only on may merge".
