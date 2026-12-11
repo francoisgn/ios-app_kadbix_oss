@@ -53,7 +53,7 @@ struct MyVaultsView: View {
         .toolbar {
             // Three visible buttons, larger, none in a "…" overflow menu (owner feedback F9, #131): sort, Files,
             // generator. `.imageScale` and `.controlSize` leave a toolbar glyph unchanged; a font on the image is
-            // honoured (measured: 60 → 77 px tall on an iPhone 17 Pro Max, PR #141).
+            // honoured (measured per glyph on an iPhone 17 Pro Max: about +27 %, folder 59 → 75 px; PR #141).
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {
                     Picker("Sort", selection: Binding(get: { vaults.library.sort }, set: { vaults.setSort($0) })) {

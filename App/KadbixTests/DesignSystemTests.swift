@@ -55,6 +55,7 @@ struct DesignSystemTests {
         }
     }
 
+    @MainActor
     @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
@@ -63,6 +64,8 @@ struct DesignSystemTests {
         // The font is what the bar honours; `.imageScale` had no visible effect (Fable review of #141, measured).
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
         #expect(try Self.count(#"ToolbarIcon\(title: "[^"]+", symbol: \.(sort|openVault|generator)\)"#, in: text) == 3)
+        // The body applies it: without `.font(Self.font)` the glyphs fall back to the bar's size (review round 2).
+        #expect(try Self.count(#"\.font\(Self\.font\)"#, in: text) == 1)
         #expect(ToolbarIcon.font == .title2)
     }
 
