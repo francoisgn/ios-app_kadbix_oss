@@ -10,6 +10,17 @@ import Testing
 @MainActor
 @Suite("Entry detail", .timeLimit(.minutes(1)))
 struct EntryDetailTests {
+    @Test("Modified and created read as footer text, not as field rows (owner feedback F23, #165)")
+    func datesInFooter() throws {
+        let view = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Kadbix/Views/EntryDetailView.swift")
+        let text = try String(contentsOf: view, encoding: .utf8)
+        // A section with no rows whose footer holds both dates.
+        let footer = #"Section \{\s*\} footer: \{(?:\n[^\n]*){1,8}?Text\("Modified [^\n]*(?:\n[^\n]*){1,4}?Text\("Created "#
+        #expect(text.matches(of: try Regex(footer)).count == 1)
+        #expect(text.matches(of: try Regex(#"Text\("(Modified|Created) "#)).count == 2, "each date written once")
+    }
+
     static func outline() throws -> DatabaseOutline {
         try DatabaseOpener.open(
             DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),

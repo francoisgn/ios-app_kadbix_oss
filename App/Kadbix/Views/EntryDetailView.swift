@@ -44,12 +44,17 @@ struct EntryDetailView: View {
                     }
                 }
                 if detail.modified != nil || detail.created != nil {
+                    // The dates are information about the entry, not fields: footer text like the copy note above,
+                    // so they never read as rows (owner feedback F23, #165).
                     Section {
-                        if let modified = detail.modified {
-                            Text("Modified \(modified, format: .dateTime)").foregroundStyle(.secondary)
-                        }
-                        if let created = detail.created {
-                            Text("Created \(created, format: .dateTime)").foregroundStyle(.secondary)
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            if let modified = detail.modified {
+                                Text("Modified \(modified, format: .dateTime)")
+                            }
+                            if let created = detail.created {
+                                Text("Created \(created, format: .dateTime)")
+                            }
                         }
                     }
                 }
