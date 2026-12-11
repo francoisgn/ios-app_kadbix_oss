@@ -32,8 +32,10 @@ Engine `Packages/KDBXKit` (UI-free, builds on Linux), app in `App/Kadbix.xcodepr
 - Token economy: read selectively, one issue per session, write the state on the issue/PR before compacting or starting a fresh session (AGENTS.md §4).
 
 ## Branches and CI
-Model B: `master` is the protected integration and default branch; squash merges. Draft PRs run Linux jobs only;
-"Ready for review" runs macOS (docs/CI.md). Owner exceptions: AGENTS.md §6.
+Model A ([docs/RELEASE.md](docs/RELEASE.md)): work branches → PR (squash) → **`develop`** (integration and default
+branch) → PR (merge commit) → `beta` (TestFlight, Xcode Cloud) → PR (merge commit) → `master` (App Store).
+Never work on `beta` or `master`; `hotfix/*` from `master` only. Promotions are the owner's. Draft PRs run Linux
+jobs only; "Ready for review" runs macOS (docs/CI.md). Owner exceptions: AGENTS.md §6.
 
 ## Project-specific labels
 `area:` (format, crypto, storage, app, autofill, security, ci, docs), `external: ready`, `third-party`,

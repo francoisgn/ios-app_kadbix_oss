@@ -8,7 +8,7 @@ name: Harness
 # Integration branch that is not the default branch: harness-relay.yml on the default branch runs `issue` and `flow`.
 on:
   push:
-    branches: [master]   # the project's default and integration branch (model B)
+    branches: [develop]   # the project's default and integration branch (model A)
     paths: [.harness/labels.json, .github/labels.local.json, .github/repo-settings.json]
   issues:
     types: [opened, edited, labeled, unlabeled, reopened, closed]
@@ -49,13 +49,12 @@ jobs:
     uses: francoisgn/belayline-agentic-harness/.github/workflows/pr-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
     with:
       # Model A (develop → beta → master). Model B (one integration branch): leave empty.
-      flow: ""   # model B: one integration branch (master)
+      flow: "beta:develop beta:hotfix/* master:beta master:hotfix/*"   # model A (docs/RELEASE.md)
       # Ledger (CONVENTIONS.md §Ledger): "ledger" if the project keeps one, otherwise empty. The `### Ledger` section
       # is the entry; this label is never asked of the author (the steward writes `ledger: done`).
       ledger-label: ""
-      # Integration branch of .harness/config.json: warns if it is not the default branch (needs a harness version
-      # that has this input; uncomment after the next version bump).
-      # integration-branch: "develop"
+      # Integration branch of .harness/config.json: warns if it is not the default branch.
+      integration-branch: "develop"
 
   # Repository settings "as code" (.github/repo-settings.json): applied on push, drift checked on Monday.
   # Secret REPO_ADMIN_TOKEN (fine-grained, this repository only, "Administration: write"); missing → warning only.

@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop   # integration branch (model A); beta and master only receive promotions
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }  # let a freshly published version age before it is proposed
     labels: ["dependencies", "area: ci"]
