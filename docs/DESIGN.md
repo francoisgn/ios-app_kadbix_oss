@@ -63,7 +63,7 @@ specular, clear look) needs the Icon Composer app: pending (#30), see HIG
 
 | Screen | Glass (functional layer) | Content layer | Primary action | Decision | HIG |
 |---|---|---|---|---|---|
-| My Vaults (`MyVaultsView`, home) | Navigation bar, toolbar ("Open Vault", sort menu) | `List`: pinned section, other vaults; rows with storage, place, dates, size, state; empty state | "Open Vault", `.glassProminent` in the empty state only (the exception above); with vaults, the toolbar button | Kept standard; swipe and context menus for pin, hide, check, locate, remove; the check state is a symbol + VoiceOver label, colour never alone | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
+| My Vaults (`MyVaultsView`, home) | Navigation bar; toolbar: Sort · Open Vault · Generator, all three visible in one primary group, symbols drawn large, no "…" overflow (owner feedback F9, #131) | `List`: pinned section, other vaults; rows with storage, place, dates, size, state; empty state | "Open Vault", `.glassProminent` in the empty state only (the exception above); with vaults, the toolbar button | Kept standard; swipe and context menus for pin, hide, check, locate, remove; the check state is a symbol + VoiceOver label, colour never alone | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
 | Unlock (`UnlockView`) | Navigation bar, toolbar | `Form` with the password field | "Unlock", `.glassProminent` in the form (the exception above) | Kept standard, one glass action; "Cancel" while opening is a plain button | [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Text fields](https://developer.apple.com/design/human-interface-guidelines/text-fields) |
 | Vault outline (`DatabaseOutlineView`) | Navigation bar, toolbar ("Lock") | `List` with expandable groups | none (browsing screen) | Kept standard; search and adaptive root arrive with LOT-024 | [Lists and tables](https://developer.apple.com/design/human-interface-guidelines/lists-and-tables), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars) |
 | Generator (`GeneratorView`, sheet from My Vaults' toolbar; later from the entry editor, #39) | Navigation bar (close: a cross), Regenerate and Copy as bordered buttons on one row (content layer); "Use Password" pinned at the bottom from the editor | `Form`: type (password / passphrase) first; value, strength (words + bits + bar), Regenerate · Copy; length or words; groups or separator, capitals, digit | Standalone: none prominent (Copy, a bordered button: local-only pasteboard entry that expires); from the editor: "Use Password", `.glassProminent` | The value is masked while the app is not active (app switcher snapshot); the last character group cannot be switched off (footer says why); strength in words, colour never alone | [Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons), [Sheets](https://developer.apple.com/design/human-interface-guidelines/sheets) |
@@ -76,14 +76,28 @@ iPhone Duo simulator (unfolded size): the outline list leaves a wider margin on 
 
 ## Password strength
 
-Project thresholds (#97; a project choice, not an owner decision), on the exact entropy the generator computes from its
-options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/generator.json`):
+Thresholds from ANSSI (owner decision 2026-12-09, #135; `generator.strength_reference` in docs/DECISIONS.md): the
+« taille de clé équivalente en bits » of the guide [ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) v2.0, table 3 p. 28, quoted in
+[PASSWORD-RECOMMENDATIONS.md](research/PASSWORD-RECOMMENDATIONS.md). Applied to the exact entropy the generator computes
+from its options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/generator.json`):
 
-| Label (EN / FR) | Entropy |
-|---|---|
-| Weak / Faible | under 40 bits |
-| Fair / Moyen | 40 to under 60 bits |
-| Strong / Fort | 60 to under 80 bits |
-| Very Strong / Très fort | 80 bits and more |
+| Label (EN / FR) | Entropy | ANSSI table 3 |
+|---|---|---|
+| Weak / Faible | under 65 bits | below « Faible à moyen » |
+| Fair / Moyen | 65 to under 85 bits | « Faible à moyen », ≈ 65 |
+| Strong / Fort | 85 to under 100 bits | « Moyen à fort », ≈ 85 |
+| Very Strong / Très fort | 100 bits and more | « Fort à très fort », ≥ 100 |
+
+The length slider marks the lengths where fair, strong and very strong start for the chosen groups
+(`RandomPasswordOptions.shortestLength(for:)`), drawn under the thumb's path of a plain slider so that every length
+stays reachable (`LengthSlider`: native ticks snap the thumb onto or near the marks on iOS 26). The recommended mark,
+very strong (100 bits), is taller and wider than the other two and in the accent colour (shape, not colour alone).
+VoiceOver moves the slider one length per swipe and reads the length. The footer gives the very strong length with the
+ANSSI 🇫🇷 credit. Past 100 bits the gain is marginal: the owner's feedback (F13, #135), not an ANSSI statement; the bar
+still grows to 128 bits.
+
+Visible effect of the change from the former 40 / 60 / 80 bits: the default passphrase (6 EFF words, 6·log2(7776) ≈
+77.5 bits) reads Fair (it read Strong), 7 words (≈ 90.5 bits) Strong, 8 words (≈ 103.4 bits) Very Strong, 3 words (≈
+38.8 bits) Weak; the default password (20 characters, the four groups, ≈ 130.9 bits) stays Very Strong.
 
 The label is always written next to the bar: colour never carries it alone.

@@ -59,6 +59,80 @@ struct AutoLockTests {
         #expect(policy.handle(.background, at: Self.at(0)))
     }
 
+    @Test("Delay: 30 s when Face ID / Touch ID can reopen the vault, 60 s when it needs the password (owner, #32)")
+    func delays() {
+        #expect(AutoLock.delay(canReopenWithBiometrics: true) == .seconds(30))
+        #expect(AutoLock.delay(canReopenWithBiometrics: false) == .seconds(60))
+    }
+
+    @Test("The session picks the delay from the open vault: biometrics on → 30 s, password → 60 s, biometry off → 60 s")
+    func sessionDelayFollowsBiometrics() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        // Password only (the offer still up): 31 s away stays open, 60 s locks.
+        session.scenePhaseChanged(.background, at: Self.at(0))
+        session.scenePhaseChanged(.active, at: Self.at(31))
+        #expect(session.hasOpenVault, "password vault: 31 s is within 60 s")
+        session.scenePhaseChanged(.background, at: Self.at(40))
+        session.scenePhaseChanged(.active, at: Self.at(100))
+        #expect(session.unlock.phase == .locked, "password vault: 60 s locks")
+        // Biometrics accepted on the next unlock: 30 s locks.
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.acceptBiometricOffer()
+        session.scenePhaseChanged(.background, at: Self.at(200))
+        session.scenePhaseChanged(.active, at: Self.at(229))
+        #expect(session.hasOpenVault, "biometric vault: 29 s is within 30 s")
+        session.scenePhaseChanged(.background, at: Self.at(300))
+        session.scenePhaseChanged(.active, at: Self.at(330))
+        #expect(session.unlock.phase == .locked, "biometric vault: 30 s locks")
+        // Biometry turned off on the device: the password is needed again, so 60 s.
+        await BiometricUnlockTests.unlock(session, with: "right")
+        store.kind = nil
+        session.scenePhaseChanged(.background, at: Self.at(400))
+        session.scenePhaseChanged(.active, at: Self.at(431))
+        #expect(session.hasOpenVault, "biometry unavailable: 31 s is within 60 s")
+        session.scenePhaseChanged(.background, at: Self.at(440))
+        session.scenePhaseChanged(.active, at: Self.at(500))
+        #expect(session.unlock.phase == .locked, "biometry unavailable: 60 s locks")
+    }
+
+    @Test("Face ID declined (opted out): the password is needed, so 60 s")
+    func declinedKeepsPasswordDelay() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.declineBiometricOffer()
+        #expect(session.vaults.library.records.first?.biometrics == .declined)
+        session.scenePhaseChanged(.background, at: Self.at(0))
+        session.scenePhaseChanged(.active, at: Self.at(31))
+        #expect(session.hasOpenVault, "declined: 31 s is within 60 s")
+        session.scenePhaseChanged(.background, at: Self.at(40))
+        session.scenePhaseChanged(.active, at: Self.at(100))
+        #expect(session.unlock.phase == .locked, "declined: 60 s locks")
+    }
+
+    @Test("The delay chosen when the app first leaves holds through a second background (inactive in between)")
+    func delayFixedAtFirstBackground() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.acceptBiometricOffer()
+        session.scenePhaseChanged(.background, at: Self.at(0))
+        // Biometry goes away while the app is away: a second background must not re-choose 60 s.
+        store.kind = nil
+        session.scenePhaseChanged(.inactive, at: Self.at(5))
+        session.scenePhaseChanged(.background, at: Self.at(6))
+        session.scenePhaseChanged(.active, at: Self.at(30))
+        #expect(session.unlock.phase == .locked, "30 s chosen at the first background still applies")
+    }
+
     @Test("The cover is up whenever the scene is not active")
     func cover() {
         #expect(!PrivacyCover.covers(.active))
@@ -77,7 +151,7 @@ struct AutoLockTests {
         session.scenePhaseChanged(.active, at: Self.at(10))
         #expect(session.hasOpenVault, "back within the delay")
         session.scenePhaseChanged(.background, at: Self.at(20))
-        session.scenePhaseChanged(.active, at: Self.at(20).advanced(by: AutoLock.defaultDelay))
+        session.scenePhaseChanged(.active, at: Self.at(20).advanced(by: AutoLock.passwordDelay))
         #expect(session.unlock.phase == .locked)
         await VaultSessionTests.unlockAndWait(session)
         #expect(session.hasOpenVault)

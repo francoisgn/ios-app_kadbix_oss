@@ -26,7 +26,7 @@ struct EntryDetailView: View {
                         ForEach(detail.fields) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
                     } footer: {
                         VStack(alignment: .leading, spacing: 8) {
-                            let lifetime = SecurePasteboard.lifetimeText
+                            let lifetime = SecurePasteboard.lifetimeText()
                             Text("Tap a field to copy it. The copy stays on this device and is cleared after \(lifetime).")
                             if last == .fields { datesFooter(detail) }
                         }

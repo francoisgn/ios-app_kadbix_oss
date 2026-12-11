@@ -182,6 +182,32 @@ struct PasswordGeneratorTests {
         #expect(PasswordStrength(entropyBits: strong) == .veryStrong)
     }
 
+    @Test(
+        "Slider landmarks: the shortest length reaching each strength (ANSSI figures, #135)",
+        arguments: [
+            "landmarks-all", "landmarks-alnum", "landmarks-lowercase", "landmarks-digits", "landmarks-symbols",
+            "landmarks-alnum-no-look-alikes", "landmarks-digits-no-look-alikes"
+        ]
+    )
+    func landmarks(id: String) throws {
+        let vector = try Self.vector(id)
+        let groups = Set(vector.string("groups").split(separator: ",").map(String.init))
+        let options = RandomPasswordOptions(
+            uppercase: groups.contains("uppercase"), lowercase: groups.contains("lowercase"), digits: groups.contains("digits"),
+            symbols: groups.contains("symbols"), excludeLookAlikes: vector.string("excludeLookAlikes") == "true")
+        #expect(options.shortestLength(for: .fair) == vector.int("fair"))
+        #expect(options.shortestLength(for: .strong) == vector.int("strong"))
+        #expect(options.shortestLength(for: .veryStrong) == vector.int("veryStrong"))
+        #expect(options.shortestLength(for: .weak) == RandomPasswordOptions.lengthRange.lowerBound)
+    }
+
+    @Test("Landmarks: none without a group; each level starts at its ANSSI figure")
+    func landmarksOutOfReach() {
+        #expect(RandomPasswordOptions().shortestLength(for: .fair) == nil)
+        #expect(PasswordStrength.veryStrong.minimumBits == 100)
+        #expect(PasswordStrength.weak.minimumBits == 0)
+    }
+
     @Test("Generated values never show in descriptions (AGENTS.md §3.8)")
     func noLeak() throws {
         var rng = SplitMix64(state: 9)

@@ -371,6 +371,16 @@
         }
       }
     },
+    "Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repères aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
+          }
+        }
+      }
+    },
     "Modified %@": {
       "localizations": {
         "fr": {

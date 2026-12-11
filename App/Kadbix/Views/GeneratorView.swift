@@ -76,7 +76,7 @@ struct GeneratorView: View {
             }
             .foregroundStyle(.primary)
             if copied {
-                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
+                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText()).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -90,10 +90,13 @@ struct GeneratorView: View {
                 }
                 .fixedSize()
             }
-            Slider(
-                value: Binding(get: { Double(model.random.length) }, set: { model.random.length = Int($0.rounded()) }),
-                in: Double(RandomPasswordOptions.lengthRange.lowerBound)...Double(RandomPasswordOptions.lengthRange.upperBound), step: 1
-            ) { Text("Length") }
+            LengthSlider(
+                length: $model.random.length, range: RandomPasswordOptions.lengthRange, marks: model.lengthLandmarks,
+                recommended: model.veryStrongLength)
+        } footer: {
+            if let length = model.veryStrongLength?.formatted() {
+                Text("Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
+            }
         }
         Section {
             groupToggle("Upper Case (A–Z)", \.uppercase)
@@ -196,7 +199,7 @@ struct StrengthMeter: View {
 }
 
 extension PasswordStrength {
-    /// What the user is told (thresholds in KDBXKit: under 40, 60, 80 bits).
+    /// What the user is told (thresholds in KDBXKit, from ANSSI: under 65, 85, 100 bits).
     var label: LocalizedStringKey {
         switch self {
         case .weak: "Weak"

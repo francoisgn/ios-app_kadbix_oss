@@ -116,3 +116,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
         }
     }
 }
+
+import SwiftUI
+
+extension KadbixSymbol {
+    /// The symbol as an image, for views that take the symbol as a value (`ToolbarIcon`).
+    var image: Image { Image(systemName: name) }
+}

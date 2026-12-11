@@ -7,18 +7,26 @@ import SwiftUI
 /// "The scene isn't currently visible in the UI"; `.inactive`: "The scene is in the foreground but should pause its
 /// work" (SwiftUI, read 2026-12-07). Time is measured with `ContinuousClock`, "a clock that measures time that always
 /// increments and does not stop incrementing while the system is asleep" (Swift standard library, read 2026-12-07):
-/// changing the date in Settings cannot shorten the time away (review round 1). The delay is provisional until the
-/// owner decides (#32).
+/// changing the date in Settings cannot shorten the time away (review round 1). Delays: owner decision 2026-12-09
+/// (#32, docs/DECISIONS.md `security.autolock_delay`).
 @MainActor
 final class AutoLock {
-    /// Default delay after leaving the app (provisional, #32).
-    static let defaultDelay = Duration.seconds(60)
+    /// Delay after leaving the app when Face ID / Touch ID can reopen the vault (a quick round trip costs a glance).
+    static let biometricDelay = Duration.seconds(30)
+    /// Delay after leaving the app when reopening needs the password.
+    static let passwordDelay = Duration.seconds(60)
 
-    let delay: Duration
+    /// The delay for the open vault: shorter when biometrics can reopen it.
+    static func delay(canReopenWithBiometrics: Bool) -> Duration {
+        canReopenWithBiometrics ? biometricDelay : passwordDelay
+    }
+
+    /// The delay in force; the session sets it when the app leaves, from the vault that is open then.
+    var delay: Duration
     /// When the app entered the background, while it is away.
     private(set) var leftAt: ContinuousClock.Instant?
 
-    init(delay: Duration = AutoLock.defaultDelay) {
+    init(delay: Duration = AutoLock.passwordDelay) {
         self.delay = delay
     }
 

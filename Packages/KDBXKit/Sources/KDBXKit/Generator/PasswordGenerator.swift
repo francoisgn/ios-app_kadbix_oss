@@ -9,18 +9,26 @@ public enum PasswordGeneratorError: Error, Equatable, Sendable {
     case wordListUnavailable
 }
 
-/// Strength label of a generated password, from its entropy (project thresholds, #97 and docs/DESIGN.md §Password strength).
+/// Strength label of a generated password, from its entropy. Thresholds: the « taille de clé équivalente en bits » of
+/// ANSSI's guide ANSSI-PG-078 v2.0 (08/10/2021), table 3 p. 28 (≈ 65, ≈ 85, ≥ 100 bits); owner decision 2026-12-09
+/// (#135, docs/DECISIONS.md `generator.strength_reference`), quotes in docs/research/PASSWORD-RECOMMENDATIONS.md.
 public enum PasswordStrength: Int, Comparable, Sendable, CaseIterable {
     case weak, fair, strong, veryStrong
 
-    /// Weak below 40 bits, fair below 60, strong below 80, very strong from 80.
-    public init(entropyBits: Double) {
-        switch entropyBits {
-        case ..<40: self = .weak
-        case ..<60: self = .fair
-        case ..<80: self = .strong
-        default: self = .veryStrong
+    /// The entropy at which this level starts, in bits: weak below 65, fair below 85, strong below 100, very strong
+    /// from 100.
+    public var minimumBits: Double {
+        switch self {
+        case .weak: 0
+        case .fair: 65
+        case .strong: 85
+        case .veryStrong: 100
         }
+    }
+
+    /// The highest level whose minimum the entropy reaches.
+    public init(entropyBits: Double) {
+        self = Self.allCases.last { entropyBits >= $0.minimumBits } ?? .weak
     }
 
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -94,6 +102,17 @@ public struct RandomPasswordOptions: Sendable, Equatable {
     /// group, since the generator draws uniformly among exactly those strings.
     public var entropyBits: Double {
         Self.validStringsLog2(groupSizes: groups.map(\.count), length: clampedLength)
+    }
+
+    /// The shortest length in `lengthRange` whose entropy, with these groups, reaches `strength` (the slider's
+    /// landmarks, #135); nil when no group is chosen or no length reaches it. Entropy grows with the length.
+    public func shortestLength(for strength: PasswordStrength) -> Int? {
+        guard !groups.isEmpty else { return nil }
+        var options = self
+        return Self.lengthRange.first { length in
+            options.length = length
+            return options.entropyBits >= strength.minimumBits
+        }
     }
 
     /// log2 of the count of strings of `length` over disjoint groups of these sizes holding each group at least once:

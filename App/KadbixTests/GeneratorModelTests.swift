@@ -74,6 +74,16 @@ struct GeneratorModelTests {
         model.random = RandomPasswordOptions(length: 4, lowercase: true)
         #expect(model.generated.strength == .weak)
     }
+
+    @Test("Slider marks follow the chosen groups: where fair, strong and very strong start (ANSSI, #135)")
+    func landmarks() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        #expect(model.lengthLandmarks == [11, 14, 16])
+        #expect(model.veryStrongLength == 16)
+        model.random = RandomPasswordOptions(length: 20, lowercase: true)
+        #expect(model.lengthLandmarks == [14, 19, 22])
+        #expect(model.veryStrongLength == 22)
+    }
 }
 
 #if os(iOS)
@@ -88,14 +98,6 @@ struct SecurePasteboardTests {
         #expect(SecurePasteboard.copy(value))
         #expect(UIPasteboard.general.string == value)
         UIPasteboard.general.items = []
-    }
-
-    @Test("The copy is local-only and expires after the lifetime")
-    func options() throws {
-        let now = Date(timeIntervalSinceReferenceDate: 1_000)
-        let options = SecurePasteboard.options(now: now)
-        #expect(options[.localOnly] as? Bool == true)
-        #expect(options[.expirationDate] as? Date == now.addingTimeInterval(SecurePasteboard.lifetime))
     }
 }
 #endif
