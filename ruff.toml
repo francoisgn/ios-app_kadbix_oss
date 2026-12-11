@@ -1,7 +1,5 @@
 # Ruff for the Python fixture generators (pre-commit, #154). The rule set is pinned here so that a user-level Ruff
 # configuration on a contributor's machine never changes the result: Ruff's default rules (pyflakes and the
 # pycodestyle errors), lint only; the scripts are not reformatted.
-line-length = 120
-
 [lint]
 select = ["E4", "E7", "E9", "F"]

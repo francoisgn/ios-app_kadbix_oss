@@ -133,6 +133,9 @@ finish() {
 step "SwiftLint" "swiftlint" "Packages/* App/* .swiftlint.yml" <<'CMD'
 swiftlint lint --strict --quiet
 CMD
+step "pre-commit hooks" "pre-commit" "" <<'CMD'
+pre-commit run --all-files
+CMD
 step "KDBXKit tests (Linux)" "swift" "Packages/*" <<'CMD'
 swift test --package-path Packages/KDBXKit --parallel
 CMD

@@ -11,6 +11,10 @@ repos:
       - id: check-json
       - id: check-merge-conflict
       - id: check-added-large-files
+        # Every tracked file, not only the added ones. The two attachment fixtures (2.6 and 3.1 MB, a large
+        # attachment on purpose) are the only exceptions, named one by one so a new large file still fails.
+        args: [--enforce-all]
+        exclude: ^Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/(keepass-2\.62|keepassxc-2\.7\.10)/kdbx40-argon2d-aes-attachment\.kdbx$
       - id: detect-private-key
         # The KeeForge audit quotes PEM header names as text (PKCS#8, SEC1): no key in it.
         exclude: ^docs/specs/derived/KEEFORGE-132966f\.md$
