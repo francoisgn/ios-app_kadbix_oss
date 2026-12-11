@@ -69,10 +69,8 @@ then **Edit Workflow**:
 | Post-Actions | none (the group's automatic distribution is enough) |
 
 Watch points:
-- `DEVELOPMENT_TEAM` lives only in `App/Config/Local.xcconfig`, which git ignores (ADR 0005), so Xcode Cloud does
-  not see it. If the first archive fails with "requires a development team", decide (issue) between a
-  `ci_scripts/ci_post_clone.sh` that writes the team into `Local.xcconfig` and the team id in `Kadbix.xcconfig`
-  (a team id is not a secret).
+- `DEVELOPMENT_TEAM = 6CG7VUW5Q9` is set in `App/Config/Kadbix.xcconfig` (owner, 2026-12-11) so Xcode Cloud can
+  archive; a team id is not a secret. A fork overrides it in the git-ignored `App/Config/Local.xcconfig`.
 - Manual start from App Store Connect: the branch list is empty while the **My items** filter is ticked (commits
   are signed with the GitHub `noreply` address, which Apple does not link to the account). Untick it.
 
