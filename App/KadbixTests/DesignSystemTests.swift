@@ -56,10 +56,13 @@ struct DesignSystemTests {
     }
 
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
-    func vaultMetadataSmall() throws {
+    @MainActor func vaultMetadataSmall() throws {
         #expect(VaultRow.metadataFont == .caption2)
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
-        #expect(try Self.count(#"\.font\(Self\.metadataFont\)"#, in: text) == 2, "the modified/size group and the opened line")
+        // Each line pinned on its own: the modified/size group (the `ViewThatFits`) and the opened line.
+        let group = #"ViewThatFits\(in: \.horizontal\) \{(?:\n[^\n]*){1,6}?\n\s*\}\n\s*\.font\(Self\.metadataFont\)"#
+        #expect(try Self.count(group, in: text) == 1, "the modified/size group")
+        #expect(try Self.count(#"Text\("Opened [^\n]*\n\s*\.font\(Self\.metadataFont\)"#, in: text) == 1, "the opened line")
     }
 
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
