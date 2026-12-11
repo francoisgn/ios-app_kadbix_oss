@@ -10,15 +10,28 @@ import Testing
 @MainActor
 @Suite("Entry detail", .timeLimit(.minutes(1)))
 struct EntryDetailTests {
-    @Test("Modified and created read as footer text, not as field rows (owner feedback F23, #165)")
+    @Test("Modified and created read as footer text of the last section, not as field rows (owner feedback F23, #165)")
     func datesInFooter() throws {
         let view = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Kadbix/Views/EntryDetailView.swift")
         let text = try String(contentsOf: view, encoding: .utf8)
-        // A section with no rows whose footer holds both dates.
-        let footer = #"Section \{\s*\} footer: \{(?:\n[^\n]*){1,8}?Text\("Modified [^\n]*(?:\n[^\n]*){1,4}?Text\("Created "#
-        #expect(text.matches(of: try Regex(footer)).count == 1)
+        // Each date is written once, in the footer helper; every section's footer may call it, no row does.
         #expect(text.matches(of: try Regex(#"Text\("(Modified|Created) "#)).count == 2, "each date written once")
+        let helper = #"func datesFooter\([^)]*\)[^{]*\{(?:\n[^\n]*){1,6}?Text\("Modified [^\n]*(?:\n[^\n]*){1,4}?Text\("Created "#
+        #expect(text.matches(of: try Regex(helper)).count == 1)
+        #expect(text.matches(of: try Regex(#"footer: \{(?:\n[^\n]*){1,4}?datesFooter\(detail\)"#)).count == 3)
+    }
+
+    @Test("The dates go under the last section shown")
+    func lastSection() throws {
+        let entry = Entry(uuid: UUID(), tags: "a", fields: [EntryField(key: "Title", value: .plain("T"))])
+        #expect(EntryDetailView.lastSection(EntryDetail(entry)) == .tags)
+        let full = Entry(uuid: UUID(), fields: ["Title", "UserName", "Password", "URL", "Notes"].map {
+            EntryField(key: $0, value: .plain("x"))
+        })
+        #expect(EntryDetailView.lastSection(EntryDetail(full)) == .fields)
+        let some = Entry(uuid: UUID(), fields: [EntryField(key: "UserName", value: .plain("x"))])
+        #expect(EntryDetailView.lastSection(EntryDetail(some)) == .empty)
     }
 
     static func outline() throws -> DatabaseOutline {
