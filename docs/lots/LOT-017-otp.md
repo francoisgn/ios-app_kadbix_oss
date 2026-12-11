@@ -45,15 +45,22 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the legacy seed.
   HOTP from KeePass fields: 6 digits, SHA-1.
 - Fall-through: an `otp` field holding only white space counts as absent; an `otp` value that is not a URI Kadbix
-  reads (`.unsupportedFormat`: not `otpauth://totp|hotp`, or Steam) gives way to the next convention present. A
+  reads (`.unsupportedFormat`: not `otpauth://totp|hotp`, or Steam) gives way to the next convention present. The
+  URI's type is checked before its parameters, so any other type (`yaotp`, `motp`…) is `.unsupportedFormat` whatever
+  its secret holds. A
   malformed value inside the convention used (an `otpauth` URI without a secret, bad digits…) throws: a second
   convention never hides a broken first one silently. `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
 - Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
   in its encoding, digits outside 6–8, a period ≤ 0 or not a number, a negative or non-numeric counter, another
-  algorithm, a URI that is not `otpauth://totp|hotp`, a Steam variant (`encoder` parameter, or "S" as the digits of
+  algorithm, an `hotp` URI without its REQUIRED `counter` (`.invalidCounter`), a URI that is not
+  `otpauth://totp|hotp`, a Steam variant (`encoder` parameter, or "S" as the digits of
   `TOTP Settings`: both `.unsupportedFormat`). Each case has its own error (tests pair input and error).
-- An `otp` label with a raw space ("Example:alice smith") is read: spaces are percent-encoded before parsing, so the
-  result does not depend on the Foundation version.
+- An `otp` label with a raw space ("Example:alice smith") or a raw `#` ("Team #2:alice") is read: both are
+  percent-encoded before parsing, so the result does not depend on the Foundation version and a `#` does not start a
+  fragment that would swallow the parameters (the Key Uri Format has no fragment).
+- URI parameter names are read in either case (`SECRET=`, `DIGITS=`…), and so are the type and the `algorithm` value;
+  the Key Uri Format writes them in lower case (names) and upper case (algorithm values) but no source forbids
+  another case. `TimeOtp-Algorithm` is trimmed of spaces, like the number fields.
 - Secrets (AGENTS.md §3.8, "zeroed when the type allows"): the decoded secret goes into `SecretBytes` as soon as it is
   decoded (a later refusal releases and wipes it); Base32's symbol buffer, the hex digits' copy and Base64's `Data`
   are wiped; `code()` reads the stored buffer without copying it. Not wiped, because the types do not allow it: the
@@ -62,22 +69,27 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
 - Descriptions and mirrors show kind, digits and algorithm only.
 
 ## Intended differences
-- Base32 is read leniently: either case, spaces anywhere, padding optional (secrets are often typed by hand or shown
-  grouped). Still refused: other characters and lengths no byte count gives.
+- Base32 is read leniently: either case, white space anywhere (spaces, tabs, line breaks: Unicode White_Space, so a
+  `TOTP Seed` pasted with a trailing line break reads like an `otp` URI, which is trimmed), padding optional (secrets
+  are often typed by hand or shown grouped). Still refused: other characters and lengths no byte count gives.
 - Codes of fewer than 6 digits are refused (RFC 4226 minimum), though KeePass states no minimum for `TimeOtp-Length`.
 
 ## Data and compatibility
 None: nothing written. The HOTP counter is read, never incremented here.
 
 ## Tests
-`OneTimePasswordTests` (19 tests; 20 malformed cases, each paired with its error; 7 out-of-range digit counts):
-RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to 2603), RFC 4648 §10 and the Key Uri example, lenient
+`OneTimePasswordTests` (24 tests; 23 malformed cases, each paired with its error; 7 out-of-range digit counts):
+RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to 2603), four HOTP counters from 2^32 to 2^64 − 1
+(`hotp64` in `otp.json`, codes from Python's `hmac`; RFC 6238's own vectors all stay below 2^32), RFC 4648 §10 and the Key Uri example, lenient
 Base32, each convention and encoding, defaults, order (`otp` > `TimeOtp-*` > `HmacOtp-*` > legacy), fall-through,
-invalid dates, a raw space in the label, the key list, no secret in descriptions. The vectors were also checked with
+invalid dates, a raw space and a raw `#` in the label, parameter names in upper case, a trimmed `TimeOtp-Algorithm`,
+a legacy seed with a tab and a line break, other URI types falling through, the key list, no secret in descriptions. The vectors were also checked with
 Python's `hmac` before use. `OTPFixtureTests` (2 tests): the KeePassXC 2.7.6 file (KDBX 3.1) and the KeePass 2.62 file
 (`kdbx40-aeskdf-aes`) each give the `otp` URI entry (30 s, 6 digits, SHA-1) and the `TimeOtp-*` entry (60 s, 8 digits,
 SHA-256), with codes computed apart with Python's `hmac`. Mutations: dropping the 31-bit mask fails 26 checks;
-ignoring the `otp` field fails 3 tests; no fall-through fails 1 test; "S" read as digits fails 1 case. Without the
+ignoring the `otp` field fails 3 tests; no fall-through fails 1 test; "S" read as digits fails 1 case; dropping the
+counter's high 32 bits fails the 2^32 test; case-sensitive parameter names fail the upper-case test; no `counter`
+check for `hotp` fails 1 malformed case. Without the
 space encoding the raw-space test still passes on macOS: the encoding is there for other Foundation versions.
 
 ## Pending

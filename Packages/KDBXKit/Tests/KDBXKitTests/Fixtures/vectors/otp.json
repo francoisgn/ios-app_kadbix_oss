@@ -360,5 +360,41 @@
   "source": "Key Uri Format (https://github.com/google/google-authenticator/wiki/Key-Uri-Format, edited 2018-11-26): the key JBSWY3DPEHPK3PXP is the bytes 'H','e','l','l','o','!',0xDE,0xAD,0xBE,0xEF",
   "plain": "48656c6c6f21deadbeef",
   "encoded": "JBSWY3DPEHPK3PXP"
+ },
+ {
+  "id": "hotp64-4294967296",
+  "group": "hotp64",
+  "source": "Computed with Python 3 hmac (HMAC-SHA-1, RFC 4226 §5.3 truncation), secret ASCII \"12345678901234567890\", 6 digits: a counter at or above 2^32 (RFC 6238 §4.2: T larger than a 32-bit integer)",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "4294967296",
+  "digits": "6",
+  "otp": "999456"
+ },
+ {
+  "id": "hotp64-4294967297",
+  "group": "hotp64",
+  "source": "Computed with Python 3 hmac (HMAC-SHA-1, RFC 4226 §5.3 truncation), secret ASCII \"12345678901234567890\", 6 digits: a counter at or above 2^32 (RFC 6238 §4.2: T larger than a 32-bit integer)",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "4294967297",
+  "digits": "6",
+  "otp": "108930"
+ },
+ {
+  "id": "hotp64-9223372036854775813",
+  "group": "hotp64",
+  "source": "Computed with Python 3 hmac (HMAC-SHA-1, RFC 4226 §5.3 truncation), secret ASCII \"12345678901234567890\", 6 digits: a counter at or above 2^32 (RFC 6238 §4.2: T larger than a 32-bit integer)",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "9223372036854775813",
+  "digits": "6",
+  "otp": "988412"
+ },
+ {
+  "id": "hotp64-18446744073709551615",
+  "group": "hotp64",
+  "source": "Computed with Python 3 hmac (HMAC-SHA-1, RFC 4226 §5.3 truncation), secret ASCII \"12345678901234567890\", 6 digits: a counter at or above 2^32 (RFC 6238 §4.2: T larger than a 32-bit integer)",
+  "secret": "3132333435363738393031323334353637383930",
+  "counter": "18446744073709551615",
+  "digits": "6",
+  "otp": "094451"
  }
 ]

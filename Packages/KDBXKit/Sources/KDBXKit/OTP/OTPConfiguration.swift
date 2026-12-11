@@ -140,7 +140,7 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         let isTOTP = prefix == "TimeOtp-"
         let digits = isTOTP ? try number(text("TimeOtp-Length"), default: 6, error: .invalidDigits) : 6
         let algorithm: OTPAlgorithm
-        switch isTOTP ? (text("TimeOtp-Algorithm") ?? "HMAC-SHA-1") : "HMAC-SHA-1" {
+        switch isTOTP ? (text("TimeOtp-Algorithm")?.trimmingCharacters(in: .whitespaces) ?? "HMAC-SHA-1") : "HMAC-SHA-1" {
         case "HMAC-SHA-1": algorithm = .sha1
         case "HMAC-SHA-256": algorithm = .sha256
         case "HMAC-SHA-512": algorithm = .sha512
@@ -154,10 +154,15 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     /// 30), `counter` (required for HOTP). An `encoder` parameter (Steam) is a variant Kadbix does not compute.
     private static func keyURI(_ uri: String) throws(OTPError) -> OTPConfiguration {
         // A raw space (a label "Example:alice smith", as people type it) is not valid in a URI: encoded here, so that
-        // parsing does not depend on how a Foundation version treats it.
-        let text = uri.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "%20")
+        // parsing does not depend on how a Foundation version treats it. A raw '#' would start a fragment and swallow
+        // the parameters; the Key Uri Format has no fragment, so it is encoded too.
+        let text = uri.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: " ", with: "%20").replacingOccurrences(of: "#", with: "%23")
         guard let components = URLComponents(string: text),
               components.scheme?.lowercased() == "otpauth" else { throw .unsupportedFormat }
+        // The type first: another one is a format Kadbix does not read, whatever its parameters (so it falls through).
+        let type = components.host?.lowercased()
+        guard type == "totp" || type == "hotp" else { throw .unsupportedFormat }
         var query: [String: String] = [:]
         for item in components.queryItems ?? [] where query[item.name.lowercased()] == nil {
             query[item.name.lowercased()] = item.value ?? ""
@@ -166,7 +171,7 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         guard let encoded = query["secret"] else { throw .missingSecret }
         guard let decoded = Base32.decode(encoded) else { throw .invalidSecret }
         let secret = SecretBytes(decoded)
-        let kind = try uriKind(type: components.host, query)
+        let kind = try uriKind(type: type, query)
         let algorithm = try uriAlgorithm(query["algorithm"] ?? "SHA1")
         let digits = try number(query["digits"], default: 6, error: .invalidDigits)
         return try OTPConfiguration(kind: kind, digits: digits, algorithm: algorithm, secret: secret)

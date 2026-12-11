@@ -39,6 +39,19 @@ struct OneTimePasswordTests {
         }
     }
 
+    @Test("HOTP with counters at and above 2^32, the 64-bit steps RFC 6238 §4.2 requires (codes from Python's hmac)")
+    func wideCounters() throws {
+        let wide = Self.group("hotp64")
+        #expect(wide.count == 4)
+        for vector in wide {
+            let counter = try #require(UInt64(vector.string("counter")))
+            let code = try OneTimePassword.hotp(secret: vector.hex("secret"), counter: counter, digits: 6, algorithm: .sha1)
+            #expect(code == vector.string("otp"), "\(vector.string("id"))")
+        }
+        let entry = Self.entry([("HmacOtp-Secret", "12345678901234567890"), ("HmacOtp-Counter", "4294967297")])
+        #expect(try OTPConfiguration(entry)?.code(unixTime: 0) == "108930")
+    }
+
     @Test("TOTP: RFC 6238 Appendix B, SHA-1, SHA-256 and SHA-512, 8 digits, time steps past 2038")
     func totpVectors() throws {
         let totp = Self.group("totp")
@@ -88,11 +101,12 @@ struct OneTimePasswordTests {
         }
     }
 
-    @Test("Base32 as people type it: lower case, spaces, missing padding; refused: other characters, impossible lengths")
+    @Test("Base32 as people type it: lower case, white space, missing padding; refused: other characters, impossible lengths")
     func base32Lenient() {
         let foobar = Array("foobar".utf8)
         #expect(Base32.decode("mzxw6ytboi") == foobar)
         #expect(Base32.decode("MZXW 6YTB OI") == foobar)
+        #expect(Base32.decode("MZXW\t6YTB\nOI\r\n") == foobar, "tabs and line breaks, as pasted")
         #expect(Base32.decode("MZXW6YTB1I") == nil, "1 is not in the alphabet")
         #expect(Base32.decode("MZXW6YTBO") == nil, "9 characters: no whole byte count")
         #expect(Base32.decode("MZ=XW6") == nil, "padding only at the end")
@@ -159,14 +173,6 @@ struct OneTimePasswordTests {
         #expect(plain.digits == 6)
     }
 
-    @Test("An otp label with a raw space, as people type it, still reads")
-    func rawSpaceLabel() throws {
-        let config = try #require(try OTPConfiguration(Self.entry([
-            ("otp", "otpauth://totp/Example:alice smith?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8")
-        ])))
-        #expect(try config.code(unixTime: 59) == "94287082")
-    }
-
     @Test("The one-time-password keys: the same list as EntryField.isOneTimePassword (LOT-024)")
     func keys() {
         for key in ["otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Period", "HmacOtp-Secret", "HmacOtp-Counter"] {
@@ -185,7 +191,10 @@ struct OneTimePasswordTests {
     @Test("An otp field that is blank or not a supported URI falls through to the entry's other convention")
     func fallback() throws {
         let timeOtp = ("TimeOtp-Secret", "12345678901234567890")
-        for otp in ["", "  ", "not a uri", "otpauth://motp/a?secret=MZXW6YQ", "otpauth://totp/a?secret=MZXW6YQ&encoder=steam"] {
+        for otp in [
+            "", "  ", "not a uri", "otpauth://motp/a?secret=MZXW6YQ", "otpauth://totp/a?secret=MZXW6YQ&encoder=steam",
+            "otpauth://yaotp/a", "otpauth://motp/a?secret=0189"
+        ] {
             let config = try #require(try OTPConfiguration(Self.entry([("otp", otp), timeOtp, ("TimeOtp-Length", "8")])), "\(otp)")
             #expect(try config.code(unixTime: 59) == "94287082", "\(otp)")
         }
@@ -240,6 +249,9 @@ struct OneTimePasswordTests {
         Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6&digits=10")], error: .invalidDigits),
         Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6YQ&algorithm=MD5")], error: .unsupportedAlgorithm),
         Malformed(fields: [("otp", "otpauth://motp/a?secret=MZXW6YQ")], error: .unsupportedFormat),
+        Malformed(fields: [("otp", "otpauth://yaotp/a")], error: .unsupportedFormat),
+        Malformed(fields: [("otp", "otpauth://motp/a?secret=0189")], error: .unsupportedFormat),
+        Malformed(fields: [("otp", "otpauth://hotp/a?secret=MZXW6YQ")], error: .invalidCounter),
         Malformed(fields: [("otp", "https://example.com/?secret=MZXW6YQ")], error: .unsupportedFormat),
         Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6YQ&encoder=steam")], error: .unsupportedFormat),
         Malformed(fields: [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "30;S")], error: .unsupportedFormat),

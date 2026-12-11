@@ -2,7 +2,8 @@
 
 /// Base32 decoding (RFC 4648 §6, alphabet A–Z then 2–7, "=" padding), as one-time-password secrets use it.
 /// Lenient where people type secrets by hand (LOT-017 §Intended differences; RFC 4648 §3.2 and §3.3 let the referring
-/// specification relax padding and ignored characters): letters of either case, spaces anywhere, padding optional
+/// specification relax padding and ignored characters): letters of either case, white space anywhere (spaces, tabs,
+/// line breaks: Unicode White_Space, as the `otp` field is trimmed), padding optional
 /// but only at the end. Refused: any other character, and a length no whole byte count gives (RFC 4648 §6: the
 /// last quantum has 2, 4, 5 or 7 characters).
 public enum Base32 {
@@ -11,7 +12,7 @@ public enum Base32 {
         var symbols: [UInt8] = []
         defer { PlatformCrypto.zeroize(&symbols) }
         var padding = false
-        for scalar in text.unicodeScalars where scalar != " " {
+        for scalar in text.unicodeScalars where !scalar.properties.isWhitespace {
             if scalar == "=" {
                 padding = true
                 continue
