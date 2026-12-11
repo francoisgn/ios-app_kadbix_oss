@@ -12,7 +12,7 @@ struct EntrySearchTests {
     }
 
     static let bank = entry([
-        ("Title", .plain("Banque Populaire")), ("UserName", .plain("françois")), ("URL", .plain("https://www.example.fr")),
+        ("Title", .plain("Sample Bank")), ("UserName", .plain("élodie")), ("URL", .plain("https://www.example.fr")),
         ("Notes", .plain("Compte joint, agence de Lyon")), ("Password", .protected(SecretBytes(Array("hunter2".utf8)))),
         ("Client number", .plain("40917")), ("PIN", .protected(SecretBytes(Array("8812".utf8)))),
         ("otp", .plain("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP")), ("TimeOtp-Secret-Base32", .plain("GEZDGNBVGY3TQOJQ"))
@@ -20,23 +20,59 @@ struct EntrySearchTests {
 
     @Test("Each searched field matches: title, user name, URL, notes, tags, plain custom fields")
     func fields() {
-        for query in ["banque", "francois", "example.fr", "lyon", "finance", "perso", "40917"] {
+        for query in ["bank", "elodie", "example.fr", "lyon", "finance", "perso", "40917"] {
             #expect(EntrySearch(query).matches(Self.bank), "\(query)")
         }
     }
 
     @Test("Case and accents are ignored, both ways")
     func caseAndAccents() {
-        #expect(EntrySearch("BANQUE").matches(Self.bank))
-        #expect(EntrySearch("FRANÇOIS").matches(Self.bank))
+        #expect(EntrySearch("BANK").matches(Self.bank))
+        #expect(EntrySearch("ÉLODIE").matches(Self.bank))
         #expect(EntrySearch("agénce").matches(Self.bank))
     }
 
     @Test("Every term must match, each in any field; spaces and newlines split terms")
     func allTerms() {
-        #expect(EntrySearch("banque lyon").matches(Self.bank))
-        #expect(EntrySearch("  banque \n  finance ").matches(Self.bank))
-        #expect(!EntrySearch("banque paris").matches(Self.bank))
+        #expect(EntrySearch("bank lyon").matches(Self.bank))
+        #expect(EntrySearch("  bank \n  finance ").matches(Self.bank))
+        #expect(!EntrySearch("bank paris").matches(Self.bank))
+    }
+
+    @Test("Tags match one by one: a term never spans the separator between two tags, ';' or ','")
+    func tagItems() {
+        #expect(!EntrySearch("e;p").matches(Self.bank))
+        #expect(!EntrySearch("finance;perso").matches(Self.bank))
+        let comma = Self.entry([("Title", .plain("A"))], tags: "alpha, beta")
+        #expect(EntrySearch("beta").matches(comma))
+        #expect(!EntrySearch("a,").matches(comma))
+        #expect(!EntrySearch("alpha,beta").matches(comma))
+    }
+
+    @Test("A term never spans two values: the end of one field and the start of the next do not join")
+    func valuesApart() {
+        let entry = Self.entry([("Title", .plain("abc")), ("UserName", .plain("def"))])
+        #expect(!EntrySearch("cd").matches(entry))
+        #expect(EntrySearch("bc").matches(entry))
+    }
+
+    @Test("The folded text of an entry, built once, answers like the entry itself")
+    func foldedText() {
+        let text = EntrySearch.Text(Self.bank)
+        for query in ["bank", "ÉLODIE", "agénce", "lyon finance", "hunter2", "e;p", "client", "zzz"] {
+            #expect(EntrySearch(query).matches(text) == EntrySearch(query).matches(Self.bank), "\(query)")
+        }
+        #expect(EntrySearch("café").matches(EntrySearch.Text(Self.entry([("Title", .plain("CAFE\u{0301} du coin"))]))),
+                "a decomposed accent folds like a precomposed one")
+    }
+
+    @Test("ASCII values take a shortcut that folds exactly as Foundation does, every byte checked")
+    func asciiFold() {
+        let ascii = String((0..<128).map { Character(Unicode.Scalar(UInt8($0))) })
+        var shortcut: [UInt8] = []
+        EntrySearch.appendFolded(ascii, to: &shortcut)
+        let foundation = ascii.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        #expect(shortcut == Array(foundation.precomposedStringWithCanonicalMapping.utf8))
     }
 
     @Test("Secrets are never searched: password, protected fields, one-time-password seeds")

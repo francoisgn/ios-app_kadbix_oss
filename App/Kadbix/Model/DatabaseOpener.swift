@@ -23,6 +23,15 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         let title: String
         /// The engine's entry, for its detail screen (LOT-025); dropped with the outline when the vault locks.
         let entry: Entry
+        /// The entry's searched values, folded once when the vault opens (LOT-024, docs/PERFORMANCE.md search budget).
+        let searchText: EntrySearch.Text
+
+        init(id: UUID, title: String, entry: Entry) {
+            self.id = id
+            self.title = title
+            self.entry = entry
+            searchText = EntrySearch.Text(entry)
+        }
 
         /// Rows compare by what the list shows (the entry holds secrets and is not compared).
         static func == (lhs: EntryRow, rhs: EntryRow) -> Bool { lhs.id == rhs.id && lhs.title == rhs.title }
@@ -61,28 +70,36 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
 
     /// One search result: the entry and the names of the groups that lead to it, below the root.
     struct SearchResult: Identifiable, Equatable, Sendable {
-        /// The position in the results (a malformed file may repeat an entry's UUID).
-        let id: Int
+        /// The entry's UUID and how many searchable entries before it, in document order, share that UUID (a malformed
+        /// file may repeat one): the same from one keystroke to the next, so the list keeps its rows.
+        let id: SearchResultID
         let row: EntryRow
         let path: [String]
     }
 
-    /// The entries `query` matches (KDBXKit `EntrySearch`), in document order: this group's entries, then each
-    /// subgroup's. Groups whose searching is off are skipped (their subgroups still count, with their own setting);
-    /// the recycle bin never is searched.
+    /// The entries `query` matches (KDBXKit `EntrySearch`, on each entry's text folded at open), in document order:
+    /// this group's entries, then each subgroup's. Groups whose searching is off are skipped (their subgroups still
+    /// count, with their own setting); the recycle bin, wherever it sits, never is searched.
     func search(_ query: EntrySearch) -> [SearchResult] {
         guard !query.isEmpty else { return [] }
-        var found: [(EntryRow, [String])] = []
-        collect(query, path: [], into: &found)
-        return found.enumerated().map { SearchResult(id: $0.offset, row: $0.element.0, path: $0.element.1) }
+        var found: [SearchResult] = []
+        var seen: [UUID: Int] = [:]
+        collect(query, path: [], seen: &seen, into: &found)
+        return found
     }
 
-    private func collect(_ query: EntrySearch, path: [String], into found: inout [(EntryRow, [String])]) {
+    private func collect(_ query: EntrySearch, path: [String], seen: inout [UUID: Int], into found: inout [SearchResult]) {
         if isSearchable {
-            found += entries.filter { query.matches($0.entry) }.map { ($0, path) }
+            for row in entries {
+                let occurrence = seen[row.id, default: 0]
+                seen[row.id] = occurrence + 1
+                if query.matches(row.searchText) {
+                    found.append(SearchResult(id: SearchResultID(entry: row.id, occurrence: occurrence), row: row, path: path))
+                }
+            }
         }
         for child in groups {
-            child.collect(query, path: path + [child.name], into: &found)
+            child.collect(query, path: path + [child.name], seen: &seen, into: &found)
         }
     }
 
@@ -129,6 +146,13 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         guard name.isEmpty else { return name }
         return fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
+}
+
+/// A search result's identity (`DatabaseOutline.SearchResult.id`): the entry's UUID and its occurrence among the
+/// searchable entries with that UUID.
+struct SearchResultID: Hashable, Sendable {
+    let entry: UUID
+    let occurrence: Int
 }
 
 /// Why a database did not open, as the user is told it (one message per case).

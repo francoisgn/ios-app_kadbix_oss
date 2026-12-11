@@ -21,18 +21,26 @@ As a user with a large vault, I type a few letters and find the entry without op
 
 ## Behaviour
 - **Query**: split on white space; every term must appear (AND), each in any searched value, ignoring case and
-  accents (`String.range(of:options: [.caseInsensitive, .diacriticInsensitive])`, Foundation). An empty or blank query
-  shows the normal listing.
-- **Searched**: values of plain string fields (Title, UserName, URL, Notes, custom fields) and the entry's tags.
+  accents. Values and terms are folded alike (`String.folding(options: [.caseInsensitive, .diacriticInsensitive],
+  locale: nil)` then canonical composition, Foundation; ASCII values only have their letters lowered, the same result,
+  checked byte for byte) and compared as UTF-8. An empty or blank query shows the normal listing.
+- **Searched**: values of plain string fields (Title, UserName, URL, Notes, custom fields) and each of the entry's tags
+  (`Entry.tagList`); a term never spans two values or two tags.
+- **Cost** (docs/PERFORMANCE.md, ≤ 16 ms per keystroke for 5 000 entries): each entry's searched values are folded once,
+  when the vault's outline is built (`EntrySearch.Text`, held by the outline's row, dropped when the vault locks); a
+  keystroke folds the query and scans those bytes.
 - **Never searched** (AGENTS.md §3.8: typing a secret must not reveal which entry holds it): the Password field, even
   stored unprotected; every protected value; the one-time-password fields (`otp`, `TOTP Seed`, `TOTP Settings`,
   `TimeOtp-*`, `HmacOtp-*`; one list in the engine, `EntryField.isOneTimePassword`, also used by the entry detail);
   field names; history items.
 - **Where**: every group, depth first, in document order. A group whose `EnableSearching` resolves to false
   (inherited from its parent; absent = inherit, root = true) contributes no entries; its subgroups use their own
-  resolved value. The recycle bin and everything in it is never searched (a soft delete is out of the way).
+  resolved value. The recycle bin (the group `Meta.RecycleBinUUID` names, wherever it sits, even inside a subgroup) and
+  everything in it is never searched (a soft delete is out of the way).
 - **Results**: title ("Untitled" when empty) and the path of group names below the root (`Mail › Work`); a tap
-  opens the entry detail (LOT-025). No result: the system's "No Results for …" view.
+  opens the entry detail (LOT-025). No result: the system's "No Results for …" view. A result's identity is the
+  entry's UUID and its occurrence among the searchable entries with that UUID (a malformed file may repeat one): the
+  same from one keystroke to the next, so the list keeps its rows.
 - The query lives in the screen's state only: never stored, cleared when the vault locks (the screen goes away).
 
 ## Intended differences
@@ -43,11 +51,17 @@ As a user with a large vault, I type a few letters and find the entry without op
 None (nothing persisted).
 
 ## Tests
-- KDBXKit `EntrySearchTests` (Linux and macOS): each searched field, case and accents, all terms, secrets never found
-  (password stored plain or protected, protected custom field, `otp` URI, `TimeOtp-*`), blank query, field names, the
-  one-time-password key list, `EnableSearching` resolution.
+- KDBXKit `EntrySearchTests` (Linux and macOS): each searched field, case and accents, all terms, tags one by one,
+  values kept apart, the folded text answering like the entry (a decomposed accent included), the ASCII shortcut
+  against Foundation's folding, secrets never found (password stored plain or protected, protected custom field, `otp`
+  URI, `TimeOtp-*`), blank query, field names, the one-time-password key list, `EnableSearching` resolution. Mutation:
+  searching the raw `tags` string fails the tag test.
+- KDBXKit `EntrySearchBenchmark` (opt-in, docs/PERFORMANCE.md): 5 000 synthetic entries, budget asserted, numbers
+  recorded there.
 - App `OutlineSearchTests`: document order and paths, disabled groups and inheritance (with a subgroup turning it back
-  on), the recycle bin, empty query. Mutation: ignoring `EnableSearching` fails two tests.
+  on), the recycle bin at the root and inside a subgroup, stable result identity (repeated UUIDs included), empty
+  query. Mutation: ignoring `EnableSearching` fails two tests.
+- App `EntryDetailTests`: `HmacOtp-*` and `TOTP Settings` are hidden too (one-time-password list of the engine).
 - By hand on the iPhone: type in the search field of an open vault, open a result, lock and reopen (query gone).
 
 ## Pending

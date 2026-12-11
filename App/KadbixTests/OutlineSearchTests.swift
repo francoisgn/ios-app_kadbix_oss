@@ -52,6 +52,32 @@ struct OutlineSearchTests {
         #expect(!Self.outline().0.search(EntrySearch("alpha")).map(\.row.title).contains("alpha bin"))
     }
 
+    @Test("A recycle bin inside a subgroup is never searched either; only the bin Meta names is put apart")
+    func nestedRecycleBin() {
+        let bin = Self.group("Bin", [Self.entry("alpha binned")])
+        let other = Self.group("Old", [Self.entry("alpha old")])
+        let root = Self.group("Root", [], [Self.group("Mail", [Self.entry("alpha mail")], [bin, other])])
+        let outline = DatabaseOutline(root, recycleBin: bin.uuid)
+        #expect(outline.search(EntrySearch("alpha")).map(\.row.title) == ["alpha mail", "alpha old"])
+        #expect(outline.groups.first?.recycleBin?.id == bin.uuid)
+    }
+
+    @Test("A result keeps its identity from one keystroke to the next; a repeated entry UUID still gives distinct ids")
+    func stableIdentity() {
+        let outline = Self.outline().0
+        let wide = outline.search(EntrySearch("alpha"))
+        let narrow = outline.search(EntrySearch("alpha mail"))
+        #expect(narrow.count == 1)
+        #expect(narrow.first?.id == wide.first { $0.row.title == "Alpha mail" }?.id)
+
+        let twin = Self.entry("alpha twin")
+        var copy = Self.entry("alpha twin")
+        copy.uuid = twin.uuid
+        let results = DatabaseOutline(Self.group("Root", [twin, copy])).search(EntrySearch("twin"))
+        #expect(Set(results.map(\.id)).count == 2)
+        #expect(results.map(\.id.entry) == [twin.uuid, twin.uuid])
+    }
+
     @Test("An empty query gives no result")
     func empty() {
         #expect(Self.outline().0.search(EntrySearch("  ")).isEmpty)
