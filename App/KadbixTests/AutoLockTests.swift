@@ -99,6 +99,40 @@ struct AutoLockTests {
         #expect(session.unlock.phase == .locked, "biometry unavailable: 60 s locks")
     }
 
+    @Test("Face ID declined (opted out): the password is needed, so 60 s")
+    func declinedKeepsPasswordDelay() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.declineBiometricOffer()
+        #expect(session.vaults.library.records.first?.biometrics == .declined)
+        session.scenePhaseChanged(.background, at: Self.at(0))
+        session.scenePhaseChanged(.active, at: Self.at(31))
+        #expect(session.hasOpenVault, "declined: 31 s is within 60 s")
+        session.scenePhaseChanged(.background, at: Self.at(40))
+        session.scenePhaseChanged(.active, at: Self.at(100))
+        #expect(session.unlock.phase == .locked, "declined: 60 s locks")
+    }
+
+    @Test("The delay chosen when the app first leaves holds through a second background (inactive in between)")
+    func delayFixedAtFirstBackground() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        session.picked(try sandbox.file("A.kdbx"))
+        await BiometricUnlockTests.unlock(session, with: "right")
+        session.acceptBiometricOffer()
+        session.scenePhaseChanged(.background, at: Self.at(0))
+        // Biometry goes away while the app is away: a second background must not re-choose 60 s.
+        store.kind = nil
+        session.scenePhaseChanged(.inactive, at: Self.at(5))
+        session.scenePhaseChanged(.background, at: Self.at(6))
+        session.scenePhaseChanged(.active, at: Self.at(30))
+        #expect(session.unlock.phase == .locked, "30 s chosen at the first background still applies")
+    }
+
     @Test("The cover is up whenever the scene is not active")
     func cover() {
         #expect(!PrivacyCover.covers(.active))

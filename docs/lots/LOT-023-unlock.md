@@ -111,15 +111,15 @@ Part 1: none. Part 2: `VaultRecord.keyFileBookmark`, optional; absent in documen
 file), tolerant decoding like every field of the store (CONVENTIONS.md §Persistence).
 
 ## Tests
-`AutoLockTests` (13): background delay, a second background keeps the start, inactive never locks, return resets,
+`AutoLockTests` (15): background delay, a second background keeps the start, inactive never locks, return resets,
 delay 0, cover rule, the cover window (shown above `.alert` while not active, gone when active, nothing without a
 scene), the session locking an opened vault, an open in progress and a typed password, the background-task rule
 (`GraceRule`) and its lifecycle (end, owner released, system expiry, never ended twice; fake UIKit calls), the
 delays (30 s / 60 s) and the session choosing one from the open vault (password, biometrics on, biometry turned off;
-each case open just inside its delay and locked at it). Seen red:
+each case open just inside its delay and locked at it), a declined offer keeping 60 s, and the delay chosen at the first background holding through a second one (review of #143). Seen red:
 wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed;
 the password delay set to 61 s. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
-the device-lock notification, and the cover above an open sheet.
+the device-lock notification, the cover above an open sheet, and the 30 s lock of a vault with Face ID / Touch ID turned on (60 s without).
 
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
