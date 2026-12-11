@@ -25,9 +25,11 @@ enum ClipboardLifetime: Int, CaseIterable, Identifiable, Sendable {
 
     /// The stored choice, or the default.
     static func stored(in defaults: UserDefaults = .standard) -> ClipboardLifetime {
-        // Only a stored number counts: `integer(forKey:)` would turn the string "120" into a choice.
+        // Only a stored whole number counts: `integer(forKey:)` would turn the string "120" into a choice, and
+        // `intValue` would truncate 120.7 to one (review round 1).
         guard let number = defaults.object(forKey: key) as? NSNumber,
-              let choice = ClipboardLifetime(rawValue: number.intValue) else { return standard }
+              let seconds = Int(exactly: number.doubleValue),
+              let choice = ClipboardLifetime(rawValue: seconds) else { return standard }
         return choice
     }
 

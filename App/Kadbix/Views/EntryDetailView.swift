@@ -22,7 +22,8 @@ struct EntryDetailView: View {
                         // Filled fields on top, slightly accented (owner feedback F5, #127).
                         ForEach(detail.fields) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
                     } footer: {
-                        Text("Tap a field to copy it. The copy stays on this device and is cleared after \(SecurePasteboard.lifetimeText()).")
+                        let lifetime = SecurePasteboard.lifetimeText()
+                        Text("Tap a field to copy it. The copy stays on this device and is cleared after \(lifetime).")
                     }
                 }
                 if !detail.emptyStandard.isEmpty {

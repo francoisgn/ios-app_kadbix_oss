@@ -30,7 +30,8 @@ struct ClipboardLifetimeTests {
     @Test("An unknown or damaged stored value falls back to 1 minute (tolerant read)")
     func tolerant() throws {
         let defaults = try GeneratorModelTests.defaults()
-        for value: Any in [0, -1, 7, 86_400, "120", Data([1]), true] {
+        // 120.7 is a number but not a whole one: `intValue` would truncate it to a choice (review round 1).
+        for value: Any in [0, -1, 7, 86_400, "120", Data([1]), true, 120.7, 300.9] {
             defaults.set(value, forKey: ClipboardLifetime.key)
             #expect(ClipboardLifetime.stored(in: defaults) == .standard, "\(value)")
         }
@@ -40,11 +41,16 @@ struct ClipboardLifetimeTests {
     func text() {
         let english = Locale(identifier: "en")
         let french = Locale(identifier: "fr")
-        #expect(ClipboardLifetime.allCases.map { $0.text(locale: english) }
+        #expect(ClipboardLifetime.allCases.map { Self.spaced($0.text(locale: english)) }
             == ["30 seconds", "1 minute", "2 minutes", "5 minutes"])
-        // French puts a no-break space between the number and "secondes" (CLDR data shipped with the OS).
-        #expect(ClipboardLifetime.allCases.map { $0.text(locale: french) }
-            == ["30\u{00A0}secondes", "1 minute", "2 minutes", "5 minutes"])
+        #expect(ClipboardLifetime.allCases.map { Self.spaced($0.text(locale: french)) }
+            == ["30 secondes", "1 minute", "2 minutes", "5 minutes"])
+    }
+
+    /// Any Unicode space becomes a plain one: which space separates number and unit is CLDR data that changes with
+    /// the OS and the region (`fr`: no-break space before "secondes" only; `fr_CA`: the reverse; review round 1).
+    static func spaced(_ text: String) -> String {
+        String(String.UnicodeScalarView(text.unicodeScalars.map { $0.properties.isWhitespace ? " " : $0 }))
     }
 }
 
@@ -68,13 +74,19 @@ struct SecurePasteboardLifetimeTests {
     func footerText() throws {
         let defaults = try GeneratorModelTests.defaults()
         let english = Locale(identifier: "en")
-        #expect(SecurePasteboard.lifetimeText(defaults: defaults, locale: english) == "1 minute")
+        #expect(ClipboardLifetimeTests.spaced(SecurePasteboard.lifetimeText(defaults: defaults, locale: english))
+            == "1 minute")
         ClipboardLifetime.thirtySeconds.store(in: defaults)
-        #expect(SecurePasteboard.lifetimeText(defaults: defaults, locale: english) == "30 seconds")
+        #expect(ClipboardLifetimeTests.spaced(SecurePasteboard.lifetimeText(defaults: defaults, locale: english))
+            == "30 seconds")
     }
 
     @Test("A copy expires after the stored choice: copied 200 s ago, 5 min still holds it, 2 min has cleared it")
     func copyUsesStoredChoice() throws {
+        // Observed behaviour, not a documented guarantee: the iPhone 17 simulator (iOS 27.2) drops an item whose
+        // `.expirationDate` is already past at once (30 times out of 30, review round 1); the UIKit doc quoted in
+        // `SecurePasteboard` says only that the system removes the items at that date. Kept: the only test of copy's
+        // store. If an OS update breaks it, `SecurePasteboardLifetimeTests.expiry` still checks the options.
         let defaults = try GeneratorModelTests.defaults()
         let past = Date.now.addingTimeInterval(-200)
         let value = "test-\(UUID().uuidString)"
