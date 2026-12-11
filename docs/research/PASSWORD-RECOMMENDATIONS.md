@@ -37,6 +37,71 @@ the headings' order), which NIST scopes to centrally verified passwords:
 - "Verifiers and CSPs SHALL NOT impose other composition rules (e.g., requiring mixtures of different character types)
   for passwords."
 
+## Canadian Centre for Cyber Security: ITSAP.30.032
+
+"Best practices for passphrases and passwords (ITSAP.30.032)", February 2024 (date modified 2024-02-19).
+https://www.cyber.gc.ca/en/guidance/best-practices-passphrases-and-passwords-itsap30032 (read 2026-12-09).
+
+| Section | Quote |
+|---|---|
+| Introduction | "For passwords, we recommend that you use a minimum of 12 characters." |
+| Use passphrases | "Your passphrase should be at least 4 words and 15 characters in length." |
+| Use passphrases | "A passphrase is a memorized phrase consisting of a sequence of mixed words with or without spaces." |
+| Create complex passwords | "A password made up of lowercase and uppercase letters, as well as numbers and special characters, is more complex than a password containing only lowercase letters." |
+| Password managers | "you can use a password manager to generate and track your many passwords." |
+| Password managers | "Use a password manager to store passwords for your lower sensitivity accounts but not for sensitive accounts such as those with administrative privileges or banking credentials" |
+
+Not stated: a maximum length, a word list, how a password should be drawn at random.
+
+## Microsoft Windows LAPS: policy settings
+
+"Configure Policy Settings for Windows LAPS", Microsoft Learn,
+https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-policy-settings (page metadata updated
+2026-07-06; read 2026-12-09). Settings of the local administrator password that Windows LAPS generates.
+
+| Setting | Quote |
+|---|---|
+| PasswordComplexity | Values 1 to 8: "Large letters"; "Large letters + small letters"; "Large letters + small letters + numbers"; "Large letters + small letters + numbers + special characters"; "… (improved readability)"; "Passphrase (long words)"; "Passphrase (short words)"; "Passphrase (short words with unique prefixes)". "If not specified, this setting defaults to *4*." "We recommend that you always configure this setting to 4 (or a higher value if supported)." |
+| PasswordLength | "**Minimum**: 8 characters", "**Maximum**: 64 characters", "If not specified, this setting defaults to 14 characters." |
+| PassphraseLength | "**Minimum**: 3 words", "**Maximum**: 10 words", "If not specified, this setting defaults to 6 words." |
+
+On the same page, under PasswordComplexity: "`PasswordComplexity` values 5 through 8 are only supported in Windows 11,
+version 24H2, Windows Server 2025, and later releases."; under PassphraseLength: "`PassphraseLength` is only supported
+in Windows 11, version 24H2, Windows Server 2025, and later releases." A preset modelled on LAPS passphrases matches
+those releases only.
+
+Not stated on the page: which word lists the passphrase values use, and what "improved readability" removes.
+
+## Wi-Fi WPA2-Personal passphrase (IEEE 802.11i)
+
+The rule is the "pass-phrase to PSK mapping" of IEEE Std 802.11i-2004 (Annex H.4.1 per Wikipedia's citation of the
+standard, below). No edition of the standard itself has been read. The IEEE Xplore download pages refused this
+session's automated fetches (observed 2026-12-09), and 802.11-2024 is the only edition offered free ("Access via the
+IEEE Get Program"; the download asked for an IEEE account sign-in when tried, observed, not stated on the page), per
+https://standards.ieee.org/ieee/802.11/10548/ (read 2026-12-09). 802.11-2020 is superseded and sold
+(https://standards.ieee.org/ieee/802.11/7028/).
+
+What has been read is the annex as quoted in a CWNP white paper: the first three rows below are a block introduced
+"(from 802.11i)"; the formula follows "The formula used by the 802.11i standard for deriving a PSK from a passphrase is
+as follows:"; the page 9 rows follow "Here, the following assumptions apply:". The paper: Devin
+Akin, "802.11i Authentication and Key Management (AKM) White Paper", Planet3 Wireless / The CWNP Program, May 2005,
+https://www.cwnp.com/uploads/802-11i_key_management.pdf (read 2026-12-09), pages 8–9:
+
+| Quote (802.11i, through CWNP) | Page |
+|---|---|
+| "This clause defines a pass-phrase–to–PSK mapping that is the recommended practice for use with RSNAs." | 8 |
+| "A pass-phrase typically has about 2.5 bits of security per character, so the pass-phrase mapping converts an n octet password into a key with about 2.5n + 12 bits of security." | 8 |
+| "A key generated from a pass-phrase of less than about 20 characters is unlikely to deter attacks." | 8 |
+| "PSK = PBKDF2(PassPhrase, ssid, ssidLength, 4096, 256)" | 8 |
+| "A pass-phrase is a sequence of between 8 and 63 ASCII-encoded characters. The limit of 63 comes from the desire to distinguish between a pass-phrase and a PSK displayed as 64 hexadecimal characters." | 9 |
+| "Each character in the pass-phrase must have an encoding in the range of 32 to 126 (decimal), inclusive." | 9 |
+
+Wikipedia, "Wi-Fi Protected Access" (https://en.wikipedia.org/wiki/Wi-Fi_Protected_Access, read 2026-12-09) states the
+same range, citing "IEEE Std. 802.11i-2004, Annex H.4.1". Both are secondary: a preset cites them as such until the
+annex of a current edition (802.11-2024) is read. Kadbix's reading (an interpretation; the source only says a
+pass-phrase "typically has about 2.5 bits of security per character"): the figure describes human-chosen pass-phrases,
+not random ones.
+
 ## What follows for Kadbix (proposals; owner decisions on #135, #136)
 
 - Generated passwords are not memorised; for those ANSSI writes « supérieure à 20 caractères par exemple ». The
@@ -49,5 +114,5 @@ the headings' order), which NIST scopes to centrally verified passwords:
   level is ≥ 100 bits.
 
 ## Not read yet (to read before a preset cites them)
-Canadian Centre for Cyber Security; Microsoft Windows LAPS passphrase settings; Wi-Fi WPA2 passphrase rules (IEEE
-802.11i).
+The pass-phrase annex of IEEE 802.11-2024 (free through IEEE GET with an IEEE account; the owner can download it), to
+replace the secondary quotes above; the word lists behind Windows LAPS passphrases.
