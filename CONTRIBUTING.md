@@ -31,7 +31,7 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
    §8 (a human review too: the merge gate reads that line); then **Ready for review**: the macOS CI and
    CodeRabbit run. Fix or answer every finding, then resolve the conversation.
 7. **Merge**: squash, when the checks are green, every conversation is resolved and the last review verdict is
-   APPROVED on the head commit; the merge gate checks it (`.harness/scripts/merge-gate.py`, [AGENTS.md](AGENTS.md)
+   APPROVED on the head commit; the merge gate checks it (`scripts/merge-gate-latest.py` over `.harness/scripts/merge-gate.py`, [AGENTS.md](AGENTS.md)
    §8 "Merge procedure"). PRs from outside the maintainers are labelled `third-party` and merged by the owner.
 
 ## Rules that matter most here

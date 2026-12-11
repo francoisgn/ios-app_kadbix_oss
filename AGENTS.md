@@ -131,8 +131,12 @@ merge.
 1. Every adversarial verdict is posted on the PR, word for word, with this first line, naming the sha of the head it
    reviewed (at least 7 hex digits; the gate and the flow dashboard parse it, `.harness/docs/REVIEW-ROUNDS.md`
    §Traceability): `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`.
-2. Run the gate: `python3 .harness/scripts/merge-gate.py <pr>` (locally:
-   `GH_TOKEN=$(gh auth token) python3 .harness/scripts/merge-gate.py <pr> --repo francoisgn/ios-app_kadbix_oss`).
+2. Run the gate through the project wrapper: `python3 scripts/merge-gate-latest.py <pr>` (locally:
+   `GH_TOKEN=$(gh auth token) python3 scripts/merge-gate-latest.py <pr> --repo francoisgn/ios-app_kadbix_oss`). It runs
+   `.harness/scripts/merge-gate.py` and, only when CI is its single missing line, re-reads CI keeping the latest run
+   per check name (`merge.gate_latest_run`): the draft gate of `ci.yml` leaves a failed macOS run on the head that a
+   green run after "Ready" supersedes. When that override is what lets the PR through, paste its output on the PR
+   before merging.
    Merge only on exit 0, "may merge"; exit 1 (a line missing) or 2 (could not check) is never a go.
 3. Merge pinned to the head sha the gate prints: `gh pr merge <pr> --squash --match-head-commit <sha>`, or `sha` in
    the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
@@ -181,3 +185,6 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
   public and wants outside contributions reviewed by the owner first.
 - **Owner exceptions** (§6) on top of the harness's consequential-action rule, including the owner-requested merge
   past a review verdict (§8 step 4) where the harness says "merge only on may merge".
+- **Merge gate, latest run per check** (`scripts/merge-gate-latest.py`, §8 step 2): the vendored gate counts every check
+  run on the head, so the draft-gate failure of `ci.yml` (docs/CI.md) blocks every PR that was a draft. The wrapper
+  judges the latest run per check name until the harness does (francoisgn/belayline-agentic-harness#249); drop it then.
