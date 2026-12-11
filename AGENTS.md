@@ -126,20 +126,22 @@ merge.
 
 **Merge procedure** (whoever merges, agent or owner; #150, `.harness/docs/CONVENTIONS.md` §Pull requests):
 
-1. Run the gate: `python3 .harness/scripts/merge-gate.py <pr>` (locally:
-   `GH_TOKEN=$(gh auth token) python3 .harness/scripts/merge-gate.py <pr> --repo francoisgn/ios-app_kadbix_oss`).
-   Merge only on exit 0, "may merge"; exit 1 (a line missing) or 2 (could not check) is never a go.
-2. Merge pinned to the head sha the gate prints: `gh pr merge <pr> --squash --match-head-commit <sha>`, or `sha` in
-   the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
-   again.
-3. Every adversarial verdict is posted on the PR, word for word, with this first line, naming the sha of the head it
+1. Every adversarial verdict is posted on the PR, word for word, with this first line, naming the sha of the head it
    reviewed (at least 7 hex digits; the gate and the flow dashboard parse it, `.harness/docs/REVIEW-ROUNDS.md`
    §Traceability): `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`.
+2. Run the gate: `python3 .harness/scripts/merge-gate.py <pr>` (locally:
+   `GH_TOKEN=$(gh auth token) python3 .harness/scripts/merge-gate.py <pr> --repo francoisgn/ios-app_kadbix_oss`).
+   Merge only on exit 0, "may merge"; exit 1 (a line missing) or 2 (could not check) is never a go.
+3. Merge pinned to the head sha the gate prints: `gh pr merge <pr> --squash --match-head-commit <sha>`, or `sha` in
+   the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
+   again.
 4. Never merge on a last verdict CHANGES REQUESTED: run one more round (fix, then a new verdict on the new head), or
    the owner decides to merge anyway. The owner may ask for that merge in the agent's session; the agent then writes
    on the PR, before merging, a comment that quotes the owner's request, its date and where it was given, and names
    the head sha and the gate lines still missing, then merges pinned to that sha. The merge is the owner's decision
-   (`merge.owner_override` in docs/DECISIONS.md), never the agent's.
+   (`merge.owner_override` in docs/DECISIONS.md), never the agent's. The override covers the review verdict only: it
+   never bypasses a required check that is red or missing (the ruleset still applies), an unresolved conversation,
+   or a security label (`type: security`) or security finding; those are settled first, as for any merge.
 5. Any commit after an APPROVED, even a nit or a wording fix, needs a new verdict on the new head before the merge
    (for a form-only delta, a short confirmation by the same reviewer: REVIEW-ROUNDS.md §Convergence, "Re-check
    after an approval").
