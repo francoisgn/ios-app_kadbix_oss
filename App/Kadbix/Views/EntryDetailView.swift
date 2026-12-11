@@ -17,13 +17,19 @@ struct EntryDetailView: View {
     var body: some View {
         if let detail {
             List {
+                // The dates are information about the entry, not fields: they close the footer of the last section,
+                // under its card like the copy note, so they never read as rows (owner feedback F23, #165).
+                let last = Self.lastSection(detail)
                 if !detail.fields.isEmpty {
                     Section {
                         // Filled fields on top, slightly accented (owner feedback F5, #127).
                         ForEach(detail.fields) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
                     } footer: {
-                        let lifetime = SecurePasteboard.lifetimeText()
-                        Text("Tap a field to copy it. The copy stays on this device and is cleared after \(lifetime).")
+                        VStack(alignment: .leading, spacing: 8) {
+                            let lifetime = SecurePasteboard.lifetimeText()
+                            Text("Tap a field to copy it. The copy stays on this device and is cleared after \(lifetime).")
+                            if last == .fields { datesFooter(detail) }
+                        }
                     }
                 }
                 if !detail.emptyStandard.isEmpty {
@@ -37,21 +43,17 @@ struct EntryDetailView: View {
                             }
                             .accessibilityElement(children: .combine)
                         }
+                    } footer: {
+                        if last == .empty { datesFooter(detail) }
                     }
                 }
                 if !detail.tags.isEmpty {
-                    Section("Tags") {
-                        Text(verbatim: detail.tags.joined(separator: ", "))
-                    }
-                }
-                if detail.modified != nil || detail.created != nil {
                     Section {
-                        if let modified = detail.modified {
-                            Text("Modified \(modified, format: .dateTime)").foregroundStyle(.secondary)
-                        }
-                        if let created = detail.created {
-                            Text("Created \(created, format: .dateTime)").foregroundStyle(.secondary)
-                        }
+                        Text(verbatim: detail.tags.joined(separator: ", "))
+                    } header: {
+                        Text("Tags")
+                    } footer: {
+                        if last == .tags { datesFooter(detail) }
                     }
                 }
             }
@@ -64,6 +66,29 @@ struct EntryDetailView: View {
                 Label("Entry Not Available", systemImage: KadbixSymbol.lock.name)
             } description: {
                 Text("The vault is locked.")
+            }
+        }
+    }
+
+    enum LastSection { case fields, empty, tags, none }
+
+    /// The section whose footer carries the dates: the last one shown.
+    static func lastSection(_ detail: EntryDetail) -> LastSection {
+        if !detail.tags.isEmpty { return .tags }
+        if !detail.emptyStandard.isEmpty { return .empty }
+        return detail.fields.isEmpty ? .none : .fields
+    }
+
+    /// Modified and created, as footer text (#165).
+    @ViewBuilder private func datesFooter(_ detail: EntryDetail) -> some View {
+        if detail.modified != nil || detail.created != nil {
+            VStack(alignment: .leading, spacing: 2) {
+                if let modified = detail.modified {
+                    Text("Modified \(modified, format: .dateTime)")
+                }
+                if let created = detail.created {
+                    Text("Created \(created, format: .dateTime)")
+                }
             }
         }
     }
