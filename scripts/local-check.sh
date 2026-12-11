@@ -3,7 +3,7 @@
 # Usage: scripts/local-check.sh [--quick | --full]
 #   --full   (default) every step, as CI runs them
 #   --quick  only the steps whose paths changed against the integration branch (LOCAL_CHECK_BASE, otherwise
-#            origin/HEAD, origin/main or origin/master); with no base found, every step runs
+#            origin/develop, origin/HEAD, origin/main or origin/master); with no base found, every step runs
 # Ends with a summary: what ran, what was skipped and why, then "Result: OK | FAILED | INCOMPLETE".
 # Exit codes: 0 OK; 1 FAILED (a step failed); 2 INCOMPLETE (a step could not run: missing tool, other host, or no
 # step declared; never reported as green); 64 usage error.
@@ -40,7 +40,7 @@ CHANGED=""
 if [ "$MODE" = quick ]; then
   BASE="${LOCAL_CHECK_BASE:-}"
   if [ -z "$BASE" ]; then
-    for ref in "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master; do
+    for ref in origin/develop "$(git symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null)" origin/main origin/master; do
       if [ -n "$ref" ] && git rev-parse -q --verify "$ref^{commit}" >/dev/null; then BASE="$ref"; break; fi
     done
   fi

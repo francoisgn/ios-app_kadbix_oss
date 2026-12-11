@@ -5,11 +5,11 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 
 | Workflow | Trigger | Runner | Checks |
 |---|---|---|---|
-| `ci.yml` › SwiftLint | every PR push, `master` | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | every PR push, `master` | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
-| `ci.yml` › KDBXKit tests (Linux) | every PR push, `master` | `swift:6.2` container | the whole engine test suite |
-| `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `master` | macOS | Apple crypto backend, iOS SDK build |
-| `ci.yml` › App build + tests | **ready** PR touching `App/` or `Packages/`, `master` | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time) |
+| `ci.yml` › SwiftLint | every PR push, `develop` | Linux container | style, `--strict` |
+| `ci.yml` › pre-commit | every PR push, `develop` | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › KDBXKit tests (Linux) | every PR push, `develop` | `swift:6.2` container | the whole engine test suite |
+| `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `develop` | macOS | Apple crypto backend, iOS SDK build |
+| `ci.yml` › App build + tests | **ready** PR touching `App/` or `Packages/`, `develop` | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time) |
 | `compile-check.yml` | draft PR with label `compile-check` | macOS | compile only, no tests: the engine, then the app and its tests (`build-for-testing`) |
 | `harness.yml` | PRs, issues, schedule | Linux | labels, PR hygiene, docs (markdownlint, links, README, diagrams, actionlint, zizmor), security (Semgrep, Trivy, gitleaks), dashboard |
 | `intake.yml` | issue/PR opened by a non-member | Linux | labels `third-party` + `needs: review` / `status: needs-triage` |
@@ -36,5 +36,7 @@ suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read t
 
 ## Required checks
 
-Added to the ruleset (`.github/repo-settings.json`) once each job has been green for a week: SwiftLint, KDBXKit
-tests (Linux), KDBXKit tests (macOS) + iOS build, then the app job.
+Ruleset `develop (integration)` (`.github/repo-settings.json`): SwiftLint, pre-commit, KDBXKit tests (Linux), the
+Linux jobs that run on every PR. To add once each has been green for a week: KDBXKit tests (macOS) + iOS build,
+then the app job. `beta` and `master` require no check: they only receive promotions of `develop` (merge commits)
+and hotfixes, whose PR runs the same jobs ([RELEASE.md](RELEASE.md)).

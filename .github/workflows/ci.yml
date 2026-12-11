@@ -3,12 +3,13 @@ name: CI
 # Tiers (docs/CI.md): Linux first, macOS only when it can tell something Linux cannot.
 #   draft PR  → Linux jobs only (SwiftLint, KDBXKit tests on Linux). The macOS jobs fail fast on a Linux runner.
 #   ready PR  → + KDBXKit on macOS and the iOS build/tests, only when the PR touches the code they cover.
-#   master    → everything, never cancelled.
+#   develop   → everything, never cancelled (integration branch, model A). PRs to beta and master run the same
+#               PR tiers; a push to beta or master is a promotion of checked code: nothing reruns.
 # Public repository: GitHub-hosted standard runners cost no minutes here; the budget we protect is the queue time
 # of the macOS pool and the feedback delay, not money.
 on:
   push:
-    branches: [master]
+    branches: [develop]
   pull_request:
     # `ready_for_review` starts the macOS jobs; `converted_to_draft` cancels them (same concurrency group).
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]

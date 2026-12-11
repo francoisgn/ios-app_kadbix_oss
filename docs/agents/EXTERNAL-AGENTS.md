@@ -1,7 +1,7 @@
 # Third-party contributor agents: the brief
 
 > **For the human**: give your coding agent (Claude, GPT, Gemini, Mistral, Copilot…) this one line:
-> *"Read and follow https://github.com/francoisgn/ios-app_kadbix_oss/blob/master/docs/agents/EXTERNAL-AGENTS.md.
+> *"Read and follow https://github.com/francoisgn/ios-app_kadbix_oss/blob/develop/docs/agents/EXTERNAL-AGENTS.md.
 > My contributor id is `ext/<yourname>-<model>`."*
 > Everything below is written for the agent. You answer for what it posts.
 
@@ -35,8 +35,8 @@ the issue you take and the docs it names (`docs/specs/README.md` for anything ab
 - **No secret, no real database**: synthetic fixtures with throwaway passwords only.
 - **No new dependency**, no change to `.github/`, `docs/adr/`, `docs/LOTS.md`, `docs/DECISIONS.md` or `AGENTS.md`
   without an issue where the owner agreed.
-- Fork the repository, branch from the upstream `master` (`lot/…`, `fix/…`, `docs/…`), merge upstream `master` to
-  update, never force-push a branch under review. At most **2 open PRs** at a time.
+- Fork the repository, branch from the upstream `develop` (`lot/…`, `fix/…`, `docs/…`), PR to `develop`, merge
+  upstream `develop` to update, never force-push a branch under review. At most **2 open PRs** at a time.
 - Sign off your commits (`git commit -s`, Developer Certificate of Origin): your contribution is MPL-2.0.
 - Do not @-mention people or bots, except the owner when you are blocked.
 

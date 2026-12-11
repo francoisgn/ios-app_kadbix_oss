@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-11 | git.branch_model | Branch model A: `develop` (integration, default; quick Xcode builds) → `beta` (TestFlight through Xcode Cloud) → `master` (App Store), promotions by merge commit, `hotfix/*` from `master` ([RELEASE.md](RELEASE.md), #174) | owner's request, 2026-12-11 (#174) | in force |
 | 2026-12-11 | intake.owner_feedback_issue | Immutable: every owner feedback or idea, and each product question or standing instruction it raises, becomes an intent-shaped issue (intent, TDD, DoD) or completes an existing one, linked in the answer; nothing lives only in a chat; only the owner changes this rule, through a DECISIONS row (AGENTS.md §0, #168) | owner, Mac session chat 2026-12-11 | in force |
 | 2026-12-11 | orchestration.fable_reviews | A Fable adversarial review starts only once the PR's work is finished and pushed (draft, before "Ready for review"), never on a head that is still changing, and at most two run in parallel (#168) | owner, Mac session chat 2026-12-11 | in force |
 | 2026-12-11 | orchestration.model_per_task | Each agent task gets the model it needs (Fable for adversarial reviews, a lighter model for writing and formatting), and token use is kept efficient (#168) | owner, Mac session chat 2026-12-11 | in force |
