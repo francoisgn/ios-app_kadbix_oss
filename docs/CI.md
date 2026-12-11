@@ -6,7 +6,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | Workflow | Trigger | Runner | Checks |
 |---|---|---|---|
 | `ci.yml` › SwiftLint | every PR push, `master` | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | every PR push, `master` | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › pre-commit | every PR push, `master` | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | every PR push, `master` | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `master` | macOS | Apple crypto backend, iOS SDK build |
 | `ci.yml` › App build + tests | **ready** PR touching `App/` or `Packages/`, `master` | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time) |
