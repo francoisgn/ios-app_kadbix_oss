@@ -33,7 +33,7 @@ struct OneTimePasswordTests {
         let hotp = Self.group("hotp")
         #expect(hotp.count == 10)
         for vector in hotp {
-            let code = OneTimePassword.hotp(
+            let code = try OneTimePassword.hotp(
                 secret: vector.hex("secret"), counter: UInt64(vector.int("counter")), digits: vector.int("digits"), algorithm: .sha1)
             #expect(code == vector.string("otp"), "\(vector.string("id"))")
         }
@@ -48,10 +48,26 @@ struct OneTimePasswordTests {
             let step = try #require(OneTimePassword.timeStep(unixTime: time, period: vector.int("period")))
             #expect(step == UInt64(vector.string("step"), radix: 16), "\(vector.string("id"))")
             let algorithm = try #require(Self.algorithm(vector.string("algorithm")))
-            let code = OneTimePassword.hotp(
+            let code = try OneTimePassword.hotp(
                 secret: vector.hex("secret"), counter: step, digits: vector.int("digits"), algorithm: algorithm)
             #expect(code == vector.string("otp"), "\(vector.string("id"))")
         }
+    }
+
+    @Test("HOTP refuses digits outside 6...8 instead of overflowing the reduction", arguments: [-1, 0, 5, 9, 10, 19, Int.max])
+    func hotpDigits(digits: Int) {
+        #expect(throws: OTPError.invalidDigits) {
+            try OneTimePassword.hotp(secret: [1, 2, 3], counter: 0, digits: digits, algorithm: .sha1)
+        }
+    }
+
+    @Test("A date that is not finite or beyond 64-bit seconds has no code; dates before 1970 neither")
+    func invalidDates() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([("TimeOtp-Secret", "12345678901234567890")])))
+        for seconds in [Double.nan, .infinity, -.infinity, 1e19, -1e19, -1] {
+            #expect(throws: OTPError.invalidTime) { try config.code(at: Date(timeIntervalSince1970: seconds)) }
+        }
+        #expect(try config.code(at: Date(timeIntervalSince1970: 59.9)) == "287082")
     }
 
     @Test("Time steps: none before 1970 or with a period below one second; seconds left in the step")
@@ -143,6 +159,47 @@ struct OneTimePasswordTests {
         #expect(plain.digits == 6)
     }
 
+    @Test("An otp label with a raw space, as people type it, still reads")
+    func rawSpaceLabel() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([
+            ("otp", "otpauth://totp/Example:alice smith?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8")
+        ])))
+        #expect(try config.code(unixTime: 59) == "94287082")
+    }
+
+    @Test("The one-time-password keys: the same list as EntryField.isOneTimePassword (LOT-024)")
+    func keys() {
+        for key in ["otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Period", "HmacOtp-Secret", "HmacOtp-Counter"] {
+            #expect(OTPConfiguration.isField(key), "\(key)")
+        }
+        for key in ["Title", "OTP", "TOTP backup codes", "otp2", "Password"] {
+            #expect(!OTPConfiguration.isField(key), "\(key)")
+        }
+    }
+
+    @Test("TOTP Settings without a seed: a one-time-password field with no secret")
+    func settingsAlone() {
+        #expect(throws: OTPError.missingSecret) { try OTPConfiguration(Self.entry([("TOTP Settings", "30;6")])) }
+    }
+
+    @Test("An otp field that is blank or not a supported URI falls through to the entry's other convention")
+    func fallback() throws {
+        let timeOtp = ("TimeOtp-Secret", "12345678901234567890")
+        for otp in ["", "  ", "not a uri", "otpauth://motp/a?secret=MZXW6YQ", "otpauth://totp/a?secret=MZXW6YQ&encoder=steam"] {
+            let config = try #require(try OTPConfiguration(Self.entry([("otp", otp), timeOtp, ("TimeOtp-Length", "8")])), "\(otp)")
+            #expect(try config.code(unixTime: 59) == "94287082", "\(otp)")
+        }
+        let hmac = try #require(try OTPConfiguration(Self.entry([("otp", "x"), ("HmacOtp-Secret", "12345678901234567890")])))
+        #expect(hmac.kind == .hotp(counter: 0))
+        let legacy = try #require(try OTPConfiguration(Self.entry([("otp", "x"), ("TOTP Seed", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")])))
+        #expect(legacy.kind == .totp(period: 30))
+        #expect(try OTPConfiguration(Self.entry([("otp", " ")])) == nil, "a blank otp field alone: no configuration")
+        #expect(throws: OTPError.unsupportedFormat) { try OTPConfiguration(Self.entry([("otp", "x")])) }
+        #expect(throws: OTPError.missingSecret, "malformed inside a supported URI: no fall-through") {
+            try OTPConfiguration(Self.entry([("otp", "otpauth://totp/a"), timeOtp]))
+        }
+    }
+
     @Test("The otp URI wins over KeePass fields, which win over the legacy seed (one documented order)")
     func precedence() throws {
         let entry = Self.entry([
@@ -152,30 +209,45 @@ struct OneTimePasswordTests {
         #expect(try OTPConfiguration(entry)?.kind == .totp(period: 45))
         let keePass = Self.entry([("TOTP Seed", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"), ("TimeOtp-Secret", "1"), ("TimeOtp-Period", "60")])
         #expect(try OTPConfiguration(keePass)?.kind == .totp(period: 60))
+        let timeOverHmac = Self.entry([("HmacOtp-Secret", "1"), ("TimeOtp-Secret", "1"), ("TimeOtp-Period", "60")])
+        #expect(try OTPConfiguration(timeOverHmac)?.kind == .totp(period: 60))
+        let hmacOverLegacy = Self.entry([
+            ("TOTP Seed", "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"), ("HmacOtp-Secret", "1"), ("HmacOtp-Counter", "4")
+        ])
+        #expect(try OTPConfiguration(hmacOverLegacy)?.kind == .hotp(counter: 4))
     }
 
-    @Test("Malformed values are refused, never turned into a wrong code", arguments: [
-        [("TimeOtp-Secret", "a"), ("TimeOtp-Secret-Hex", "61")],
-        [("TimeOtp-Secret-Base32", "not base32!")],
-        [("TimeOtp-Secret-Hex", "6")],
-        [("TimeOtp-Secret-Base64", "@@@")],
-        [("TimeOtp-Secret", "")],
-        [("TimeOtp-Secret", "a"), ("TimeOtp-Length", "9")],
-        [("TimeOtp-Secret", "a"), ("TimeOtp-Length", "5")],
-        [("TimeOtp-Secret", "a"), ("TimeOtp-Period", "0")],
-        [("TimeOtp-Secret", "a"), ("TimeOtp-Algorithm", "HMAC-MD5")],
-        [("TimeOtp-Length", "6")],
-        [("HmacOtp-Secret", "a"), ("HmacOtp-Counter", "-1")],
-        [("otp", "otpauth://totp/a")],
-        [("otp", "otpauth://totp/a?secret=MZXW6&digits=10")],
-        [("otp", "otpauth://totp/a?secret=MZXW6YQ&algorithm=MD5")],
-        [("otp", "otpauth://motp/a?secret=MZXW6YQ")],
-        [("otp", "https://example.com/?secret=MZXW6YQ")],
-        [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "30;S")],
-        [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "thirty")]
+    /// A malformed entry and the refusal it must give.
+    struct Malformed: Sendable, CustomTestStringConvertible {
+        let fields: [(String, String)]
+        let error: OTPError
+        var testDescription: String { "\(fields.map(\.0)) → \(error)" }
+    }
+
+    @Test("Malformed values are refused with their own error, never turned into a wrong code", arguments: [
+        Malformed(fields: [("TimeOtp-Secret", "a"), ("TimeOtp-Secret-Hex", "61")], error: .ambiguousSecret),
+        Malformed(fields: [("TimeOtp-Secret-Base32", "not base32!")], error: .invalidSecret),
+        Malformed(fields: [("TimeOtp-Secret-Hex", "6")], error: .invalidSecret),
+        Malformed(fields: [("TimeOtp-Secret-Base64", "@@@")], error: .invalidSecret),
+        Malformed(fields: [("TimeOtp-Secret", "")], error: .invalidSecret),
+        Malformed(fields: [("TimeOtp-Secret", "a"), ("TimeOtp-Length", "9")], error: .invalidDigits),
+        Malformed(fields: [("TimeOtp-Secret", "a"), ("TimeOtp-Length", "5")], error: .invalidDigits),
+        Malformed(fields: [("TimeOtp-Secret", "a"), ("TimeOtp-Period", "0")], error: .invalidPeriod),
+        Malformed(fields: [("TimeOtp-Secret", "a"), ("TimeOtp-Algorithm", "HMAC-MD5")], error: .unsupportedAlgorithm),
+        Malformed(fields: [("TimeOtp-Length", "6")], error: .missingSecret),
+        Malformed(fields: [("HmacOtp-Secret", "a"), ("HmacOtp-Counter", "-1")], error: .invalidCounter),
+        Malformed(fields: [("otp", "otpauth://totp/a")], error: .missingSecret),
+        Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6&digits=10")], error: .invalidDigits),
+        Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6YQ&algorithm=MD5")], error: .unsupportedAlgorithm),
+        Malformed(fields: [("otp", "otpauth://motp/a?secret=MZXW6YQ")], error: .unsupportedFormat),
+        Malformed(fields: [("otp", "https://example.com/?secret=MZXW6YQ")], error: .unsupportedFormat),
+        Malformed(fields: [("otp", "otpauth://totp/a?secret=MZXW6YQ&encoder=steam")], error: .unsupportedFormat),
+        Malformed(fields: [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "30;S")], error: .unsupportedFormat),
+        Malformed(fields: [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "30;x")], error: .invalidDigits),
+        Malformed(fields: [("TOTP Seed", "GEZDGNBV"), ("TOTP Settings", "thirty")], error: .unsupportedFormat)
     ])
-    func malformed(fields: [(String, String)]) {
-        #expect(throws: OTPError.self) { try OTPConfiguration(Self.entry(fields)) }
+    func malformed(_ malformed: Malformed) {
+        #expect(throws: malformed.error) { try OTPConfiguration(Self.entry(malformed.fields)) }
     }
 
     @Test("A configuration never shows its secret in descriptions (AGENTS.md §3.8)")

@@ -36,15 +36,30 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
 
 ## Behaviour
 - `OneTimePassword.hotp` (RFC 4226 §5.3) with SHA-1, SHA-256 or SHA-512 (CryptoKit, swift-crypto on Linux), 6 to 8
-  digits, leading zeros kept. `timeStep` (RFC 6238 §4.2, 64-bit; none before 1970 or for a period under 1 s) and
+  digits, leading zeros kept; other digit counts throw `.invalidDigits` (never a trap). `code(at:)` throws
+  `.invalidTime` for a date before 1970, not finite, or beyond 64-bit seconds. `timeStep` (RFC 6238 §4.2, 64-bit; none before 1970 or for a period under 1 s) and
   `secondsRemaining` (for the countdown ring).
-- `OTPConfiguration(entry)`: nil when the entry has no one-time-password field. Order when several conventions are
-  present (no source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the
-  legacy seed. HOTP from KeePass fields: 6 digits, SHA-1.
+- `OTPConfiguration(entry)`: nil when the entry has no one-time-password field (keys `otp`, `TOTP Seed`,
+  `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`: `OTPConfiguration.isField`, the same list as LOT-024's
+  `EntryField.isOneTimePassword`; one remains once both are merged). Order when several conventions are present (no
+  source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the legacy seed.
+  HOTP from KeePass fields: 6 digits, SHA-1.
+- Fall-through: an `otp` field holding only white space counts as absent; an `otp` value that is not a URI Kadbix
+  reads (`.unsupportedFormat`: not `otpauth://totp|hotp`, or Steam) gives way to the next convention present. A
+  malformed value inside the convention used (an `otpauth` URI without a secret, bad digits…) throws: a second
+  convention never hides a broken first one silently. `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
 - Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
   in its encoding, digits outside 6–8, a period ≤ 0 or not a number, a negative or non-numeric counter, another
-  algorithm, a URI that is not `otpauth://totp|hotp`, a Steam variant (`encoder` parameter, or "S" as digits).
-- The secret is kept in `SecretBytes`; descriptions and mirrors show kind, digits and algorithm only.
+  algorithm, a URI that is not `otpauth://totp|hotp`, a Steam variant (`encoder` parameter, or "S" as the digits of
+  `TOTP Settings`: both `.unsupportedFormat`). Each case has its own error (tests pair input and error).
+- An `otp` label with a raw space ("Example:alice smith") is read: spaces are percent-encoded before parsing, so the
+  result does not depend on the Foundation version.
+- Secrets (AGENTS.md §3.8, "zeroed when the type allows"): the decoded secret goes into `SecretBytes` as soon as it is
+  decoded (a later refusal releases and wipes it); Base32's symbol buffer, the hex digits' copy and Base64's `Data`
+  are wiped; `code()` reads the stored buffer without copying it. Not wiped, because the types do not allow it: the
+  entry's `String` values the secret is read from (and the trimmed or encoded `String` copies of an `otp` URI), and
+  the `SymmetricKey` CryptoKit builds for each HMAC.
+- Descriptions and mirrors show kind, digits and algorithm only.
 
 ## Intended differences
 - Base32 is read leniently: either case, spaces anywhere, padding optional (secrets are often typed by hand or shown
@@ -55,10 +70,15 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
 None: nothing written. The HOTP counter is read, never incremented here.
 
 ## Tests
-`OneTimePasswordTests` (13 tests, 18 malformed cases): RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to
-2603), RFC 4648 §10 and the Key Uri example, lenient Base32, each convention and encoding, defaults, order, malformed
-values, no secret in descriptions. The vectors were also checked with Python's `hmac` before use. Mutations: dropping
-the 31-bit mask fails 26 checks; ignoring the `otp` field fails 3 tests.
+`OneTimePasswordTests` (19 tests; 20 malformed cases, each paired with its error; 7 out-of-range digit counts):
+RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to 2603), RFC 4648 §10 and the Key Uri example, lenient
+Base32, each convention and encoding, defaults, order (`otp` > `TimeOtp-*` > `HmacOtp-*` > legacy), fall-through,
+invalid dates, a raw space in the label, the key list, no secret in descriptions. The vectors were also checked with
+Python's `hmac` before use. `OTPFixtureTests` (2 tests): the KeePassXC 2.7.6 file (KDBX 3.1) and the KeePass 2.62 file
+(`kdbx40-aeskdf-aes`) each give the `otp` URI entry (30 s, 6 digits, SHA-1) and the `TimeOtp-*` entry (60 s, 8 digits,
+SHA-256), with codes computed apart with Python's `hmac`. Mutations: dropping the 31-bit mask fails 26 checks;
+ignoring the `otp` field fails 3 tests; no fall-through fails 1 test; "S" read as digits fails 1 case. Without the
+space encoding the raw-space test still passes on macOS: the encoding is there for other Foundation versions.
 
 ## Pending
 - Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).

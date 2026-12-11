@@ -20,15 +20,17 @@ public enum OTPError: Error, Equatable, Sendable {
     case unsupportedAlgorithm
     /// A value that is not an `otpauth://totp` or `otpauth://hotp` URI, or a variant Kadbix does not compute (Steam).
     case unsupportedFormat
-    /// A time before 1970, where TOTP has no step.
+    /// A time before 1970, where TOTP has no step, or a date that is not finite or out of the 64-bit seconds range.
     case invalidTime
 }
 
 /// How an entry makes one-time passwords, read from one of the three conventions (docs/specs/KDBX-NOTES.md G11; rules
 /// and order in docs/lots/LOT-017-otp.md §Behaviour): KeePassXC's `otp` URI first, then KeePass's `TimeOtp-*`, then
 /// `HmacOtp-*`, then the legacy `TOTP Seed` / `TOTP Settings`. The secret stays in wipeable storage and never shows in
-/// descriptions (AGENTS.md §3.8).
+/// descriptions (AGENTS.md §3.8); decoding temporaries are wiped, the entry's own strings and CryptoKit's key copy
+/// cannot be (LOT-017 §Behaviour).
 public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    /// Counter-based (HOTP) or time-based (TOTP).
     public enum Kind: Sendable, Equatable {
         /// RFC 6238, with the time step X in seconds.
         case totp(period: Int)
@@ -37,35 +39,56 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         case hotp(counter: UInt64)
     }
 
+    /// TOTP with its period, or HOTP with its stored counter.
     public let kind: Kind
+    /// The code's length, within `OneTimePassword.digitRange`.
     public let digits: Int
+    /// The HMAC's hash.
     public let algorithm: OTPAlgorithm
     private let secret: SecretBytes
 
-    /// Reads `entry`'s one-time-password fields; nil when it has none.
+    /// The field keys of the three conventions: `otp`, `TOTP Seed`, `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`. The same
+    /// list as `EntryField.isOneTimePassword` of LOT-024 (PR #149); one of the two goes once both are merged.
+    public static func isField(_ key: String) -> Bool {
+        key == "otp" || key == "TOTP Seed" || key == "TOTP Settings" || key.hasPrefix("TimeOtp-") || key.hasPrefix("HmacOtp-")
+    }
+
+    /// Reads `entry`'s one-time-password fields; nil when it has none (an `otp` field holding only white space counts
+    /// as none). An `otp` value that is not a supported URI falls through to the next convention present; a malformed
+    /// value inside the convention used throws.
     public init?(_ entry: Entry) throws(OTPError) {
         let fields = Dictionary(entry.fields.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func text(_ key: String) -> String? { fields[key]?.value.text }
-        if let uri = text("otp") {
-            self = try Self.keyURI(uri)
-        } else if fields.keys.contains(where: { $0.hasPrefix("TimeOtp-") }) {
+        let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") }
+        let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") }
+        let hasLegacy = fields["TOTP Seed"] != nil || fields["TOTP Settings"] != nil
+        if let uri = text("otp"), !uri.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            do throws(OTPError) {
+                self = try Self.keyURI(uri)
+                return
+            } catch .unsupportedFormat where hasTimeOtp || hasHmacOtp || hasLegacy {
+                // Not a URI Kadbix reads: the entry's other convention gives the code.
+            }
+        }
+        if hasTimeOtp {
             self = try Self.keePass(prefix: "TimeOtp-", text, kind: .totp(period: Self.period(text("TimeOtp-Period"))))
-        } else if fields.keys.contains(where: { $0.hasPrefix("HmacOtp-") }) {
+        } else if hasHmacOtp {
             self = try Self.keePass(prefix: "HmacOtp-", text, kind: .hotp(counter: Self.counter(text("HmacOtp-Counter"))))
-        } else if let seed = text("TOTP Seed") {
+        } else if hasLegacy {
+            guard let seed = text("TOTP Seed") else { throw .missingSecret }
             self = try Self.legacy(seed: seed, settings: text("TOTP Settings"))
         } else {
             return nil
         }
     }
 
-    private init(kind: Kind, digits: Int, algorithm: OTPAlgorithm, secret: [UInt8]) throws(OTPError) {
-        guard !secret.isEmpty else { throw .invalidSecret }
+    private init(kind: Kind, digits: Int, algorithm: OTPAlgorithm, secret: SecretBytes) throws(OTPError) {
+        guard !secret.bytes.isEmpty else { throw .invalidSecret }
         guard OneTimePassword.digitRange.contains(digits) else { throw .invalidDigits }
         self.kind = kind
         self.digits = digits
         self.algorithm = algorithm
-        self.secret = SecretBytes(secret)
+        self.secret = secret
     }
 
     /// The code at `unixTime` (seconds since 1970) for TOTP; the stored counter's code for HOTP.
@@ -78,12 +101,15 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         case .hotp(let stored):
             counter = stored
         }
-        return OneTimePassword.hotp(secret: secret.bytes, counter: counter, digits: digits, algorithm: algorithm)
+        // `bytes` shares the stored buffer (no copy to wipe); CryptoKit copies it into a `SymmetricKey` it does not
+        // let us wipe.
+        return try OneTimePassword.hotp(secret: secret.bytes, counter: counter, digits: digits, algorithm: algorithm)
     }
 
-    /// Same, at a date.
+    /// Same, at a date; `.invalidTime` for a date that is not finite or out of the 64-bit seconds range.
     public func code(at date: Date) throws(OTPError) -> String {
-        try code(unixTime: Int64(date.timeIntervalSince1970.rounded(.down)))
+        guard let seconds = Int64(exactly: date.timeIntervalSince1970.rounded(.down)) else { throw .invalidTime }
+        return try code(unixTime: seconds)
     }
 
     public var description: String { "OTPConfiguration(\(kind), \(digits) digits, \(algorithm))" }
@@ -103,12 +129,14 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     ) throws(OTPError) -> OTPConfiguration {
         let encodings: [(String, (String) -> [UInt8]?)] = [
             ("Secret", { Array($0.utf8) }), ("Secret-Hex", hexBytes), ("Secret-Base32", Base32.decode),
-            ("Secret-Base64", { Data(base64Encoded: $0).map(Array.init) })
+            ("Secret-Base64", base64Bytes)
         ]
         let present = encodings.compactMap { suffix, decode in text(prefix + suffix).map { (decode, $0) } }
         guard let (decode, value) = present.first else { throw .missingSecret }
         guard present.count == 1 else { throw .ambiguousSecret }
-        guard let secret = decode(value) else { throw .invalidSecret }
+        // Held in wipeable storage at once, so that a later refusal (digits, algorithm) wipes it too.
+        guard let decoded = decode(value) else { throw .invalidSecret }
+        let secret = SecretBytes(decoded)
         let isTOTP = prefix == "TimeOtp-"
         let digits = isTOTP ? try number(text("TimeOtp-Length"), default: 6, error: .invalidDigits) : 6
         let algorithm: OTPAlgorithm
@@ -125,7 +153,10 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     /// (Base32, required), `algorithm` (SHA1 default, SHA256, SHA512), `digits` (default 6), `period` (TOTP, default
     /// 30), `counter` (required for HOTP). An `encoder` parameter (Steam) is a variant Kadbix does not compute.
     private static func keyURI(_ uri: String) throws(OTPError) -> OTPConfiguration {
-        guard let components = URLComponents(string: uri.trimmingCharacters(in: .whitespacesAndNewlines)),
+        // A raw space (a label "Example:alice smith", as people type it) is not valid in a URI: encoded here, so that
+        // parsing does not depend on how a Foundation version treats it.
+        let text = uri.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: " ", with: "%20")
+        guard let components = URLComponents(string: text),
               components.scheme?.lowercased() == "otpauth" else { throw .unsupportedFormat }
         var query: [String: String] = [:]
         for item in components.queryItems ?? [] where query[item.name.lowercased()] == nil {
@@ -133,7 +164,8 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         }
         guard query["encoder"] == nil else { throw .unsupportedFormat }
         guard let encoded = query["secret"] else { throw .missingSecret }
-        guard let secret = Base32.decode(encoded) else { throw .invalidSecret }
+        guard let decoded = Base32.decode(encoded) else { throw .invalidSecret }
+        let secret = SecretBytes(decoded)
         let kind = try uriKind(type: components.host, query)
         let algorithm = try uriAlgorithm(query["algorithm"] ?? "SHA1")
         let digits = try number(query["digits"], default: 6, error: .invalidDigits)
@@ -162,15 +194,18 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     }
 
     /// The legacy pair (docs/specs/README.md §TOTP, de facto): `TOTP Seed` in Base32, `TOTP Settings` "period;digits";
-    /// absent settings mean 30 s and 6 digits. A digits part that is not a number ("S", Steam) is not computed.
+    /// absent settings mean 30 s and 6 digits. A digits part "S" (Steam) is a variant Kadbix does not compute
+    /// (`.unsupportedFormat`, like the URI's `encoder`); another non-number is `.invalidDigits`.
     private static func legacy(seed: String, settings: String?) throws(OTPError) -> OTPConfiguration {
-        guard let secret = Base32.decode(seed) else { throw .invalidSecret }
+        guard let decoded = Base32.decode(seed) else { throw .invalidSecret }
+        let secret = SecretBytes(decoded)
         var period = 30
         var digits = 6
         if let settings {
             let parts = settings.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
             guard parts.count >= 2 else { throw .unsupportedFormat }
             period = try Self.period(parts[0])
+            guard parts[1].trimmingCharacters(in: .whitespaces).uppercased() != "S" else { throw .unsupportedFormat }
             digits = try number(parts[1], default: 6, error: .invalidDigits)
         }
         return try OTPConfiguration(kind: .totp(period: period), digits: digits, algorithm: .sha1, secret: secret)
@@ -196,9 +231,11 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         return counter
     }
 
-    /// Hex digits, two per byte, either case; nil for an odd length or another character.
+    /// Hex digits, two per byte, either case; nil for an odd length or another character. The copy of the digits is
+    /// wiped.
     private static func hexBytes(_ text: String) -> [UInt8]? {
-        let digits = Array(text.utf8)
+        var digits = Array(text.utf8)
+        defer { PlatformCrypto.zeroize(&digits) }
         guard digits.count.isMultiple(of: 2) else { return nil }
         var bytes: [UInt8] = []
         bytes.reserveCapacity(digits.count / 2)
@@ -207,6 +244,13 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
             bytes.append(high << 4 | low)
         }
         return bytes
+    }
+
+    /// Base64 (Foundation); the intermediate `Data` is wiped.
+    private static func base64Bytes(_ text: String) -> [UInt8]? {
+        guard var data = Data(base64Encoded: text) else { return nil }
+        defer { data.resetBytes(in: data.startIndex..<data.endIndex) }
+        return Array(data)
     }
 
     private static func hexValue(_ digit: UInt8) -> UInt8? {

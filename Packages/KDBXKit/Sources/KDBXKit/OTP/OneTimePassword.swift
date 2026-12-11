@@ -8,7 +8,12 @@ import Crypto
 /// The HMAC behind a one-time password: SHA-1 for HOTP (RFC 4226 §5.2); TOTP "MAY use HMAC-SHA-256 or HMAC-SHA-512"
 /// (RFC 6238 §1.2).
 public enum OTPAlgorithm: Sendable, Equatable, CaseIterable {
-    case sha1, sha256, sha512
+    /// HMAC-SHA-1, HOTP's and TOTP's default.
+    case sha1
+    /// HMAC-SHA-256.
+    case sha256
+    /// HMAC-SHA-512.
+    case sha512
 }
 
 /// HOTP and TOTP codes.
@@ -18,8 +23,10 @@ public enum OneTimePassword {
     public static let digitRange = 6...8
 
     /// HOTP (RFC 4226 §5.3): HMAC of the 8-byte big-endian counter, dynamic truncation (offset = low 4 bits of the
-    /// last byte, 4 bytes from there, last 31 bits), modulo 10^digits, written with leading zeros.
-    public static func hotp(secret: [UInt8], counter: UInt64, digits: Int, algorithm: OTPAlgorithm) -> String {
+    /// last byte, 4 bytes from there, last 31 bits), modulo 10^digits, written with leading zeros. Digits outside
+    /// `digitRange` throw `.invalidDigits` (beyond 9, 10^digits would not fit the 32-bit reduction).
+    public static func hotp(secret: [UInt8], counter: UInt64, digits: Int, algorithm: OTPAlgorithm) throws(OTPError) -> String {
+        guard digitRange.contains(digits) else { throw .invalidDigits }
         let message = (0..<8).map { UInt8(truncatingIfNeeded: counter >> (56 - 8 * $0)) }
         let mac = hmac(algorithm, key: secret, message: message)
         let offset = Int(mac[mac.count - 1] & 0x0F)

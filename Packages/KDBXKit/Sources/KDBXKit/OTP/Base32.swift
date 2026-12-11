@@ -6,9 +6,10 @@
 /// but only at the end. Refused: any other character, and a length no whole byte count gives (RFC 4648 §6: the
 /// last quantum has 2, 4, 5 or 7 characters).
 public enum Base32 {
-    /// The bytes `text` encodes, or nil when it is not Base32.
+    /// The bytes `text` encodes, or nil when it is not Base32. The 5-bit symbols decoded on the way are wiped.
     public static func decode(_ text: String) -> [UInt8]? {
         var symbols: [UInt8] = []
+        defer { PlatformCrypto.zeroize(&symbols) }
         var padding = false
         for scalar in text.unicodeScalars where scalar != " " {
             if scalar == "=" {
@@ -20,6 +21,8 @@ public enum Base32 {
         }
         guard [0, 2, 4, 5, 7].contains(symbols.count % 8) else { return nil }
         var bytes: [UInt8] = []
+        // Sized once: a reallocation would leave a copy of the secret behind.
+        bytes.reserveCapacity(symbols.count * 5 / 8)
         var buffer: UInt32 = 0
         var bits = 0
         for symbol in symbols {
@@ -30,6 +33,7 @@ public enum Base32 {
                 bytes.append(UInt8(truncatingIfNeeded: buffer >> UInt32(bits)))
             }
         }
+        buffer = 0
         return bytes
     }
 
