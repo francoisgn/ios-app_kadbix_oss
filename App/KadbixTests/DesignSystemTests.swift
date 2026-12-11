@@ -59,10 +59,11 @@ struct DesignSystemTests {
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
-        // One group in the primary placement holds the three, each drawn larger (owner F9: "plus gros").
+        // One group in the primary placement holds the three, each a ToolbarIcon drawn larger (owner F9: "plus gros").
+        // The font is what the bar honours; `.imageScale` had no visible effect (Fable review of #141, measured).
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
-        #expect(try Self.count(#"KadbixSymbol\.(sort|openVault|generator)\.name"#, in: text) == 3)
-        #expect(try Self.count(#"\.imageScale\(\.large\)"#, in: text) == 3)
+        #expect(try Self.count(#"ToolbarIcon\(title: "[^"]+", symbol: \.(sort|openVault|generator)\)"#, in: text) == 3)
+        #expect(ToolbarIcon.font == .title2)
     }
 
     @Test("Every symbol of the app exists on this platform", arguments: KadbixSymbol.allCases)
