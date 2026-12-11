@@ -20,6 +20,12 @@ This repository follows the shared [Belayline](https://github.com/francoisgn/bel
   backup of the previous file is kept.
 - **No secret anywhere**: no real database, password, key file, token or personal data in code, fixtures, logs,
   commits, screenshots or PR text. Fixtures are synthetic, with throwaway passwords.
+- **Every owner feedback is an issue (immutable, `intake.owner_feedback_issue`).** Each piece of feedback, idea,
+  product question or standing instruction from the owner, in any channel (chat, comment, screenshot), becomes an
+  issue in the `/intent` shape (summary, behaviour, error behaviours, acceptance criteria, tests written first,
+  definition of done, out of scope, sources), or completes an existing one after a duplicate search, and the answer
+  links it. A missing choice is `status: needs-decision` with the exact question, never a guess. Standing decisions
+  also get their `docs/DECISIONS.md` row. Nothing lives only in a chat. Only the owner can change this rule.
 - **Consequential actions wait for the owner** (`.harness/docs/ESSENTIALS.md`): merge outside §8, release, tag,
   App Store Connect, repository settings, new dependency, anything on another repository.
 
