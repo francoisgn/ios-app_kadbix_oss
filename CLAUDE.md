@@ -34,8 +34,8 @@ Engine `Packages/KDBXKit` (UI-free, builds on Linux), app in `App/Kadbix.xcodepr
 ## Branches and CI
 Model A ([docs/RELEASE.md](docs/RELEASE.md)): work branches → PR (squash) → **`develop`** (integration and default
 branch) → PR (merge commit) → `beta` (TestFlight, Xcode Cloud) → PR (merge commit) → `master` (App Store).
-Never work on `beta` or `master`; `hotfix/*` from `master` only. Promotions are the owner's. Draft PRs run Linux
-jobs only; "Ready for review" runs macOS (docs/CI.md). Owner exceptions: AGENTS.md §6.
+Never work on `beta` or `master`; `hotfix/*` from `master` only. Promotions are the owner's. Draft PRs run no CI;
+"Ready for review" runs it all, once (docs/CI.md). Owner exceptions: AGENTS.md §6.
 
 ## Project-specific labels
 `area:` (format, crypto, storage, app, autofill, security, ci, docs), `external: ready`, `third-party`,

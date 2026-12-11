@@ -131,7 +131,7 @@ integration and default branch; `beta` (TestFlight) and `master` (App Store) onl
 with a merge commit (`develop → beta`, `beta → master`), and `hotfix/…` branches cut from `master`. All three are
 protected. Work branches `lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…` (agent sessions may use `claude/…`),
 from `develop`, PR to `develop`. Draft PR from the first push;
-"Ready for review" when done and reviewed by another model: the macOS CI runs then. Squash merge into `develop`. A PR is merged
+"Ready for review" when done and reviewed by another model: the CI runs then (nothing on a draft, docs/CI.md). Squash merge into `develop`. A PR is merged
 when the required checks are green, every conversation (CodeRabbit's included) is resolved, and it meets §9. No
 human approval is required; a third-party PR needs the owner's merge.
 
@@ -150,7 +150,7 @@ human approval is required; a third-party PR needs the owner's merge.
 |---|---|
 | Cloud session (Linux) | `swift test --package-path Packages/KDBXKit`, SwiftLint, docs, diagrams, `scripts/local-check.sh` |
 | Mac (Xcode 26+) | Everything: app (`App/Kadbix.xcodeproj`, scheme `Kadbix`), simulator, device, AutoFill, screenshots, signing (`App/Config/Local.xcconfig`, git-ignored), TestFlight |
-| CI | Linux on every push; macOS on ready PRs (`ci.yml`: engine, then app on iPhone + iPad simulators), compile-only on a labelled draft (`compile-check.yml`: engine + app) |
+| CI | Nothing on a draft; on a ready PR to `develop` (or a `hotfix/*` PR): Linux checks, macOS engine + app on iPhone + iPad simulators, CodeQL, dependency review, gitleaks; promotions run the branch-flow guard only; compile-only on a labelled draft (`compile-check.yml`). Matrix: [docs/CI.md](docs/CI.md) |
 
 ## 11. Lessons
 
