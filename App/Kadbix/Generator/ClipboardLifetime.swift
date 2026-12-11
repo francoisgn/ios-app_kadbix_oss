@@ -18,9 +18,9 @@ enum ClipboardLifetime: Int, CaseIterable, Identifiable, Sendable {
     var id: Int { rawValue }
     var seconds: TimeInterval { TimeInterval(rawValue) }
 
-    /// The duration in words, in the user's language ("1 minute", « 30 secondes »).
-    var text: String {
-        Duration.seconds(rawValue).formatted(.units(allowed: [.minutes, .seconds], width: .wide))
+    /// The duration in words, in the user's language by default ("1 minute", « 30 secondes »).
+    func text(locale: Locale = .autoupdatingCurrent) -> String {
+        Duration.seconds(rawValue).formatted(.units(allowed: [.minutes, .seconds], width: .wide).locale(locale))
     }
 
     /// The stored choice, or the default.

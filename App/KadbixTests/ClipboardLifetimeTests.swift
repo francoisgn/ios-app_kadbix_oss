@@ -36,14 +36,21 @@ struct ClipboardLifetimeTests {
         }
     }
 
-    @Test("The text says the chosen duration")
+    @Test("The text says the chosen duration in the given language (en, fr)")
     func text() {
-        #expect(ClipboardLifetime.twoMinutes.text != ClipboardLifetime.standard.text)
-        #expect(!ClipboardLifetime.thirtySeconds.text.isEmpty)
+        let english = Locale(identifier: "en")
+        let french = Locale(identifier: "fr")
+        #expect(ClipboardLifetime.allCases.map { $0.text(locale: english) }
+            == ["30 seconds", "1 minute", "2 minutes", "5 minutes"])
+        // French puts a no-break space between the number and "secondes" (CLDR data shipped with the OS).
+        #expect(ClipboardLifetime.allCases.map { $0.text(locale: french) }
+            == ["30\u{00A0}secondes", "1 minute", "2 minutes", "5 minutes"])
     }
 }
 
 #if os(iOS)
+import UIKit
+
 @MainActor
 @Suite("Secure pasteboard: lifetime")
 struct SecurePasteboardLifetimeTests {
@@ -55,6 +62,29 @@ struct SecurePasteboardLifetimeTests {
         ClipboardLifetime.fiveMinutes.store(in: defaults)
         #expect(SecurePasteboard.options(now: now, defaults: defaults)[.expirationDate] as? Date == now.addingTimeInterval(300))
         #expect(SecurePasteboard.options(now: now, defaults: defaults)[.localOnly] as? Bool == true)
+    }
+
+    @Test("The footer text follows the stored choice")
+    func footerText() throws {
+        let defaults = try GeneratorModelTests.defaults()
+        let english = Locale(identifier: "en")
+        #expect(SecurePasteboard.lifetimeText(defaults: defaults, locale: english) == "1 minute")
+        ClipboardLifetime.thirtySeconds.store(in: defaults)
+        #expect(SecurePasteboard.lifetimeText(defaults: defaults, locale: english) == "30 seconds")
+    }
+
+    @Test("A copy expires after the stored choice: copied 200 s ago, 5 min still holds it, 2 min has cleared it")
+    func copyUsesStoredChoice() throws {
+        let defaults = try GeneratorModelTests.defaults()
+        let past = Date.now.addingTimeInterval(-200)
+        let value = "test-\(UUID().uuidString)"
+        ClipboardLifetime.fiveMinutes.store(in: defaults)
+        #expect(SecurePasteboard.copy(value, now: past, defaults: defaults))
+        #expect(UIPasteboard.general.string == value, "5 min after a copy 200 s ago: still there")
+        ClipboardLifetime.twoMinutes.store(in: defaults)
+        #expect(SecurePasteboard.copy(value, now: past, defaults: defaults))
+        #expect(UIPasteboard.general.string == nil, "2 min after a copy 200 s ago: expired")
+        UIPasteboard.general.items = []
     }
 }
 #endif
