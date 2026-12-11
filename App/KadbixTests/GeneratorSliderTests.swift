@@ -49,12 +49,26 @@ struct GeneratorSliderTests {
         #expect(abs(slider.value - Self.position(of: 20, in: slider)) < 0.001, "the thumb must show 20, not a mark")
         let marked = try #require(slider as? MarkedUISlider)
         #expect(marked.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
-        #expect(marked.marks == model.lengthLandmarks.map { Self.position(of: $0, in: slider) })
-        // Each drawn mark sits under the thumb's centre at its landmark.
+        #expect(marked.marks == model.lengthLandmarks)
+        #expect(marked.recommended == model.veryStrongLength)
         marked.layoutIfNeeded()
         let track = marked.trackRect(forBounds: marked.bounds)
-        let centres = marked.marks.map { marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: $0).midX }
+        let thumb = marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: marked.value)
+        let centres = marked.marks.map {
+            marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: marked.position(of: $0)).midX
+        }
+        // Each drawn mark sits at the thumb's centre for its landmark, under the thumb (never across it), inside the
+        // slider, below the thumb in the view order; the recommended one is the tallest.
         #expect(marked.markViews.map(\.frame.midX) == centres)
+        for mark in marked.markViews {
+            #expect(mark.frame.minY >= thumb.maxY)
+            #expect(marked.bounds.contains(mark.frame))
+        }
+        let order = marked.subviews.indices
+        let markIndices = order.filter { marked.markViews.contains(marked.subviews[$0]) }
+        #expect(markIndices.max() ?? -1 < order.filter { !markIndices.contains($0) }.min() ?? .max)
+        let heights = marked.markViews.map(\.frame.height)
+        #expect(heights.last == heights.max() && heights.first ?? 0 < heights.last ?? 0)
         var unreachable: [Int] = []
         for length in RandomPasswordOptions.lengthRange.reversed() {
             slider.setValue(Self.position(of: length, in: slider), animated: false)
@@ -62,6 +76,50 @@ struct GeneratorSliderTests {
             if model.random.length != length { unreachable.append(length) }
         }
         #expect(unreachable.isEmpty, "lengths the slider cannot take")
+    }
+
+    /// Hosts a generator with the standard options and returns its model and slider; the window stays up until the end.
+    static func hosted(_ window: inout UIWindow?) async throws -> (GeneratorModel, UISlider) {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let host = UIWindow(windowScene: scene)
+        host.frame = CGRect(x: 0, y: 0, width: 390, height: 1_400)
+        window = host
+        let model = GeneratorModel(defaults: try GeneratorModelTests.defaults())
+        return (model, try await slider(in: host, model: model))
+    }
+
+    @Test("VoiceOver moves one length per swipe and reads the length (review round 2 of #142)")
+    func voiceOverSteps() async throws {
+        var window: UIWindow?
+        defer { window?.isHidden = true }
+        let (model, slider) = try await Self.hosted(&window)
+        slider.accessibilityIncrement()
+        #expect(model.random.length == 21)
+        #expect(slider.accessibilityValue == 21.formatted())
+        slider.accessibilityDecrement()
+        #expect(model.random.length == 20)
+        #expect(slider.accessibilityValue == 20.formatted())
+        model.random.length = RandomPasswordOptions.lengthRange.upperBound
+        window?.layoutIfNeeded()
+        slider.accessibilityIncrement()
+        #expect(model.random.length == RandomPasswordOptions.lengthRange.upperBound, "clamped at the top")
+    }
+
+    @Test("A released thumb settles on the whole length the model holds")
+    func releaseSettles() async throws {
+        var window: UIWindow?
+        defer { window?.isHidden = true }
+        let (model, slider) = try await Self.hosted(&window)
+        let between = (Self.position(of: 32, in: slider) + Self.position(of: 33, in: slider)) / 2 - 0.001
+        slider.setValue(between, animated: false)
+        slider.sendActions(for: .valueChanged)
+        #expect(model.random.length == 32)
+        #expect(slider.value == between, "a dragged thumb stays under the finger")
+        slider.sendActions(for: .touchUpInside)
+        let steps = Float(RandomPasswordOptions.lengthRange.count - 1)
+        let along = (slider.value - slider.minimumValue) / (slider.maximumValue - slider.minimumValue) * steps
+        #expect(abs(along - along.rounded()) < 0.0001, "the thumb sits on a whole length")
+        #expect(Int(along.rounded()) + RandomPasswordOptions.lengthRange.lowerBound == model.random.length)
     }
 }
 #endif

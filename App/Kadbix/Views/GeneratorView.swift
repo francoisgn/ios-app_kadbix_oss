@@ -90,7 +90,9 @@ struct GeneratorView: View {
                 }
                 .fixedSize()
             }
-            LengthSlider(length: $model.random.length, range: RandomPasswordOptions.lengthRange, marks: model.lengthLandmarks)
+            LengthSlider(
+                length: $model.random.length, range: RandomPasswordOptions.lengthRange, marks: model.lengthLandmarks,
+                recommended: model.veryStrongLength)
         } footer: {
             if let length = model.veryStrongLength?.formatted() {
                 Text("Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
