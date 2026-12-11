@@ -33,6 +33,26 @@ jobs:
         with: { persist-credentials: false }
       - run: swiftlint lint --strict --reporter github-actions-logging
 
+  pre-commit:
+    # Replays the commit hooks (.pre-commit-config.yaml, #154): a safety net when a hook was skipped (--no-verify,
+    # web edit). SwiftLint and gitleaks have their own jobs, skipped here: the SwiftLint job above, the security job
+    # of harness.yml for gitleaks. The SwiftLint hook gets explicit paths, so it also lints Packages/KDBXKit/
+    # Package.swift, outside .swiftlint.yml `included`; the SwiftLint job does not (local hook only).
+    # A job of its own rather than a step of the SwiftLint job (CI-BUDGET §2 groups Linux jobs): that job runs in the
+    # SwiftLint container, not a Python runtime, and a separate check names the failing tool.
+    # pre-commit is pinned by version, its own dependencies are not hash-pinned: accepted on a public repository
+    # (no secret in this job, read-only token).
+    name: pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: python3 -m pip install --user pre-commit==4.7.0
+      - run: python3 -m pre_commit run --all-files --show-diff-on-failure
+        env:
+          SKIP: swiftlint,gitleaks
+
   kdbxkit-linux:
     name: KDBXKit tests (Linux)
     runs-on: ubuntu-latest

@@ -207,8 +207,8 @@ def main() -> None:
         records.append(record)
 
     for index, item in enumerate(reference or []):
-        records.append({"id": f"{item['group']}-{index}", "source": f"KeePass 2.62 export of every file "
-                        f"(identical), equal to the pykeepass set (xml-model.json)", **item})
+        records.append({"id": f"{item['group']}-{index}", "source": "KeePass 2.62 export of every file "
+                        "(identical), equal to the pykeepass set (xml-model.json)", **item})
     # Argon2 tags from KeePass (generate.exe argon2, generate.sh), m < 8p included: data for #57 / LOT-005b.
     with open(f"{work}/argon2.tsv", encoding="utf-8") as handle:
         for index, line in enumerate(handle):

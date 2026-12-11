@@ -1,0 +1,42 @@
+# Checks run at every commit and replayed by CI (.github/workflows/ci.yml, job "pre-commit"; #154).
+# Baseline: .harness/docs/CI-BUDGET.md §3. Hook repositories are frozen by SHA, version in a comment; Dependabot does
+# not read this file: update by hand (`pre-commit autoupdate --freeze`) in a reviewed PR.
+# No reformatting hook: test data (Fixtures/) stays byte for byte. `.harness/` is vendored (harness-sync.sh): left out.
+exclude: ^\.harness/
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+        args: [--assume-in-merge]  # otherwise it only checks during a merge in progress, so CI would see nothing
+      - id: check-added-large-files
+        # Every tracked file, not only the added ones. The two attachment fixtures (2.6 and 3.1 MB, a large
+        # attachment on purpose) are the only exceptions, named one by one so a new large file still fails.
+        args: [--enforce-all]
+        exclude: ^Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/(keepass-2\.62|keepassxc-2\.7\.10)/kdbx40-argon2d-aes-attachment\.kdbx$
+      - id: detect-private-key
+        # The KeeForge audit quotes PEM header names as text (PKCS#8, SEC1): no key in it.
+        exclude: ^docs/specs/derived/KEEFORGE-132966f\.md$
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: 745eface02aef23e168a8afb6b5737818efbea95  # frozen: v0.11.0.1
+    hooks:
+      - id: shellcheck
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+    hooks:
+      - id: ruff-check  # lint only (rules in ruff.toml): the fixture generators are not reformatted
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e  # frozen: v8.30.1, the version of the CI security job
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/realm/SwiftLint
+    rev: 6aba03e3d8302b33f106e0f922210f35ca4b52cf  # frozen: 0.65.1, the version of the CI SwiftLint job
+    hooks:
+      - id: swiftlint
+        args: [lint, --strict]
