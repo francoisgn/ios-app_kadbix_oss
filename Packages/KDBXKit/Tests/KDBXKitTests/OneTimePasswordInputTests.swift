@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import KDBXKit
+
+/// One-time-password values as people and writers actually store them (LOT-017 §Behaviour): raw characters in the
+/// `otp` label, parameter names in either case, stray white space.
+extension OneTimePasswordTests {
+    @Test("An otp label with a raw space, as people type it, still reads")
+    func rawSpaceLabel() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([
+            ("otp", "otpauth://totp/Example:alice smith?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8")
+        ])))
+        #expect(try config.code(unixTime: 59) == "94287082")
+    }
+
+    @Test("An otp label with a raw '#', which would otherwise start a fragment and swallow the parameters")
+    func rawHashLabel() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([
+            ("otp", "otpauth://totp/Team #2:alice?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&digits=8")
+        ])))
+        #expect(try config.code(unixTime: 59) == "94287082")
+    }
+
+    @Test("Parameter names in either case: SECRET, DIGITS, PERIOD, ALGORITHM (the Key Uri Format writes them lower-case)")
+    func upperCaseParameters() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([
+            ("otp", "otpauth://totp/a?SECRET=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&DIGITS=8&PERIOD=60&ALGORITHM=SHA256")
+        ])))
+        #expect(config.kind == .totp(period: 60))
+        #expect(config.digits == 8)
+        #expect(config.algorithm == .sha256)
+    }
+
+    @Test("TimeOtp-Algorithm is trimmed like the numbers")
+    func trimmedAlgorithm() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([("TimeOtp-Secret", "a"), ("TimeOtp-Algorithm", " HMAC-SHA-256 ")])))
+        #expect(config.algorithm == .sha256)
+    }
+
+    @Test("A legacy seed with a trailing line break or a tab reads, like the otp field")
+    func legacyWhiteSpace() throws {
+        let config = try #require(try OTPConfiguration(Self.entry([
+            ("TOTP Seed", "GEZDGNBVGY3TQOJQ\tGEZDGNBVGY3TQOJQ\n"), ("TOTP Settings", "30;8")
+        ])))
+        #expect(try config.code(unixTime: 59) == "94287082")
+    }
+}
