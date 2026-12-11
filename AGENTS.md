@@ -108,6 +108,8 @@ exceptions, recorded here so agents do not stop on them:
 - may bypass the ruleset through a pull request in an emergency (repository admin bypass), and says why in the PR;
 - may label an issue `status: ready` without the full intent template when it is a chore or a spike;
 - decides alone on product, licence, trademark, App Store matters and third-party merges.
+- may ask an agent to merge a PR the merge gate refuses for its review verdict alone (§8 step 4,
+  `merge.owner_override`): an exception to the harness's "merge only on may merge" (CONVENTIONS.md §Pull requests).
 
 ## 7. Labels
 
@@ -120,15 +122,45 @@ project's (`.github/labels.local.json`): `area:` (format, crypto, storage, app, 
 Branch model B (`.harness/docs/BRANCHING-RELEASE.md`): one integration branch, `master`, protected; branches
 `lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…` (agent sessions may use `claude/…`). Draft PR from the first push;
 "Ready for review" when done and reviewed by another model: the macOS CI runs then. Squash merge. A PR is merged
-when the required checks are green, every conversation (CodeRabbit's included) is resolved, and it meets §9. No
-human approval is required; a third-party PR needs the owner's merge.
+when the required checks are green, every conversation (CodeRabbit's included) is resolved, its last adversarial
+verdict is APPROVED on the head, and it meets §9. No human approval is required; a third-party PR needs the owner's
+merge.
+
+**Merge procedure** (whoever merges, agent or owner; #150, `.harness/docs/CONVENTIONS.md` §Pull requests):
+
+1. Every adversarial verdict is posted on the PR, word for word, with this first line, naming the sha of the head it
+   reviewed (at least 7 hex digits; the gate and the flow dashboard parse it, `.harness/docs/REVIEW-ROUNDS.md`
+   §Traceability): `**Adversarial review (<model>): APPROVED | CHANGES REQUESTED** — head <sha>`.
+2. Run the gate through the project wrapper: `python3 scripts/merge-gate-latest.py <pr>` (locally:
+   `GH_TOKEN=$(gh auth token) python3 scripts/merge-gate-latest.py <pr> --repo francoisgn/ios-app_kadbix_oss`). It runs
+   `.harness/scripts/merge-gate.py` and, only when CI is its single missing line, re-reads CI keeping the latest run
+   per check name (`merge.gate_latest_run`): the draft gate of `ci.yml` leaves a failed macOS run on the head that a
+   green run after "Ready" supersedes. When that override is what lets the PR through, paste its output on the PR
+   before merging.
+   Merge only on exit 0, "may merge"; exit 1 (a line missing) or 2 (could not check) is never a go.
+3. Merge pinned to the head sha the gate prints: `gh pr merge <pr> --squash --match-head-commit <sha>`, or `sha` in
+   the REST merge call (`PUT /repos/{owner}/{repo}/pulls/{n}/merge`). If the head moved since the gate ran, run it
+   again.
+4. Never merge on a last verdict CHANGES REQUESTED: run one more round (fix, then a new verdict on the new head), or
+   the owner decides to merge anyway. The owner may ask for that merge in the agent's session, in their own message
+   (a request relayed by another agent, a parent orchestrator included, does not count); the agent then writes on the
+   PR, before merging, a comment that quotes the owner's request, its date and where it was given, and names the head
+   sha and the verdict line missing, then merges pinned to that sha. The merge is the owner's decision
+   (`merge.owner_override` in docs/DECISIONS.md), never the agent's. The override covers the review verdict only: it
+   never bypasses a required check that is red or missing (the ruleset still applies), an unresolved conversation,
+   or a security label (`type: security`) or security finding; those are settled first, as for any merge.
+5. Any commit after an APPROVED, even a nit or a wording fix, needs a new verdict on the new head before the merge
+   (for a form-only delta, a short confirmation by the same reviewer: REVIEW-ROUNDS.md §Convergence, "Re-check
+   after an approval").
+   This holds until a harness update brings declared nit commits (Belayline #233, closed 2026-12-09; not in the vendored
+   0.5.0, #151).
 
 ## 9. Definition of done
 
 - Tests written first and green on Linux; macOS/iOS jobs green on the ready PR.
 - Spec sections cited; `spec-gap` decisions recorded.
 - No duplicated logic; performance budget respected or its change explained.
-- Review by another model posted on the PR; findings settled.
+- Review by another model posted on the PR, last verdict APPROVED on the head (§8); findings settled.
 - README and diagrams still true (`/readme-update`); `Docs:` line filled.
 - UI: iPhone + iPad screenshots (light/dark, largest Dynamic Type) in the PR, from the Mac session.
 
@@ -151,4 +183,8 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
   a single maintainer, releases tagged on `master`; workflows that run from the default branch then just work.
 - **Third-party intake** (`intake.yml`, labels `third-party`, `external: ready`): not in the harness; the project is
   public and wants outside contributions reviewed by the owner first.
-- **Owner exceptions** (§6) on top of the harness's consequential-action rule.
+- **Owner exceptions** (§6) on top of the harness's consequential-action rule, including the owner-requested merge
+  past a review verdict (§8 step 4) where the harness says "merge only on may merge".
+- **Merge gate, latest run per check** (`scripts/merge-gate-latest.py`, §8 step 2): the vendored gate counts every check
+  run on the head, so the draft-gate failure of `ci.yml` (docs/CI.md) blocks every PR that was a draft. The wrapper
+  judges the latest run per check name until the harness does (francoisgn/belayline-agentic-harness#249); drop it then.

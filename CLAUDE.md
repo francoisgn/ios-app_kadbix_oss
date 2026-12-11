@@ -34,6 +34,9 @@ Engine `Packages/KDBXKit` (UI-free, builds on Linux), app in `App/Kadbix.xcodepr
 ## Branches and CI
 Model B: `master` is the protected integration and default branch; squash merges. Draft PRs run Linux jobs only;
 "Ready for review" runs macOS (docs/CI.md). Owner exceptions: AGENTS.md §6.
+Merge only when `scripts/merge-gate-latest.py <pr>` (the harness gate, latest run per check) says "may merge", pinned to the head sha it prints
+(`--match-head-commit <sha>`); every verdict names its head (`— head <sha>`), never a merge on CHANGES REQUESTED (owner
+override: AGENTS.md §8), a commit after APPROVED needs a new verdict: AGENTS.md §8 "Merge procedure".
 
 ## Project-specific labels
 `area:` (format, crypto, storage, app, autofill, security, ci, docs), `external: ready`, `third-party`,
