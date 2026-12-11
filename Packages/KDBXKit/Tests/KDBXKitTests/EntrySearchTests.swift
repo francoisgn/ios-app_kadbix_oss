@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import Testing
+@testable import KDBXKit
+
+/// Search in an open vault (LOT-024 part 1, docs/lots/LOT-024-browse-search.md §Search): every term of the query must
+/// appear, ignoring case and accents, in a searched field; secrets are never searched.
+@Suite("Entry search")
+struct EntrySearchTests {
+    static func entry(_ fields: [(String, EntryValue)], tags: String = "") -> Entry {
+        Entry(uuid: UUID(), tags: tags, fields: fields.map { EntryField(key: $0.0, value: $0.1) })
+    }
+
+    static let bank = entry([
+        ("Title", .plain("Sample Bank")), ("UserName", .plain("élodie")), ("URL", .plain("https://www.example.fr")),
+        ("Notes", .plain("Compte joint, agence de Lyon")), ("Password", .protected(SecretBytes(Array("hunter2".utf8)))),
+        ("Client number", .plain("40917")), ("PIN", .protected(SecretBytes(Array("8812".utf8)))),
+        ("otp", .plain("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP")), ("TimeOtp-Secret-Base32", .plain("GEZDGNBVGY3TQOJQ"))
+    ], tags: "finance;perso")
+
+    @Test("Each searched field matches: title, user name, URL, notes, tags, plain custom fields")
+    func fields() {
+        for query in ["bank", "elodie", "example.fr", "lyon", "finance", "perso", "40917"] {
+            #expect(EntrySearch(query).matches(Self.bank), "\(query)")
+        }
+    }
+
+    @Test("Case and accents are ignored, both ways")
+    func caseAndAccents() {
+        #expect(EntrySearch("BANK").matches(Self.bank))
+        #expect(EntrySearch("ÉLODIE").matches(Self.bank))
+        #expect(EntrySearch("agénce").matches(Self.bank))
+    }
+
+    @Test("Every term must match, each in any field; spaces and newlines split terms")
+    func allTerms() {
+        #expect(EntrySearch("bank lyon").matches(Self.bank))
+        #expect(EntrySearch("  bank \n  finance ").matches(Self.bank))
+        #expect(!EntrySearch("bank paris").matches(Self.bank))
+    }
+
+    @Test("Tags match one by one: a term never spans the separator between two tags, ';' or ','")
+    func tagItems() {
+        #expect(!EntrySearch("e;p").matches(Self.bank))
+        #expect(!EntrySearch("finance;perso").matches(Self.bank))
+        let comma = Self.entry([("Title", .plain("A"))], tags: "alpha, beta")
+        #expect(EntrySearch("beta").matches(comma))
+        #expect(!EntrySearch("a,").matches(comma))
+        #expect(!EntrySearch("alpha,beta").matches(comma))
+    }
+
+    @Test("A term never spans two values: the end of one field and the start of the next do not join")
+    func valuesApart() {
+        let entry = Self.entry([("Title", .plain("abc")), ("UserName", .plain("def"))])
+        #expect(!EntrySearch("cd").matches(entry))
+        #expect(EntrySearch("bc").matches(entry))
+    }
+
+    @Test("The folded text of an entry, built once, answers like the entry itself")
+    func foldedText() {
+        let text = EntrySearch.Text(Self.bank)
+        for query in ["bank", "ÉLODIE", "agénce", "lyon finance", "hunter2", "e;p", "client", "zzz"] {
+            #expect(EntrySearch(query).matches(text) == EntrySearch(query).matches(Self.bank), "\(query)")
+        }
+        #expect(EntrySearch("café").matches(EntrySearch.Text(Self.entry([("Title", .plain("CAFE\u{0301} du coin"))]))),
+                "a decomposed accent folds like a precomposed one")
+    }
+
+    /// A word without marks and with them: Arabic harakat, Hebrew niqqud, a Thai tone mark, the Devanagari nukta
+    /// (decomposed, and the precomposed U+0958 that canonical composition decomposes).
+    static let marked: [(String, String)] = [
+        ("كتب", "كَتَبَ"), ("שלום", "שָׁלוֹם"), ("กา", "ก่า"), ("कम", "क\u{093C}म"), ("कम", "\u{0958}म")
+    ]
+
+    @Test("Nonspacing marks are ignored in every script, both ways, as Foundation's diacritic-insensitive search does")
+    func nonspacingMarks() {
+        for (plain, marked) in Self.marked {
+            #expect(EntrySearch(plain).matches(Self.entry([("Title", .plain(marked))])), "\(plain) in \(marked)")
+            #expect(EntrySearch(marked).matches(Self.entry([("Title", .plain(plain))])), "\(marked) in \(plain)")
+        }
+    }
+
+    @Test("Canonically equivalent text matches: a Hangul syllable and its conjoining jamo")
+    func canonicalEquivalence() {
+        #expect(EntrySearch("가").matches(Self.entry([("Title", .plain("\u{1100}\u{1161}"))])))
+        #expect(EntrySearch("\u{1100}\u{1161}").matches(Self.entry([("Title", .plain("가"))])))
+    }
+
+    @Test("History items are never searched: an entry whose only match is in its history is not found")
+    func historyNotSearched() {
+        var entry = Self.entry([("Title", .plain("Current title"))])
+        entry.history = [Self.entry([("Title", .plain("Former title")), ("Notes", .plain("oldnote"))])]
+        #expect(!EntrySearch("former").matches(entry))
+        #expect(!EntrySearch("oldnote").matches(EntrySearch.Text(entry)))
+        #expect(EntrySearch("current").matches(entry))
+    }
+
+    @Test("ASCII values take a shortcut that folds exactly as Foundation does, every byte checked")
+    func asciiFold() {
+        let ascii = String((0..<128).map { Character(Unicode.Scalar(UInt8($0))) })
+        var shortcut: [UInt8] = []
+        EntrySearch.appendFolded(ascii, to: &shortcut)
+        let foundation = ascii.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        #expect(shortcut == Array(foundation.precomposedStringWithCanonicalMapping.utf8))
+    }
+
+    @Test("Secrets are never searched: password, protected fields, one-time-password seeds")
+    func secrets() {
+        for query in ["hunter2", "8812", "JBSWY3DPEHPK3PXP", "otpauth", "GEZDGNBVGY3TQOJQ"] {
+            #expect(!EntrySearch(query).matches(Self.bank), "\(query)")
+        }
+        let plainPassword = Self.entry([("Title", .plain("A")), ("Password", .plain("visible-pw"))])
+        #expect(!EntrySearch("visible").matches(plainPassword), "a password stored unprotected is still a password")
+    }
+
+    @Test("One-time-password fields of the three conventions are recognised; other custom fields are not")
+    func oneTimePasswordKeys() {
+        for key in ["otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Period", "HmacOtp-Secret", "HmacOtp-Counter"] {
+            #expect(EntryField.isOneTimePassword(key), "\(key)")
+        }
+        for key in ["Title", "OTP", "TOTP backup codes", "otp2", "Password"] {
+            #expect(!EntryField.isOneTimePassword(key), "\(key)")
+        }
+    }
+
+    @Test("An empty or blank query matches nothing")
+    func empty() {
+        #expect(EntrySearch("").isEmpty)
+        #expect(EntrySearch(" \t\n").isEmpty)
+        #expect(!EntrySearch("").matches(Self.bank))
+    }
+
+    @Test("Field names are not searched, only values")
+    func keysNotSearched() {
+        #expect(!EntrySearch("client").matches(Self.bank))
+    }
+
+    @Test("EnableSearching: inherit takes the parent's; true and false set it; the root inherits true")
+    func enableSearching() {
+        #expect(InheritableSetting.inherit.resolved(parent: true))
+        #expect(!InheritableSetting.inherit.resolved(parent: false))
+        #expect(InheritableSetting.enabled.resolved(parent: false))
+        #expect(!InheritableSetting.disabled.resolved(parent: true))
+        #expect(InheritableSetting?.none.resolved(parent: true))
+    }
+}

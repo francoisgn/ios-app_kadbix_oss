@@ -88,7 +88,7 @@ struct EntryDetailTests {
         #expect(detail.fields.first { $0.key == "Notes" }?.kind == .notes, "kind kept: notes stay multi-line")
     }
 
-    @Test("Repeated keys get distinct rows; only the TOTP names of G11 are left out")
+    @Test("Repeated keys get distinct rows; only one-time-password fields (EntryField.isOneTimePassword) are left out")
     func duplicatesAndOTPNames() {
         let detail = EntryDetail(Self.entry([
             ("Dup", .plain("a")), ("Dup", .plain("b")), ("TOTP Seed", .plain("s")), ("TOTP backup codes", .plain("c")),
@@ -96,6 +96,15 @@ struct EntryDetailTests {
         ]))
         #expect(detail.fields.map(\.key) == ["Dup", "Dup", "TOTP backup codes"])
         #expect(Set(detail.fields.map(\.id)).count == detail.fields.count)
+    }
+
+    @Test("HOTP fields (HmacOtp-*) and the legacy TOTP Settings are hidden too, until LOT-025 part 2 shows a code")
+    func hotpAndSettingsHidden() {
+        let detail = EntryDetail(Self.entry([
+            ("HmacOtp-Secret-Base32", .plain("x")), ("HmacOtp-Counter", .plain("3")), ("TOTP Settings", .plain("30;6")),
+            ("Kept", .plain("k"))
+        ]))
+        #expect(detail.fields.map(\.key) == ["Kept"])
     }
 
     @Test("An entry in a sub-group or in the recycle bin is found by the session")

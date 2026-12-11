@@ -23,6 +23,15 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         let title: String
         /// The engine's entry, for its detail screen (LOT-025); dropped with the outline when the vault locks.
         let entry: Entry
+        /// The entry's searched values, folded once when the vault opens (LOT-024, docs/PERFORMANCE.md search budget).
+        let searchText: EntrySearch.Text
+
+        init(id: UUID, title: String, entry: Entry) {
+            self.id = id
+            self.title = title
+            self.entry = entry
+            searchText = EntrySearch.Text(entry)
+        }
 
         /// Rows compare by what the list shows (the entry holds secrets and is not compared).
         static func == (lhs: EntryRow, rhs: EntryRow) -> Bool { lhs.id == rhs.id && lhs.title == rhs.title }
@@ -39,20 +48,59 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// Held in an array of zero or one (a struct cannot hold an optional of itself).
     private let recycleBins: [DatabaseOutline]
     var recycleBin: DatabaseOutline? { recycleBins.first }
+    /// Whether a search looks in this group's entries: its `EnableSearching`, inherited from its parent (LOT-024).
+    let isSearchable: Bool
 
     /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
     /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete).
-    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil) {
+    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
+        isSearchable = group.enableSearching.resolved(parent: parentSearchable)
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
+        let searchable = isSearchable
         groups = group.groups.indices.filter { $0 != binIndex }
-            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin) }
+            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable) }
         recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
+    }
+
+    /// One search result: the entry and the names of the groups that lead to it, below the root.
+    struct SearchResult: Identifiable, Equatable, Sendable {
+        /// The entry's UUID and how many searchable entries before it, in document order, share that UUID (a malformed
+        /// file may repeat one): the same from one keystroke to the next, so the list keeps its rows.
+        let id: SearchResultID
+        let row: EntryRow
+        let path: [String]
+    }
+
+    /// The entries `query` matches (KDBXKit `EntrySearch`, on each entry's text folded at open), in document order:
+    /// this group's entries, then each subgroup's. Groups whose searching is off are skipped (their subgroups still
+    /// count, with their own setting); the recycle bin, wherever it sits, never is searched.
+    func search(_ query: EntrySearch) -> [SearchResult] {
+        guard !query.isEmpty else { return [] }
+        var found: [SearchResult] = []
+        var seen: [UUID: Int] = [:]
+        collect(query, path: [], seen: &seen, into: &found)
+        return found
+    }
+
+    private func collect(_ query: EntrySearch, path: [String], seen: inout [UUID: Int], into found: inout [SearchResult]) {
+        if isSearchable {
+            for row in entries {
+                let occurrence = seen[row.id, default: 0]
+                seen[row.id] = occurrence + 1
+                if query.matches(row.searchText) {
+                    found.append(SearchResult(id: SearchResultID(entry: row.id, occurrence: occurrence), row: row, path: path))
+                }
+            }
+        }
+        for child in groups {
+            child.collect(query, path: path + [child.name], seen: &seen, into: &found)
+        }
     }
 
     /// The listing without the recycle bin, for a list that shows the bin apart (#129).
@@ -98,6 +146,13 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         guard name.isEmpty else { return name }
         return fileURL?.deletingPathExtension().lastPathComponent ?? ""
     }
+}
+
+/// A search result's identity (`DatabaseOutline.SearchResult.id`): the entry's UUID and its occurrence among the
+/// searchable entries with that UUID.
+struct SearchResultID: Hashable, Sendable {
+    let entry: UUID
+    let occurrence: Int
 }
 
 /// Why a database did not open, as the user is told it (one message per case).

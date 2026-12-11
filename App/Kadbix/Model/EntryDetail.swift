@@ -5,7 +5,8 @@ import KDBXKit
 /// What the entry screen shows (LOT-025 part 1, #34): the standard fields in a fixed order, then the custom fields in
 /// document order; secrets masked until revealed (the view decides), never in descriptions (AGENTS.md §3.8).
 /// Field keys: KeePass's standard strings Title, UserName, Password, URL, Notes (docs/specs/README.md, XSD
-/// `TEntry/String`); TOTP fields (`otp`, `TimeOtp-*`, `TOTP Seed`: docs/specs/KDBX-NOTES.md G11) wait for part 2.
+/// `TEntry/String`); one-time-password fields (`otp`, `TOTP Seed`, `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`: the
+/// engine's `EntryField.isOneTimePassword`, docs/specs/KDBX-NOTES.md G11) are hidden until part 2 shows a code.
 struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     enum Kind: Equatable, Sendable {
         case text
@@ -74,10 +75,10 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
     static func isStandard(_ key: String) -> Bool { key == "Title" || standardOrder.contains(key) }
 
-    /// TOTP fields of the three conventions KDBX-NOTES G11 names (`otp`, `TimeOtp-*`, legacy `TOTP Seed`): shown as
-    /// a code in part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
+    /// One-time-password fields (the engine's `EntryField.isOneTimePassword`, KDBX-NOTES G11): shown as a code in
+    /// part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
     static func isOTP(_ key: String) -> Bool {
-        key == "otp" || key.hasPrefix("TimeOtp-") || key == "TOTP Seed"
+        EntryField.isOneTimePassword(key)
     }
 
     private static func standardKind(_ key: String) -> Kind {
