@@ -107,9 +107,10 @@ not random ones.
 - Generated passwords are not memorised; for those ANSSI writes « supérieure à 20 caractères par exemple ». The
   generator's default (20 characters, all groups, about 131 bits) sits on that boundary: whether to raise it is the
   owner's call.
-- Strength labels (an interpretation, not a mapping ANSSI makes): Kadbix's thresholds (weak < 40, fair < 60, strong < 80,
-  very strong ≥ 80 bits; docs/DESIGN.md) are lower than the bit figures of ANSSI's table 3 (≈ 65, ≈ 85, ≥ 100), which
-  describe context sensitivity levels for passwords that are mainly (« surtout ») memorised. Using them as strength labels is a product decision.
+- Strength labels: **decided 2026-12-09 (owner, #135)**: Kadbix's levels start at the bit figures of ANSSI's table 3
+  (fair ≈ 65, strong ≈ 85, very strong ≥ 100; docs/DESIGN.md), replacing the earlier 40 / 60 / 80. This is Kadbix's
+  reading: the table describes context sensitivity levels for passwords that are mainly (« surtout ») memorised, not
+  strength labels.
 - The "128 bits" figure in the guide is the salt length (R28), not a password target; for a password, ANSSI's highest
   level is ≥ 100 bits.
 
