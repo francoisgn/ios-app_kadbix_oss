@@ -143,6 +143,10 @@ struct MyVaultsView: View {
 
 /// One vault: storage, name, place, dates, size, state (the check mark once checked).
 struct VaultRow: View {
+    /// Modified, opened and size: the least important text of a row, so the smallest (owner feedback, #144); still
+    /// `.secondary` and a Dynamic Type style.
+    static let metadataFont = Font.caption2
+
     let record: VaultRecord
     let state: VaultReachability?
     let checking: Bool
@@ -209,10 +213,10 @@ struct VaultRow: View {
             VStack(alignment: .leading, spacing: 2) { modified; size }
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.caption).foregroundStyle(.secondary)
+        .font(Self.metadataFont).foregroundStyle(.secondary)
         if let opened = record.lastOpened {
             Text("Opened \(opened, format: .relative(presentation: .named))")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(Self.metadataFont).foregroundStyle(.secondary)
         }
         if case .unreachable(let reason) = state, !checking {
             // The reason in words, not only the symbol: colour and shape never carry it alone.
