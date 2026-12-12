@@ -3,7 +3,7 @@ name: Third-party intake
 # Flags issues and PRs opened by anyone outside the maintainers (AGENTS.md §Third parties): label `third-party`,
 # plus `needs: review` on a PR and `status: needs-triage` on an issue, so the maintainer reviews them before any
 # triage or merge. Reads only the event payload: no checkout, no code of the PR is ever run.
-# `pull_request_target` and `issues` run the copy of this file on the default branch (master).
+# `pull_request_target` and `issues` run the copy of this file on the default branch (develop).
 on:
   issues:
     types: [opened]
@@ -33,9 +33,9 @@ jobs:
             await github.rest.issues.addLabels({ ...context.repo, issue_number: number, labels });
             const body = isPr
               ? "Thanks for the contribution! A maintainer reviews every third-party PR before it can be merged. " +
-                "Please make sure it follows [CONTRIBUTING.md](../blob/master/CONTRIBUTING.md): a linked issue, " +
+                "Please make sure it follows [CONTRIBUTING.md](../blob/develop/CONTRIBUTING.md): a linked issue, " +
                 "tests written first, and the PR template filled in."
               : "Thanks for the report! A maintainer will triage it. Security problems go through " +
-                "[SECURITY.md](../blob/master/SECURITY.md), never a public issue.";
+                "[SECURITY.md](../blob/develop/SECURITY.md), never a public issue.";
             await github.rest.issues.createComment({ ...context.repo, issue_number: number,
               body: body + "\n\n---\n_Automated message from the intake workflow._" });

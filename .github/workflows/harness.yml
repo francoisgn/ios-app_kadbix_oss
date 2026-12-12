@@ -8,7 +8,7 @@ name: Harness
 # Integration branch that is not the default branch: harness-relay.yml on the default branch runs `issue` and `flow`.
 on:
   push:
-    branches: [master]   # the project's default and integration branch (model B)
+    branches: [develop]   # the project's default and integration branch (model A)
     paths: [.harness/labels.json, .github/labels.local.json, .github/repo-settings.json]
   issues:
     types: [opened, edited, labeled, unlabeled, reopened, closed]
@@ -41,7 +41,9 @@ jobs:
     uses: francoisgn/belayline-agentic-harness/.github/workflows/issue-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
 
   pr:
-    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    # Branch-flow guard (required check of the beta and master rulesets: `pr / Flow, issue, changelog`) + issue link.
+    # Nothing on a draft: it runs on the switch to "Ready for review" (a draft cannot be merged anyway).
+    if: github.event_name == 'pull_request' && github.event.action != 'closed' && !github.event.pull_request.draft
     permissions:
       contents: read
       issues: write
@@ -49,13 +51,12 @@ jobs:
     uses: francoisgn/belayline-agentic-harness/.github/workflows/pr-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
     with:
       # Model A (develop → beta → master). Model B (one integration branch): leave empty.
-      flow: ""   # model B: one integration branch (master)
+      flow: "beta:develop beta:hotfix/* master:beta master:hotfix/*"   # model A (docs/RELEASE.md)
       # Ledger (CONVENTIONS.md §Ledger): "ledger" if the project keeps one, otherwise empty. The `### Ledger` section
       # is the entry; this label is never asked of the author (the steward writes `ledger: done`).
       ledger-label: ""
-      # Integration branch of .harness/config.json: warns if it is not the default branch (needs a harness version
-      # that has this input; uncomment after the next version bump).
-      # integration-branch: "develop"
+      # Integration branch of .harness/config.json: warns if it is not the default branch.
+      integration-branch: "develop"
 
   # Repository settings "as code" (.github/repo-settings.json): applied on push, drift checked on Monday.
   # Secret REPO_ADMIN_TOKEN (fine-grained, this repository only, "Administration: write"); missing → warning only.
@@ -80,20 +81,30 @@ jobs:
     uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
 
   # Docs + security baseline, if the project does not have it already (otherwise delete these jobs: do not pay twice).
+  # Ready PR to develop or hotfix PR only: a promotion (develop → beta, beta → master) reruns nothing (docs/CI.md).
   docs:
-    if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+    if: >-
+      github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+      && !github.event.pull_request.draft && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))
     permissions:
       contents: read
     uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
     with:
       gitleaks: false   # already in the security job
-  security:   # SAST (Semgrep) + SCA (Trivy) + secrets (gitleaks), CI-BUDGET.md §3
-    if: (github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)) || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
+  # Secrets (gitleaks): the one gitleaks run of the CI, on ready PRs (PR commits) and weekly (whole history).
+  # Public repository (security.yml's own advice): SAST is CodeQL (codeql.yml, actions + swift) and SCA is Dependency
+  # review (ci.yml) + Dependabot alerts, so Semgrep and Trivy are off here (no double analysis).
+  security:
+    if: >-
+      (github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+       && !github.event.pull_request.draft && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/')))
+      || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
     permissions:
       contents: read
     uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
     with:
-      semgrep-configs: "p/default p/secrets p/github-actions p/swift"
+      semgrep: false
+      trivy: false
 
   # Rules check (ADOPTION.md §Plugging a step; needs a harness version that has rules-check.yml): the project's
   # mechanical rules in stele.md, checked by stele on the PR's changed files; without stele.md, a notice and green.

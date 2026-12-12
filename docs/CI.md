@@ -1,18 +1,53 @@
 # CI: what runs where, and why
 
-Principle: **Linux first, macOS only when it tells something Linux cannot**; never pay a macOS run for a draft.
+Principle: **verified once, on the ready PR to `develop`, then promoted without a re-run** (branch model A,
+[RELEASE.md](RELEASE.md)); Linux first, macOS only when it tells something Linux cannot; never a run for a draft.
 Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 
-| Workflow | Trigger | Runner | Checks |
-|---|---|---|---|
-| `ci.yml` › SwiftLint | every PR push, `master` | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | every PR push, `master` | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
-| `ci.yml` › KDBXKit tests (Linux) | every PR push, `master` | `swift:6.2` container | the whole engine test suite |
-| `ci.yml` › KDBXKit tests (macOS) + iOS build | **ready** PR touching `Packages/`, `master` | macOS | Apple crypto backend, iOS SDK build |
-| `ci.yml` › App build + tests | **ready** PR touching `App/` or `Packages/`, `master` | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time) |
-| `compile-check.yml` | draft PR with label `compile-check` | macOS | compile only, no tests: the engine, then the app and its tests (`build-for-testing`) |
-| `harness.yml` | PRs, issues, schedule | Linux | labels, PR hygiene, docs (markdownlint, links, README, diagrams, actionlint, zizmor), security (Semgrep, Trivy, gitleaks), dashboard |
-| `intake.yml` | issue/PR opened by a non-member | Linux | labels `third-party` + `needs: review` / `status: needs-triage` |
+## When it runs
+
+| Event | What runs |
+|---|---|
+| Push to a work branch | nothing |
+| PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
+| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR, a new push or `converted_to_draft` cancels the running jobs |
+| Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
+| PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
+| Push to `beta` / `master` | nothing on GitHub: Xcode Cloud archives and ships ([RELEASE.md](RELEASE.md)) |
+| PR `hotfix/* → master` or `beta` | everything, like a ready PR to `develop` (it never went through `develop`) + the guard |
+| Schedule | CodeQL (Tuesday), gitleaks on the whole history + settings drift (Monday), Scorecard (Wednesday), harness sync (Monday), dashboard (daily, Linux, seconds) |
+
+## Jobs of a ready PR
+
+| Workflow › job | Runner | Checks |
+|---|---|---|
+| `ci.yml` › Ready PR gate + changes | Linux | gate of every `ci.yml` job (ready PR to `develop` or `hotfix/*`), and which code the PR touches |
+| `ci.yml` › SwiftLint | Linux container | style, `--strict` |
+| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
+| `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
+| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time); only if the PR touches `App/` or `Packages/` |
+| `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
+| `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
+| `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
+| `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
+| `harness.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
+| `coderabbit-trigger.yml` | Linux | posts `@coderabbitai review` (see below); not a check |
+| `intake.yml` | Linux | issue/PR opened by a non-member: labels `third-party` + `needs: review` / `status: needs-triage` |
+
+A skipped job counts as passed: a docs-only PR skips the macOS jobs and CodeQL (swift), and the required checks
+still report. SAST is CodeQL and SCA is Dependency review + Dependabot alerts, so the harness security job runs
+gitleaks only (Semgrep and Trivy off: no double analysis).
+
+## CodeRabbit
+
+`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out. The free OSS tier
+gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
+**once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
+commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
+Dependabot and fork PRs are skipped. It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained token of the owner,
+"Pull requests: write"): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
+secret the job only prints a notice.
 
 ## Runners and minutes
 
@@ -22,11 +57,9 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 - Default macOS label `macos-26` (Xcode 26.x). Repository variable **`MACOS_RUNNER`** switches every macOS job at
   once, e.g. to the Xcode 27 label when an iOS 27 SDK API lands (ADR 0006).
 - **No self-hosted runner on this public repository**: a fork's PR could run code on the owner's Mac.
-- Draft PR: the macOS jobs run on Linux and fail in one second (they never report green on a draft); marking the
-  PR ready runs them for real; converting back to draft cancels them.
-- Change detection skips macOS when a PR touches neither `Packages/` nor `App/` (a skipped job counts as passed);
-  if detection fails, the jobs run.
 - `-quiet`, `-skipMacroValidation`, `-skipPackagePluginValidation`, unsigned builds, `concurrency` cancel on PRs.
+- Workflows: top-level `permissions: contents: read` (or none), escalated per job; actions pinned by full SHA
+  (Settings › Actions requires it); `persist-credentials: false`; no `pull_request_target` with a checkout.
 
 ## Locally
 
@@ -34,7 +67,18 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read the engine's fixtures in place
 (`#filePath`), so they run on a simulator, not on a device.
 
-## Required checks
+## Required checks and settings
 
-Added to the ruleset (`.github/repo-settings.json`) once each job has been green for a week: SwiftLint, KDBXKit
-tests (Linux), KDBXKit tests (macOS) + iOS build, then the app job.
+Rulesets in `.github/repo-settings.json`, applied by `.harness/scripts/repo-settings.py`:
+
+- `develop (integration)`: every job of a ready PR above, gates included (a failed gate must not pass by skipping
+  everything): Ready PR gate + changes, SwiftLint, pre-commit, KDBXKit tests (Linux), KDBXKit tests (macOS) + iOS
+  build, App build + tests, Dependency review, CodeQL gate, CodeQL (actions), CodeQL (swift),
+  `security / SAST · SCA · secrets`, `docs / Docs · gitleaks · workflows`, `pr / Flow, issue, changelog`.
+- `beta (TestFlight)`, `master (App Store)`: `pr / Flow, issue, changelog` only.
+- `release tags (immutable)`: `v*` tags cannot be deleted or moved.
+
+Set with `gh api`, outside the script (state on 2026-12-11): secret scanning + push protection, private
+vulnerability reporting, Dependabot alerts + security updates, CodeQL default setup **off** (advanced workflow),
+immutable releases, Actions: read-only `GITHUB_TOKEN` that cannot approve PRs, approval for first-time
+contributors' fork PRs, actions pinned by SHA required.
