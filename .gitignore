@@ -7,6 +7,8 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 Package.resolved
+# Xcode Cloud disables automatic resolution: the APP pins its packages (#182); libraries do not
+!App/Kadbix.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 .DS_Store
 # Never commit a real database or key file (test vectors live under Tests/**/Fixtures, synthetic only)
 *.kdbx
