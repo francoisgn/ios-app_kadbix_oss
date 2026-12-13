@@ -1,11 +1,33 @@
 version: 2
+# Weekly, into the integration branch only (model A: beta and master only receive promotions). Minor/patch grouped
+# into one PR per ecosystem; security updates grouped too (Settings → Dependabot security updates ON).
 updates:
   - package-ecosystem: github-actions
     directory: /
+    target-branch: develop   # integration branch (model A); beta and master only receive promotions
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }  # let a freshly published version age before it is proposed
+    open-pull-requests-limit: 5
     labels: ["dependencies", "area: ci"]
     groups:
       actions:
         patterns: ["*"]
-  # KDBXKit has no third-party dependency by design (ADR 0003). Add a `swift` entry the day one is approved.
+      actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+  # KDBXKit's one dependency, swift-crypto, is linked on Linux only, for CI (ADR 0003), exact pin: a Dependabot PR is
+  # the reviewed change that moves it. The app has no remote package.
+  - package-ecosystem: swift
+    directory: /Packages/KDBXKit
+    target-branch: develop
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    open-pull-requests-limit: 3
+    labels: ["dependencies", "area: crypto"]
+    groups:
+      swift-minor-patch:
+        update-types: ["minor", "patch"]
+        patterns: ["*"]
+      swift-security:
+        applies-to: security-updates
+        patterns: ["*"]

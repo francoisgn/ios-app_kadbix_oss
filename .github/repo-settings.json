@@ -1,14 +1,15 @@
 {
-  "$comment": "Repository settings, applied on merge by the `settings` job of harness.yml (secret REPO_ADMIN_TOKEN). Project file: adapt it, then change it by PR, never by hand in Settings. Add the required checks (job names) once the CI is stable: CI-BUDGET.md \u00a74. Bypass: the repository admin (the owner) only, through a pull request (AGENTS.md \u00a7Owner exceptions). Required checks are added once CI is stable.",
+  "$comment": "Repository settings, applied by the `settings` job of harness.yml on merge (secret REPO_ADMIN_TOKEN) or by hand with `GH_TOKEN=$(gh auth token) python3 .harness/scripts/repo-settings.py --repo francoisgn/ios-app_kadbix_oss --apply`. Project file: adapt it, then change it by PR, never by hand in Settings. Bypass: the repository admin (the owner) only, through a pull request (AGENTS.md §Owner exceptions). Branch model A (docs/RELEASE.md): develop = integration (squash, required checks = the ready-PR jobs, docs/CI.md); beta and master = promotions only (merge commit, required check = the branch-flow guard); tags v* immutable. Security features and Actions permissions are not covered by the script: docs/CI.md §Settings.",
   "repository": {
     "description": "Kadbix: a free, open-source KeePass (KDBX 4.1) password manager for iPhone and iPad, native Swift, clean-room, no paywall.",
     "delete_branch_on_merge": true,
     "has_wiki": false,
     "has_discussions": true,
     "allow_squash_merge": true,
-    "allow_merge_commit": false,
+    "allow_merge_commit": true,
     "allow_rebase_merge": false,
-    "allow_auto_merge": true
+    "allow_auto_merge": true,
+    "allow_update_branch": true
   },
   "topics": [
     "keepass",
@@ -28,13 +29,13 @@
   ],
   "rulesets": [
     {
-      "name": "protected default branch",
+      "name": "develop (integration)",
       "target": "branch",
       "enforcement": "active",
       "conditions": {
         "ref_name": {
           "include": [
-            "~DEFAULT_BRANCH"
+            "refs/heads/develop"
           ],
           "exclude": []
         }
@@ -60,11 +61,190 @@
             "dismiss_stale_reviews_on_push": false,
             "require_code_owner_review": false,
             "require_last_push_approval": false,
-            "required_review_thread_resolution": true
+            "required_review_thread_resolution": true,
+            "allowed_merge_methods": [
+              "squash"
+            ]
           }
         },
         {
           "type": "required_linear_history"
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "required_status_checks": [
+              {
+                "context": "Ready PR gate + changes"
+              },
+              {
+                "context": "SwiftLint"
+              },
+              {
+                "context": "pre-commit"
+              },
+              {
+                "context": "KDBXKit tests (Linux)"
+              },
+              {
+                "context": "KDBXKit tests (macOS) + iOS build"
+              },
+              {
+                "context": "App build + tests (iPhone, iPad simulators)"
+              },
+              {
+                "context": "Dependency review"
+              },
+              {
+                "context": "CodeQL gate"
+              },
+              {
+                "context": "CodeQL (actions)"
+              },
+              {
+                "context": "CodeQL (swift)"
+              },
+              {
+                "context": "security / SAST · SCA · secrets"
+              },
+              {
+                "context": "docs / Docs · gitleaks · workflows"
+              },
+              {
+                "context": "pr / Flow, issue, changelog"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "beta (TestFlight)",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/heads/beta"
+          ],
+          "exclude": []
+        }
+      },
+      "bypass_actors": [
+        {
+          "actor_id": 5,
+          "actor_type": "RepositoryRole",
+          "bypass_mode": "pull_request"
+        }
+      ],
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": false,
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": true,
+            "allowed_merge_methods": [
+              "merge"
+            ]
+          }
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "required_status_checks": [
+              {
+                "context": "pr / Flow, issue, changelog"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "master (App Store)",
+      "target": "branch",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/heads/master"
+          ],
+          "exclude": []
+        }
+      },
+      "bypass_actors": [
+        {
+          "actor_id": 5,
+          "actor_type": "RepositoryRole",
+          "bypass_mode": "pull_request"
+        }
+      ],
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "non_fast_forward"
+        },
+        {
+          "type": "pull_request",
+          "parameters": {
+            "required_approving_review_count": 0,
+            "dismiss_stale_reviews_on_push": false,
+            "require_code_owner_review": false,
+            "require_last_push_approval": false,
+            "required_review_thread_resolution": true,
+            "allowed_merge_methods": [
+              "merge"
+            ]
+          }
+        },
+        {
+          "type": "required_status_checks",
+          "parameters": {
+            "strict_required_status_checks_policy": false,
+            "required_status_checks": [
+              {
+                "context": "pr / Flow, issue, changelog"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "release tags (immutable)",
+      "target": "tag",
+      "enforcement": "active",
+      "conditions": {
+        "ref_name": {
+          "include": [
+            "refs/tags/v*"
+          ],
+          "exclude": []
+        }
+      },
+      "bypass_actors": [],
+      "rules": [
+        {
+          "type": "deletion"
+        },
+        {
+          "type": "update"
+        },
+        {
+          "type": "non_fast_forward"
         }
       ]
     }

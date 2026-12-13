@@ -18,7 +18,9 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
 1. **Issue first** (search duplicates): the intent, error cases, definition of done. A small fix may skip it with
    `Direct-PR: <reason>` in the PR.
 2. **Claim**: comment `/claim <your-id>` and a 3–5 bullet plan. First claim wins; do not take over a claimed issue.
-3. **Branch** from `master` (`lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…`); without write access, from your fork.
+3. **Branch** from `develop`, the default branch (`lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…`); without write
+   access, from your fork. PRs go to `develop`; `beta` and `master` only take the owner's releases
+   ([docs/RELEASE.md](docs/RELEASE.md)).
 4. **TDD**: the test first, seen failing, then the code. Locally:
    ```bash
    swift test --package-path Packages/KDBXKit      # engine, Linux or Mac
@@ -34,7 +36,7 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
    (`git commit -s`, [DCO](https://developercertificate.org/)).
 6. **Review by another model or a human**, posted on the PR; then **Ready for review**: the macOS CI and
    CodeRabbit run. Fix or answer every finding, then resolve the conversation.
-7. **Merge**: squash, when the checks are green and every conversation is resolved. PRs from outside the
+7. **Merge** into `develop`: squash, when the checks are green and every conversation is resolved. PRs from outside the
    maintainers are labelled `third-party` and merged by the owner.
 
 ## Rules that matter most here

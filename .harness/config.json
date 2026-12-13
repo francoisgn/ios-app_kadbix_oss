@@ -3,10 +3,10 @@
   "exclude": [
     ".claude/agents/compliance-*"
   ],
-  "protected_branches": ["master"],
-  "integration_branch": "master",
-  "branch_model": "B",
-  "branch_types": ["lot", "fix", "feat", "chore", "docs"],
+  "protected_branches": ["develop", "beta", "master"],
+  "integration_branch": "develop",
+  "branch_model": "A",
+  "branch_types": ["lot", "fix", "feat", "chore", "docs", "hotfix"],
   "labels": { "model_prefixes": [], "size_prefixes": ["difficulty:"] },
   "compliance": [],
   "readme": { "badges": true, "image": false, "architecture": "excalidraw", "progress": true, "quickstart": true, "contributing": true }

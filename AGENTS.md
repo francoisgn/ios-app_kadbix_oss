@@ -113,7 +113,8 @@ The owner (`francoisgn`) is bound by the same quality rules (TDD, review by anot
 exceptions, recorded here so agents do not stop on them:
 
 - may merge their own PR without a human approval (no approval is required for anyone, §8);
-- may bypass the ruleset through a pull request in an emergency (repository admin bypass), and says why in the PR;
+- may bypass the rulesets through a pull request in an emergency (repository admin bypass), and says why in the PR;
+- promotes `develop → beta → master` and merges hotfixes (releases are consequential actions, §0);
 - may label an issue `status: ready` without the full intent template when it is a chore or a spike;
 - decides alone on product, licence, trademark, App Store matters and third-party merges.
 
@@ -125,9 +126,12 @@ project's (`.github/labels.local.json`): `area:` (format, crypto, storage, app, 
 
 ## 8. Git, PRs and merge
 
-Branch model B (`.harness/docs/BRANCHING-RELEASE.md`): one integration branch, `master`, protected; branches
-`lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…` (agent sessions may use `claude/…`). Draft PR from the first push;
-"Ready for review" when done and reviewed by another model: the macOS CI runs then. Squash merge. A PR is merged
+Branch model A (`.harness/docs/BRANCHING-RELEASE.md`, [docs/RELEASE.md](docs/RELEASE.md)): `develop` is the
+integration and default branch; `beta` (TestFlight) and `master` (App Store) only receive promotions, by a PR
+with a merge commit (`develop → beta`, `beta → master`), and `hotfix/…` branches cut from `master`. All three are
+protected. Work branches `lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…` (agent sessions may use `claude/…`),
+from `develop`, PR to `develop`. Draft PR from the first push;
+"Ready for review" when done and reviewed by another model: the CI runs then (nothing on a draft, docs/CI.md). Squash merge into `develop`. A PR is merged
 when the required checks are green, every conversation (CodeRabbit's included) is resolved, and it meets §9. No
 human approval is required; a third-party PR needs the owner's merge.
 
@@ -146,7 +150,7 @@ human approval is required; a third-party PR needs the owner's merge.
 |---|---|
 | Cloud session (Linux) | `swift test --package-path Packages/KDBXKit`, SwiftLint, docs, diagrams, `scripts/local-check.sh` |
 | Mac (Xcode 26+) | Everything: app (`App/Kadbix.xcodeproj`, scheme `Kadbix`), simulator, device, AutoFill, screenshots, signing (`App/Config/Local.xcconfig`, git-ignored), TestFlight |
-| CI | Linux on every push; macOS on ready PRs (`ci.yml`: engine, then app on iPhone + iPad simulators), compile-only on a labelled draft (`compile-check.yml`: engine + app) |
+| CI | Nothing on a draft; on a ready PR to `develop` (or a `hotfix/*` PR): Linux checks, macOS engine + app on iPhone + iPad simulators, CodeQL, dependency review, gitleaks; promotions run the branch-flow guard only; compile-only on a labelled draft (`compile-check.yml`). Matrix: [docs/CI.md](docs/CI.md) |
 
 ## 11. Lessons
 
@@ -155,8 +159,6 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
 
 ## Harness overrides
 
-- **Model B on `master`** (default branch = integration branch) instead of the harness's example `develop`:
-  a single maintainer, releases tagged on `master`; workflows that run from the default branch then just work.
 - **Third-party intake** (`intake.yml`, labels `third-party`, `external: ready`): not in the harness; the project is
   public and wants outside contributions reviewed by the owner first.
 - **Owner exceptions** (§6) on top of the harness's consequential-action rule.

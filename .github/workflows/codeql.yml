@@ -1,0 +1,100 @@
+name: CodeQL
+
+# SAST, CodeQL advanced setup (docs/CI.md): languages `actions` and `swift`. The default setup stays off in
+# Settings → Code security (one analysis, not two). Runs:
+#   ready PR to develop, or hotfix/* PR → both analyses (swift skipped when the PR touches neither App/ nor Packages/;
+#                                          a skipped job counts as passed for the required checks);
+#   push to develop                     → both, so the code-scanning alerts have a base on the default branch;
+#   weekly                              → both (new queries without a commit).
+# Drafts, promotions (develop → beta, beta → master) and pushes to beta/master: nothing.
+on:
+  pull_request:
+    branches: [develop, beta, master]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  push:
+    branches: [develop]
+    paths-ignore: ["**/*.md", "docs/**", "**/*.png", "**/*.svg", "**/*.excalidraw"]
+  schedule:
+    - cron: "31 4 * * 2"   # Tuesday, off-peak
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: CodeQL gate
+    # Ready PR to develop, or a hotfix PR (it never went through develop); every non-PR event.
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft
+          && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      swift: ${{ steps.diff.outputs.swift || 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with: { fetch-depth: 0, persist-credentials: false }
+      - id: diff
+        name: Does this change touch Swift code or this workflow?
+        if: github.event_name == 'pull_request'
+        # Detection failure → empty output → `true`: the analysis runs rather than being skipped silently.
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --no-renames --name-only "origin/$BASE_REF...HEAD")
+          if grep -qE '^(App/|Packages/|\.github/workflows/codeql\.yml$)' <<< "$changed"; then
+            echo "swift=true" >> "$GITHUB_OUTPUT"; else echo "swift=false" >> "$GITHUB_OUTPUT"; fi
+
+  actions:
+    name: CodeQL (actions)
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: actions
+          build-mode: none
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:actions
+
+  swift:
+    name: CodeQL (swift)
+    needs: changes
+    if: ${{ needs.changes.outputs.swift == 'true' }}
+    # macOS runner label: repository variable MACOS_RUNNER, default `macos-26` (docs/CI.md §Runners).
+    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: swift
+          build-mode: manual
+      # The app target builds KDBXKit (local package) too: one unsigned build covers both, no test run.
+      - name: Build the app for the iOS simulator SDK, unsigned
+        run: >-
+          xcodebuild build -project App/Kadbix.xcodeproj -scheme Kadbix
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:swift
