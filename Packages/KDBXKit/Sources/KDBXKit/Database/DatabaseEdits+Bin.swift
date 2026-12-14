@@ -4,7 +4,7 @@ import Foundation
 // History limits, deletes, the recycle bin and restoring from it (LOT-014). Sources: XSD `Meta/HistoryMaxItems`,
 // `Meta/HistoryMaxSize`, `Meta/RecycleBinUUID` ("Zero UUID = create new group when necessary"), `TDeletedObjects`
 // ("When the user deletes an object (group, entry, ...), an item is created in this list"),
-// `PreviousParentGroup` ("can for instance be used by a recycle bin restoration command"). Gaps: KDBX-NOTES G21-G23.
+// `PreviousParentGroup` ("can for instance be used by a recycle bin restoration command"). Gaps: KDBX-NOTES G21-G24.
 extension Database {
     // MARK: History limits
 
@@ -131,9 +131,12 @@ extension Database {
 
     // MARK: Bin helpers
 
-    /// The recycle bin's UUID when `RecycleBinUUID` names a group of the tree.
+    /// The recycle bin's UUID when `RecycleBinUUID` names a group of the tree other than the root: a root bin (corrupt
+    /// or crafted file) would make every delete final and emptying the bin wipe the vault, so it names no bin.
     func binUUID(_ index: TreeIndex) -> UUID? {
-        guard let bin = meta.recycleBinUUID, bin != UUID.zero, index.groupPath(bin) != nil else { return nil }
+        guard let bin = meta.recycleBinUUID, bin != zeroUUID, bin != root.uuid, index.groupPath(bin) != nil else {
+            return nil
+        }
         return bin
     }
 

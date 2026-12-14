@@ -50,15 +50,17 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
 
 - **Add** an entry or a group under a parent group:
   - unset `Times` fields get `now`: creation, last modification, last access, location changed;
-  - a UUID already used in the tree, or the zero UUID, is refused.
+  - a UUID already used in the tree, the zero UUID, or a UUID repeated inside the added subtree is refused.
 - **Update an entry** (S2):
   - the stored entry, without its own history, is appended to the history;
-  - the new state keeps the stored `uuid`, `history` and creation time;
+  - the new state keeps the stored `uuid`, `history` and creation time, and where the entry is (`PreviousParentGroup`,
+    `LocationChanged`): a copy read before a move does not undo it;
   - last modification becomes `now`;
   - the limits are applied afterwards (below).
   - The caller calls `updateEntry` only when something changed: the engine does not diff (no snapshot of a no-op is
     detected).
-- **Update a group**: its own fields; its entries and subgroups stay. Last modification becomes `now`.
+- **Update a group**: its own fields; its entries, subgroups, creation time and location fields stay. Last
+  modification becomes `now`.
 - **History limits** (S1), applied after each update, oldest items removed first:
   - `HistoryMaxItems` ≥ 0 keeps at most that many items; −1 is unlimited.
   - `HistoryMaxSize` ≥ 0 removes items while the history's estimated size is above the limit; −1 is unlimited.
@@ -74,7 +76,8 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
   - **Recycle bin on**: `RecycleBinEnabled` is not "False" (G23), and the object is not already in the bin. The object
     is **moved** into the bin, with the move rules above.
     - If `RecycleBinUUID` is absent, zero, or names no group (S1: "create new group when necessary"), a bin group is
-      created under the root first. The caller gives its name, and `RecycleBinUUID` and `RecycleBinChanged` are set.
+      created under the root first. A `RecycleBinUUID` naming the root (corrupt or crafted file) counts as naming no
+      group (G24): otherwise every delete would be final and emptying the bin would wipe the vault. The caller gives its name, and `RecycleBinUUID` and `RecycleBinChanged` are set.
     - The result says `.recycled`.
   - **Otherwise** (bin off, or the object is already in the bin): it is removed for good. A `DeletedObject(uuid, now)`
     is appended for the object and for every group and entry below it (S1). The result says `.deleted`.
@@ -92,6 +95,8 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
     quadratic;
   - a subtree deleted for good is released one group at a time;
   - no edit copies the database: freeing the old copy of a path would recurse.
+  - Limit: this covers the edits' own work. A `Database` or deep `Group` the app keeps, copies and drops on a 512 KiB
+    stack still frees by recursion, with or without an edit: #191.
 
 ## Behaviour (part 2)
 - **Tags**: `tagList` can be set on an entry or a group.
@@ -127,10 +132,12 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
 
 ## Tests
 Engine, `DatabaseEditTests` (Linux), each seen red first:
-- **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID, zero UUID, unknown parent.
+- **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID (in the tree or inside the
+  added subtree), zero UUID, unknown parent.
 - **Update**:
   - a snapshot is appended, history and UUID are kept, creation time is kept, last modification is `now`;
-  - limits: items, size, both, −1, absent;
+  - limits: items and size, each with −1 and absent;
+  - creation time and location kept, also from a copy read before a move;
   - deleting history items by index.
 - **Move**:
   - `PreviousParentGroup` and `LocationChanged` are set;
@@ -138,17 +145,19 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
   - a move to the same parent is a no-op.
 - **Delete**:
   - into an existing bin;
-  - bin created when missing, zero or dangling;
+  - bin created when missing, zero, dangling or the root;
   - bin disabled → `DeletedObjects` for the whole subtree;
-  - delete inside the bin;
+  - delete inside the bin and inside a group in the bin;
+  - `DeletedObjects` in document order;
   - refusals: root, the bin itself;
   - all-or-nothing on error.
-- **Empty bin**; **restore** to the previous parent, to the root when the previous parent is gone, and refused for an
-  object outside the bin.
+- **Empty bin**; **restore** an entry or a group to the previous parent, to the root when the previous parent is gone
+  or in the bin, from a group nested in the bin, and refused for an object outside the bin.
 - **Round trip**: edit, save (LOT-013), reopen, and the edits are there, `DeletedObjects` included.
 - **Deep tree**, a chain of 4 096 groups, on a 512 KiB stack: update, move, recycle, and delete for good. It is seen
   crashing with the recursive walk and with the deleted subtree released by recursion.
-- **Mutation pass** over the rules: 19 mutations, each one fails a test.
+- **Mutation pass** over the rules: 19 mutations by the author; the review's 12 more (8 survived the first tests,
+  `DatabaseEditRuleTests` now pins them) and the review fixes (4); each one fails a test.
 - **Part 2** (`DatabaseEditAssetTests`):
   - tags set and normalised;
   - icons deduplicated, timestamped only in 4.1, kept when used by an entry, a history item or a group, logged

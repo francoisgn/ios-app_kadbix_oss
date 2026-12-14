@@ -108,13 +108,13 @@ extension Database {
     /// its parent and put back, as in `modify`.
     static func forEachEntry(_ root: inout Group, _ body: (inout Entry) -> Void) {
         var frames: [(group: Group, index: Int)] = []
-        var current = Group(uuid: UUID.zero)
+        var current = Group(uuid: zeroUUID)
         swap(&current, &root)
         for index in current.entries.indices { body(&current.entries[index]) }
         var next = 0
         while true {
             if next < current.groups.count {
-                var child = Group(uuid: UUID.zero)
+                var child = Group(uuid: zeroUUID)
                 swap(&child, &current.groups[next])
                 frames.append((current, next))
                 current = child
