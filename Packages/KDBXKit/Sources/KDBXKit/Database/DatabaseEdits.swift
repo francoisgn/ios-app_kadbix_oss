@@ -94,7 +94,7 @@ extension Database {
         let maxItems = meta.historyMaxItems
         let maxSize = meta.historyMaxSize
         let pool = binaries
-        Self.modify(&root, path: location.group[...]) { group in
+        let released = Self.modify(&root, path: location.group[...]) { group in
             let stored = group.entries[location.index]
             var snapshot = stored
             snapshot.history = []
@@ -106,7 +106,9 @@ extension Database {
             updated.times = times
             updated.history = Self.limited(updated.history, maxItems: maxItems, maxSize: maxSize, pool: pool)
             group.entries[location.index] = updated
+            return Self.binaryRefs([stored])
         }
+        dropUnreferencedBinaries(among: released)
     }
 
     /// Replaces the fields of the group with `group`'s UUID; its entries and subgroups stay. Last modification becomes
@@ -131,10 +133,12 @@ extension Database {
         guard let location = TreeIndex(root).entryLocation(uuid) else { throw .unknownEntry(uuid) }
         let count = group(at: location.group).entries[location.index].history.count
         if let bad = offsets.first(where: { $0 < 0 || $0 >= count }) { throw .historyIndex(bad) }
-        Self.modify(&root, path: location.group[...]) { group in
-            group.entries[location.index].history = group.entries[location.index].history.enumerated()
-                .filter { !offsets.contains($0.offset) }.map(\.element)
+        let released = Self.modify(&root, path: location.group[...]) { group in
+            let history = group.entries[location.index].history
+            group.entries[location.index].history = history.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
+            return Self.binaryRefs(offsets.map { history[$0] })
         }
+        dropUnreferencedBinaries(among: released)
     }
 
     // MARK: Move

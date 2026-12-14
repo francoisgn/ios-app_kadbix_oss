@@ -93,6 +93,26 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
   - a subtree deleted for good is released one group at a time;
   - no edit copies the database: freeing the old copy of a path would recurse.
 
+## Behaviour (part 2)
+- **Tags**: `tagList` can be set on an entry or a group.
+  - It is stored ';'-separated, the XSD's separator (KeePassXC writes ',', which still reads).
+  - Each item is split again on ';' and ',', trimmed; empty items and repeats are dropped.
+  - Group tags are a 4.1 feature: a vault with a tagged group is saved as 4.1 (G8).
+- **Custom icons**:
+  - `addCustomIcon(data, now:)` returns the UUID of an icon with the same data, or appends a new one.
+  - Its `LastModificationTime` is set only when the vault is already 4.1: a timestamped icon would make a 4.0 vault
+    save as 4.1 (G8). No name is set, for the same reason.
+  - `removeUnusedCustomIcons(now:)` removes the icons that no group, entry or history item uses, and logs each in
+    `DeletedObjects` (S3).
+- **Attachments**:
+  - `attachmentReference(content, protectInMemory:)` returns the pool index of an identical binary (same content and
+    flag, G6) or appends one. The app puts `EntryBinary(key:ref:)` on the entry and calls `update`.
+  - When an edit releases references (update, removed history items, trimmed history, delete for good, emptying the
+    bin), each released binary that nothing in the tree uses any more is dropped from the pool, and every reference
+    is renumbered (history items included; a dangling one stays dangling).
+  - A binary unreferenced when the file was read is not released by an edit, so it stays (G6). A deleted attachment
+    does not stay in the file.
+
 ## Intended differences
 - Absent history limits (G21) remove nothing. Removing history on a rule the file does not state would destroy user
   data.
@@ -129,9 +149,17 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
 - **Deep tree**, a chain of 4 096 groups, on a 512 KiB stack: update, move, recycle, and delete for good. It is seen
   crashing with the recursive walk and with the deleted subtree released by recursion.
 - **Mutation pass** over the rules: 19 mutations, each one fails a test.
+- **Part 2** (`DatabaseEditAssetTests`):
+  - tags set and normalised;
+  - icons deduplicated, timestamped only in 4.1, kept when used by an entry, a history item or a group, logged
+    when removed;
+  - pool deduplication by content and flag;
+  - binaries dropped after update, history removal, trimming, delete and emptying the bin, and kept while a history
+    item uses them; references renumbered, history items included;
+  - round trip with an attachment, tags and an icon, still 4.0.
+  - Its own mutation pass (15 mutations, the iterative walk included) fails a test each time.
 
 ## Pending
-- Part 2 (custom icons, tags, attachments): its section is added to this file in its own PR.
 - KeePass 2.62 black-box check of the recycle bin group it creates (name, icon, auto-type and search off): LOT-015
   (#24). Until then, the engine only takes the name from the caller and sets nothing else on the new group.
 

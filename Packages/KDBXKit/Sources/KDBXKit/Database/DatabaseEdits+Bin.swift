@@ -62,8 +62,8 @@ extension Database {
             try moveEntry(uuid, to: recycleBin(name: recycleBinName, now: now), now: now)
             return .recycled
         }
-        Self.modify(&root, path: location.group[...]) { $0.entries.remove(at: location.index) }
-        deletedObjects.append(DeletedObject(uuid: uuid, deletionTime: now))
+        let removed = Self.modify(&root, path: location.group[...]) { $0.entries.remove(at: location.index) }
+        logDeleted([], entries: [consume removed], now: now)
         return .deleted
     }
 
@@ -161,16 +161,20 @@ extension Database {
     /// Appends a `DeletedObject` for each group and entry of these subtrees, in document order, and frees them one
     /// group at a time: without recursion, both for the walk and for the release (a subtree can be 4 096 levels deep):
     /// each popped group dies at the end of its turn while `pending` still holds its children.
+    /// The pool binaries only these objects used are dropped afterwards (G6).
     private mutating func logDeleted(_ groups: consuming [Group], entries: [Entry], now: KDBXTimestamp) {
         var log = entries.map { DeletedObject(uuid: $0.uuid, deletionTime: now) }
+        var released = Self.binaryRefs(entries)
         var pending = Array(groups.reversed())
         groups = []
         while let group = pending.popLast() {
             log.append(DeletedObject(uuid: group.uuid, deletionTime: now))
             log += group.entries.map { DeletedObject(uuid: $0.uuid, deletionTime: now) }
+            released.formUnion(Self.binaryRefs(group.entries))
             pending += group.groups.reversed()
         }
         deletedObjects += log
+        dropUnreferencedBinaries(among: released)
     }
 
 }

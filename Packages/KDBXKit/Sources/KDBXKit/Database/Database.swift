@@ -225,8 +225,11 @@ public struct Group: Sendable {
     /// Unknown content of `Group` and of its `CustomData` (container "CustomData").
     public var unknown = UnknownXML()
 
-    /// `tags` split on ';' and ',' (the two separators writers use), empty items dropped.
-    public var tagList: [String] { TagList.split(tags) }
+    /// `tags` split on ';' and ',' (the two separators writers use), empty items dropped; set: stored ';'-separated.
+    public var tagList: [String] {
+        get { TagList.split(tags) }
+        set { tags = TagList.join(newValue) }
+    }
 }
 
 /// An entry or a history item (XSD `TEntry`).
@@ -270,8 +273,11 @@ public struct Entry: Sendable {
         fields.first { $0.key == key }
     }
 
-    /// `tags` split on ';' and ','.
-    public var tagList: [String] { TagList.split(tags) }
+    /// `tags` split on ';' and ','; set: stored ';'-separated.
+    public var tagList: [String] {
+        get { TagList.split(tags) }
+        set { tags = TagList.join(newValue) }
+    }
 }
 
 /// A `String` of an entry (XSD `TProtectedString`).
@@ -376,6 +382,12 @@ enum TagList {
         tags.split(whereSeparator: { $0 == ";" || $0 == "," })
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+    }
+
+    /// Tags joined with ';', the XSD's separator: each item split again, trimmed, empty items and repeats dropped.
+    static func join(_ tags: [String]) -> String {
+        var seen = Set<String>()
+        return tags.flatMap(split).filter { seen.insert($0).inserted }.joined(separator: ";")
     }
 }
 // swiftlint:enable discouraged_optional_boolean
