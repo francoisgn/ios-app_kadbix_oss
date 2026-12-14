@@ -99,6 +99,41 @@ struct DatabaseEditAssetTests {
         #expect(tree.database.deletedObjects.allSatisfy { $0.deletionTime == Self.later })
     }
 
+    @Test("An icon used only by a second sibling group's entry or by a nested history item is kept")
+    func iconWalks() throws {
+        var tree = DatabaseEditTests.tree()
+        let bySibling = tree.database.addCustomIcon([1], now: Self.now)
+        let byNested = tree.database.addCustomIcon([2], now: Self.now)
+        let unused = tree.database.addCustomIcon([3], now: Self.now)
+        let groupC = Group(name: "C")
+        try tree.database.add(groupC, to: tree.root, now: Self.now)
+        var entryC = DatabaseEditTests.entry("c1")
+        entryC.customIconUUID = bySibling
+        try tree.database.add(entryC, to: groupC.uuid, now: Self.now)
+        var entry = try #require(tree.database.entry(tree.entryA))
+        var nested = entry
+        nested.customIconUUID = byNested
+        var outer = entry
+        outer.history = [nested]
+        entry.history = [outer]
+        tree.database.replaceForTest(entry)
+
+        #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [unused])
+        #expect(tree.database.meta.customIcons.map(\.uuid) == [bySibling, byNested])
+    }
+
+    @Test("A 4.0 vault the next save writes as 4.1 (a tagged group) logs a removed icon (G8)")
+    func iconRemovalLoggedWhenSavedAs41() throws {
+        var tree = DatabaseEditTests.tree()
+        let unused = tree.database.addCustomIcon([1], now: Self.now)
+        var group = try #require(tree.database.group(tree.groupB))
+        group.tagList = ["work"]
+        try tree.database.update(group, now: Self.now)
+        #expect(try KDBXDatabase.outputVersion(for: tree.database) == .init(major: 4, minor: 1))
+        #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [unused])
+        #expect(tree.database.deletedObjects.map(\.uuid) == [unused])
+    }
+
     // MARK: Round trip
 
     @Test("Attachments, tags and icons survive a save and a reopen")

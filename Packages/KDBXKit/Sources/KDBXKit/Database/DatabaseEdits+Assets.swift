@@ -20,24 +20,22 @@ extension Database {
         return icon.uuid
     }
 
-    /// Removes the custom icons no group, entry or history item uses and returns their UUIDs in `Meta/CustomIcons`
-    /// order. Each is logged in `DeletedObjects` only in a 4.1 vault: logging a deleted icon is 4.1 (docs/specs/README.md
-    /// §3), and a 4.0 file stays 4.0 (G8).
+    /// Removes the custom icons no group, entry or history item (at any depth) uses and returns their UUIDs in
+    /// `Meta/CustomIcons` order. Each is logged in `DeletedObjects` only when the next save writes 4.1
+    /// (`writesKDBX41`): logging a deleted icon is 4.1 (docs/specs/README.md §3), and a 4.0 file stays 4.0 (G8).
     @discardableResult
     public mutating func removeUnusedCustomIcons(now: KDBXTimestamp) -> [UUID] {
         var used = Set<UUID>()
         Self.forEachGroup(root) { group in
             if let icon = group.customIconUUID { used.insert(icon) }
-            for entry in group.entries {
-                for item in [entry] + entry.history {
-                    if let icon = item.customIconUUID { used.insert(icon) }
-                }
+            Self.forEachItem(group.entries) { item in
+                if let icon = item.customIconUUID { used.insert(icon) }
             }
         }
         let unused = meta.customIcons.map(\.uuid).filter { !used.contains($0) }
         guard !unused.isEmpty else { return [] }
         meta.customIcons.removeAll { !used.contains($0.uuid) }
-        if formatVersion >= FormatVersion(major: 4, minor: 1) {
+        if writesKDBX41 {
             deletedObjects += unused.map { DeletedObject(uuid: $0, deletionTime: now) }
         }
         return unused
@@ -48,23 +46,21 @@ extension Database {
     /// The pool index of a binary with this content and protection flag: an existing identical one (KDBX-NOTES G6) or
     /// a new one appended. An entry refers to it with `EntryBinary(key:ref:)`, then `update` saves the entry. The index
     /// stays valid across later edits: the pool is compacted only in a save's own copy.
+    /// A new binary counts as released until something refers to it: a save drops it if nothing was attached
+    /// (`compactPool`). An existing one keeps its state: released stays released, one read unreferenced stays (G6).
+    /// A dangling reference read from the file is not renumbered: the appended binary may make it valid (G25).
     public mutating func attachmentReference(_ content: [UInt8], protectInMemory: Bool) -> Int {
         let flags: UInt8 = protectInMemory ? InnerBinary.protectFlag : 0
-        if let existing = binaries.firstIndex(where: { $0.flags == flags && $0.content == content }) {
-            // Handed out again: the caller holds it now, as it would a new one.
-            releasedBinaries.remove(existing)
-            return existing
-        }
+        if let existing = binaries.firstIndex(where: { $0.flags == flags && $0.content == content }) { return existing }
         binaries.append(InnerBinary(flags: flags, content: content))
+        releasedBinaries.insert(binaries.count - 1)
         return binaries.count - 1
     }
 
-    /// The pool references of these entries and of their history items.
+    /// The pool references of these entries and of their history items, at any depth.
     static func binaryRefs(_ entries: some Sequence<Entry>) -> Set<Int> {
         var refs = Set<Int>()
-        for entry in entries {
-            for item in [entry] + entry.history { refs.formUnion(item.binaries.map(\.ref)) }
-        }
+        forEachItem(entries) { refs.formUnion($0.binaries.map(\.ref)) }
         return refs
     }
 
@@ -76,6 +72,16 @@ extension Database {
     }
 
     // MARK: Walks
+
+    /// Calls `body` on these entries and on every history item below them, a history item's own history included
+    /// (the reader keeps that level), without recursion.
+    static func forEachItem(_ entries: some Sequence<Entry>, _ body: (Entry) -> Void) {
+        var pending = Array(entries)
+        while let item = pending.popLast() {
+            body(item)
+            pending += item.history
+        }
+    }
 
     /// Calls `body` on every group of the tree, without recursion.
     static func forEachGroup(_ root: Group, _ body: (Group) -> Void) {

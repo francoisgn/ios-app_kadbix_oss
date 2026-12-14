@@ -20,6 +20,8 @@ public struct Database: Sendable {
     public var deletedObjects: [DeletedObject]
     /// The binary pool that `Entry.binaries` refer to by index: KDBX 4 inner header field 3 in file order; KDBX 3.1
     /// `Meta/Binaries/Binary`, at the position its `ID` attribute gives.
+    /// Append-only for callers (`attachmentReference`): removing or reordering shifts the indices references and
+    /// `releasedBinaries` hold; only a save drops a binary, in its own copy (KDBX-NOTES G6).
     public var binaries: [InnerBinary]
     /// Unknown content of `KeePassFile` (container "") and of `Root` (container "Root").
     public var unknown: UnknownXML
@@ -28,7 +30,7 @@ public struct Database: Sendable {
     public var saveSettings: KDBXSaveSettings?
     /// Pool indices that edits released (LOT-014): a save drops each one nothing refers to then, in its own copy
     /// (`compactPool`, KDBX-NOTES G6). Not persisted. Indices stay stable in memory, so a reference a caller still holds
-    /// (a copy read before an edit, an `attachmentReference` result) keeps naming the same binary.
+    /// (a copy read before an edit, an `attachmentReference` result) keeps naming the same binary. Appended ones too.
     var releasedBinaries: Set<Int> = []
 
     /// The pool binary an entry's reference points to; nil for a dangling reference, which is kept as read.

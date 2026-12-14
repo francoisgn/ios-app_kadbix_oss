@@ -117,8 +117,7 @@ extension KDBXDatabase {
         case 3: guard options.upgradesKDBX3 else { throw .kdbx3RequiresUpgrade }
         default: throw .versionNotWritable(source)
         }
-        let keeps41 = source.major == 4 && source.minor == 1
-        return FormatVersion(major: 4, minor: keeps41 || database.usesKDBX41Features ? 1 : 0)
+        return FormatVersion(major: 4, minor: database.writesKDBX41 ? 1 : 0)
     }
 
     /// The KDF parameters with `S` replaced by fresh random bytes of the same length (a missing or non-bytes `S` is

@@ -43,15 +43,6 @@ struct DatabaseEditPoolTests {
         #expect(tree.database.binaries.map(\.protectInMemory) == [false, false, true])
     }
 
-    @Test("A released binary handed out again by attachmentReference is no longer dropped at save")
-    func reusedReleasedBinary() throws {
-        var tree = Self.pool([[10]])
-        try Assets.attach(&tree, tree.entryB, [0])
-        _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
-        #expect(tree.database.attachmentReference([10], protectInMemory: false) == 0)
-        #expect(try Self.saved(tree.database).binaries.map(\.content) == [[10]])
-    }
-
     // MARK: Stale references (review round 1 of #192)
 
     @Test("A copy read before another entry's binary is released keeps its own attachment")

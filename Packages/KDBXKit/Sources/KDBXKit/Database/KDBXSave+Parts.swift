@@ -86,6 +86,12 @@ extension Database {
         return false
     }
 
+    /// True when the next save writes 4.1 (`KDBXDatabase.outputVersion`, KDBX-NOTES G8): the file was 4.1 (or newer,
+    /// which a save refuses) or a 4.1 feature is used now. Walks the tree.
+    var writesKDBX41: Bool {
+        formatVersion >= FormatVersion(major: 4, minor: 1) || usesKDBX41Features
+    }
+
     private static func timestamped(_ items: [CustomDataItem]) -> Bool {
         items.contains { $0.lastModificationTime != nil }
     }
