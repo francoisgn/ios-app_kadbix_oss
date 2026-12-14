@@ -51,6 +51,8 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
 - **Add** an entry or a group under a parent group:
   - unset `Times` fields get `now`: creation, last modification, last access, location changed;
   - a UUID already used in the tree, the zero UUID, or a UUID repeated inside the added subtree is refused.
+- A tree read from a file may hold a group and an entry with one UUID (the reader does not refuse it): edits still reach
+  that group, that entry and everything under them.
 - **Update an entry** (S2):
   - the stored entry, without its own history, is appended to the history;
   - the new state keeps the stored `uuid`, `history` and creation time, and where the entry is (`PreviousParentGroup`,
@@ -113,7 +115,9 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
 ## Tests
 Engine, `DatabaseEditTests` (Linux), each seen red first:
 - **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID (in the tree or inside the
-  added subtree), zero UUID, unknown parent.
+  added subtree: two entries, two groups, a group and an entry, an entry with its group's UUID), zero UUID, unknown
+  parent. A group and an entry sharing a UUID in the tree, in either order: both stay reachable for read, update and
+  delete.
 - **Update**:
   - a snapshot is appended, history and UUID are kept, creation time is kept, last modification is `now`;
   - limits: items and size, each with −1 and absent;
@@ -128,7 +132,7 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
   - bin created when missing, zero, dangling or the root;
   - bin disabled → `DeletedObjects` for the whole subtree;
   - delete inside the bin and inside a group in the bin;
-  - `DeletedObjects` in document order;
+  - `DeletedObjects` in document order, with sibling groups, deleting a group and emptying the bin;
   - refusals: root, the bin itself;
   - all-or-nothing on error.
 - **Empty bin**; **restore** an entry or a group to the previous parent, to the root when the previous parent is gone
@@ -137,7 +141,8 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
 - **Deep tree**, a chain of 4 096 groups, on a 512 KiB stack: update, move, recycle, and delete for good. It is seen
   crashing with the recursive walk and with the deleted subtree released by recursion.
 - **Mutation pass** over the rules: 19 mutations by the author; the review's 12 more (8 survived the first tests,
-  `DatabaseEditRuleTests` now pins them) and the review fixes (4); each one fails a test.
+  `DatabaseEditRuleTests` now pins them) and the review fixes (4); the second review's 5 surviving mutations, now
+  pinned, and the cross-type indexing fix (its revert and one more mutation); each one fails a test.
 
 ## Pending
 - Part 2 (custom icons, tags, attachments): its section is added to this file in its own PR.

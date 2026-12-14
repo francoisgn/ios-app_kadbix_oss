@@ -49,6 +49,9 @@ extension DatabaseEditTests {
     func updateKeepsCreationAndLocation() throws {
         var tree = Self.tree()
         tree.database.root.groups[0].times = Times(creation: Self.earlier)
+        // Read from a file, an entry or a group carries its own `LocationChanged`: the stale copies do too.
+        tree.database.root.groups[0].groups[0].times = Times(creation: Self.earlier, locationChanged: Self.earlier)
+        tree.database.root.groups[0].entries[0].times = Times(creation: Self.earlier, locationChanged: Self.earlier)
         var staleGroup = try #require(tree.database.group(tree.groupB))
         let staleEntry = try #require(tree.database.entry(tree.entryA))
         try tree.database.moveGroup(tree.groupB, to: tree.root, now: Self.now)
@@ -84,9 +87,14 @@ extension DatabaseEditTests {
         var groupAndEntry = Group(name: "dup2")
         groupAndEntry.entries = [Self.entry("x", uuid: shared)]
         groupAndEntry.groups = [Group(uuid: shared, name: "same")]
+        var twoGroups = Group(name: "dup3")
+        twoGroups.groups = [Group(uuid: shared, name: "one"), Group(uuid: shared, name: "two")]
+        var ownUUID = Group(name: "dup4")
+        ownUUID.entries = [Self.entry("x", uuid: ownUUID.uuid)]
+        let cases = [(twoEntries, shared), (groupAndEntry, shared), (twoGroups, shared), (ownUUID, ownUUID.uuid)]
         let before = Self.dump(tree.database)
-        for group in [twoEntries, groupAndEntry] {
-            #expect(throws: DatabaseEditError.uuidInUse(shared)) { try tree.database.add(group, to: tree.root, now: Self.now) }
+        for (group, repeated) in cases {
+            #expect(throws: DatabaseEditError.uuidInUse(repeated)) { try tree.database.add(group, to: tree.root, now: Self.now) }
         }
         #expect(Self.dump(tree.database) == before)
     }
@@ -112,8 +120,24 @@ extension DatabaseEditTests {
         var meta = Meta()
         meta.recycleBinEnabled = false
         var tree = Self.tree(meta: meta)
+        let entryC = Self.entry("c1")
+        var groupC = Group(name: "C")
+        groupC.entries = [entryC]
+        try tree.database.add(groupC, to: tree.groupA, now: Self.now)
         try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now)
-        #expect(tree.database.deletedObjects.map(\.uuid) == [tree.groupA, tree.entryA, tree.groupB, tree.entryB])
+        #expect(tree.database.deletedObjects.map(\.uuid) ==
+            [tree.groupA, tree.entryA, tree.groupB, tree.entryB, groupC.uuid, entryC.uuid])
+    }
+
+    @Test("Emptying the bin logs its entries, then its groups in document order (S1)")
+    func emptyBinLogOrder() throws {
+        var tree = Self.tree()
+        try tree.database.deleteGroup(tree.groupB, recycleBinName: "Bin", now: Self.now)
+        try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now)
+        try tree.database.deleteEntry(tree.rootEntry, recycleBinName: "Bin", now: Self.now)
+        tree.database.emptyRecycleBin(now: Self.later)
+        #expect(tree.database.deletedObjects.map(\.uuid) ==
+            [tree.rootEntry, tree.groupB, tree.entryB, tree.groupA, tree.entryA])
     }
 
     @Test("Refused deletes change nothing")
