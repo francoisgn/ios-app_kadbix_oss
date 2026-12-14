@@ -78,6 +78,14 @@ struct DesignSystemTests {
         #expect(KadbixSymbol.settings.name == "gearshape")
     }
 
+    @Test("Settings › About: the version is selectable, Debug builds are marked, the word list is credited (#198)")
+    func settingsAbout() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Text\(version\.summary\)\s*\.textSelection\(\.enabled\)"#, in: text) == 1)
+        #expect(try Self.count(#"if version\.isDevelopmentBuild \{\s*Text\("Development build"\)"#, in: text) == 1)
+        #expect(try Self.count(#"Text\("Words from the EFF large word list \(eff\.org, CC BY 4\.0\)\."\)"#, in: text) == 1)
+    }
+
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
     @MainActor func vaultMetadataSmall() throws {
         #expect(VaultRow.metadataFont == .caption2)

@@ -19,6 +19,11 @@ struct SettingsView: View {
                         Text("Development build")
                             .foregroundStyle(.secondary)
                     }
+                    // Credit of the passphrase word list (docs/THIRD-PARTY.md, DECISIONS.md `generator.wordlist`);
+                    // the same string as the generator footer.
+                    Text("Words from the EFF large word list (eff.org, CC BY 4.0).")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
