@@ -191,6 +191,16 @@
         }
       }
     },
+    "Development build · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de développement · %@"
+          }
+        }
+      }
+    },
     "Digits (0–9)": {
       "localizations": {
         "fr": {

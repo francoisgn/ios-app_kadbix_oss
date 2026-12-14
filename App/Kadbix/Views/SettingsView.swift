@@ -16,8 +16,10 @@ struct SettingsView: View {
                     Text(version.summary)
                         .textSelection(.enabled)
                     if version.isDevelopmentBuild {
-                        Text("Development build")
+                        // With the commit it was built from (#200): selectable too.
+                        Text(version.developmentLabel)
                             .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
                     }
                     // Credit of the passphrase word list (docs/THIRD-PARTY.md, DECISIONS.md `generator.wordlist`);
                     // the same string as the generator footer.

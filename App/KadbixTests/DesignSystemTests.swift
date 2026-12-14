@@ -78,11 +78,14 @@ struct DesignSystemTests {
         #expect(KadbixSymbol.settings.name == "gearshape")
     }
 
-    @Test("Settings › About: the version is selectable, Debug builds are marked, the word list is credited (#198)")
+    @Test("Settings › About: the version is selectable, Debug builds are marked with their commit, the word list is credited (#198, #200)")
     func settingsAbout() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"Text\(version\.summary\)\s*\.textSelection\(\.enabled\)"#, in: text) == 1)
-        #expect(try Self.count(#"if version\.isDevelopmentBuild \{\s*Text\("Development build"\)"#, in: text) == 1)
+        // The development mark, with the commit (#200), selectable too.
+        let development = #"if version\.isDevelopmentBuild \{\s*(?://[^\n]*\s*)*Text\(version\.developmentLabel\)"#
+            + #"\s*\.foregroundStyle\(\.secondary\)\s*\.textSelection\(\.enabled\)"#
+        #expect(try Self.count(development, in: text) == 1)
         #expect(try Self.count(#"Text\("Words from the EFF large word list \(eff\.org, CC BY 4\.0\)\."\)"#, in: text) == 1)
     }
 

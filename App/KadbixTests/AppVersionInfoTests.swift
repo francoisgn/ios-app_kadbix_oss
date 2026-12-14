@@ -4,7 +4,7 @@ import Testing
 @testable import Kadbix
 
 /// #198: Settings › About shows "Version <CFBundleShortVersionString> (<CFBundleVersion>)"; a missing key reads "—",
-/// never a crash.
+/// never a crash. #200: a development build shows the commit it was built from, "Development build · abc1234".
 @Suite("App version (Settings › About)")
 struct AppVersionInfoTests {
     @Test("Both keys present: 'Version 1.0 (42)'")
@@ -51,6 +51,32 @@ struct AppVersionInfoTests {
         #expect(!AppVersionInfo(infoDictionary: keys, isDevelopmentBuild: false).isDevelopmentBuild)
     }
 
+    @Test("A development build with a commit: 'Development build · abc1234'")
+    func developmentLabelWithCommit() {
+        let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "abc1234")
+        #expect(info.commit == "abc1234")
+        #expect(info.developmentLabel == "Development build · abc1234")
+    }
+
+    @Test("No commit, an empty or a blank one: plain 'Development build'", arguments: [nil, "", " ", "\n", " \t\n"])
+    func developmentLabelWithoutCommit(commit: String?) {
+        let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: commit)
+        #expect(info.commit == nil)
+        #expect(info.developmentLabel == "Development build")
+    }
+
+    @Test("The commit file's trailing newline and surrounding spaces are dropped")
+    func commitTrimmed() {
+        #expect(AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "abc1234\n").commit == "abc1234")
+        #expect(AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "  abc1234 ").commit == "abc1234")
+    }
+
+    @Test("A build from a tree with changes keeps its '-dirty' mark")
+    func dirtyCommit() {
+        let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "abc1234-dirty")
+        #expect(info.developmentLabel == "Development build · abc1234-dirty")
+    }
+
     @Test("The running app has both keys (MARKETING_VERSION, CURRENT_PROJECT_VERSION) and is marked by its configuration")
     func current() {
         let info = AppVersionInfo.current
@@ -61,5 +87,11 @@ struct AppVersionInfoTests {
         #else
         #expect(!info.isDevelopmentBuild)
         #endif
+        // The commit depends on the checkout (none in a source archive, nor when git is missing): it is only read, never
+        // required; when there is one, it is a single trimmed line.
+        if let commit = info.commit {
+            #expect(!commit.isEmpty)
+            #expect(!commit.contains("\n"))
+        }
     }
 }
