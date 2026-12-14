@@ -77,6 +77,7 @@ extension Database {
     public mutating func add(_ group: Group, to parent: UUID, now: KDBXTimestamp) throws(DatabaseEditError) {
         let index = TreeIndex(root)
         let inner = TreeIndex(group)
+        if let duplicate = inner.duplicate { throw .uuidInUse(duplicate) }
         for uuid in inner.uuids {
             try index.checkNew(uuid)
         }
@@ -88,7 +89,8 @@ extension Database {
 
     /// Replaces the entry with `entry`'s UUID (KeePass entry help, History): the stored state, without its own history,
     /// is appended to the history; the new state keeps the stored UUID, history and creation time; last modification
-    /// becomes `now`; then the vault's history limits apply. Call it only when something changed.
+    /// becomes `now`; then the vault's history limits apply. Where the entry is stays the tree's (`PreviousParentGroup`,
+    /// `LocationChanged`), so a copy read before a move does not undo it. Call it only when something changed.
     public mutating func update(_ entry: Entry, now: KDBXTimestamp) throws(DatabaseEditError) {
         guard let location = TreeIndex(root).entryLocation(entry.uuid) else { throw .unknownEntry(entry.uuid) }
         let maxItems = meta.historyMaxItems
@@ -100,8 +102,10 @@ extension Database {
             snapshot.history = []
             var updated = entry
             updated.history = stored.history + [snapshot]
+            updated.previousParentGroup = stored.previousParentGroup
             var times = updated.times ?? Times()
             times.creation = stored.times?.creation ?? times.creation
+            times.locationChanged = stored.times?.locationChanged ?? times.locationChanged
             times.lastModification = now
             updated.times = times
             updated.history = Self.limited(updated.history, maxItems: maxItems, maxSize: maxSize, pool: pool)
@@ -109,16 +113,18 @@ extension Database {
         }
     }
 
-    /// Replaces the fields of the group with `group`'s UUID; its entries and subgroups stay. Last modification becomes
-    /// `now`.
+    /// Replaces the fields of the group with `group`'s UUID; its entries and subgroups, its creation time and where it
+    /// is (`PreviousParentGroup`, `LocationChanged`) stay. Last modification becomes `now`.
     public mutating func update(_ group: Group, now: KDBXTimestamp) throws(DatabaseEditError) {
         let path = try TreeIndex(root).path(ofGroup: group.uuid)
         Self.modify(&root, path: path[...]) { stored in
             var updated = group
             updated.entries = stored.entries
             updated.groups = stored.groups
+            updated.previousParentGroup = stored.previousParentGroup
             var times = updated.times ?? Times()
             times.creation = stored.times?.creation ?? times.creation
+            times.locationChanged = stored.times?.locationChanged ?? times.locationChanged
             times.lastModification = now
             updated.times = times
             stored = updated
@@ -187,10 +193,10 @@ extension Database {
     static func modify<R>(_ group: inout Group, path: ArraySlice<Int>, _ body: (inout Group) throws -> R) rethrows -> R {
         var ancestors: [Group] = []
         ancestors.reserveCapacity(path.count)
-        var current = Group(uuid: UUID.zero)
+        var current = Group(uuid: zeroUUID)
         swap(&current, &group)
         for index in path {
-            var child = Group(uuid: UUID.zero)
+            var child = Group(uuid: zeroUUID)
             swap(&child, &current.groups[index])
             ancestors.append(current)
             current = child
@@ -238,17 +244,28 @@ extension Database {
 struct TreeIndex {
     private var groupSlots: [UUID: (parent: UUID?, index: Int)] = [:]
     private var entrySlots: [UUID: (group: UUID, index: Int)] = [:]
+    /// A UUID found more than once in the tree (a group's, an entry's, or both), if any; the first one found is the
+    /// one indexed.
+    private(set) var duplicate: UUID?
 
     init(_ root: Group) {
         groupSlots[root.uuid] = (nil, 0)
         var pending = [root]
         while let group = pending.popLast() {
-            for (index, entry) in group.entries.enumerated() where entrySlots[entry.uuid] == nil {
-                entrySlots[entry.uuid] = (group.uuid, index)
+            for (index, entry) in group.entries.enumerated() {
+                if entrySlots[entry.uuid] != nil || groupSlots[entry.uuid] != nil {
+                    duplicate = duplicate ?? entry.uuid
+                } else {
+                    entrySlots[entry.uuid] = (group.uuid, index)
+                }
             }
-            for (index, child) in group.groups.enumerated().reversed() where groupSlots[child.uuid] == nil {
-                groupSlots[child.uuid] = (group.uuid, index)
-                pending.append(child)
+            for (index, child) in group.groups.enumerated().reversed() {
+                if groupSlots[child.uuid] != nil || entrySlots[child.uuid] != nil {
+                    duplicate = duplicate ?? child.uuid
+                } else {
+                    groupSlots[child.uuid] = (group.uuid, index)
+                    pending.append(child)
+                }
             }
         }
     }
@@ -280,14 +297,9 @@ struct TreeIndex {
     }
 
     func checkNew(_ uuid: UUID) throws(DatabaseEditError) {
-        if uuid == UUID.zero { throw .zeroUUID }
+        if uuid == zeroUUID { throw .zeroUUID }
         if groupSlots[uuid] != nil || entrySlots[uuid] != nil { throw .uuidInUse(uuid) }
     }
-}
-
-extension UUID {
-    /// The zero UUID.
-    static let zero = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
 }
 
 // Public constructors for the objects an app creates and then adds (`add(_:to:now:)`); in extensions, so the
