@@ -117,8 +117,7 @@ extension KDBXDatabase {
         case 3: guard options.upgradesKDBX3 else { throw .kdbx3RequiresUpgrade }
         default: throw .versionNotWritable(source)
         }
-        let keeps41 = source.major == 4 && source.minor == 1
-        return FormatVersion(major: 4, minor: keeps41 || database.usesKDBX41Features ? 1 : 0)
+        return FormatVersion(major: 4, minor: database.writesKDBX41 ? 1 : 0)
     }
 
     /// The KDF parameters with `S` replaced by fresh random bytes of the same length (a missing or non-bytes `S` is
@@ -162,10 +161,10 @@ extension KDBXDatabase {
         return KDBX4Keys(seed: fileSeed, transformedKey: transformed)
     }
 
-    /// Inner header (fresh ChaCha20 stream, the pool deduplicated, G6) followed by the XML, written into one buffer.
+    /// Inner header (fresh ChaCha20 stream, the pool compacted, G6) followed by the XML, written into one buffer.
     private static func payload(_ database: Database, settings: KDBXSaveSettings) throws(KDBXSaveError) -> [UInt8] {
         var database = database
-        database.deduplicatePool()
+        database.compactPool()
         var streamKey = try random(InnerHeaderWriter.streamKeyLength)
         defer { PlatformCrypto.zeroize(&streamKey) }
         let stream: InnerRandomStream

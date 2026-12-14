@@ -20,12 +20,18 @@ public struct Database: Sendable {
     public var deletedObjects: [DeletedObject]
     /// The binary pool that `Entry.binaries` refer to by index: KDBX 4 inner header field 3 in file order; KDBX 3.1
     /// `Meta/Binaries/Binary`, at the position its `ID` attribute gives.
+    /// Append-only for callers (`attachmentReference`): removing or reordering shifts the indices references and
+    /// `releasedBinaries` hold; only a save drops a binary, in its own copy (KDBX-NOTES G6).
     public var binaries: [InnerBinary]
     /// Unknown content of `KeePassFile` (container "") and of `Root` (container "Root").
     public var unknown: UnknownXML
     /// The outer settings `KDBXDatabase.save` uses: the file's own when opened; nil when its cipher is not one this
     /// library writes.
     public var saveSettings: KDBXSaveSettings?
+    /// Pool indices that edits released (LOT-014): a save drops each one nothing refers to then, in its own copy
+    /// (`compactPool`, KDBX-NOTES G6). Not persisted. Indices stay stable in memory, so a reference a caller still holds
+    /// (a copy read before an edit, an `attachmentReference` result) keeps naming the same binary. Appended ones too.
+    var releasedBinaries: Set<Int> = []
 
     /// The pool binary an entry's reference points to; nil for a dangling reference, which is kept as read.
     public func binary(_ reference: EntryBinary) -> InnerBinary? {
@@ -214,7 +220,8 @@ public struct Group: Sendable {
     public var lastTopVisibleEntry: UUID?
     /// `PreviousParentGroup` (4.1).
     public var previousParentGroup: UUID?
-    /// `Tags` (4.1), as stored: ';'-separated per the XSD (KeePassXC writes ','); see `tagList`.
+    /// `Tags` (4.1), as stored: ';'-separated per the XSD; KeePassXC 2.7.6 writes ',' (tags set as `web;sample`,
+    /// Tests/KDBXKitTests/Fixtures/keepassxc-2.7.6/password.expected.xml:63 and MANIFEST.md); see `tagList`.
     public var tags = ""
     /// `CustomData/Item`, in document order.
     public var customData: [CustomDataItem] = []
@@ -225,8 +232,11 @@ public struct Group: Sendable {
     /// Unknown content of `Group` and of its `CustomData` (container "CustomData").
     public var unknown = UnknownXML()
 
-    /// `tags` split on ';' and ',' (the two separators writers use), empty items dropped.
-    public var tagList: [String] { TagList.split(tags) }
+    /// `tags` split on ';' and ',' (the two separators writers use), empty items dropped; set: stored ';'-separated.
+    public var tagList: [String] {
+        get { TagList.split(tags) }
+        set { tags = TagList.join(newValue) }
+    }
 }
 
 /// An entry or a history item (XSD `TEntry`).
@@ -270,8 +280,11 @@ public struct Entry: Sendable {
         fields.first { $0.key == key }
     }
 
-    /// `tags` split on ';' and ','.
-    public var tagList: [String] { TagList.split(tags) }
+    /// `tags` split on ';' and ','; set: stored ';'-separated.
+    public var tagList: [String] {
+        get { TagList.split(tags) }
+        set { tags = TagList.join(newValue) }
+    }
 }
 
 /// A `String` of an entry (XSD `TProtectedString`).
@@ -376,6 +389,12 @@ enum TagList {
         tags.split(whereSeparator: { $0 == ";" || $0 == "," })
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }
+    }
+
+    /// Tags joined with ';', the XSD's separator: each item split again, trimmed, empty items and repeats dropped.
+    static func join(_ tags: [String]) -> String {
+        var seen = Set<String>()
+        return tags.flatMap(split).filter { seen.insert($0).inserted }.joined(separator: ";")
     }
 }
 // swiftlint:enable discouraged_optional_boolean
