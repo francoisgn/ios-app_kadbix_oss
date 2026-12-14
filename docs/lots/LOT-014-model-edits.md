@@ -216,4 +216,18 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
   (#24). Until then, the engine only takes the name from the caller and sets nothing else on the new group.
 
 ## Lessons
-To fill at closing.
+Shipped in #190 (part 1) and #192 (part 2).
+
+- **Test on the small stack.** Linux threads have 8 MiB of stack and hid a stack overflow that macOS (Swift Testing
+  threads, 512 KiB) caught. The deep-tree test now runs entirely on a 512 KiB thread.
+- **A value kept alive across a copy-on-write edit** (the old tree) makes that old deep tree free by recursion when it
+  is released. Drop it in a way that does not recurse, or test with the deep tree.
+- **Do not renumber a shared index in memory.** Renumbering the binary pool broke the references callers still held.
+  Indices are now stable in memory and the pool is compacted in the save copy only.
+- **Mutation testing found surviving rules in every review round**: the reviewers' mutations that passed every test
+  were 8 then 5 in part 1, 5, 1 and 4 in part 2, after the author's own passes (19 and 15 mutations, all killed). The
+  reviewers' own mutations were the most useful findings.
+- **Part 2 needed 4 review rounds**, the 4th asked for by the owner. Plan the budget for a part with several
+  interacting rules (tags, icons, attachments, pool).
+- **A fix can add a regression.** The cross-type UUID indexing fix introduced one that only the next review caught:
+  re-run the full mutation set after a fix, not only the case it targets.
