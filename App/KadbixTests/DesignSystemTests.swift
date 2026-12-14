@@ -69,6 +69,15 @@ struct DesignSystemTests {
         #expect(ToolbarIcon.font == .title2)
     }
 
+    @Test("My Vaults opens Settings from a gear on the leading edge, read \"Settings\" by VoiceOver (#198)")
+    func myVaultsSettingsButton() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
+        #expect(try Self.count(#"ToolbarItem\(placement: \.navigation\)"#, in: text) == 1)
+        #expect(try Self.count(#"ToolbarIcon\(title: "Settings", symbol: \.settings\)"#, in: text) == 1)
+        #expect(try Self.count(#"SettingsView\(version: \.current\)"#, in: text) == 1)
+        #expect(KadbixSymbol.settings.name == "gearshape")
+    }
+
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
     @MainActor func vaultMetadataSmall() throws {
         #expect(VaultRow.metadataFont == .caption2)

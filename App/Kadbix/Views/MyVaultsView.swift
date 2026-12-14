@@ -12,6 +12,7 @@ struct MyVaultsView: View {
     let locate: (VaultRecord) -> Void
 
     @State private var generator: GeneratorModel?
+    @State private var showsSettings = false
     /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
@@ -50,7 +51,12 @@ struct MyVaultsView: View {
         }
         .navigationTitle("My Vaults")
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
+        .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {
+            // Settings on the leading edge, apart from the three vault actions (#198).
+            ToolbarItem(placement: .navigation) {
+                Button { showsSettings = true } label: { ToolbarIcon(title: "Settings", symbol: .settings) }
+            }
             // Three visible buttons, larger, none in a "…" overflow menu (owner feedback F9, #131): sort, Files,
             // generator. `.imageScale` and `.controlSize` leave a toolbar glyph unchanged; a font on the image is
             // honoured (measured per glyph on an iPhone 17 Pro Max: about +27 %, folder 59 → 75 px; PR #141).
