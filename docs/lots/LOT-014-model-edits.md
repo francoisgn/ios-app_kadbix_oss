@@ -224,8 +224,9 @@ Shipped in #190 (part 1) and #192 (part 2).
   is released. Drop it in a way that does not recurse, or test with the deep tree.
 - **Do not renumber a shared index in memory.** Renumbering the binary pool broke the references callers still held.
   Indices are now stable in memory and the pool is compacted in the save copy only.
-- **Mutation testing found surviving rules in every review round** (19 + 12 + 5 in part 1, 15 + 5 + 5 + 4 in part 2).
-  The reviewers' own mutations were the most useful findings.
+- **Mutation testing found surviving rules in every review round**: the reviewers' mutations that passed every test
+  were 8 then 5 in part 1, 5, 1 and 4 in part 2, after the author's own passes (19 and 15 mutations, all killed). The
+  reviewers' own mutations were the most useful findings.
 - **Part 2 needed 4 review rounds**, the 4th asked for by the owner. Plan the budget for a part with several
   interacting rules (tags, icons, attachments, pool).
 - **A fix can add a regression.** The cross-type UUID indexing fix introduced one that only the next review caught:
