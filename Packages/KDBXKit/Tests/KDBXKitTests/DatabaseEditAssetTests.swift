@@ -122,6 +122,17 @@ struct DatabaseEditAssetTests {
         #expect(tree.database.meta.customIcons.map(\.uuid) == [bySibling, byNested])
     }
 
+    @Test("A 4.1 vault with no 4.1 feature logs a removed icon: the file stays 4.1 (G8)")
+    func iconRemovalLoggedIn41WithoutFeature() throws {
+        var tree = DatabaseEditTests.tree()
+        // Added while 4.0: no timestamp, so nothing in the vault is a 4.1 feature once it is 4.1.
+        let unused = tree.database.addCustomIcon([1], now: Self.now)
+        tree.database.formatVersion = .init(major: 4, minor: 1)
+        #expect(!tree.database.usesKDBX41Features)
+        #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [unused])
+        #expect(tree.database.deletedObjects.map(\.uuid) == [unused])
+    }
+
     @Test("A 4.0 vault the next save writes as 4.1 (a tagged group) logs a removed icon (G8)")
     func iconRemovalLoggedWhenSavedAs41() throws {
         var tree = DatabaseEditTests.tree()

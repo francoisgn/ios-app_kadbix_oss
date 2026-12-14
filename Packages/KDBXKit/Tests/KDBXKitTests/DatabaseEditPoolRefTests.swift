@@ -122,4 +122,29 @@ struct DatabaseEditPoolRefTests {
         #expect(reopened.binaries.map(\.content) == [[10]])
         #expect(Assets.contents(reopened, second.uuid) == [[10]])
     }
+
+    @Test("A released binary used only by the middle one of three entries, or of three history items, is kept")
+    func middleItemsKeepBinary() throws {
+        // The walks visit every entry and every history item, not only the first or the last (review round 3 of #192).
+        var tree = Pool.pool([[10], [11]])
+        let second = DatabaseEditTests.entry("r2"), third = DatabaseEditTests.entry("r3")
+        try tree.database.add(second, to: tree.root, now: Self.now)
+        try tree.database.add(third, to: tree.root, now: Self.now)
+        try Assets.attach(&tree, second.uuid, [0])
+        var entryA = try #require(tree.database.entry(tree.entryA))
+        let plain = entryA
+        var holding = entryA
+        holding.binaries = [EntryBinary(key: "h", ref: 1)]
+        entryA.history = [plain, holding, plain]
+        tree.database.replaceForTest(entryA)
+        try Assets.attach(&tree, tree.entryB, [0, 1])
+        _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
+
+        let reopened = try Pool.saved(tree.database)
+        #expect(reopened.binaries.map(\.content) == [[10], [11]])
+        #expect(Assets.contents(reopened, second.uuid) == [[10]])
+        let history = try #require(reopened.entry(tree.entryA)).history
+        #expect(history.count == 3)
+        #expect(history[1].binaries.compactMap { reopened.binary($0)?.content } == [[11]])
+    }
 }

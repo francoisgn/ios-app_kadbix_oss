@@ -207,7 +207,9 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
     history and every group, dedup hit, stable indices, icon gate and order) each fail a test. Review round 2: its
     surviving mutation (the walk visiting only the first child group) and 9 mutations of the new rules (history
     depth and every entry in the reference and icon walks, new binary released, existing binary's state, icon gate on
-    the saved version) each fail a test.
+    the saved version) each fail a test. Review round 3: its 4 surviving mutations (the item walk visiting only the
+    first or the last entry, or history item; the icon log gated on 4.1 features alone) each fail a test
+    (`middleItemsKeepBinary`, `iconRemovalLoggedIn41WithoutFeature`).
 
 ## Pending
 - KeePass 2.62 black-box check of the recycle bin group it creates (name, icon, auto-type and search off): LOT-015
