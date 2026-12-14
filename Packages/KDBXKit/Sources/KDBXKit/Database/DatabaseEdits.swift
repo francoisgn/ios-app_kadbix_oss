@@ -4,7 +4,7 @@ import Foundation
 // Edits of the model (LOT-014, docs/lots/LOT-014-model-edits.md): entries and groups by UUID, the history of an entry,
 // moves, the recycle bin. Sources: the XSD annotations of `DeletedObjects`, `Times/LocationChanged`,
 // `PreviousParentGroup`, `Meta/RecycleBinUUID`, `Meta/HistoryMax*` (https://keepass.info/help/download/KDBX_XML.xsd)
-// and the KeePass entry help on history (https://keepass.info/help/v2/entry.html#hst). Gaps: KDBX-NOTES G21-G23.
+// and the KeePass entry help on history (https://keepass.info/help/v2/entry.html#hst). Gaps: KDBX-NOTES G21-G24.
 // Every edit is all-or-nothing: it checks first, or works on a copy, and throws with the database unchanged.
 
 /// Why an edit was refused; the database is unchanged.
@@ -248,8 +248,9 @@ extension Database {
 struct TreeIndex {
     private var groupSlots: [UUID: (parent: UUID?, index: Int)] = [:]
     private var entrySlots: [UUID: (group: UUID, index: Int)] = [:]
-    /// A UUID found more than once in the tree (a group's, an entry's, or both), if any; the first one found is the
-    /// one indexed.
+    /// A UUID found more than once in the tree (a group's, an entry's, or both), if any. Two groups or two entries
+    /// with one UUID: the first one found is the one indexed. A group and an entry with one UUID: both are indexed,
+    /// each in its own table, so a file the reader accepts stays editable everywhere.
     private(set) var duplicate: UUID?
 
     init(_ root: Group) {
@@ -257,14 +258,16 @@ struct TreeIndex {
         var pending = [root]
         while let group = pending.popLast() {
             for (index, entry) in group.entries.enumerated() {
-                if entrySlots[entry.uuid] != nil || groupSlots[entry.uuid] != nil {
+                if groupSlots[entry.uuid] != nil { duplicate = duplicate ?? entry.uuid }
+                if entrySlots[entry.uuid] != nil {
                     duplicate = duplicate ?? entry.uuid
                 } else {
                     entrySlots[entry.uuid] = (group.uuid, index)
                 }
             }
             for (index, child) in group.groups.enumerated().reversed() {
-                if groupSlots[child.uuid] != nil || entrySlots[child.uuid] != nil {
+                if entrySlots[child.uuid] != nil { duplicate = duplicate ?? child.uuid }
+                if groupSlots[child.uuid] != nil {
                     duplicate = duplicate ?? child.uuid
                 } else {
                     groupSlots[child.uuid] = (group.uuid, index)
