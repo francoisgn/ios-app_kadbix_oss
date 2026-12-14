@@ -166,21 +166,30 @@ extension DatabaseEditTests {
 
     @Test("Edits at the deepest group the save accepts run on a 512 KiB stack (Apple secondary threads)")
     func deepTree() throws {
+        // The whole test on a 512 KiB stack: Swift Testing's own threads have that size on macOS, where a deep value
+        // the test kept and released at its end crashed (signal 10) while Linux's 8 MiB threads hid it.
+        try KDBXSaveTests.onSmallStack { try Self().deepTreeBody() }
+    }
+
+    func deepTreeBody() throws {
         // A chain of 4 096 groups (the largest read-back depth a save allows, KDBXSave), with an entry at the bottom.
         let depth = 4_096
         let leaf = Self.entry("deep")
         let uuids = (0..<depth).map { _ in UUID() }
-        var chain = Group(uuid: uuids[depth - 1])
-        chain.entries = [leaf]
-        for uuid in uuids.dropLast().reversed() {
-            var parent = Group(uuid: uuid)
-            parent.groups = [chain]
-            chain = parent
-        }
-        let database = Database(
-            formatVersion: .init(major: 4, minor: 0), meta: Meta(), root: chain, deletedObjects: [], binaries: [],
-            unknown: UnknownXML(), saveSettings: nil)
-        let box = DeepBox(database)
+        // Built in a closure, so the box holds the only reference to the deep tree once it returns: the edits then
+        // work in place and nothing deep is copied, then freed by recursion (#191 tracks values an app keeps).
+        let box: DeepBox = {
+            var chain = Group(uuid: uuids[depth - 1])
+            chain.entries = [leaf]
+            for uuid in uuids.dropLast().reversed() {
+                var parent = Group(uuid: uuid)
+                parent.groups = [chain]
+                chain = parent
+            }
+            return DeepBox(Database(
+                formatVersion: .init(major: 4, minor: 0), meta: Meta(), root: chain, deletedObjects: [], binaries: [],
+                unknown: UnknownXML(), saveSettings: nil))
+        }()
         let titles = try KDBXSaveTests.onSmallStack { () -> [String?] in
             var edited = Self.entry("deeper")
             edited.uuid = leaf.uuid
