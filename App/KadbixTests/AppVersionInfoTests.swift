@@ -55,14 +55,17 @@ struct AppVersionInfoTests {
     func developmentLabelWithCommit() {
         let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "abc1234")
         #expect(info.commit == "abc1234")
-        #expect(info.developmentLabel == "Development build · abc1234")
+        // Compared with the catalog's value: the test host may run in French (#199 review).
+        #expect(info.developmentLabel == String(localized: "Development build · \("abc1234")"))
+        #expect(info.developmentLabel.contains("abc1234"))
+        #expect(info.developmentLabel != String(localized: "Development build"))
     }
 
     @Test("No commit, an empty or a blank one: plain 'Development build'", arguments: [nil, "", " ", "\n", " \t\n"])
     func developmentLabelWithoutCommit(commit: String?) {
         let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: commit)
         #expect(info.commit == nil)
-        #expect(info.developmentLabel == "Development build")
+        #expect(info.developmentLabel == String(localized: "Development build"))
     }
 
     @Test("The commit file's trailing newline and surrounding spaces are dropped")
@@ -74,7 +77,7 @@ struct AppVersionInfoTests {
     @Test("A build from a tree with changes keeps its '-dirty' mark")
     func dirtyCommit() {
         let info = AppVersionInfo(infoDictionary: [:], isDevelopmentBuild: true, commit: "abc1234-dirty")
-        #expect(info.developmentLabel == "Development build · abc1234-dirty")
+        #expect(info.developmentLabel.contains("abc1234-dirty"))
     }
 
     @Test("The running app has both keys (MARKETING_VERSION, CURRENT_PROJECT_VERSION) and is marked by its configuration")
@@ -87,11 +90,24 @@ struct AppVersionInfoTests {
         #else
         #expect(!info.isDevelopmentBuild)
         #endif
+        // The "Embed build commit" phase writes the file in every configuration (empty in Release): it must be there.
+        #expect(Bundle.main.url(forResource: "BuildCommit", withExtension: "txt") != nil)
         // The commit depends on the checkout (none in a source archive, nor when git is missing): it is only read, never
         // required; when there is one, it is a single trimmed line.
         if let commit = info.commit {
             #expect(!commit.isEmpty)
             #expect(!commit.contains("\n"))
         }
+    }
+
+    @Test("Only the app's Debug configuration runs build scripts unsandboxed (DECISIONS.md build.script_sandbox, #200)")
+    func scriptSandboxScope() throws {
+        let app = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let project = try String(
+            contentsOf: app.appending(path: "Kadbix.xcodeproj/project.pbxproj"), encoding: .utf8)
+        #expect(project.matches(of: #/ENABLE_USER_SCRIPT_SANDBOXING = NO;/#).count == 1)
+        #expect(project.matches(of: #/name = "Embed build commit";/#).count == 1)
+        // Git runs only in Debug: Release and archives keep the sandbox and never call it.
+        #expect(project.contains(#"!= \"Debug\""#))
     }
 }
