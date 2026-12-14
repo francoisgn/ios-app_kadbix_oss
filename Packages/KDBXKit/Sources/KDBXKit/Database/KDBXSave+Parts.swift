@@ -102,13 +102,25 @@ extension Database {
         return deepest
     }
 
-    /// Merges identical binaries (same flags, same content) and renumbers the references to them (KDBX-NOTES G6);
-    /// unreferenced binaries stay. A dangling reference keeps its distance past the end of the pool.
-    mutating func deduplicatePool() {
+    /// Compacts the pool of a save's own copy (KDBX-NOTES G6): drops each binary an edit released that nothing (entry,
+    /// history item) refers to now, merges identical binaries (same flags, same content) and renumbers the references.
+    /// A binary unreferenced when read and never released stays; a dangling reference keeps its distance past the end of
+    /// the pool; a negative one is left as is.
+    mutating func compactPool() {
+        var dropped = releasedBinaries.filter { binaries.indices.contains($0) }
+        releasedBinaries = []
+        if !dropped.isEmpty {
+            Self.forEachGroup(root) { group in dropped.subtract(Self.binaryRefs(group.entries)) }
+        }
         var pool: [InnerBinary] = []
         var byDigest: [[UInt8]: [Int]] = [:]
+        // A dropped binary maps nowhere: nothing refers to it.
         var mapping: [Int] = []
-        for binary in binaries {
+        for (index, binary) in binaries.enumerated() {
+            if dropped.contains(index) {
+                mapping.append(-1)
+                continue
+            }
             let content = binary.content
             var input = [binary.flags] + content
             let digest = PlatformCrypto.sha256(input)

@@ -112,7 +112,7 @@ extension Database {
             group.entries[location.index] = updated
             return Self.binaryRefs([stored])
         }
-        dropUnreferencedBinaries(among: released)
+        release(released)
     }
 
     /// Replaces the fields of the group with `group`'s UUID; its entries and subgroups, its creation time and where it
@@ -144,7 +144,7 @@ extension Database {
             group.entries[location.index].history = history.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
             return Self.binaryRefs(offsets.map { history[$0] })
         }
-        dropUnreferencedBinaries(among: released)
+        release(released)
     }
 
     // MARK: Move

@@ -26,6 +26,10 @@ public struct Database: Sendable {
     /// The outer settings `KDBXDatabase.save` uses: the file's own when opened; nil when its cipher is not one this
     /// library writes.
     public var saveSettings: KDBXSaveSettings?
+    /// Pool indices that edits released (LOT-014): a save drops each one nothing refers to then, in its own copy
+    /// (`compactPool`, KDBX-NOTES G6). Not persisted. Indices stay stable in memory, so a reference a caller still holds
+    /// (a copy read before an edit, an `attachmentReference` result) keeps naming the same binary.
+    var releasedBinaries: Set<Int> = []
 
     /// The pool binary an entry's reference points to; nil for a dangling reference, which is kept as read.
     public func binary(_ reference: EntryBinary) -> InnerBinary? {
@@ -214,7 +218,8 @@ public struct Group: Sendable {
     public var lastTopVisibleEntry: UUID?
     /// `PreviousParentGroup` (4.1).
     public var previousParentGroup: UUID?
-    /// `Tags` (4.1), as stored: ';'-separated per the XSD (KeePassXC writes ','); see `tagList`.
+    /// `Tags` (4.1), as stored: ';'-separated per the XSD; KeePassXC 2.7.6 writes ',' (tags set as `web;sample`,
+    /// Tests/KDBXKitTests/Fixtures/keepassxc-2.7.6/password.expected.xml:63 and MANIFEST.md); see `tagList`.
     public var tags = ""
     /// `CustomData/Item`, in document order.
     public var customData: [CustomDataItem] = []

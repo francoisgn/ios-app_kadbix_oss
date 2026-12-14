@@ -100,23 +100,31 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
 
 ## Behaviour (part 2)
 - **Tags**: `tagList` can be set on an entry or a group.
-  - It is stored ';'-separated, the XSD's separator (KeePassXC writes ',', which still reads).
+  - It is stored ';'-separated, the XSD's separator. KeePassXC 2.7.6 writes ',' (tags set as `web;sample` come out
+    as `sample,web`: `Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/keepassxc-2.7.6/password.expected.xml:63`,
+    `MANIFEST.md` there), which still reads.
   - Each item is split again on ';' and ',', trimmed; empty items and repeats are dropped.
   - Group tags are a 4.1 feature: a vault with a tagged group is saved as 4.1 (G8).
 - **Custom icons**:
   - `addCustomIcon(data, now:)` returns the UUID of an icon with the same data, or appends a new one.
   - Its `LastModificationTime` is set only when the vault is already 4.1: a timestamped icon would make a 4.0 vault
     save as 4.1 (G8). No name is set, for the same reason.
-  - `removeUnusedCustomIcons(now:)` removes the icons that no group, entry or history item uses, and logs each in
-    `DeletedObjects` (S3).
+  - `removeUnusedCustomIcons(now:)` removes the icons that no group, entry or history item uses and returns their
+    UUIDs in `Meta/CustomIcons` order. It logs each in `DeletedObjects` only in a 4.1 vault: that logging is a 4.1
+    item (docs/specs/README.md §3), and a 4.0 vault stays 4.0 (G8).
 - **Attachments**:
   - `attachmentReference(content, protectInMemory:)` returns the pool index of an identical binary (same content and
     flag, G6) or appends one. The app puts `EntryBinary(key:ref:)` on the entry and calls `update`.
-  - When an edit releases references (update, removed history items, trimmed history, delete for good, emptying the
-    bin), each released binary that nothing in the tree uses any more is dropped from the pool, and every reference
-    is renumbered (history items included; a dangling one stays dangling).
-  - A binary unreferenced when the file was read is not released by an edit, so it stays (G6). A deleted attachment
-    does not stay in the file.
+  - Pool indices stay stable in memory: no edit removes or renumbers a binary, so a reference the caller still holds
+    (an entry copy read before another edit, an `attachmentReference` result) keeps naming the same content.
+  - An edit records the references it releases (update: the stored state and its history, trimmed items included;
+    removed history items; delete for good; emptying the bin) in an internal, non-persisted set.
+  - A save compacts its own copy (`compactPool`, with the G6 deduplication): a binary is dropped when an edit
+    released it and nothing (entry or history item) refers to it at save time; references are renumbered in every
+    entry and history item; a dangling one keeps its distance past the end; a negative one is left as is.
+  - A binary unreferenced when the file was read and never released stays (G6). A deleted attachment does not stay
+    in the file. `attachmentReference` handing out a released binary again (same content) takes it off the set.
+  - Limit: a released binary's content stays in memory until the vault is reopened.
 
 ## Intended differences
 - Absent history limits (G21) remove nothing. Removing history on a rule the file does not state would destroy user
@@ -163,10 +171,18 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
   - icons deduplicated, timestamped only in 4.1, kept when used by an entry, a history item or a group, logged
     when removed;
   - pool deduplication by content and flag;
-  - binaries dropped after update, history removal, trimming, delete and emptying the bin, and kept while a history
-    item uses them; references renumbered, history items included;
+  - icon removal logged only in a 4.1 vault, returned and logged in `Meta/CustomIcons` order;
+  - `DatabaseEditPoolTests`, on the saved and reopened file: binaries dropped after update, history removal,
+    trimming (a binary only a trimmed history item held), delete and emptying the bin, and kept while a history item
+    uses them; references renumbered in root entries, every sibling group and history items; a dangling reference
+    keeps its distance; a negative one stays (save copy); a released binary handed out again stays;
+  - stale references (review round 1 of #192): an entry copy read before another entry is deleted for good, a copy
+    read before its own history is removed, an `attachmentReference` result held across another edit: each keeps its
+    content after save and reopen, with no orphan binary; in memory the pool is unchanged;
   - round trip with an attachment, tags and an icon, still 4.0.
-  - Its own mutation pass (15 mutations, the iterative walk included) fails a test each time.
+  - Its own mutation pass (15 mutations, the iterative walk included) fails a test each time. Review round 1: the
+    review's 5 surviving mutations and 12 more on the new rules (release per edit, save-time reference check over
+    history and every group, dedup hit, stable indices, icon gate and order) each fail a test.
 
 ## Pending
 - KeePass 2.62 black-box check of the recycle bin group it creates (name, icon, auto-type and search off): LOT-015

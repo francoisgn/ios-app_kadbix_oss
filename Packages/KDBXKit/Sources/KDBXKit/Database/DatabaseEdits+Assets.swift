@@ -4,7 +4,8 @@ import Foundation
 // Custom icons and attachments (LOT-014 part 2, docs/lots/LOT-014-model-edits.md). Sources: XSD `Meta/CustomIcons`
 // (`TCustomIcon`: UUID, Data, 4.1 Name and LastModificationTime), `CustomIconUUID`, `Binary` references into the pool
 // (kdbx.html "Inner header", field 3); docs/specs/README.md §3: deleted icons are logged in DeletedObjects (4.1).
-// Pool rules: KDBX-NOTES G6. Walks are iterative: a tree can be 4 096 levels deep (see `Database.modify`).
+// Pool rules: KDBX-NOTES G6 (edits release, a save compacts its own copy). Walks are iterative: a tree can be 4 096
+// levels deep (see `Database.modify`).
 extension Database {
     // MARK: Custom icons
 
@@ -19,8 +20,9 @@ extension Database {
         return icon.uuid
     }
 
-    /// Removes the custom icons no group, entry or history item uses, logs each in `DeletedObjects`, and returns their
-    /// UUIDs in `Meta/CustomIcons` order.
+    /// Removes the custom icons no group, entry or history item uses and returns their UUIDs in `Meta/CustomIcons`
+    /// order. Each is logged in `DeletedObjects` only in a 4.1 vault: logging a deleted icon is 4.1 (docs/specs/README.md
+    /// §3), and a 4.0 file stays 4.0 (G8).
     @discardableResult
     public mutating func removeUnusedCustomIcons(now: KDBXTimestamp) -> [UUID] {
         var used = Set<UUID>()
@@ -35,17 +37,24 @@ extension Database {
         let unused = meta.customIcons.map(\.uuid).filter { !used.contains($0) }
         guard !unused.isEmpty else { return [] }
         meta.customIcons.removeAll { !used.contains($0.uuid) }
-        deletedObjects += unused.map { DeletedObject(uuid: $0, deletionTime: now) }
+        if formatVersion >= FormatVersion(major: 4, minor: 1) {
+            deletedObjects += unused.map { DeletedObject(uuid: $0, deletionTime: now) }
+        }
         return unused
     }
 
     // MARK: Attachments
 
     /// The pool index of a binary with this content and protection flag: an existing identical one (KDBX-NOTES G6) or
-    /// a new one appended. An entry refers to it with `EntryBinary(key:ref:)`, then `update` saves the entry.
+    /// a new one appended. An entry refers to it with `EntryBinary(key:ref:)`, then `update` saves the entry. The index
+    /// stays valid across later edits: the pool is compacted only in a save's own copy.
     public mutating func attachmentReference(_ content: [UInt8], protectInMemory: Bool) -> Int {
         let flags: UInt8 = protectInMemory ? InnerBinary.protectFlag : 0
-        if let existing = binaries.firstIndex(where: { $0.flags == flags && $0.content == content }) { return existing }
+        if let existing = binaries.firstIndex(where: { $0.flags == flags && $0.content == content }) {
+            // Handed out again: the caller holds it now, as it would a new one.
+            releasedBinaries.remove(existing)
+            return existing
+        }
         binaries.append(InnerBinary(flags: flags, content: content))
         return binaries.count - 1
     }
@@ -59,38 +68,11 @@ extension Database {
         return refs
     }
 
-    /// Drops the pool binaries among `candidates` (references an edit just released) that nothing in the tree uses any
-    /// more, and renumbers every reference. A binary already unreferenced when the file was read is not a candidate,
-    /// so it stays (KDBX-NOTES G6); a deleted attachment does not stay in the file.
-    mutating func dropUnreferencedBinaries(among candidates: Set<Int>) {
-        let oldCount = binaries.count
-        var dropped = candidates.filter { binaries.indices.contains($0) }
-        guard !dropped.isEmpty else { return }
-        Self.forEachGroup(root) { group in dropped.subtract(Self.binaryRefs(group.entries)) }
-        guard !dropped.isEmpty else { return }
-        var mapping = [Int](repeating: -1, count: oldCount)
-        var kept: [InnerBinary] = []
-        for (index, binary) in binaries.enumerated() where !dropped.contains(index) {
-            mapping[index] = kept.count
-            kept.append(binary)
-        }
-        let newCount = kept.count
-        binaries = kept
-        // A dangling reference stays dangling, past the new end (as in `deduplicatePool`).
-        Self.forEachEntry(&root) { entry in
-            func renumber(_ item: inout Entry) {
-                for index in item.binaries.indices {
-                    let ref = item.binaries[index].ref
-                    if ref >= oldCount {
-                        item.binaries[index].ref = newCount + (ref - oldCount)
-                    } else if ref >= 0 {
-                        item.binaries[index].ref = mapping[ref]
-                    }
-                }
-            }
-            renumber(&entry)
-            for index in entry.history.indices { renumber(&entry.history[index]) }
-        }
+    /// Marks the pool binaries these references name as released by an edit: the next save drops each one that nothing
+    /// refers to then (`compactPool`). Nothing moves in memory. A binary unreferenced when the file was read is never
+    /// released, so it stays (KDBX-NOTES G6); a deleted attachment does not stay in the file.
+    mutating func release(_ refs: Set<Int>) {
+        releasedBinaries.formUnion(refs.filter { binaries.indices.contains($0) })
     }
 
     // MARK: Walks
@@ -102,32 +84,5 @@ extension Database {
             body(group)
             pending += group.groups
         }
-    }
-
-    /// Runs `body` on every entry of the tree, in place and without recursion: each group on the way is swapped out of
-    /// its parent and put back, as in `modify`.
-    static func forEachEntry(_ root: inout Group, _ body: (inout Entry) -> Void) {
-        var frames: [(group: Group, index: Int)] = []
-        var current = Group(uuid: zeroUUID)
-        swap(&current, &root)
-        for index in current.entries.indices { body(&current.entries[index]) }
-        var next = 0
-        while true {
-            if next < current.groups.count {
-                var child = Group(uuid: zeroUUID)
-                swap(&child, &current.groups[next])
-                frames.append((current, next))
-                current = child
-                for index in current.entries.indices { body(&current.entries[index]) }
-                next = 0
-            } else if var frame = frames.popLast() {
-                swap(&frame.group.groups[frame.index], &current)
-                current = frame.group
-                next = frame.index + 1
-            } else {
-                break
-            }
-        }
-        swap(&root, &current)
     }
 }

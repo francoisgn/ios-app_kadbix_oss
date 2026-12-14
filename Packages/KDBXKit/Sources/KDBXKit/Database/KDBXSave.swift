@@ -162,10 +162,10 @@ extension KDBXDatabase {
         return KDBX4Keys(seed: fileSeed, transformedKey: transformed)
     }
 
-    /// Inner header (fresh ChaCha20 stream, the pool deduplicated, G6) followed by the XML, written into one buffer.
+    /// Inner header (fresh ChaCha20 stream, the pool compacted, G6) followed by the XML, written into one buffer.
     private static func payload(_ database: Database, settings: KDBXSaveSettings) throws(KDBXSaveError) -> [UInt8] {
         var database = database
-        database.deduplicatePool()
+        database.compactPool()
         var streamKey = try random(InnerHeaderWriter.streamKeyLength)
         defer { PlatformCrypto.zeroize(&streamKey) }
         let stream: InnerRandomStream

@@ -3,7 +3,7 @@ import Foundation
 @testable import KDBXKit
 import Testing
 
-/// LOT-014 part 2: tags, custom icons, attachments (docs/lots/LOT-014-model-edits.md).
+/// LOT-014 part 2: tags, custom icons, attachments (docs/lots/LOT-014-model-edits.md); the pool: `DatabaseEditPoolTests`.
 @Suite("Model edits: tags, icons, attachments")
 struct DatabaseEditAssetTests {
     static let now = DatabaseEditTests.now
@@ -21,6 +21,7 @@ struct DatabaseEditAssetTests {
         tree.database.replaceForTest(edited)
     }
 
+    /// The contents an entry's references name (empty for a dangling one).
     static func contents(_ database: Database, _ entry: UUID) -> [[UInt8]] {
         (database.entry(entry)?.binaries ?? []).map { database.binary($0)?.content ?? [] }
     }
@@ -58,7 +59,7 @@ struct DatabaseEditAssetTests {
         #expect(tree.database.meta.customIcons.last?.lastModificationTime == Self.now)
     }
 
-    @Test("Removing unused custom icons keeps those an entry, a history item or a group uses, and logs the others")
+    @Test("Removing unused custom icons keeps those an entry, a history item or a group uses; a 4.0 vault logs none")
     func removeUnusedIcons() throws {
         var tree = DatabaseEditTests.tree()
         let byEntry = tree.database.addCustomIcon([1], now: Self.now)
@@ -77,86 +78,28 @@ struct DatabaseEditAssetTests {
 
         #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [unused])
         #expect(tree.database.meta.customIcons.map(\.uuid) == [byEntry, byHistory, byGroup])
-        #expect(tree.database.deletedObjects.map(\.uuid) == [unused])
-        #expect(tree.database.deletedObjects.first?.deletionTime == Self.later)
+        // A 4.0 vault: logging a deleted icon is 4.1 (docs/specs/README.md §3), so nothing is logged.
+        #expect(tree.database.deletedObjects.isEmpty)
     }
 
-    // MARK: Attachments
+    @Test("Removed icons come back and are logged in Meta/CustomIcons order; logged only in a 4.1 vault (S3)")
+    func removedIconsOrder() throws {
+        var tree = DatabaseEditTests.tree()
+        tree.database.formatVersion = .init(major: 4, minor: 1)
+        let first = tree.database.addCustomIcon([1], now: Self.now)
+        let used = tree.database.addCustomIcon([2], now: Self.now)
+        let second = tree.database.addCustomIcon([3], now: Self.now)
+        var group = try #require(tree.database.group(tree.groupA))
+        group.customIconUUID = used
+        try tree.database.update(group, now: Self.now)
 
-    @Test("An attachment's content goes into the pool once per content and flag (G6)")
-    func attachmentReference() {
-        var tree = Self.withPool([[9, 9]])
-        let first = tree.database.attachmentReference([1, 2], protectInMemory: false)
-        let same = tree.database.attachmentReference([1, 2], protectInMemory: false)
-        let existing = tree.database.attachmentReference([9, 9], protectInMemory: false)
-        let protected = tree.database.attachmentReference([1, 2], protectInMemory: true)
-        #expect(first == 1 && same == 1 && existing == 0 && protected == 2)
-        #expect(tree.database.binaries.map(\.protectInMemory) == [false, false, true])
+        #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [first, second])
+        #expect(tree.database.meta.customIcons.map(\.uuid) == [used])
+        #expect(tree.database.deletedObjects.map(\.uuid) == [first, second])
+        #expect(tree.database.deletedObjects.allSatisfy { $0.deletionTime == Self.later })
     }
 
-    @Test("A binary an edit leaves unreferenced is dropped and references are renumbered; one unreferenced on read stays (G6)")
-    func dropOrphans() throws {
-        // Pool: 0 unreferenced on read, 1 used by entry A only, 2 used by A and B, 3 used by B.
-        var meta = Meta()
-        meta.historyMaxItems = 0
-        meta.recycleBinEnabled = false
-        var tree = Self.withPool([[0], [1], [2], [3]], meta: meta)
-        try Self.attach(&tree, tree.entryA, [1, 2])
-        try Self.attach(&tree, tree.entryB, [2, 3])
-
-        var edited = try #require(tree.database.entry(tree.entryA))
-        edited.binaries = [EntryBinary(key: "f1", ref: 2)]
-        try tree.database.update(edited, now: Self.now)
-        #expect(tree.database.binaries.map(\.content) == [[0], [2], [3]])
-        #expect(Self.contents(tree.database, tree.entryA) == [[2]])
-        #expect(Self.contents(tree.database, tree.entryB) == [[2], [3]])
-
-        _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
-        #expect(tree.database.binaries.map(\.content) == [[0], [2]])
-        #expect(Self.contents(tree.database, tree.entryA) == [[2]])
-    }
-
-    @Test("A binary still used by a history item is kept until that item goes")
-    func historyKeepsBinary() throws {
-        var tree = Self.withPool([[1]])
-        try Self.attach(&tree, tree.entryA, [0])
-        var edited = try #require(tree.database.entry(tree.entryA))
-        edited.binaries = []
-        try tree.database.update(edited, now: Self.now)
-        #expect(tree.database.binaries.count == 1)
-        #expect(tree.database.entry(tree.entryA)?.history.first?.binaries.first?.ref == 0)
-
-        try tree.database.removeHistory(of: tree.entryA, at: [0])
-        #expect(tree.database.binaries.isEmpty)
-    }
-
-    @Test("References in history items are renumbered too")
-    func historyRenumbered() throws {
-        var meta = Meta()
-        meta.recycleBinEnabled = false
-        var tree = Self.withPool([[1], [2]], meta: meta)
-        try Self.attach(&tree, tree.entryB, [0])
-        try Self.attach(&tree, tree.entryA, [1])
-        var edited = try #require(tree.database.entry(tree.entryA))
-        edited.binaries = []
-        try tree.database.update(edited, now: Self.now)
-        _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
-        let item = try #require(tree.database.entry(tree.entryA)?.history.first)
-        #expect(tree.database.binaries.map(\.content) == [[2]])
-        #expect(item.binaries.first.flatMap(tree.database.binary)?.content == [2])
-    }
-
-    @Test("Emptying the bin drops the binaries only its objects used")
-    func emptyBinDropsBinaries() throws {
-        var tree = Self.withPool([[1], [2]])
-        try Self.attach(&tree, tree.entryA, [0])
-        try Self.attach(&tree, tree.entryB, [1])
-        _ = try tree.database.deleteGroup(tree.groupB, recycleBinName: "Bin", now: Self.now)
-        #expect(tree.database.binaries.count == 2)
-        tree.database.emptyRecycleBin(now: Self.later)
-        #expect(tree.database.binaries.map(\.content) == [[1]])
-        #expect(Self.contents(tree.database, tree.entryA) == [[1]])
-    }
+    // MARK: Round trip
 
     @Test("Attachments, tags and icons survive a save and a reopen")
     func roundTrip() throws {

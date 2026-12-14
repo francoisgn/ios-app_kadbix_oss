@@ -188,7 +188,8 @@ extension DatabaseEditTests {
             try box.database.moveEntry(leaf.uuid, to: uuids[depth / 2], now: Self.now)
             _ = try box.database.deleteGroup(uuids[depth - 1], recycleBinName: "Bin", now: Self.now)
             let result = [Self.title(box.database.entry(leaf.uuid)), box.database.entry(leaf.uuid)?.history.first.flatMap(Self.title)]
-            // Part 2: dropping the leaf's attachment renumbers every reference of the deep tree (`forEachEntry`).
+            // Part 2: the update releases what the stored state referred to; the pool and the references stay as they are
+            // until a save compacts its own copy (KDBX-NOTES G6).
             box.database.binaries = [InnerBinary(flags: 0, content: [1]), InnerBinary(flags: 0, content: [2])]
             var attached = try #require(box.database.entry(leaf.uuid))
             attached.binaries = [EntryBinary(key: "a", ref: 0), EntryBinary(key: "b", ref: 1)]
@@ -196,8 +197,9 @@ extension DatabaseEditTests {
             box.database.meta.historyMaxItems = 0
             attached.binaries = [EntryBinary(key: "b", ref: 1)]
             try box.database.update(attached, now: Self.now)
-            #expect(box.database.entry(leaf.uuid)?.binaries.map(\.ref) == [0])
-            #expect(box.database.binaries.map(\.content) == [[2]])
+            #expect(box.database.entry(leaf.uuid)?.binaries.map(\.ref) == [1])
+            #expect(box.database.binaries.map(\.content) == [[1], [2]])
+            #expect(box.database.releasedBinaries == [0, 1])
             // For good: the whole chain below the root leaves the tree and is freed on this thread.
             box.database.meta.recycleBinEnabled = false
             _ = try box.database.deleteGroup(uuids[1], recycleBinName: "Bin", now: Self.now)

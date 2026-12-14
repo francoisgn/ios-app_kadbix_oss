@@ -281,7 +281,7 @@ struct KDBXSaveFixtureTests {
         let data = try KDBXDatabase.save(original, key: key)
         let reopened = try KDBXDatabase.open(data, key: key)
         var expected = original
-        expected.deduplicatePool()
+        expected.compactPool()
         #expect(ModelDump.text(reopened) == ModelDump.text(expected))
         #expect(reopened.binaries.map(\.content) == expected.binaries.map(\.content))
         #expect(reopened.binaries.map(\.flags) == expected.binaries.map(\.flags))
