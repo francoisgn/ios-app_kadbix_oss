@@ -1,0 +1,139 @@
+# LOT-014: Model edits
+
+- **Module / layer:** engine (`Packages/KDBXKit`, `Database/DatabaseEdits*.swift`)
+- **Model:** Claude Opus 5.5 → Claude Fable 5.2 (review)
+- **Difficulty:** medium
+- **Issue:** #23  ·  **Depends on:** #22 (LOT-013, closed)
+
+## Summary
+The app can read and save a vault (LOT-013); it cannot change one. This lot gives the engine the edits every later
+feature needs:
+- create, update, move and delete entries and groups;
+- an entry's history, kept within the vault's limits;
+- the recycle bin, and restoring from it;
+- custom icons, tags and attachments.
+
+Each edit is a `mutating` method on `Database`, takes the time from the caller (`now:`), and keeps what the model
+does not know (`UnknownXML`).
+
+It ships in two parts:
+- **Part 1**: entries, groups, history, moves, recycle bin.
+- **Part 2**: custom icons, tags, attachments.
+
+## Sources
+- **S1. XSD** `KDBX_XML.xsd` ("KDBX 4.1 XML Schema", https://keepass.info/help/download/KDBX_XML.xsd, read 2026-12-14):
+  - `TDeletedObjects`: "When the user deletes an object (group, entry, ...), an item is created in this list. When
+    synchronizing/merging database files, this information can be used to decide whether an object has been deleted."
+    It holds `UUID` and `DeletionTime`.
+  - `TTimes/LocationChanged`: "Last date/time when the object has been moved (within its parent group or to a
+    different group). This is used by the synchronization algorithm to determine the latest location of the object."
+  - `TGroup/PreviousParentGroup` (and `TEntry`, "See TGroup"): "UUID of the group in which the current group was stored
+    previously. This information can for instance be used by a recycle bin restoration command."
+  - `TMeta/RecycleBinUUID`: "UUID of the group that is used as recycle bin. Zero UUID = create new group when necessary."
+  - `TMeta/HistoryMaxItems`: "Maximum number of history entries that each entry may have. -1 means unlimited."
+  - `TMeta/HistoryMaxSize`: "Maximum estimated size in bytes (in the process memory) of the history of each entry. -1
+    means unlimited."
+  - Comment on `KUuid`: "History entries typically have the same UUID as their parent entry."
+  - `TTimes/LastAccessTime`: last access times "are not reliable, because an access is not considered to be a
+    database change".
+- **S2. KeePass help**, entry dialog, History (https://keepass.info/help/v2/entry.html#hst, read 2026-12-14):
+  - "When modifying an entry, KeePass automatically creates a history entry, which contains the previous data."
+  - The number of history entries and the history size per entry are limited.
+  - History entries can be deleted one by one.
+- **S3. `docs/specs/README.md` §3**: `PreviousParentGroup` is a 4.1 element, but it alone does not make KeePass write
+  4.1. Deleted custom icons are logged in `DeletedObjects` in 4.1.
+- **S4. KDBX-NOTES G6** (binary pool deduplication) and **G8** (version choice): LOT-013.
+
+## Behaviour (part 1)
+Edits address entries and groups by UUID. A UUID absent from the tree is a typed error
+(`DatabaseEditError`), and the database is then unchanged: every edit is all-or-nothing.
+
+- **Add** an entry or a group under a parent group:
+  - unset `Times` fields get `now`: creation, last modification, last access, location changed;
+  - a UUID already used in the tree, or the zero UUID, is refused.
+- **Update an entry** (S2):
+  - the stored entry, without its own history, is appended to the history;
+  - the new state keeps the stored `uuid`, `history` and creation time;
+  - last modification becomes `now`;
+  - the limits are applied afterwards (below).
+  - The caller calls `updateEntry` only when something changed: the engine does not diff (no snapshot of a no-op is
+    detected).
+- **Update a group**: its own fields; its entries and subgroups stay. Last modification becomes `now`.
+- **History limits** (S1), applied after each update, oldest items removed first:
+  - `HistoryMaxItems` ≥ 0 keeps at most that many items; −1 is unlimited.
+  - `HistoryMaxSize` ≥ 0 removes items while the history's estimated size is above the limit; −1 is unlimited.
+  - **Absent** limits remove nothing (G21).
+  - The size estimate is G22.
+- **Delete history items** of an entry, by index (S2). Nothing is logged in `DeletedObjects`: a history item has its
+  entry's UUID (S1).
+- **Move** an entry or a group to another group (S1):
+  - `PreviousParentGroup` becomes the old parent and `LocationChanged` becomes `now`;
+  - moving a group into itself or into one of its descendants is refused, and so is moving the root;
+  - moving to the current parent does nothing.
+- **Delete** an entry or a group:
+  - **Recycle bin on**: `RecycleBinEnabled` is not "False" (G23), and the object is not already in the bin. The object
+    is **moved** into the bin, with the move rules above.
+    - If `RecycleBinUUID` is absent, zero, or names no group (S1: "create new group when necessary"), a bin group is
+      created under the root first. The caller gives its name, and `RecycleBinUUID` and `RecycleBinChanged` are set.
+    - The result says `.recycled`.
+  - **Otherwise** (bin off, or the object is already in the bin): it is removed for good. A `DeletedObject(uuid, now)`
+    is appended for the object and for every group and entry below it (S1). The result says `.deleted`.
+  - Deleting the root, the bin group itself, or a group that holds the bin is refused (the bin cannot go into itself).
+    Emptying the bin is its own command.
+- **Empty the recycle bin**: every child of the bin is deleted for good, with the rule above. The bin group stays.
+- **Restore** an object from the bin:
+  - it moves to its `PreviousParentGroup` when that group exists and is outside the bin, otherwise to the root;
+  - an object not in the bin is refused.
+
+- **Deep trees**: a tree can be as deep as the save's read-back limit allows (4 096 levels), and an app calls the edits
+  on any thread. Apple secondary threads have a 512 KiB stack (the LOT-013 crash). So nothing recurses once per level:
+  - the walk down a path is iterative;
+  - lookups go through `TreeIndex`, built iteratively with parent links, so paths are linear in the depth, not
+    quadratic;
+  - a subtree deleted for good is released one group at a time;
+  - no edit copies the database: freeing the old copy of a path would recurse.
+
+## Intended differences
+- Absent history limits (G21) remove nothing. Removing history on a rule the file does not state would destroy user
+  data.
+- The engine does not check whether an update changed anything. The app's edit screen knows, so a duplicate snapshot
+  is the caller's bug, not a silent rule.
+
+## Data and compatibility
+- No new persisted field.
+- Edits write only existing XSD elements (`DeletedObjects`, `Times`, `PreviousParentGroup`, `Meta/RecycleBin*`).
+- `PreviousParentGroup` is written whatever the version. S3: KeePass does not switch to 4.1 for it, and the writer
+  keeps the G8 choice.
+
+## Tests
+Engine, `DatabaseEditTests` (Linux), each seen red first:
+- **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID, zero UUID, unknown parent.
+- **Update**:
+  - a snapshot is appended, history and UUID are kept, creation time is kept, last modification is `now`;
+  - limits: items, size, both, −1, absent;
+  - deleting history items by index.
+- **Move**:
+  - `PreviousParentGroup` and `LocationChanged` are set;
+  - refusals: into itself, into a descendant, the root;
+  - a move to the same parent is a no-op.
+- **Delete**:
+  - into an existing bin;
+  - bin created when missing, zero or dangling;
+  - bin disabled → `DeletedObjects` for the whole subtree;
+  - delete inside the bin;
+  - refusals: root, the bin itself;
+  - all-or-nothing on error.
+- **Empty bin**; **restore** to the previous parent, to the root when the previous parent is gone, and refused for an
+  object outside the bin.
+- **Round trip**: edit, save (LOT-013), reopen, and the edits are there, `DeletedObjects` included.
+- **Deep tree**, a chain of 4 096 groups, on a 512 KiB stack: update, move, recycle, and delete for good. It is seen
+  crashing with the recursive walk and with the deleted subtree released by recursion.
+- **Mutation pass** over the rules: 19 mutations, each one fails a test.
+
+## Pending
+- Part 2 (custom icons, tags, attachments): its section is added to this file in its own PR.
+- KeePass 2.62 black-box check of the recycle bin group it creates (name, icon, auto-type and search off): LOT-015
+  (#24). Until then, the engine only takes the name from the caller and sets nothing else on the new group.
+
+## Lessons
+To fill at closing.
