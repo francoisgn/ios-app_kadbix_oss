@@ -11,6 +11,16 @@
         }
       }
     },
+    "About": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos"
+          }
+        }
+      }
+    },
     "Access refused: open it again from Files": {
       "localizations": {
         "fr": {
@@ -167,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créé %@"
+          }
+        }
+      }
+    },
+    "Development build": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de développement"
           }
         }
       }
@@ -651,6 +671,16 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "fr": {
@@ -1027,6 +1057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coffres"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ (%@)"
           }
         }
       }
