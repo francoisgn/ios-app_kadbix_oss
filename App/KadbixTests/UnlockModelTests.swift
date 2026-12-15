@@ -134,6 +134,14 @@ struct UnlockModelTests {
         let result = await UnlockModel.openFile(url, credentials: .init(password: try DatabaseOpenerTests.password()))
         #expect(result.map { DatabaseOutline(database: $0) } == .success(try Self.outline()))
         let missing = await UnlockModel.openFile(url.appending(path: "missing"), credentials: .init(password: ""))
-        #expect(missing == .failure(.unreadable))
+        #expect(missing.failureValue == .unreadable)
+    }
+}
+
+extension Result {
+    /// The error of a failed result, else nil: lets a test compare the failure of a `Result<Database, …>`, whose
+    /// success type is not `Equatable`.
+    var failureValue: Failure? {
+        if case .failure(let error) = self { error } else { nil }
     }
 }

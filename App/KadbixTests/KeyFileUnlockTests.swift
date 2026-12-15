@@ -133,14 +133,14 @@ struct KeyFileUnlockTests {
         #expect((try? opened.get()) != nil)
         let missing = await UnlockModel.openFile(
             url, credentials: .init(password: password, keyFile: Self.keyFileURL().appending(path: "missing")))
-        #expect(missing == .failure(.keyFileUnreadable))
+        #expect(missing.failureValue == .keyFileUnreadable)
         let folder = FileManager.default.temporaryDirectory.appending(path: "keyfile-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let empty = folder.appending(path: "empty.key")
         try Data().write(to: empty)
         let invalid = await UnlockModel.openFile(url, credentials: .init(password: password, keyFile: empty))
-        #expect(invalid == .failure(.keyFileInvalid))
+        #expect(invalid.failureValue == .keyFileInvalid)
     }
 
     @Test("The model hands the chosen key file to the opener, keeps it across a lock, and a new choice clears a failure")
