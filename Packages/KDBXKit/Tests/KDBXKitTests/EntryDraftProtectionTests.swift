@@ -9,6 +9,7 @@ struct EntryDraftProtectionTests {
     typealias Base = EntryDraftTests
     static let earlier = Base.earlier
     static let now = Base.now
+    static let later = Base.later
     static let expiry = Base.expiry
 
     static func fixture(meta: Meta = Meta()) -> Base.Fixture { Base.fixture(meta: meta) }
@@ -74,6 +75,8 @@ struct EntryDraftProtectionTests {
         var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
         let raw = try #require(draft.customFields.firstIndex { $0.key == "Raw" })
         #expect(draft.customFields[raw].text.isEmpty)
+        #expect(draft.customFields[raw].isNotText)
+        #expect(!draft.hasChanges)
         draft.title.text = "edited"
         try draft.apply(to: &fixture.database, now: Self.now)
         let stored = try #require(fixture.database.entry(fixture.entry)?.field("Raw")?.value)
@@ -84,7 +87,49 @@ struct EntryDraftProtectionTests {
         plain.customFields[raw].isProtected = false
         #expect(plain.validate() == [.notText(.custom(plain.customFields[raw].id))])
         plain.customFields[raw].text = "now text"
+        #expect(!plain.customFields[raw].isNotText)
         #expect(plain.validate().isEmpty)
+
+        // Cleared: setting the text, even to "", replaces the bytes.
+        var cleared = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        cleared.customFields[raw].text = ""
+        #expect(cleared.hasChanges)
+        try cleared.apply(to: &fixture.database, now: Self.later)
+        #expect(fixture.database.entry(fixture.entry)?.field("Raw")?.value.text == "")
+        #expect(Self.flag(fixture.database.entry(fixture.entry), "Raw") == "protected")
+    }
+
+    @Test("A standard value that is not UTF-8 is flagged, cannot be made plain, and can be cleared")
+    func nonTextStandardValue() throws {
+        var fixture = Self.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.fields[2] = EntryField(key: "Password", value: .protected(SecretBytes([0xFF, 0xFE])))
+        try fixture.database.update(entry, now: Self.earlier)
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        #expect(draft.password.isNotText)
+        #expect(draft.password.text.isEmpty)
+        #expect(!draft.hasChanges)
+        draft.password.isProtected = false
+        #expect(draft.validate() == [.notText(.standard(.password))])
+        draft.password.isProtected = true
+        draft.password.text = ""
+        #expect(!draft.password.isNotText)
+        #expect(draft.hasChanges)
+        try draft.apply(to: &fixture.database, now: Self.now)
+        #expect(fixture.database.entry(fixture.entry)?.field("Password")?.value.text == "")
+    }
+
+    @Test("A copy of a field that is not text is refused: its bytes would be lost")
+    func copiedNonTextField() throws {
+        var fixture = Self.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.fields.append(EntryField(key: "Raw", value: .protected(SecretBytes([0xFF]))))
+        try fixture.database.update(entry, now: Self.earlier)
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        var copy = try #require(draft.customFields.last)
+        copy.key = "Raw 2"
+        draft.customFields.append(copy)
+        #expect(draft.validate() == [.notText(.custom(copy.id))])
     }
 
     // MARK: New entry
@@ -119,8 +164,22 @@ struct EntryDraftProtectionTests {
         #expect(entry.times?.creation == Self.now)
         #expect(entry.times?.lastModification == Self.now)
         #expect(entry.times?.lastAccess == Self.now)
+        #expect(entry.times?.locationChanged == Self.now)
         #expect(entry.times?.expires == true)
         #expect(entry.times?.expiry == Self.expiry)
+    }
+
+    @Test("An invalid new entry is refused and nothing is added")
+    func newEntryInvalid() throws {
+        var fixture = Self.fixture()
+        let before = ModelDump.text(fixture.database)
+        var draft = EntryDraft(newEntryIn: fixture.group, of: fixture.database)
+        draft.title.text = "x"
+        draft.expires = true
+        #expect(throws: EntryDraftError.invalid([.expiryWithoutDate])) {
+            try draft.apply(to: &fixture.database, now: Self.now)
+        }
+        #expect(ModelDump.text(fixture.database) == before)
     }
 
     @Test("A new entry in a group that is not in the tree is refused")

@@ -9,111 +9,16 @@ import Foundation
 // - KeePass entry help (https://keepass.info/help/v2/entry.html): a custom string field's "name must be unique (within
 //   the entry)"; tags separated by commas or semicolons;
 // - XSD `TMemoryProtectionConfig` and `Meta/DefaultUserName` for new values; the default when absent: KDBX-NOTES G26;
-// - XSD `TTimes/LastAccessTime`: "an access is not considered to be a database change", so an edit leaves it.
-
-/// A standard string field of an entry (XSD `TEntry/String`, docs/specs/README.md §1.4).
-public enum StandardField: String, CaseIterable, Sendable {
-    /// `Title`.
-    case title = "Title"
-    /// `UserName`.
-    case userName = "UserName"
-    /// `Password`.
-    case password = "Password"
-    /// `URL`.
-    case url = "URL"
-    /// `Notes`.
-    case notes = "Notes"
-
-    /// The five keys, in the order a new entry stores them.
-    static let keys = Set(allCases.map(\.rawValue))
-}
-
-/// One field of an `EntryDraft` that fails `validate()`.
-public enum EntryDraftFieldRef: Equatable, Sendable {
-    /// A standard field.
-    case standard(StandardField)
-    /// A custom field, by its draft id.
-    case custom(UUID)
-}
-
-/// Why a draft cannot be applied as it is; the app shows it next to the field.
-public enum EntryDraftIssue: Equatable, Sendable {
-    /// A custom field the draft adds or renames has an empty (or white-space only) key.
-    case emptyKey(UUID)
-    /// A custom field the draft adds or renames takes a standard key (Title, UserName, Password, URL, Notes).
-    case reservedKey(UUID)
-    /// A custom field the draft adds or renames takes the key of another field of the entry (KeePass entry help: the
-    /// name "must be unique (within the entry)").
-    case duplicateKey(UUID)
-    /// `expires` is on with no expiry time.
-    case expiryWithoutDate
-    /// A protected value that is not UTF-8 text was made plain without new text: a plain value is text.
-    case notText(EntryDraftFieldRef)
-}
-
-/// Why `EntryDraft.apply` wrote nothing; the database is unchanged.
-public enum EntryDraftError: Error, Equatable, Sendable {
-    /// `validate()` found these issues.
-    case invalid([EntryDraftIssue])
-    /// The entry was edited (or its history changed) since the draft was made: make a new draft.
-    case entryChanged(UUID)
-    /// The LOT-014 edit refused it (entry or group gone, UUID in use).
-    case edit(DatabaseEditError)
-}
+// - XSD `TTimes/LastAccessTime`: "an access is not considered to be a database change", so an edit leaves it;
+// - XML 1.0 §2.2 `Char`, through the writer's own check (`DatabaseXMLWriter.canWrite`);
+// - the recycle bin rules of LOT-014 (KDBX-NOTES G23, G24).
+// Whether text changed is decided on UTF-8 bytes: `String ==` is canonical equivalence, so a password retyped in
+// another Unicode normal form would read as unchanged and be lost. Keys are matched as `Entry.field` matches them.
 
 /// An entry being edited: plain values an edit screen binds to, checked by `validate()`, written by `apply`.
 /// Fields, tags and expiry are edited here; everything else of the entry (icon, colours, attachments, auto-type,
 /// custom data, history, unknown XML) is kept as stored.
 public struct EntryDraft: Sendable {
-    /// What `apply` writes to.
-    public enum Target: Equatable, Sendable {
-        /// The entry with this UUID: `apply` updates it.
-        case existing(UUID)
-        /// A new entry with this UUID, added to the group `parent`.
-        case new(parent: UUID, uuid: UUID)
-    }
-
-    /// A field's value as the editor shows it. Text is a `String` copy (not wiped), as `EntryValue.text` is.
-    public struct Value: Equatable, Sendable {
-        /// The value; empty for a protected value that is not UTF-8 text (kept as stored unless replaced).
-        public var text: String
-        /// Written with `Protected="True"` (XSD `GProtectedData`).
-        public var isProtected: Bool
-
-        /// A value.
-        public init(text: String, isProtected: Bool) {
-            self.text = text
-            self.isProtected = isProtected
-        }
-    }
-
-    /// A custom string field of the draft.
-    public struct CustomField: Identifiable, Sendable {
-        /// Identifies the field in the draft (for lists and `EntryDraftIssue`); not stored in the file.
-        public let id: UUID
-        /// `Key`; case-sensitive.
-        public var key: String
-        /// `Value` as text.
-        public var text: String
-        /// Written with `Protected="True"`.
-        public var isProtected: Bool
-        /// Index in the stored entry's fields; nil for a field the draft adds.
-        let origin: Int?
-
-        /// A new field.
-        public init(key: String, text: String, isProtected: Bool) {
-            self.init(id: UUID(), key: key, text: text, isProtected: isProtected, origin: nil)
-        }
-
-        init(id: UUID, key: String, text: String, isProtected: Bool, origin: Int?) {
-            self.id = id
-            self.key = key
-            self.text = text
-            self.isProtected = isProtected
-            self.origin = origin
-        }
-    }
-
     /// What `apply` writes to.
     public let target: Target
     /// `Title`.
@@ -138,15 +43,22 @@ public struct EntryDraft: Sendable {
 
     /// The stored entry (or the blank new one) the draft compares with and writes over.
     let base: Entry
+    /// The stored field each custom field this draft handed out edits, by field id. Owned by the draft: a field
+    /// carried from another draft has an id not in it, and counts as added.
+    let origins: [UUID: Int]
+    /// Whether the entry was in the recycle bin when the draft was made.
+    let baseInRecycleBin: Bool
 
     /// A draft of the entry with this UUID; nil when it is not in the tree.
     public init?(editing uuid: UUID, in database: Database) {
         guard let entry = database.entry(uuid) else { return nil }
-        self.init(target: .existing(uuid), base: entry, meta: database.meta)
+        self.init(target: .existing(uuid), base: entry, meta: database.meta,
+                  inRecycleBin: Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database))
     }
 
     /// A blank draft for a new entry in the group `parent`, with a fresh UUID: the five standard fields, the vault's
     /// default user name (XSD `Meta/DefaultUserName`, "used by default for new entries") and its protection settings.
+    /// The password starts empty (docs/DECISIONS.md `entry.new_password_empty`).
     public init(newEntryIn parent: UUID, of database: Database) {
         let protection = Self.protection(database.meta)
         let fields = StandardField.allCases.map { field in
@@ -154,18 +66,18 @@ public struct EntryDraft: Sendable {
             return EntryField(key: field.rawValue, value: Self.value(text, protected: protection[field] ?? false))
         }
         let entry = Entry(fields: fields)
-        self.init(target: .new(parent: parent, uuid: entry.uuid), base: entry, meta: database.meta)
+        self.init(target: .new(parent: parent, uuid: entry.uuid), base: entry, meta: database.meta, inRecycleBin: false)
     }
 
-    private init(target: Target, base: Entry, meta: Meta) {
+    private init(target: Target, base: Entry, meta: Meta, inRecycleBin: Bool) {
         self.target = target
         self.base = base
+        baseInRecycleBin = inRecycleBin
         let protection = Self.protection(meta)
         let firsts = Self.standardIndices(base.fields)
         func standard(_ field: StandardField) -> Value {
             guard let index = firsts[field] else { return Value(text: "", isProtected: protection[field] ?? false) }
-            let value = base.fields[index].value
-            return Value(text: value.text ?? "", isProtected: value.isProtected)
+            return Value(base.fields[index].value)
         }
         title = standard(.title)
         userName = standard(.userName)
@@ -173,10 +85,9 @@ public struct EntryDraft: Sendable {
         url = standard(.url)
         notes = standard(.notes)
         let standardSlots = Set(firsts.values)
-        customFields = base.fields.enumerated().filter { !standardSlots.contains($0.offset) }.map { index, field in
-            CustomField(id: UUID(), key: field.key, text: field.value.text ?? "", isProtected: field.value.isProtected,
-                        origin: index)
-        }
+        let customs = base.fields.indices.filter { !standardSlots.contains($0) }.map { ($0, CustomField(base.fields[$0])) }
+        customFields = customs.map(\.1)
+        origins = Dictionary(uniqueKeysWithValues: customs.map { ($0.1.id, $0.0) })
         tags = base.tagList
         expires = base.times?.expires ?? false
         expiryTime = base.times?.expiry
@@ -213,29 +124,34 @@ public struct EntryDraft: Sendable {
     }
 
     /// The issues that keep the draft from being applied, in field order; empty when it can be applied.
-    /// Only keys the draft adds or renames are checked: keys a file already repeats stay as read.
+    /// Only keys the draft adds or renames are checked for emptiness, spaces and repeats: keys a file already repeats
+    /// stay as read.
     public func validate() -> [EntryDraftIssue] {
         var issues: [EntryDraftIssue] = []
-        for field in StandardField.allCases where notText(self[field], stored: storedStandard(field)) {
-            issues.append(.notText(.standard(field)))
+        for field in StandardField.allCases {
+            issues += Self.valueIssues(self[field], stored: true, ref: .standard(field))
         }
         let keys = customFields.map(\.key)
         let storedFields = storedCustomFields()
         for (position, field) in customFields.enumerated() {
             let stored = storedFields[position]?.field
-            if stored?.key != field.key {
+            if stored.map({ Self.sameBytes($0.key, field.key) }) != true {
                 if field.key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     issues.append(.emptyKey(field.id))
+                } else if field.key.trimmingCharacters(in: .whitespacesAndNewlines) != field.key {
+                    issues.append(.untrimmedKey(field.id))
                 } else if StandardField.keys.contains(field.key) {
                     issues.append(.reservedKey(field.id))
                 } else if keys.enumerated().contains(where: { $0.offset != position && $0.element == field.key }) {
                     issues.append(.duplicateKey(field.id))
                 }
             }
-            if notText(Value(text: field.text, isProtected: field.isProtected), stored: stored) {
-                issues.append(.notText(.custom(field.id)))
+            if !DatabaseXMLWriter.canWrite(field.key) {
+                issues.append(.unwritableCharacter(.custom(field.id)))
             }
+            issues += Self.valueIssues(field.value, stored: stored != nil, ref: .custom(field.id))
         }
+        issues += tags.filter { !DatabaseXMLWriter.canWrite($0) }.map { .unwritableTag($0) }
         if expires, expiryTime == nil { issues.append(.expiryWithoutDate) }
         return issues
     }
@@ -252,8 +168,13 @@ public struct EntryDraft: Sendable {
         switch target {
         case .existing(let uuid):
             guard let current = database.entry(uuid) else { throw .edit(.unknownEntry(uuid)) }
+            // Deleted into the bin since the draft was made: an edit there would be silent; restoring comes first.
+            if !baseInRecycleBin, Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database) {
+                throw .inRecycleBin(uuid)
+            }
             // Another edit of what the draft edits since it was made: writing the draft would undo it. Anything else
-            // changed since (icon, attachments, history, place) is kept: the draft is written over the current entry.
+            // changed since (icon, attachments, history, place, times) is kept: the draft is written over the current
+            // entry.
             guard Self.sameEditedContent(current, base) else { throw .entryChanged(uuid) }
             let built = build(onto: current)
             guard built.changed else { return false }
@@ -263,6 +184,7 @@ public struct EntryDraft: Sendable {
                 throw .edit(error)
             }
         case .new(let parent, _):
+            if Self.isInRecycleBin(group: parent, of: database) { throw .inRecycleBin(parent) }
             do throws(DatabaseEditError) {
                 try database.add(build(onto: base).entry, to: parent, now: now)
             } catch {

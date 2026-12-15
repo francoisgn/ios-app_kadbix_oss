@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-15 | entry.new_password_empty | A new entry starts with an empty password; the generator is one tap away (option A, not KeePass's generated default) | owner, cloud session chat 2026-12-15 (« 206 vide », [#206](https://github.com/francoisgn/ios-app_kadbix_oss/issues/206)) | in force |
 | 2026-12-15 | entry.reveal_default | A hidden value is revealed temporarily for 30 s by default (the toggle mode can be chosen in Settings); it is hidden again when the entry closes, the vault locks or closes, or the app leaves the foreground | owner, cloud session chat 2026-12-15 (« Temporaire 30 s par défaut, le tap copie », [#167](https://github.com/francoisgn/ios-app_kadbix_oss/issues/167)) | in force |
 | 2026-12-15 | entry.tap_action | A tap on a field's value copies it (expiring local-only clipboard); editing is only reached through the Edit button | owner, cloud session chat 2026-12-15 (« Temporaire 30 s par défaut, le tap copie », [#167](https://github.com/francoisgn/ios-app_kadbix_oss/issues/167)) | in force |
 | 2026-12-15 | entry.edit_entry_point | The entry detail enters edit mode through an Edit button in the navigation bar (Apple Contacts/Passwords pattern), not by tapping a field | owner, cloud session chat 2026-12-15 ([#167](https://github.com/francoisgn/ios-app_kadbix_oss/issues/167)) | in force |

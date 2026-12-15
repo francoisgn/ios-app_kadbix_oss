@@ -39,13 +39,15 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   fills the times; KDBX-NOTES G4 (unknown XML kept).
 
 ## Behaviour (part 1: engine)
-`EntryDraft` (`Packages/KDBXKit/Sources/KDBXKit/Database/EntryDraft.swift`, `EntryDraft+Build.swift`) is a value type an edit screen binds to.
+`EntryDraft` (`Packages/KDBXKit/Sources/KDBXKit/Database/EntryDraft.swift`, `EntryDraft+Types.swift`,
+`EntryDraft+Build.swift`) is a value type an edit screen binds to.
 
 - **Built**:
   - `EntryDraft(editing: uuid, in: database)` from an entry of the tree; nil when it is not there;
   - `EntryDraft(newEntryIn: group, of: database)`, blank, with a fresh UUID:
     - the five standard fields;
     - the user name is `Meta/DefaultUserName` (S1);
+    - the password is empty (decision `entry.new_password_empty`, #206; KeePass generates one, S2);
     - each standard field takes the vault's protection (G26).
 - **Edited**:
   - `title`, `userName`, `password`, `url`, `notes` (also `draft[.password]`), each a `Value(text:isProtected:)`;
@@ -54,31 +56,52 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - `expires` and `expiryTime`.
   - A file may repeat a key. The first field with a standard key is the standard field; later ones are listed as
     custom fields, as read.
+  - **Not text**: a stored protected value that is not UTF-8 shows as empty `text` with `isNotText` true (on `Value`
+    and `CustomField`, read-only). It is kept byte for byte until `text` is set, even to "", which replaces it.
+  - **Field identity**: the draft owns the link from each custom field it hands out (by `id`) to the stored field it
+    edits. A field from another draft (an old draft carried over after `.entryChanged`, another entry's draft), or a
+    second copy of a field in the list, counts as an added field: it never edits a stored field by position.
 - **Protection**:
   - a stored value keeps its own flag;
   - a value the entry does not have yet (a new entry, or a standard field the entry lacks) follows
     `Meta/MemoryProtection`. Absent: the password is protected and the others are not (G26);
   - a new custom field is protected only when the caller asks.
 - **`hasChanges`**: true when `apply` would write something. That covers a field value, key or protection flag; a
-  field removed or added; the tag list, compared as a set; the expiry flag or date. A value changed and then set back
-  is no change. A standard field the entry lacks, left empty, is no change.
+  field removed or added; the tag list, compared as a set after the stored normalisation (split on ';' and ',',
+  trimmed, empty items and repeats dropped); the expiry flag or date. A value changed and then set back is no change. A
+  standard field the entry lacks, left empty, is no change.
+- **Text compared as bytes**: a value, a key or a tag changed when its UTF-8 bytes change. `String ==` is canonical
+  equivalence: a password stored as `cafe\u{301}` and retyped as `caf\u{E9}` would read as unchanged and the edit
+  would be lost. Key **lookup** stays canonical, as `Entry.field` finds keys: two keys that differ only in normal form
+  are one key for `reservedKey` and `duplicateKey`.
 - **`validate()`**: returns `[EntryDraftIssue]` in field order, empty when the draft can be applied.
   - **Checked keys**: only keys the draft adds or renames. A copy of a stored field counts as added. Keys a file
     already repeats stay as read.
   - `emptyKey`: the key is empty or white space only.
+  - `untrimmedKey`: the key starts or ends with white space (`" PIN"`, `"Title "`). Refused, not trimmed: the key
+    stored is the key typed, and `"Title "` is not silently turned into a standard key.
   - `reservedKey`: the key is a standard key. Keys are case-sensitive, as in `Entry.field`.
   - `duplicateKey`: another field of the entry has the key (S2).
+  - `unwritableCharacter(field)`: a key, or a value written in clear, holds a character XML 1.0 cannot carry (a
+    control character other than tab, LF and CR, U+FFFE, U+FFFF). The check is the writer's own
+    (`DatabaseXMLWriter.canWrite`, the test `escape` makes), so a save never refuses what the draft accepted. A
+    protected value is masked, so any text goes. `unwritableTag(tag)` is the same for a tag.
   - `expiryWithoutDate`: `expires` is on with no date.
-  - `notText`: a protected value that is not UTF-8 is made plain without new text.
+  - `notText(field)`: a value that is not UTF-8 (`isNotText`) would be written in clear, or is copied into a new
+    field.
 - **`apply(to: &database, now:)`**: returns whether it wrote anything.
   - **Errors**: it throws `EntryDraftError`, and the database is then unchanged:
     - `.invalid(issues)`;
-    - `.entryChanged(uuid)`: the stored fields, tags or expiry differ from the draft's starting point, so another
-      edit came first. The app makes a new draft;
+    - `.entryChanged(uuid)`: the stored fields (count, keys, value bytes, protection), tags or expiry differ from the
+      draft's starting point, so another edit came first. The app makes a new draft;
+    - `.inRecycleBin(uuid)`: the entry was deleted into the recycle bin (on by default, G23) after the draft was made,
+      or the group a new entry goes to is the bin or inside it. An edit there would be silent: the user restores the
+      entry or picks another group first. A draft made while the entry is already in the bin edits it there: the user
+      opened that entry;
     - `.edit(DatabaseEditError)`: the entry or group is gone, or the UUID is in use (a new draft applied twice).
   - **New entry**: LOT-014 `add`. The times are set to `now`: creation, modification, access, location.
   - **Existing entry**: it writes over the **current** stored entry, so edits made outside the draft since then are
-    kept (icon, attachments, history removal, move). It writes nothing when nothing changed: no history item, no new
+    kept (icon, attachments, history removal, move, access time and usage count). It writes nothing when nothing changed: no history item, no new
     time. Otherwise it calls LOT-014 `update`, which snapshots the stored state into the history, applies the history
     limits and sets the modification time to `now`.
   - **Times**: the last access time and the usage count are left as they are (S1: an access is not a database
@@ -127,7 +150,11 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   detail does.
 - **Invalid draft**: `apply` throws `.invalid`, with one issue per field. The database is unchanged.
 - **Stale draft** (the entry's fields edited elsewhere first): `.entryChanged`, with nothing written.
-- **Entry deleted, or group gone, before apply**: `.edit(.unknownEntry)` or `.edit(.unknownGroup)`.
+- **Entry deleted for good, or group gone, before apply** (bin off, or emptied): `.edit(.unknownEntry)` or
+  `.edit(.unknownGroup)`.
+- **Entry deleted into the recycle bin before apply** (the default, G23), or a new entry's group now in the bin:
+  `.inRecycleBin`, with nothing written.
+- **Text a save would refuse**: `.invalid` with `unwritableCharacter` or `unwritableTag`, before anything is written.
 - **New draft applied twice**: `.edit(.uuidInUse)`. The entry is added once.
 - **No change**: `apply` returns false and writes nothing.
 
@@ -149,8 +176,10 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - The draft leaves the last access time and the usage count alone (S1).
 - KeePass 2.x behaviour on an edit is not checked black-box (no capture). That check is LOT-015 (#24).
 - Turning expiry off keeps the date instead of clearing it. The flag alone says whether the entry expires (S1, S2).
-- Key uniqueness is checked case-sensitively, as the model compares keys. Whether KeePass compares keys ignoring case
-  is not documented; it is listed under Pending.
+- Key uniqueness is checked case-sensitively and up to Unicode canonical equivalence, as `Entry.field` finds keys.
+  Whether KeePass compares keys ignoring case or normal form is not documented; it is listed under Pending.
+- A new entry's password starts empty, where KeePass generates one (S2): owner decision `entry.new_password_empty`
+  (#206).
 - A tag list in another order is no change: tags are a set to the user (S2), and rewriting the stored order would
   add a history item for nothing.
 
@@ -163,52 +192,61 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   (AGENTS.md §3.8).
 
 ## Tests
-`EntryDraftTests`, `EntryDraftStaleTests`, `EntryDraftProtectionTests` (Swift Testing, Linux, 21 tests):
+`EntryDraftTests`, `EntryDraftTextTests`, `EntryDraftStaleTests`, `EntryDraftProtectionTests` (Swift Testing, Linux,
+34 tests, one of them run with 6 arguments):
 - **Draft of an entry**: its fields, customs, tags and expiry; no change; nil for an unknown UUID.
 - **Round trip**: draft, apply, `KDBXDatabase.save`, open. The fields, order, protection, tags and expiry come back.
 - **History and times**:
   - a snapshot, with the modification time set and the creation, access, usage count and location kept;
   - `HistoryMaxItems` applied across three edits.
-- **No change**: no write, and also after a change set back; tags compared as a set; expiry off keeps the date.
+- **No change**: no write, and also after a change set back; tags compared as a set after normalisation; expiry off
+  keeps the date.
+- **Text**:
+  - a value, a key and a tag retyped in another normal form are changes, written as typed; keys that differ only in
+    normal form collide;
+  - characters the writer refuses, on standard values, custom keys and values and tags; tab, LF, CR and protected
+    values accepted and read back after a save;
+  - keys with leading or trailing white space refused.
 - **Validation**:
   - empty, reserved and duplicate keys, and expiry without a date, with nothing applied;
   - keys repeated in the file stay as read;
-  - a copied field is checked as a new one.
-- **Stale drafts**: refused after another edit of the fields, also with `HistoryMaxItems` 0. Edits outside the draft
-  (move, icon, history removal) are kept.
-- **Gone**: a deleted entry gives `unknownEntry`; an unknown group for a new entry gives `unknownGroup`.
+  - a copied field is checked as a new one;
+  - a field carried from an old draft into a fresh one, after the entry lost a field (no crash), and a field from
+    another entry's draft: both added, never bound to a stored field by position.
+- **Stale drafts**: refused after another edit of the fields, also with `HistoryMaxItems` 0, and for each of protection,
+  an added field, value bytes, tags, `expires` and the expiry date. Edits outside the draft (move, icon, history
+  removal, access time, usage count) are kept.
+- **Recycle bin** (on, the default): an entry deleted into the bin after its draft gives `inRecycleBin`; a draft made
+  in the bin edits there; a new entry for a group in the bin, or for the bin, gives `inRecycleBin`.
+- **Gone**: a deleted entry (bin off) gives `unknownEntry`; an unknown group for a new entry gives `unknownGroup`.
 - **Protection**:
   - a new entry follows `MemoryProtection`, absent and set (G26);
   - a missing standard field takes it when filled;
   - toggles survive a save;
-  - a non-UTF-8 protected value is kept byte for byte, and `notText` is returned when it is made plain.
-- **New entry**: five standard fields, the default user name, times, tags, expiry; added once.
+  - a non-UTF-8 protected value, custom or standard: `isNotText`, kept byte for byte, `notText` when made plain or
+    copied, and cleared by setting the text.
+- **New entry**: five standard fields, the default user name, times (location included), tags, expiry; added once; an
+  invalid one is refused.
 - **Preservation**: unknown elements and attributes (entry, field `Key` and `Value`), icon, colour, `QualityCheck`,
   auto-type, custom data, attachments and history, after a save.
-- **Mutation pass**: 19 mutations of the rules, each failing at least one test:
-  - protection default;
-  - staleness check (removed, or comparing keys only);
-  - writing over the draft's base instead of the current entry;
-  - the no-change guard;
-  - reuse of an unchanged value;
-  - protection toggle;
-  - key checks (unchanged keys checked, reserved check off);
-  - expiry check;
-  - ordered tag comparison;
-  - default user name;
-  - added standard fields (dropped, or plain);
-  - removed field kept;
-  - times dropped, and expiry not written;
-  - `notText` off;
-  - a copied field editing the stored one.
+- **Mutation passes**, each mutation failing at least one test:
+  - round 0, the author's 19 mutations: protection default; staleness check (removed, or comparing keys only); writing
+    over the draft's base; the no-change guard; reuse of an unchanged value; protection toggle; key checks; expiry
+    check; ordered tag comparison; default user name; added standard fields (dropped, or plain); removed field kept;
+    times dropped, expiry not written; `notText` off; a copied field editing the stored one;
+  - review round 1 (#203): the reviewer's 13 mutations, 8 of which survived the first tests (staleness without the
+    field count, protection, tags, `expires` or expiry; an invalid new draft applied; times taken from the base;
+    `notText` off for standard fields; tags compared without normalising), and 15 more on the round's fixes (bytes
+    against `String ==` for values, keys and tags; field identity by position; a copy editing the stored field; the
+    writer check off for values, keys and tags; spaces in keys; the bin checks; `isNotText` kept after the text is
+    set, accepted on a copy, or rewritten).
 
 ## Pending
 - **Part 2**: the app editors (compile-check, then the Mac), with screenshots.
 - **Part 3**: waits for LOT-041 (#40).
-- **Case of custom keys**: whether KeePass refuses a key that differs from another only in case (black-box, LOT-015
-  #24).
-- **New entry defaults KeePass sets**: a generated password, the icon, auto-type (S2: "By default, KeePass generates a
-  password for a new entry"). Here the password starts empty and the generator is one tap away (part 2). A decision
-  is needed if the owner wants a generated password by default.
+- **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in
+  Unicode normal form (black-box, LOT-015 #24).
+- **New entry defaults KeePass sets**: the icon and auto-type are not set by the draft (the password is decided:
+  `entry.new_password_empty`).
 
 ## Lessons

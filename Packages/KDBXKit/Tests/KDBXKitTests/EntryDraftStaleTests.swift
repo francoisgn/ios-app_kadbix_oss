@@ -10,6 +10,7 @@ struct EntryDraftStaleTests {
     static let earlier = Base.earlier
     static let now = Base.now
     static let later = Base.later
+    static let expiry = Base.expiry
 
     static func fixture(meta: Meta = Meta()) -> Base.Fixture { Base.fixture(meta: meta) }
     static func text(_ entry: Entry?, _ key: String) -> String? { Base.text(entry, key) }
@@ -54,6 +55,8 @@ struct EntryDraftStaleTests {
         try fixture.database.moveEntry(fixture.entry, to: fixture.root, now: Self.now)
         var icon = try #require(fixture.database.entry(fixture.entry))
         icon.iconID = 5
+        icon.times?.usageCount = 8
+        icon.times?.lastAccess = Self.now
         try fixture.database.update(icon, now: Self.now)
         try fixture.database.removeHistory(of: fixture.entry, at: [0])
         draft.password.text = "after"
@@ -61,6 +64,8 @@ struct EntryDraftStaleTests {
         let entry = try #require(fixture.database.entry(fixture.entry))
         #expect(fixture.database.parent(ofEntry: fixture.entry) == fixture.root)
         #expect(entry.iconID == 5)
+        #expect(entry.times?.usageCount == 8)
+        #expect(entry.times?.lastAccess == Self.now)
         #expect(Self.text(entry, "Password") == "after")
         #expect(entry.history.map { $0.iconID } == [nil, 5])
         #expect(entry.times?.lastModification == Self.later)
@@ -77,5 +82,70 @@ struct EntryDraftStaleTests {
         #expect(throws: EntryDraftError.edit(.unknownEntry(fixture.entry))) {
             try draft.apply(to: &fixture.database, now: Self.later)
         }
+    }
+
+    /// What another edit changed between the draft and its apply.
+    enum OtherEdit: String, CaseIterable {
+        case protection, addedField, valueBytes, tags, expires, expiryDate
+    }
+
+    @Test("Another edit of protection, fields, value bytes, tags or expiry makes the draft stale", arguments: OtherEdit.allCases)
+    func staleOn(_ other: OtherEdit) throws {
+        var fixture = Self.fixture()
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        switch other {
+        case .protection: entry.fields[1].value = .secret("alice")
+        case .addedField: entry.fields.append(EntryField(key: "Extra", value: .plain("x")))
+        case .valueBytes: entry.fields[1].value = .plain("alice\u{301}")
+        case .tags: entry.tags = "web;sample"
+        case .expires: entry.times?.expires = false
+        case .expiryDate: entry.times?.expiry = Self.expiry
+        }
+        try fixture.database.update(entry, now: Self.now)
+        draft.notes.text = "late"
+        #expect(throws: EntryDraftError.entryChanged(fixture.entry)) {
+            try draft.apply(to: &fixture.database, now: Self.later)
+        }
+    }
+
+    // MARK: Recycle bin (on by default, KDBX-NOTES G23)
+
+    @Test("An entry deleted into the bin after its draft was made is not edited there")
+    func recycledSinceDraft() throws {
+        var fixture = Self.fixture()
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        #expect(try fixture.database.deleteEntry(fixture.entry, recycleBinName: "Bin", now: Self.now) == .recycled)
+        let before = ModelDump.text(fixture.database)
+        draft.title.text = "edited after delete"
+        #expect(throws: EntryDraftError.inRecycleBin(fixture.entry)) {
+            try draft.apply(to: &fixture.database, now: Self.later)
+        }
+        #expect(ModelDump.text(fixture.database) == before)
+
+        // A draft made while the entry is in the bin edits it there: the user chose that entry.
+        var inBin = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        inBin.title.text = "edited in the bin"
+        #expect(try inBin.apply(to: &fixture.database, now: Self.later))
+        #expect(Self.text(fixture.database.entry(fixture.entry), "Title") == "edited in the bin")
+    }
+
+    @Test("A new entry for a group now in the bin, or for the bin itself, is refused")
+    func newEntryInRecycleBin() throws {
+        var fixture = Self.fixture()
+        var draft = EntryDraft(newEntryIn: fixture.group, of: fixture.database)
+        draft.title.text = "new"
+        #expect(try fixture.database.deleteGroup(fixture.group, recycleBinName: "Bin", now: Self.now) == .recycled)
+        let before = ModelDump.text(fixture.database)
+        #expect(throws: EntryDraftError.inRecycleBin(fixture.group)) {
+            try draft.apply(to: &fixture.database, now: Self.later)
+        }
+        let bin = try #require(fixture.database.meta.recycleBinUUID)
+        var intoBin = EntryDraft(newEntryIn: bin, of: fixture.database)
+        intoBin.title.text = "new"
+        #expect(throws: EntryDraftError.inRecycleBin(bin)) {
+            try intoBin.apply(to: &fixture.database, now: Self.later)
+        }
+        #expect(ModelDump.text(fixture.database) == before)
     }
 }

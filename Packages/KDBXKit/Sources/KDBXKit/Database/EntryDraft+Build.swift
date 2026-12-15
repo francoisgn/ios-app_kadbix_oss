@@ -10,7 +10,7 @@ extension EntryDraft {
         var changed = false
         var entry = current
         entry.fields = buildFields(changed: &changed)
-        if Set(TagList.split(TagList.join(tags))) != Set(base.tagList) {
+        if Set(TagList.split(TagList.join(tags)).map { Array($0.utf8) }) != Set(base.tagList.map { Array($0.utf8) }) {
             entry.tagList = tags
             changed = true
         }
@@ -46,8 +46,7 @@ extension EntryDraft {
             if let standard = slotOf[index] {
                 fields.append(merged(stored, key: stored.key, value: self[standard], changed: &changed))
             } else if let field = kept[index] {
-                let value = Value(text: field.text, isProtected: field.isProtected)
-                fields.append(merged(stored, key: field.key, value: value, changed: &changed))
+                fields.append(merged(stored, key: field.key, value: field.value, changed: &changed))
             } else {
                 changed = true
             }
@@ -64,22 +63,17 @@ extension EntryDraft {
         return fields
     }
 
-    /// `stored` with this key and value: unchanged text and flag keep the stored value (non-UTF-8 bytes included).
+    /// `stored` with this key and value: its unknown XML stays; an unchanged value (same UTF-8 bytes, same flag) or one
+    /// that is not text (`isNotText`) keeps the stored value byte for byte.
     func merged(_ stored: EntryField, key: String, value: Value, changed: inout Bool) -> EntryField {
         var field = stored
-        if key != stored.key {
+        if !Self.sameBytes(key, stored.key) {
             field.key = key
             changed = true
         }
-        let storedText = stored.value.text ?? ""
-        if value.text != storedText {
+        let sameText = stored.value.text.map { Self.sameBytes($0, value.text) } ?? false
+        if !value.isNotText, !sameText || value.isProtected != stored.value.isProtected {
             field.value = Self.value(value.text, protected: value.isProtected)
-            changed = true
-        } else if value.isProtected != stored.value.isProtected {
-            switch stored.value {
-            case .plain(let text): field.value = .secret(text)
-            case .protected(let secret): field.value = stored.value.text.map { .plain($0) } ?? .protected(secret)
-            }
             changed = true
         }
         return field
@@ -94,31 +88,44 @@ extension EntryDraft {
             case .protected(let secret): secret.bytes
             }
         }
-        guard lhs.fields.count == rhs.fields.count, lhs.tags == rhs.tags, lhs.times?.expires == rhs.times?.expires,
+        guard lhs.fields.count == rhs.fields.count, sameBytes(lhs.tags, rhs.tags), lhs.times?.expires == rhs.times?.expires,
               lhs.times?.expiry == rhs.times?.expiry else { return false }
         return zip(lhs.fields, rhs.fields).allSatisfy { left, right in
-            left.key == right.key && left.value.isProtected == right.value.isProtected && bytes(left.value) == bytes(right.value)
+            sameBytes(left.key, right.key) && left.value.isProtected == right.value.isProtected
+                && bytes(left.value) == bytes(right.value)
         }
     }
 
-    /// For each custom field, the stored field it edits; nil for an added one. A copy of a field (same origin) counts
-    /// as added: only the first field with an origin edits the stored one.
+    /// For each custom field, the stored field it edits; nil for an added one. Only ids this draft handed out have a
+    /// stored field (`origins`), and only the first field with an id: a copy of a field counts as added.
     func storedCustomFields() -> [(index: Int, field: EntryField)?] {
-        var claimed = Set<Int>()
+        var claimed = Set<UUID>()
         return customFields.map { field in
-            guard let origin = field.origin, claimed.insert(origin).inserted else { return nil }
+            guard let origin = origins[field.id], claimed.insert(field.id).inserted else { return nil }
             return (origin, base.fields[origin])
         }
     }
 
-    /// A protected stored value that is not text, kept unchanged in text but asked to be plain.
-    func notText(_ value: Value, stored: EntryField?) -> Bool {
-        guard let stored, stored.value.isProtected, stored.value.text == nil else { return false }
-        return !value.isProtected && value.text.isEmpty
+    /// The issues of one value: not text and written in clear or copied (`stored` false: the field is added), or a
+    /// value written in clear with a character XML cannot carry. A protected value is masked, so any text goes.
+    static func valueIssues(_ value: Value, stored: Bool, ref: EntryDraftFieldRef) -> [EntryDraftIssue] {
+        if value.isNotText {
+            return value.isProtected && stored ? [] : [.notText(ref)]
+        }
+        return value.isProtected || DatabaseXMLWriter.canWrite(value.text) ? [] : [.unwritableCharacter(ref)]
     }
 
-    func storedStandard(_ field: StandardField) -> EntryField? {
-        Self.standardIndices(base.fields)[field].map { base.fields[$0] }
+    /// Whether the group (nil: none) is the recycle bin or inside it (LOT-014, KDBX-NOTES G23 and G24).
+    static func isInRecycleBin(group uuid: UUID?, of database: Database) -> Bool {
+        let index = TreeIndex(database.root)
+        guard let uuid, let bin = database.binUUID(index), let binPath = index.groupPath(bin),
+              let path = index.groupPath(uuid) else { return false }
+        return path.starts(with: binPath)
+    }
+
+    /// Equal as stored: the same UTF-8 bytes, not only canonically equivalent (`String ==`).
+    static func sameBytes(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.utf8.elementsEqual(rhs.utf8)
     }
 
     static func value(_ text: String, protected: Bool) -> EntryValue {

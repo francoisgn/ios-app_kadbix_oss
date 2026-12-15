@@ -266,16 +266,32 @@ final class DatabaseXMLWriter {
         for byte in text.utf8 {
             if let entity = Self.entity(byte, attribute: attribute) {
                 output += entity
-            } else if byte < 0x20 && byte != 0x09 && byte != 0x0A {
-                throw .invalidCharacter(path: currentPath)
-            } else if (byte == 0xBE || byte == 0xBF) && previous == (0xEF, 0xBF) {
-                // U+FFFE and U+FFFF are EF BF BE and EF BF BF (RFC 3629): 0xEF is never a continuation byte.
+            } else if Self.refuses(byte, after: previous) {
                 throw .invalidCharacter(path: currentPath)
             } else {
                 output.append(byte)
             }
             previous = (previous.1, byte)
         }
+    }
+
+    /// True when `escape` writes every character of `text` (XML 1.0 §2.2 `Char`): an editor checks text with it
+    /// before a save would refuse it (`EntryDraft.validate`, LOT-040).
+    static func canWrite(_ text: String) -> Bool {
+        var previous: (UInt8, UInt8) = (0, 0)
+        for byte in text.utf8 {
+            if refuses(byte, after: previous) { return false }
+            previous = (previous.1, byte)
+        }
+        return true
+    }
+
+    /// A byte `escape` cannot write, `previous` being the two bytes before it: a control character other than tab,
+    /// LF and CR (CR is written as a reference), or the last byte of U+FFFE or U+FFFF (EF BF BE and EF BF BF, RFC
+    /// 3629: 0xEF is never a continuation byte).
+    private static func refuses(_ byte: UInt8, after previous: (UInt8, UInt8)) -> Bool {
+        (byte < 0x20 && byte != 0x09 && byte != 0x0A && byte != 0x0D)
+            || ((byte == 0xBE || byte == 0xBF) && previous == (0xEF, 0xBF))
     }
 
     private static func entity(_ byte: UInt8, attribute: Bool) -> [UInt8]? {
