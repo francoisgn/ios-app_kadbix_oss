@@ -59,7 +59,7 @@ file: `kadbix-fixture-1` (`../vectors/composite-key.json`). No KeePass binary is
   KDBXKit's Argon2, lane check removed and block count forced to 8p; the probe is **not in the repository**). The
   KeePass tags of these 3 inputs and of a valid control (16 KiB, P = 2), from `generate.exe argon2`, are recorded as
   the 4 "argon2" records of `../vectors/keepass-2.62.json` (password, salt, parameters, tag) so LOT-005b can
-  reproduce the claim. Owner decision (#57, lesson K9): accept m < 8p as KeePass computes it, refuse V = 0x11; its own lot.
+  reproduce the claim. Owner decision (#57, lesson K9): accept m < 8p as KeePass computes it, refuse V = 0x11; implemented in LOT-005b (#79), where these 4 tags pass.
 - **XML key file (G3)**: `KcpKeyFile.Create` writes the XML v2.0 format (`Meta/Version` 2.0, `Data Hash="…"`, 64 hex
   digits in 8 groups on two lines).
 - **XML written** (from the plain export; the encrypted files are the same writer): `Meta/Generator` is empty when
@@ -79,7 +79,7 @@ file: `kadbix-fixture-1` (`../vectors/composite-key.json`). No KeePass binary is
 | `kdbx40-argon2d-aes.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 1024 KiB, p=2) | GZip | password |  | `cc5255e538083e96…` |
 | `kdbx40-argon2d-aes-16kib-p2.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 16 KiB, p=2) | GZip | password | RFC 9106 lane minimum m = 8p | `04f95a5ad542f599…` |
 | `kdbx40-argon2d-aes-8kib-p1.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 8 KiB, p=1) | GZip | password | KDBX minimum M | `644294aa5d3e900d…` |
-| `kdbx40-argon2d-aes-8kib-p2.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 8 KiB, p=2) | GZip | password | m < 8p: KeePass opens it, KDBXKit refuses (G16, #57) | `70383ae95bc758ac…` |
+| `kdbx40-argon2d-aes-8kib-p2.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 8 KiB, p=2) | GZip | password | m < 8p: KeePass opens it, KDBXKit too since LOT-005b (G16, #57) | `70383ae95bc758ac…` |
 | `kdbx40-argon2d-aes-attachment.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 1024 KiB, p=2) | GZip | password | 3 MiB attachment `large.bin`, 4 data blocks | `25a2b4c3986d3ffd…` |
 | `kdbx40-argon2d-aes-keyfile.kdbx` | 4.0 | aes256 | argon2d v0x13 (2 it, 1024 KiB, p=2) | GZip | password + `kdbx40-argon2d-aes-keyfile.keyx` (XML v2.0 by KeePass, SHA-256 `8be79882df859dd3…`) |  | `7a58ecdf78d6a003…` |
 | `kdbx40-argon2d-aes-v10.kdbx` | 4.0 | aes256 | argon2d **v0x10** (2 it, 1024 KiB, p=2) | GZip | password | Argon2 version 0x10 | `7810a582cfd1b01d…` |

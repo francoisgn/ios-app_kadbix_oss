@@ -71,7 +71,7 @@ with the block-HMAC and header-HMAC checks disabled (mutants killed). Benchmark:
 (docs/PERFORMANCE.md §Measurements).
 
 ## Pending
-- Black-box on KeePass 2.62 files (owner, `fixtures.owner`): G2, G7, G15, G17 and #57 (G16: m < 8p never written).
+- Black-box on KeePass 2.62 files (owner, `fixtures.owner`): G2, G7, G15, G17 and #57 (G16). Result (LOT-011): KeePass 2.62 does write m < 8p; Argon2d read as KeePass computes it since LOT-005b, Argon2id still refused (G16).
 - KDBX 3.1 (KeePassXC fixtures, XML v2 key files of G3): LOT-018.
 - Inner stream counter (G7, inner part) and the inner header: LOT-009. Observed: pykeepass writes inner header field 3
   (binary) before field 1, so the inner header reader must accept any field order.
