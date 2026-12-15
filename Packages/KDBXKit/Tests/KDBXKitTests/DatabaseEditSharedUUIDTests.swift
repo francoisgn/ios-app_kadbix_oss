@@ -16,6 +16,17 @@ extension DatabaseEditTests {
         #expect(database.parent(ofEntry: deep) == database.meta.recycleBinUUID)
     }
 
+    @Test("A UUID two deleted objects share (malformed file) is logged once in DeletedObjects, in document order (#196)")
+    func sharedUUIDLoggedOnce() throws {
+        var tree = Self.tree()
+        tree.database.meta.recycleBinEnabled = false
+        // A second entry with b1's UUID in B, and a group in A with a1's UUID.
+        tree.database.root.groups[0].groups[0].entries.append(Self.entry("b1 again", uuid: tree.entryB))
+        tree.database.root.groups[0].groups.append(Group(uuid: tree.entryA, name: "a1 group"))
+        #expect(try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now) == .deleted)
+        #expect(tree.database.deletedObjects.map(\.uuid) == [tree.groupA, tree.entryA, tree.groupB, tree.entryB])
+    }
+
     @Test("A group with an entry's UUID, found after that entry, is still indexed with what it holds")
     func groupAfterEntryWithSameUUID() throws {
         var tree = Self.tree()
