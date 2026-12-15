@@ -1,7 +1,7 @@
 # LOT-041: Write protocol (verify, backup, coordinated replace, read back)
 
 - **Module / layer:** engine (`Packages/KDBXKit/Sources/KDBXKit/Storage/`, part 1), app storage layer (part 2), app UI (part 3)
-- **Model:** Claude Opus 5.5 (kadbix.cloud.lot.041) → reviewer: Fable 5.2 (pending)
+- **Model:** Claude Opus 5.5 (kadbix.cloud.lot.041) → reviewer: Fable 5.2 (3 rounds, round 3 APPROVED on #208)
 - **Difficulty:** hard (three layers: split into three parts, one PR each)
 - **Issue:** #40  ·  **Depends on:** LOT-013 (#22, merged: `KDBXDatabase.save`), LOT-022 (bookmarks); #39 (LOT-040) by
   the plan, ordering lifted by the owner (chat 2026-12-15: entry editing now; LOT-040 part 1 runs in parallel)
