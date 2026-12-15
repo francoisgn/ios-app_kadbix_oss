@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 #if os(iOS)
-import KDBXKit
 import SwiftUI
 import Testing
 import UIKit
+// Testable: `WordList(words:)` is internal to the engine.
+@testable import KDBXKit
 @testable import Kadbix
 
 /// The generator's value area, rendered for real (#219): the height its template reserves holds every value of the
@@ -12,6 +13,18 @@ import UIKit
 @MainActor
 @Suite("Generator value layout (rendered)", .timeLimit(.minutes(1)))
 struct GeneratorValueLayoutTests {
+    /// A deterministic generator (SplitMix64: Steele, Lea, Flood, OOPSLA 2014), as in the engine's generator tests.
+    struct SplitMix64: RandomNumberGenerator {
+        var state: UInt64
+        mutating func next() -> UInt64 {
+            state &+= 0x9E37_79B9_7F4A_7C15
+            var value = state
+            value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+            value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+            return value ^ (value >> 31)
+        }
+    }
+
     static let sizes: [DynamicTypeSize] = [.large, .accessibility5]
     static let widths: [CGFloat] = [300, 350]
 
@@ -46,6 +59,8 @@ struct GeneratorValueLayoutTests {
         let template = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
         let width = Self.advance(size: .large) * 15.5
         let reserved = Self.height(template, width: width, size: .large)
+        #expect(Self.height(GeneratorLayout.longestRandom, width: width, size: .large) == reserved,
+                "the joiners take no room: the joined template is as tall as the plain one")
         #expect(Self.height(plain, width: width, size: .large) > reserved, "the renderer breaks after a hyphen")
         #expect(Self.height(GeneratorLayout.withoutLineBreaks(plain), width: width, size: .large) == reserved,
                 "joined, the value must wrap like the template: the joiner is ignored otherwise")
@@ -55,9 +70,11 @@ struct GeneratorValueLayoutTests {
     func passwordArea() throws {
         let template = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
         let symbols = RandomPasswordOptions(length: 128, symbols: true)
-        var values = try (0..<10).map { _ in try PasswordGenerator.random(symbols).display }
+        var generator = SplitMix64(state: 128)
+        var values: [String] = []
+        for _ in 0..<10 { values.append(try PasswordGenerator.random(symbols, using: &generator).display) }
         values.append(GeneratorLayout.withoutLineBreaks(String(String(repeating: "-/?", count: 43).dropLast())))
-        values.append(try PasswordGenerator.random(RandomPasswordOptions(length: 4, symbols: true)).display)
+        values.append(try PasswordGenerator.random(RandomPasswordOptions(length: 4, symbols: true), using: &generator).display)
         for size in Self.sizes {
             for width in Self.widths {
                 let reserved = Self.height(template, width: width, size: size)
@@ -74,7 +91,8 @@ struct GeneratorValueLayoutTests {
         let eff = try WordList.effLarge()
         // The four hyphenated EFF words and a word of the longest length, so that they show up in 20 words.
         let hyphenated = WordList(words: ["drop-down", "felt-tip", "t-shirt", "yo-yo", "abcdefghi"])
-        var generator = SystemRandomNumberGenerator()
+        // Seeded, so that a failure replays: the same words every run.
+        var generator = SplitMix64(state: 219)
         for separator in ["-", " ", ".", "_", ""] {
             for digit in [false, true] {
                 let short = PassphraseOptions(wordCount: 3, separator: separator, includeDigit: digit)

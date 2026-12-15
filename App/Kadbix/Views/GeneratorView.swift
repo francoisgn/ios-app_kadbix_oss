@@ -18,8 +18,9 @@ struct GeneratorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var copied = false
-    /// The value area's natural height, measured to cap it (#219).
-    @State private var valueHeight: CGFloat = 0
+    /// The value area's natural height, measured to cap it (#219); nil until the first measure, so that the first
+    /// layout is the natural one, never a collapsed area (review round 2).
+    @State private var valueHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -83,16 +84,27 @@ struct GeneratorView: View {
     /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
     /// that no length, word count or Regenerate moves what lies below. At large text sizes that room can be taller than
     /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height and scrolls
-    /// inside; below the cap it is the template's height and does not scroll.
-    private var valueArea: some View {
-        // A copy for the frame's closure, which may run outside the view's body.
-        let natural = valueHeight
-        return ScrollView {
-            generatedValue
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
+    /// inside; below the cap it is the template's height and is not a scroll view.
+    @ViewBuilder private var valueArea: some View {
+        if let natural = valueHeight {
+            // The value itself when it fits under the cap, so no inner scroll view takes the form's drags; a scroll
+            // view only when it is taller. Chosen by layout, not by state.
+            ViewThatFits(in: .vertical) {
+                measuredValue
+                ScrollView { measuredValue }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+            .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
+        } else {
+            measuredValue
         }
-        .scrollBounceBehavior(.basedOnSize)
-        .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
+    }
+
+    /// The value, at its natural height (never squeezed, so never truncated), reporting that height.
+    private var measuredValue: some View {
+        generatedValue
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
     }
 
     private var generatedValue: some View {

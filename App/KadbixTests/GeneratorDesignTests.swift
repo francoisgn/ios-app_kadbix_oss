@@ -31,9 +31,17 @@ struct GeneratorDesignTests {
         #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
         #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
         #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
-        // At every text size the area is capped at half the visible height and scrolls beyond it (review round 1).
+        // At every text size the area is capped at half the visible height (review round 1), but only once measured: the
+        // first layout is the natural one, never a collapsed area (round 2). Under the cap it is the value itself, so no
+        // inner scroll view takes the form's drags; a scroll view only when it is taller.
         #expect(try Self.count(#"isAccessibilitySize"#, in: view) == 0, "no size gate on the cap")
-        #expect(try Self.count(#"let natural = valueHeight\s*return ScrollView \{\s*generatedValue"#, in: view) == 1)
+        #expect(try Self.count(#"@State private var valueHeight: CGFloat\?\n"#, in: view) == 1, "nil until measured")
+        let capped = #"if let natural = valueHeight \{\s*ViewThatFits\(in: \.vertical\) \{\s*measuredValue\s*"#
+            + #"ScrollView \{ measuredValue \}"#
+        #expect(try Self.count(capped, in: view) == 1, "the value when it fits, a scroll view only when taller")
+        #expect(try Self.count(#"\} else \{\s*measuredValue\s*\}"#, in: view) == 1, "no cap before the first measure")
+        #expect(try Self.count(#"\.fixedSize\(horizontal: false, vertical: true\)\s*\.onGeometryChange"#, in: view) == 1,
+                "measured at its natural height, never squeezed")
         #expect(try Self.count(#"\.containerRelativeFrame\(\.vertical\) \{ length, _ in min\(length / 2, natural\) \}"#,
                                in: view) == 1)
     }
