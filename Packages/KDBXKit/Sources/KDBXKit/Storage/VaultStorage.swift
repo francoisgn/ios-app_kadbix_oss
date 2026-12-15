@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+
+// The storage side of the write protocol (ADR 0004 "Write protocol" and "Conflicts"; docs/lots/LOT-041-write-protocol.md).
+// The engine sees only these protocols: the app implements `VaultFile` with NSFileCoordinator on a security-scoped URL
+// (LOT-041 part 2), tests implement it in memory. Nothing here uses an Apple-only API.
+
+/// Why a storage operation failed, as an adapter reports it: no path, no file content.
+public enum VaultStorageError: Error, Equatable, Sendable {
+    /// The file or the backup is gone (moved, renamed, deleted, provider removed).
+    case notFound
+    /// No space left on the device or in the provider's quota.
+    case noSpace
+    /// The system or the provider refused the operation: read-only location, permission, access no longer granted.
+    case notPermitted
+    /// The provider could not be reached or did not answer in time (offline, not downloaded, timed out).
+    case unavailable
+    /// Any other failure: the error's domain and code only.
+    case failed(String)
+}
+
+extension VaultStorageError {
+    /// Maps a Foundation error (Cocoa or POSIX, an underlying error looked at when the outer one says nothing).
+    public init(_ error: any Error) {
+        if let storage = error as? VaultStorageError {
+            self = storage
+            return
+        }
+        if let posix = error as? POSIXError, let mapped = Self.mapped(posix: posix.code) {
+            self = mapped
+            return
+        }
+        if let cocoa = error as? CocoaError, let mapped = Self.mapped(cocoa: cocoa.code) {
+            self = mapped
+            return
+        }
+        let error = error as NSError
+        if error.domain == NSPOSIXErrorDomain, let code = POSIXErrorCode(rawValue: Int32(truncatingIfNeeded: error.code)),
+           let mapped = Self.mapped(posix: code) {
+            self = mapped
+        } else if error.domain == NSCocoaErrorDomain, let mapped = Self.mapped(cocoa: CocoaError.Code(rawValue: error.code)) {
+            self = mapped
+        } else if let underlying = error.userInfo[NSUnderlyingErrorKey] as? any Error,
+                  case let mapped = VaultStorageError(underlying), mapped.isSpecific {
+            self = mapped
+        } else {
+            self = .failed("\(error.domain) \(error.code)")
+        }
+    }
+
+    private var isSpecific: Bool {
+        if case .failed = self { return false }
+        return true
+    }
+
+    private static func mapped(cocoa code: CocoaError.Code) -> Self? {
+        switch code {
+        case .fileWriteOutOfSpace: .noSpace
+        case .fileNoSuchFile, .fileReadNoSuchFile: .notFound
+        case .fileWriteNoPermission, .fileReadNoPermission, .fileWriteVolumeReadOnly: .notPermitted
+        default: nil
+        }
+    }
+
+    private static func mapped(posix code: POSIXErrorCode) -> Self? {
+        switch code {
+        case .ENOSPC, .EDQUOT: .noSpace
+        case .ENOENT: .notFound
+        case .EACCES, .EPERM, .EROFS: .notPermitted
+        default: nil
+        }
+    }
+}
+
+/// The vault file's bytes and modification date, read in one access.
+public struct VaultFileSnapshot: Sendable {
+    public var contents: Data
+    /// The file's content modification date, when the storage gives one.
+    public var modificationDate: Date?
+
+    public init(contents: Data, modificationDate: Date?) {
+        self.contents = contents
+        self.modificationDate = modificationDate
+    }
+}
+
+/// A version of the vault file: size, SHA-256 of the bytes, modification date. Recorded when the vault is opened,
+/// compared before each save (ADR 0004 "Conflicts"; docs/research/PLATFORM.md §4: "record modification date + content
+/// hash"). The bytes decide: a date that moved over the same bytes is not a conflict (LOT-041 spec, "Conflict").
+public struct VaultFingerprint: Sendable, Equatable {
+    public let size: Int
+    public let sha256: [UInt8]
+    public let modificationDate: Date?
+
+    public init(contents: Data, modificationDate: Date?) {
+        size = contents.count
+        sha256 = PlatformCrypto.sha256(Array(contents))
+        self.modificationDate = modificationDate
+    }
+
+    public init(_ snapshot: VaultFileSnapshot) {
+        self.init(contents: snapshot.contents, modificationDate: snapshot.modificationDate)
+    }
+
+    /// The same bytes (size and SHA-256), whatever the dates.
+    public func sameContents(as other: VaultFingerprint) -> Bool {
+        size == other.size && sha256 == other.sha256
+    }
+}
+
+/// The user's vault file, wherever it lives. The writer calls `read` and `replace` only inside `withExclusiveAccess`.
+public protocol VaultFile {
+    /// Runs `body` while no other coordinated reader or writer can touch the file (the app: one coordinated write
+    /// with `.forReplacing`, ADR 0004). A failure to get that access throws `VaultWriteError.access`.
+    func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T
+    /// The file's current bytes and modification date.
+    func read() throws(VaultStorageError) -> VaultFileSnapshot
+    /// Replaces the file's bytes, atomically: on a throw the file is as it was (ADR 0004 "replace through file
+    /// coordination"; docs/research/PLATFORM.md §4 "write atomically").
+    func replace(with contents: Data) throws(VaultStorageError)
+}
+
+/// A kept copy of a previous vault file.
+public struct VaultBackup: Sendable, Equatable, Identifiable {
+    /// The store's name for it.
+    public let id: String
+    public let created: Date
+    /// Its size in bytes.
+    public let size: Int
+
+    public init(id: String, created: Date, size: Int) {
+        self.id = id
+        self.created = created
+        self.size = size
+    }
+}
+
+/// Where the backups of one vault are kept (the app: a folder of its container per vault, owner note on #40).
+public protocol VaultBackupStore {
+    /// Keeps `contents` as a backup made at `created`.
+    func add(_ contents: Data, created: Date) throws(VaultStorageError) -> VaultBackup
+    /// The backups kept, in any order.
+    func list() throws(VaultStorageError) -> [VaultBackup]
+    /// A backup's bytes (restore as a new vault, LOT-041 part 3).
+    func contents(of backup: VaultBackup) throws(VaultStorageError) -> Data
+    func remove(_ backup: VaultBackup) throws(VaultStorageError)
+}
+
+/// Which backups to keep. ADR 0004 says nothing of how many: the app passes the policy (pending owner decision; the
+/// owner's proposal on #40 is the last 10 and none older than 90 days). The newest backup is always kept.
+public struct BackupRetention: Sendable, Equatable {
+    /// At least 1.
+    public let maximumCount: Int
+    /// Seconds; nil keeps backups whatever their age.
+    public let maximumAge: TimeInterval?
+
+    public init(maximumCount: Int, maximumAge: TimeInterval? = nil) {
+        self.maximumCount = max(1, maximumCount)
+        self.maximumAge = maximumAge
+    }
+
+    /// The backups to remove at `now`: beyond the count, newest first, or older than the age, except the newest.
+    public func expired(_ backups: [VaultBackup], now: Date) -> [VaultBackup] {
+        let newestFirst = backups.sorted { ($0.created, $0.id) > ($1.created, $1.id) }
+        return newestFirst.enumerated().compactMap { index, backup in
+            guard index > 0 else { return nil }
+            let tooOld = maximumAge.map { now.timeIntervalSince(backup.created) > $0 } ?? false
+            return index >= maximumCount || tooOld ? backup : nil
+        }
+    }
+}
