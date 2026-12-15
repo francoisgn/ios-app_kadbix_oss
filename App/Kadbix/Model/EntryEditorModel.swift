@@ -28,8 +28,15 @@ final class EntryEditorModel {
     /// The draft the form edits. Its issues and whether it changed are worked out once per change, not per read: a
     /// render reads them many times (review of #211).
     var draft: EntryDraft {
-        didSet { refresh() }
+        didSet {
+            touched = true
+            refresh()
+        }
     }
+
+    /// The user changed the draft since it was made (or reloaded). Text typed into a value that is not text is an
+    /// issue but no change (`hasChanges` stays false, review round 3 of #203): it must still be asked about on Cancel.
+    private var touched = false
 
     /// The draft's issues, in field order (`EntryDraft.validate()`).
     private(set) var issues: [EntryDraftIssue] = []
@@ -69,8 +76,9 @@ final class EntryEditorModel {
     /// Done is enabled only when there is something to write and it can be written.
     var canSave: Bool { hasChanges && issues.isEmpty }
 
-    /// Cancel asks before throwing changes away; with nothing changed it just closes.
-    var confirmsCancel: Bool { hasChanges }
+    /// Cancel asks before throwing changes away, also when what the user did is an issue rather than a change; an
+    /// untouched draft just closes, even with issues of the stored entry.
+    var confirmsCancel: Bool { hasChanges || (touched && !issues.isEmpty) }
 
     /// The issues shown under a custom field.
     func issues(forCustomField id: UUID) -> [EntryDraftIssue] {
@@ -152,6 +160,7 @@ final class EntryEditorModel {
                 draft = fresh
                 seededExpiry = false
                 tagsText = Self.tagsText(fresh.tags)
+                touched = false
                 notice = .changedElsewhere
             case .edit(.unknownEntry), .edit(.unknownGroup):
                 notice = .gone

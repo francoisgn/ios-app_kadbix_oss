@@ -49,6 +49,22 @@ struct EntryEditorEdgeTests {
         #expect(unlock.database?.entry(entry.uuid)?.field("Raw")?.value.text == "")
     }
 
+    @Test("Text typed into a value that is not text is no change but an issue: Cancel still asks (#203 round 3)")
+    func typedIntoBinaryAsksOnCancel() async throws {
+        var database = try EntryDetailTests.database()
+        var entry = Entry(fields: [EntryField(key: "Title", value: .plain("Binary"))])
+        entry.fields.append(EntryField(key: "Raw", value: .protected(SecretBytes([0xFF, 0xFE, 0x00]))))
+        try database.add(entry, to: database.root.uuid, now: KDBXTimestamp(secondsSinceYearOne: 63_000_000_000))
+        let unlock = await Self.opened(database)
+        let editor = EntryEditorModel(draft: try #require(unlock.entryDraft(entry.uuid)), unlock: unlock)
+        #expect(!editor.confirmsCancel, "untouched")
+        editor.draft.customFields[0].text = "typed"
+        #expect(!editor.hasChanges)
+        #expect(!editor.issues.isEmpty)
+        #expect(editor.confirmsCancel)
+        #expect(!editor.canSave)
+    }
+
     @Test("A new entry in the recycle bin is refused with its notice, which closes the editor; nothing is added")
     func newEntryInBin() async throws {
         let folder = "keepassxc-2.7.10/"
