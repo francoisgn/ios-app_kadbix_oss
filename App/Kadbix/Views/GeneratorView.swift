@@ -17,7 +17,10 @@ struct GeneratorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copied = false
+    /// The value area's natural height, measured at accessibility text sizes to cap it (#219).
+    @State private var valueHeight: CGFloat = 0
 
     var body: some View {
         NavigationStack {
@@ -50,14 +53,7 @@ struct GeneratorView: View {
 
     private var valueSection: some View {
         Section {
-            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
-            Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))
-                .privacySensitive()
-                .font(.system(.title3, design: .monospaced))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .speechSpellsOutCharacters(model.mode == .random)
-                .accessibilityLabel(Text("Generated password"))
-                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
+            valueArea
             StrengthMeter(generated: model.generated)
             // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
             // colour: the yellow tint is never text on a light background (brand.colors).
@@ -80,6 +76,40 @@ struct GeneratorView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
+    /// that no length, word count or Regenerate moves what lies below. At accessibility text sizes 128 characters can
+    /// be taller than the screen: the area is then capped at half the visible height and scrolls inside.
+    @ViewBuilder private var valueArea: some View {
+        if typeSize.isAccessibilitySize {
+            // A copy for the frame's closure, which may run outside the view's body.
+            let natural = valueHeight
+            ScrollView {
+                generatedValue
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
+            }
+            .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
+        } else {
+            generatedValue
+        }
+    }
+
+    private var generatedValue: some View {
+        ZStack(alignment: .topLeading) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: model.reservedValue)
+                .hidden()
+                .accessibilityHidden(true)
+            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
+            Text(verbatim: model.displayed(Self.shown(model.generated.value, phase: scenePhase)))
+                .privacySensitive()
+                .speechSpellsOutCharacters(model.mode == .random)
+                .accessibilityLabel(Text("Generated password"))
+                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
+        }
+        .font(.system(.title3, design: .monospaced))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder private var randomOptions: some View {
@@ -113,6 +143,7 @@ struct GeneratorView: View {
         Toggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
             .disabled(model.isOnlyGroup(group))
     }
+
 
     @ViewBuilder private var passphraseOptions: some View {
         Section {
