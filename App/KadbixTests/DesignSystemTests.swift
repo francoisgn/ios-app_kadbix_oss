@@ -34,8 +34,10 @@ struct DesignSystemTests {
         return try files.map { ($0.path(percentEncoded: false), try String(contentsOf: $0, encoding: .utf8)) }
     }
 
+    /// Matches of `pattern`, with `\b` at every letter/non-letter edge: Swift's default (Unicode) boundary sees no
+    /// edge in `x.navigationBarItems` or `Button.init` (#223 review).
     static func count(_ pattern: String, in text: String) throws -> Int {
-        text.matches(of: try Regex(pattern)).count
+        text.matches(of: try Regex(pattern).wordBoundaryKind(.simple)).count
     }
 
     @Test("The logo of the app-switcher cover and the empty My Vaults screen ships in the app (#111, #116)")
@@ -65,33 +67,53 @@ struct DesignSystemTests {
         #expect(try Self.count(item, in: text) == 3)
     }
 
-    /// The body of every `.toolbar { … }` of a source, comments removed, its braces matched.
-    static func toolbars(in text: String) throws -> [Substring] {
-        let code = text.replacing(try Regex(#"/\*[\s\S]*?\*/"#), with: "").replacing(try Regex(#"//[^\n]*"#), with: "")
-        return try code.matches(of: Regex(#"\.toolbar\s*\{"#)).map { match in
+    /// A source as code only: line ends made `\n`, comments removed, every string literal emptied to `""`, in one
+    /// left-to-right pass, so a brace, a `//` or a modifier name inside a string never counts (#223 review).
+    static func code(_ text: String) throws -> String {
+        let lines = text.replacing("\r\n", with: "\n").replacing("\r", with: "\n")
+        let token = try Regex(#""{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*[\s\S]*?\*/"#)
+        return lines.replacing(token) { $0.output[0].substring?.first == "/" ? "" : #""""# }
+    }
+
+    /// Every `.toolbar { … }` of a source's code: its body, braces matched, and what follows its closing brace.
+    static func toolbars(in code: String) throws -> [(body: Substring, after: Substring)] {
+        try code.matches(of: Regex(#"\.toolbar\s*\{"#)).map { match in
             var depth = 1
             var end = match.range.upperBound
             while depth > 0, end < code.endIndex {
                 if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
                 end = code.index(after: end)
             }
-            return code[match.range.upperBound..<end]
+            return (code[match.range.upperBound..<end], code[end...])
         }
     }
 
     @Test("Every toolbar symbol takes the system's default size: a titled button, no size override (owner, #222)")
     func toolbarSymbolsSystemSize() throws {
         // Owner decision ui.toolbar_symbol_size (docs/DECISIONS.md), reversing F9's "plus gros" (#131): one size on every
-        // screen, the bar's own. A size modifier in a toolbar is refused; so is a custom label (`Button { } label:`,
-        // `Button(action:) { }`, `Menu { } label:`), where a size could hide in another view (ToolbarIcon, #141).
-        let size = #"\.(font|imageScale|controlSize|dynamicTypeSize)\s*\("#
-        let customLabel = #"\b(Button|Menu)\s*(\{|\(\s*(action|role|primaryAction)\s*:)|\blabel\s*:\s*\{"#
+        // screen, the bar's own. Toolbars are only written `.toolbar { … }`, so the scan reads them all; inside, only the
+        // listed types (a new one is a reviewed change here), every control built from its title (no custom label,
+        // where a size could hide: ToolbarIcon, #141), and no modifier that sizes, on an item or on the toolbar.
+        let otherForms = #"\.toolbar\s*\(\s*(content|id)\s*:|\bToolbarContent(Builder)?\b|\bnavigationBarItems\b"#
+        let size = #"\.(font|fontWeight|bold|imageScale|controlSize|dynamicTypeSize|scaleEffect|frame|resizable"#
+            + #"|environment|buttonStyle|labelStyle|menuStyle)\s*\("#
+        let untitled = #"\b(Button|Menu|Toggle|Picker)\b(?!\s*\(\s*")"#
+        // Controls and their menu rows, plus the model types the actions build (My Vaults: the generator sheet).
+        let allowed: Set = ["ToolbarItem", "ToolbarItemGroup", "Button", "Menu", "Toggle", "Picker", "Text", "Binding",
+                            "GeneratorModel"]
+        let typeUse = try Regex(#"\b([A-Z]\w*)\s*(?:\.init\s*)?[({]"#).wordBoundaryKind(.simple)
         var seen: [String] = []
         for (name, text) in try Self.sources() {
-            for toolbar in try Self.toolbars(in: text) {
+            let code = try Self.code(text)
+            #expect(try Self.count(otherForms, in: code) == 0, "\(name): a toolbar the scan does not read")
+            for toolbar in try Self.toolbars(in: code) {
                 seen.append(name)
-                #expect(try Self.count(size, in: String(toolbar)) == 0, "\(name): a size modifier in a toolbar")
-                #expect(try Self.count(customLabel, in: String(toolbar)) == 0, "\(name): a custom label in a toolbar")
+                let body = String(toolbar.body)
+                #expect(try Self.count(size, in: body) == 0, "\(name): a size modifier in a toolbar")
+                #expect(try Self.count(untitled, in: body) == 0, "\(name): a control without its title in a toolbar")
+                let types = Set(body.matches(of: typeUse).compactMap { $0.output[1].substring.map(String.init) })
+                #expect(types.isSubset(of: allowed), "\(name): \(types.subtracting(allowed).sorted()) in a toolbar")
+                #expect(try toolbar.after.prefixMatch(of: Regex(#"\s*"# + size)) == nil, "\(name): a size on the toolbar")
             }
         }
         for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
