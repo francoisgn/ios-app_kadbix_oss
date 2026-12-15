@@ -83,40 +83,56 @@ struct GeneratorView: View {
 
     /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
     /// that no length, word count or Regenerate moves what lies below. At large text sizes that room can be taller than
-    /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height and scrolls
-    /// inside; below the cap it is the template's height and is not a scroll view.
+    /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height. The row's
+    /// height comes from the template; whether it scrolls comes from the visible value alone, so a short value under a
+    /// tall template is not a scroll view (CodeRabbit on #224).
     @ViewBuilder private var valueArea: some View {
         if let natural = valueHeight {
-            // The value itself when it fits under the cap, so no inner scroll view takes the form's drags; a scroll
-            // view only when it is taller. Chosen by layout, not by state.
-            ViewThatFits(in: .vertical) {
-                measuredValue
-                ScrollView { measuredValue }
-                    .scrollBounceBehavior(.basedOnSize)
-            }
-            .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
+            Self.fitOrScroll(visibleValue)
+                .containerRelativeFrame(.vertical, alignment: .topLeading) { length, _ in min(length / 2, natural) }
+                // The template, measured behind the value: a mode, separator or digit change resizes the room.
+                .background(alignment: .topLeading) { measured(Self.reserving(model.reservedValue) { EmptyView() }) }
         } else {
-            measuredValue
+            // First layout: no cap before the first measure, so the area never opens collapsed (review round 2).
+            measured(Self.reserving(model.reservedValue) { visibleValue })
         }
     }
 
-    /// The value, at its natural height (never squeezed, so never truncated), reporting that height.
-    private var measuredValue: some View {
-        generatedValue
+    /// The template's room, at its natural height (never squeezed), reported as `valueHeight`.
+    private func measured(_ room: some View) -> some View {
+        room
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
     }
 
-    private var generatedValue: some View {
-        Self.reserving(model.reservedValue) {
-            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
-            // Drawn with word joiners (`display`), read and copied without them (`value`).
+    /// `value` itself when it fits the height it is given, so that no inner scroll view takes the form's drags; a
+    /// scroll view only when it is taller. Chosen by layout, not by state. Static so that `GeneratorValueLayoutTests`
+    /// checks the choice.
+    static func fitOrScroll<Value: View>(_ value: Value) -> some View {
+        ViewThatFits(in: .vertical) {
+            value
+            ScrollView { value }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    /// The value as drawn: in the value's font, at its natural height (never truncated), full width.
+    static func valueText<Content: View>(_ content: Content) -> some View {
+        content
+            .font(valueFont)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var visibleValue: some View {
+        // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
+        // Drawn with word joiners (`display`), read and copied without them (`value`).
+        Self.valueText(
             Text(verbatim: Self.shown(model.generated.display, phase: scenePhase))
                 .privacySensitive()
                 .speechSpellsOutCharacters(model.mode == .random)
                 .accessibilityLabel(Text("Generated password"))
-                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
-        }
+                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))))
     }
 
     /// `value` at the top of the room `template` takes, both in the value's font: the area is as tall as the taller of

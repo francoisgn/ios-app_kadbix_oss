@@ -25,25 +25,27 @@ struct GeneratorDesignTests {
         let stack = #"ZStack\(alignment: \.topLeading\) \{\s*Text\(verbatim: template\)\s*\.hidden\(\)"#
             + #"\s*\.accessibilityHidden\(true\)\s*value\(\)\s*\}\s*\.font\(valueFont\)"#
         #expect(try Self.count(stack, in: view) == 1, "the hidden template, one font for both")
-        #expect(try Self.count(#"Self\.reserving\(model\.reservedValue\) \{"#, in: view) == 1)
         #expect(try Self.count(#"static let valueFont = Font\.system\(\.title3, design: \.monospaced\)"#, in: view) == 1)
         // The value is drawn like its template (`display`, with joiners); VoiceOver reads the value itself.
         #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
         #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
         #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
         // At every text size the area is capped at half the visible height (review round 1), but only once measured: the
-        // first layout is the natural one, never a collapsed area (round 2). Under the cap it is the value itself, so no
-        // inner scroll view takes the form's drags; a scroll view only when it is taller.
+        // first layout is the natural one, never a collapsed area (round 2). The row's height comes from the template;
+        // whether it scrolls comes from the visible value alone, so a short value under a tall template is not a
+        // scroll view taking the form's drags (CodeRabbit on #224). `GeneratorValueLayoutTests` checks `fitOrScroll`.
         #expect(try Self.count(#"isAccessibilitySize"#, in: view) == 0, "no size gate on the cap")
         #expect(try Self.count(#"@State private var valueHeight: CGFloat\?\n"#, in: view) == 1, "nil until measured")
-        let capped = #"if let natural = valueHeight \{\s*ViewThatFits\(in: \.vertical\) \{\s*measuredValue\s*"#
-            + #"ScrollView \{ measuredValue \}"#
-        #expect(try Self.count(capped, in: view) == 1, "the value when it fits, a scroll view only when taller")
-        #expect(try Self.count(#"\} else \{\s*measuredValue\s*\}"#, in: view) == 1, "no cap before the first measure")
+        let capped = #"if let natural = valueHeight \{\s*Self\.fitOrScroll\(visibleValue\)\s*"#
+            + #"\.containerRelativeFrame\(\.vertical, alignment: \.topLeading\) \{ length, _ in min\(length / 2, natural\) \}"#
+        #expect(try Self.count(capped, in: view) == 1, "fit decided on the visible value, under the template's cap")
+        let room = #"\.background\(alignment: \.topLeading\) \{ measured\(Self\.reserving\(model\.reservedValue\) \{ EmptyView\(\) \}\) \}"#
+        #expect(try Self.count(room, in: view) == 1, "the template measured behind the value")
+        let first = #"\} else \{\s*measured\(Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\)\s*\}"#
+        #expect(try Self.count(first, in: view) == 1, "no cap before the first measure")
+        #expect(try Self.count(#"ViewThatFits\(in: \.vertical\) \{\s*value\s*ScrollView \{ value \}"#, in: view) == 1)
         #expect(try Self.count(#"\.fixedSize\(horizontal: false, vertical: true\)\s*\.onGeometryChange"#, in: view) == 1,
                 "measured at its natural height, never squeezed")
-        #expect(try Self.count(#"\.containerRelativeFrame\(\.vertical\) \{ length, _ in min\(length / 2, natural\) \}"#,
-                               in: view) == 1)
     }
 
     @Test("The controls' tint is the system blue, none of the strength colours (#221)")

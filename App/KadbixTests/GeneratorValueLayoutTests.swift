@@ -115,5 +115,54 @@ struct GeneratorValueLayoutTests {
             }
         }
     }
+
+    /// The `UIScrollView`s under a hosted view, in a window of its own sized `width` × `height`.
+    static func scrollViews(in view: UIView) -> Int {
+        (view is UIScrollView ? 1 : 0) + view.subviews.reduce(0) { $0 + scrollViews(in: $1) }
+    }
+
+    /// Hosts `view` at this size and polls its layout (every 50 ms, up to `limit`) until it holds a scroll view;
+    /// returns whether one appeared. A scroll view that must not appear is given the same bounded chance to.
+    static func showsScrollView(
+        _ view: some View, width: CGFloat, height: CGFloat, size: DynamicTypeSize, limit: Duration
+    ) async throws -> Bool {
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        defer { window.isHidden = true }
+        let host = UIHostingController(
+            rootView: view.frame(width: width, height: height, alignment: .top).dynamicTypeSize(size))
+        window.rootViewController = host
+        window.isHidden = false
+        let deadline = ContinuousClock.now.advanced(by: limit)
+        while ContinuousClock.now < deadline {
+            window.layoutIfNeeded()
+            if scrollViews(in: host.view) > 0 { return true }
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        return false
+    }
+
+    @Test("Scrolling follows the visible value: a short value under a tall template is no scroll view (CodeRabbit, #224)")
+    func scrollFollowsValue() async throws {
+        let size = DynamicTypeSize.accessibility5
+        let width: CGFloat = 300
+        let eff = try WordList.effLarge()
+        var generator = SplitMix64(state: 224)
+        let long = PassphraseOptions(wordCount: 20, includeDigit: true)
+        let template = GeneratorLayout.longestPassphrase(long, longestWordLength: eff.longestWordLength)
+        let short = try PasswordGenerator.passphrase(PassphraseOptions(wordCount: 3), words: eff, using: &generator).display
+        let shortHeight = Self.height(short, width: width, size: size)
+        let templateHeight = Self.height(template, width: width, size: size)
+        try #require(shortHeight < templateHeight, "AX5: 3 words are shorter than the 20-word template")
+        // A cap between the two, as half a screen is at AX5: the template overflows it, the value does not.
+        let cap = (shortHeight + templateHeight) / 2
+        let tall = GeneratorView.fitOrScroll(GeneratorView.valueText(Text(verbatim: template)))
+        let tallScrolls = try await Self.showsScrollView(tall, width: width, height: cap, size: size, limit: .seconds(5))
+        #expect(tallScrolls, "a value taller than the cap scrolls inside")
+        let fits = GeneratorView.fitOrScroll(GeneratorView.valueText(Text(verbatim: short)))
+        let fitScrolls = try await Self.showsScrollView(fits, width: width, height: cap, size: size, limit: .milliseconds(500))
+        #expect(!fitScrolls, "a value that fits is shown as is: no inner scroll view takes the form's drags")
+    }
 }
 #endif
