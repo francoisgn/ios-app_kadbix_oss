@@ -55,6 +55,7 @@ struct EditorChrome: ViewModifier {
         switch notice {
         case .changedElsewhere: "Changed Elsewhere"
         case .gone: "No Longer Available"
+        case .inRecycleBin: "In the Recycle Bin"
         case .notSaved: "Not Saved"
         }
     }
@@ -63,6 +64,7 @@ struct EditorChrome: ViewModifier {
         switch notice {
         case .changedElsewhere: "It changed while you were editing. You now see the latest version; your changes were not applied."
         case .gone: "It is no longer in the vault, or its group is not. Nothing was changed."
+        case .inRecycleBin: "The entry, or the group it goes to, is in the recycle bin. Nothing was changed."
         case .notSaved: "The change could not be applied. Nothing was changed."
         }
     }

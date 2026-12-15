@@ -10,11 +10,14 @@ enum EditorNotice: Equatable, Sendable {
     case changedElsewhere
     /// The entry or group, or the group a new entry goes to, is no longer in the vault: the editor closes.
     case gone
+    /// The entry was moved to the recycle bin, or the group a new entry goes to is in it (KDBX-NOTES G23): nothing
+    /// written, never retried; the editor closes.
+    case inRecycleBin
     /// Any other refusal: nothing was changed and the editor stays open.
     case notSaved
 
     /// The editor closes once the user has read it.
-    var closesEditor: Bool { self == .gone }
+    var closesEditor: Bool { self == .gone || self == .inRecycleBin }
 }
 
 /// The state of the entry editor (LOT-040 part 2): an `EntryDraft` the form binds to, which buttons are enabled, and
@@ -59,16 +62,33 @@ final class EntryEditorModel {
     func issues(forCustomField id: UUID) -> [EntryDraftIssue] {
         issues.filter { issue in
             switch issue {
-            case .emptyKey(let field), .reservedKey(let field), .duplicateKey(let field): field == id
-            case .notText(let ref): ref == .custom(id)
-            case .expiryWithoutDate: false
+            case .emptyKey(let field), .untrimmedKey(let field), .reservedKey(let field), .duplicateKey(let field):
+                field == id
+            case .notText(let ref), .unwritableCharacter(let ref): ref == .custom(id)
+            case .unwritableTag, .expiryWithoutDate: false
             }
         }
     }
 
     /// The issues shown under a standard field.
     func issues(for field: StandardField) -> [EntryDraftIssue] {
-        issues.filter { $0 == .notText(.standard(field)) }
+        issues.filter { $0 == .notText(.standard(field)) || $0 == .unwritableCharacter(.standard(field)) }
+    }
+
+    /// The issues shown under the tags.
+    var tagIssues: [EntryDraftIssue] {
+        issues.filter { if case .unwritableTag = $0 { true } else { false } }
+    }
+
+    /// "Clear" on a value that is not text (binary bytes a file stored as protected): the field becomes empty text.
+    func clearValue(_ field: StandardField) {
+        draft[field].text = ""
+    }
+
+    /// "Clear" on a custom field whose value is not text.
+    func clearCustomField(_ id: UUID) {
+        guard let index = draft.customFields.firstIndex(where: { $0.id == id }) else { return }
+        draft.customFields[index].text = ""
     }
 
     /// "Expires" turned on or off. Turned on with no stored date, the date starts at `now` for the picker to change.
@@ -112,6 +132,8 @@ final class EntryEditorModel {
                 notice = .changedElsewhere
             case .edit(.unknownEntry), .edit(.unknownGroup):
                 notice = .gone
+            case .inRecycleBin:
+                notice = .inRecycleBin
             case .edit, .invalid:
                 notice = .notSaved
             }

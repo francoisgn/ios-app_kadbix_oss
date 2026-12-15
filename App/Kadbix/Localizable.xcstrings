@@ -81,6 +81,16 @@
         }
       }
     },
+    "Binary value, not shown. Type to replace it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur binaire, non affichée. Saisissez du texte pour la remplacer."
+          }
+        }
+      }
+    },
     "Biometric unlock is not available right now (locked out or turned off). Use the password.": {
       "localizations": {
         "fr": {
@@ -167,6 +177,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisissez une date d’expiration."
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer"
+          }
+        }
+      }
+    },
+    "Clear %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer %@"
           }
         }
       }
@@ -477,6 +507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans iCloud, téléchargé à l’ouverture"
+          }
+        }
+      }
+    },
+    "In the Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille"
           }
         }
       }
@@ -911,6 +951,16 @@
         }
       }
     },
+    "Remove the spaces at the start or end of the name.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirez les espaces au début ou à la fin du nom."
+          }
+        }
+      }
+    },
     "Separate tags with commas.": {
       "localizations": {
         "fr": {
@@ -1061,6 +1111,16 @@
         }
       }
     },
+    "The entry, or the group it goes to, is in the recycle bin. Nothing was changed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée, ou le groupe où elle va, est dans la corbeille. Rien n’a été modifié."
+          }
+        }
+      }
+    },
     "The file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
@@ -1111,6 +1171,16 @@
         }
       }
     },
+    "The tag %@ holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’étiquette %@ contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
     "The vault is locked.": {
       "localizations": {
         "fr": {
@@ -1151,12 +1221,22 @@
         }
       }
     },
-    "This value is not text: type a new value to replace it.": {
+    "This text holds a character the file cannot store.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette valeur n’est pas du texte : saisissez une nouvelle valeur pour la remplacer."
+            "value": "Ce texte contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "This value is not text. Type a new value, or clear it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette valeur n’est pas du texte. Saisissez une nouvelle valeur, ou effacez-la."
           }
         }
       }

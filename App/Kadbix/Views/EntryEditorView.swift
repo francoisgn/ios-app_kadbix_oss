@@ -34,6 +34,7 @@ struct EntryEditorView: View {
             Section {
                 TextField("Tags", text: $model.tagsText)
                     .autocorrectionDisabled()
+                issueTexts(model.tagIssues)
             } header: {
                 Text("Tags")
             } footer: {
@@ -59,6 +60,9 @@ struct EntryEditorView: View {
     private func valueRow(_ label: LocalizedStringKey, field: StandardField) -> some View {
         let value = Binding(get: { model.draft[field] }, set: { model.draft[field] = $0 })
         return VStack(alignment: .leading, spacing: 4) {
+            if value.wrappedValue.isNotText {
+                binaryValue(label) { model.clearValue(field) }
+            }
             HStack {
                 textInput(label, text: value.text, secure: value.wrappedValue.isProtected, reveal: .standard(field),
                           multiline: field == .notes)
@@ -72,6 +76,9 @@ struct EntryEditorView: View {
     /// The password, with the generator next to it (docs/DECISIONS.md, #206: a new entry starts empty).
     private var passwordRow: some View {
         VStack(alignment: .leading, spacing: 4) {
+            if model.draft.password.isNotText {
+                binaryValue("Password") { model.clearValue(.password) }
+            }
             HStack {
                 textInput("Password", text: $model.draft.password.text, secure: model.draft.password.isProtected,
                           reveal: .standard(.password), multiline: false)
@@ -94,6 +101,9 @@ struct EntryEditorView: View {
                     TextField("Field Name", text: $field.key)
                         .autocorrectionDisabled()
                         .font(.caption)
+                    if field.isNotText {
+                        binaryValue("Value") { model.clearCustomField(field.id) }
+                    }
                     HStack {
                         textInput("Value", text: $field.text, secure: field.isProtected, reveal: .custom(field.id),
                                   multiline: false)
@@ -146,6 +156,19 @@ struct EntryEditorView: View {
         }
     }
 
+    /// A stored value that is not text (protected bytes that are not UTF-8, kept byte for byte): typing replaces it,
+    /// Clear empties it. Nothing of it is shown.
+    private func binaryValue(_ label: LocalizedStringKey, clear: @escaping () -> Void) -> some View {
+        HStack {
+            Text("Binary value, not shown. Type to replace it.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+            Button("Clear", action: clear)
+                .buttonStyle(.bordered)
+                .accessibilityLabel(Text("Clear \(Text(label))"))
+        }
+    }
+
     private func revealButton(_ reveal: Reveal) -> some View {
         let shown = revealed.contains(reveal)
         return Button(shown ? "Hide" : "Show", systemImage: KadbixSymbol.revealAction(isShown: shown).name) {
@@ -171,10 +194,13 @@ struct EntryEditorView: View {
     static func message(_ issue: EntryDraftIssue) -> LocalizedStringKey {
         switch issue {
         case .emptyKey: "Enter a name for this field."
+        case .untrimmedKey: "Remove the spaces at the start or end of the name."
         case .reservedKey: "This name is reserved for a standard field."
         case .duplicateKey: "Another field of this entry has this name."
+        case .unwritableCharacter: "This text holds a character the file cannot store."
+        case .unwritableTag(let tag): "The tag \(tag) holds a character the file cannot store."
         case .expiryWithoutDate: "Choose an expiry date."
-        case .notText: "This value is not text: type a new value to replace it."
+        case .notText: "This value is not text. Type a new value, or clear it."
         }
     }
 }
