@@ -57,7 +57,7 @@ KeePass 2.62 writes and re-opens M = 8 KiB with P = 2 or 4 (and 15 KiB with P = 
 `argon2` CLI refuse. Owner decision (#57, `docs/DECISIONS.md` `kdf.argon2_lane_minimum`, lesson K9): read them as
 KeePass computes them. Black box (`Fixtures/keepass-2.62/MANIFEST.md`): H_0 holds the stated m, the matrix has 8p
 blocks. Every KeePass tag and fixture is Argon2d, so only Argon2d is accepted below 8p: Argon2id (whose address blocks
-carry m') keeps `memoryBelowLaneMinimum` (app: unsupported) until KeePass Argon2id tags exist (PR #201 review).
+carry m') keeps `memoryBelowLaneMinimum` (app: unsupported) until KeePass Argon2id tags exist (#210; PR #201 review).
 `Argon2.blockCount` returns max(m', 8p), equal to m' for every RFC input; the RFC and CLI vectors are
 unchanged. The memory ceiling compares those 8p blocks, so a header with M = 8 KiB and a huge P is refused before
 allocating (K1). The core refuses m < 8 KiB with `memoryOutOfRange`. Version 0x11 stays refused (`unsupportedVersion`). Tests: KeePass's 4 `argon2` tags of

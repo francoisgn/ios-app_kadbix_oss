@@ -80,7 +80,7 @@ struct ReferenceFixtureTests {
         #expect(Set(keePass.map { "\($0.string("version"))/\($0.string("kdf"))/\($0.string("cipher"))" }).count == 12)
         let content = Dictionary(grouping: keePass.first?.content ?? [], by: { $0.string("group") }).mapValues(\.count)
         #expect(content == ["field": 14, "history": 3, "tags": 1, "attachment": 1])
-        // KeePass's Argon2 tags below the lane minimum (#57), checked by Argon2Tests.keePassTags.
+        // KeePass's Argon2 tags below the lane minimum (#57), checked by Argon2LaneMinimumTests.keePassTags.
         #expect(Self.vectors["keepass-2.62"]?.filter { $0.string("group") == "argon2" }.count == 4)
         #expect(keePass.filter(Self.belowLaneMinimum).count == 1)
         #expect(keePass.filter { $0.string("argon2Version") == "0x10" }.count == 1)

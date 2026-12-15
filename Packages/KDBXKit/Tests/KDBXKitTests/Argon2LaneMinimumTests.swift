@@ -79,6 +79,13 @@ struct Argon2LaneMinimumTests {
             == 8 * parallelism)
     }
 
+    @Test("The lane guard comes before the ceiling: Argon2id below 8p is unsupported, not too large")
+    func laneGuardBeforeCeiling() {
+        #expect(throws: Argon2Error.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 0x00FF_FFFF)) {
+            try Self.argon2(memoryBytes: 8192, parallelism: 0x00FF_FFFF, ceiling: 1024)
+        }
+    }
+
     @Test("The core refuses the data-independent types below 8p, before allocating", arguments: [Argon2Type.argon2i, .argon2id])
     func coreRefusesIndependentBelowLanes(type: Argon2Type) {
         #expect(throws: Argon2Error.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 2)) {

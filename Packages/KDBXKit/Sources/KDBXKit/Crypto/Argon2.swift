@@ -15,8 +15,9 @@ public enum Argon2Error: Error, Equatable, Sendable {
     case memoryNotMultipleOfKiB(UInt64)
     /// `P` is outside 1...0x00FFFFFF (docs/specs/README.md §1.2, RFC 9106 §3.1).
     case parallelismOutOfRange(UInt32)
-    /// Argon2id with fewer than 8 KiB per lane (RFC 9106 §3.1 requires m ≥ 8p). Argon2d is read as KeePass computes
-    /// it; Argon2id is refused until KeePass Argon2id tags confirm the same rule (KDBX-NOTES G16).
+    /// Fewer than 8 KiB per lane (RFC 9106 §3.1 requires m ≥ 8p) for a type other than Argon2d: `Argon2Parameters`
+    /// refuses Argon2id, the core (`Argon2.hash`) refuses Argon2i and Argon2id. Argon2d is read as KeePass computes it;
+    /// the others wait for KeePass Argon2id tags confirming the same rule (KDBX-NOTES G16, #210).
     case memoryBelowLaneMinimum(memoryKiB: UInt64, parallelism: UInt32)
     /// The memory matrix would exceed the ceiling the caller can afford (lesson K1: AutoFill memory limit).
     case memoryAboveCeiling(requiredBytes: UInt64, ceilingBytes: UInt64)
