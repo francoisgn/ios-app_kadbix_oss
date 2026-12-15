@@ -147,7 +147,7 @@ public struct EntryDraft: Sendable {
                 }
             }
             if !DatabaseXMLWriter.canWrite(field.key) {
-                issues.append(.unwritableCharacter(.custom(field.id)))
+                issues.append(.unwritableKey(field.id))
             }
             issues += Self.valueIssues(field.value, stored: stored != nil, ref: .custom(field.id))
         }

@@ -86,13 +86,22 @@ struct EntryDraftProtectionTests {
         var plain = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
         plain.customFields[raw].isProtected = false
         #expect(plain.validate() == [.notText(.custom(plain.customFields[raw].id))])
-        plain.customFields[raw].text = "now text"
+        plain.customFields[raw].replace(with: "now text")
         #expect(!plain.customFields[raw].isNotText)
         #expect(plain.validate().isEmpty)
 
         // Cleared: setting the text, even to "", replaces the bytes.
         var cleared = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        // A binding writing the same empty text back keeps the bytes; only `clear()` replaces them.
         cleared.customFields[raw].text = ""
+        #expect(cleared.customFields[raw].isNotText)
+        #expect(!cleared.hasChanges)
+        // Text set without `replace(with:)` is refused, not silently dropped.
+        cleared.customFields[raw].text = "typed"
+        #expect(cleared.validate() == [.notText(.custom(cleared.customFields[raw].id))])
+        cleared.customFields[raw].clear()
+        #expect(!cleared.customFields[raw].isNotText)
+        #expect(cleared.validate().isEmpty)
         #expect(cleared.hasChanges)
         try cleared.apply(to: &fixture.database, now: Self.later)
         #expect(fixture.database.entry(fixture.entry)?.field("Raw")?.value.text == "")
@@ -113,6 +122,9 @@ struct EntryDraftProtectionTests {
         #expect(draft.validate() == [.notText(.standard(.password))])
         draft.password.isProtected = true
         draft.password.text = ""
+        #expect(draft.password.isNotText)
+        #expect(!draft.hasChanges)
+        draft.password.clear()
         #expect(!draft.password.isNotText)
         #expect(draft.hasChanges)
         try draft.apply(to: &fixture.database, now: Self.now)

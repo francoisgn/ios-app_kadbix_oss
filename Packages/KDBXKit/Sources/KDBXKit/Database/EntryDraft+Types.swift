@@ -41,15 +41,17 @@ public enum EntryDraftIssue: Equatable, Sendable {
     /// A custom field the draft adds or renames takes the key of another field of the entry (KeePass entry help: the
     /// name "must be unique (within the entry)"). Keys are compared as `Entry.field` finds them (`String ==`).
     case duplicateKey(UUID)
-    /// A key, or a value written in clear, holds a character XML 1.0 cannot carry (a control character other than
-    /// tab, LF and CR, U+FFFE, U+FFFF): the save would refuse it (`DatabaseXMLWriteError.invalidCharacter`).
+    /// A value written in clear holds a character XML 1.0 cannot carry (a control character other than tab, LF and
+    /// CR, U+FFFE, U+FFFF): the save would refuse it (`DatabaseXMLWriteError.invalidCharacter`).
     case unwritableCharacter(EntryDraftFieldRef)
+    /// A custom field's key holds a character XML 1.0 cannot carry.
+    case unwritableKey(UUID)
     /// A tag holds a character XML 1.0 cannot carry.
     case unwritableTag(String)
     /// `expires` is on with no expiry time.
     case expiryWithoutDate
-    /// A value that is not UTF-8 text (`isNotText`) would be written in clear, or copied into a new field: replace or
-    /// clear it first.
+    /// A value that is not UTF-8 text (`isNotText`) would be written in clear, copied into a new field, or has text
+    /// set without `replace(with:)`: replace or clear it first.
     case notText(EntryDraftFieldRef)
 }
 
@@ -77,14 +79,13 @@ extension EntryDraft {
 
     /// A field's value as the editor shows it. Text is a `String` copy (not wiped), as `EntryValue.text` is.
     public struct Value: Equatable, Sendable {
-        /// The value. Setting it, even to "", replaces a value that is not text.
-        public var text: String {
-            didSet { isNotText = false }
-        }
+        /// The value. While `isNotText`, it is empty and not written: `replace(with:)` or `clear()` changes the value.
+        public var text: String
         /// Written with `Protected="True"` (XSD `GProtectedData`).
         public var isProtected: Bool
         /// True while the value is the stored protected bytes that are not UTF-8 (shown as empty `text`, kept byte for
-        /// byte): the editor offers to replace or clear it.
+        /// byte): the editor offers to replace or clear it. Only `replace(with:)` and `clear()` end it, so a binding
+        /// that writes the same text back cannot drop the bytes.
         public fileprivate(set) var isNotText = false
 
         /// A value.
@@ -98,6 +99,23 @@ extension EntryDraft {
             isProtected = stored.isProtected
             isNotText = stored.text == nil
         }
+
+        /// Replaces the value, a value that is not text included, with `text`.
+        public mutating func replace(with text: String) {
+            self.text = text
+            isNotText = false
+        }
+
+        /// Replaces the value, a value that is not text included, with the empty text.
+        public mutating func clear() {
+            replace(with: "")
+        }
+
+        /// Equal when the text has the same UTF-8 bytes (not only canonically equivalent, as `String ==` is) and the
+        /// flags are equal: an editor comparing values sees the change `apply` writes.
+        public static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.text.utf8.elementsEqual(rhs.text.utf8) && lhs.isProtected == rhs.isProtected && lhs.isNotText == rhs.isNotText
+        }
     }
 
     /// A custom string field of the draft.
@@ -107,10 +125,9 @@ extension EntryDraft {
         public let id: UUID
         /// `Key`; case-sensitive.
         public var key: String
-        /// `Value` as text. Setting it, even to "", replaces a value that is not text.
-        public var text: String {
-            didSet { isNotText = false }
-        }
+        /// `Value` as text. While `isNotText`, it is empty and not written: `replace(with:)` or `clear()` changes the
+        /// value.
+        public var text: String
         /// Written with `Protected="True"`.
         public var isProtected: Bool
         /// True while the value is the stored protected bytes that are not UTF-8, as `Value.isNotText`.
@@ -130,6 +147,17 @@ extension EntryDraft {
             text = stored.value.text ?? ""
             isProtected = stored.value.isProtected
             isNotText = stored.value.text == nil
+        }
+
+        /// Replaces the value, a value that is not text included, with `text`.
+        public mutating func replace(with text: String) {
+            self.text = text
+            isNotText = false
+        }
+
+        /// Replaces the value, a value that is not text included, with the empty text.
+        public mutating func clear() {
+            replace(with: "")
         }
 
         var value: Value {

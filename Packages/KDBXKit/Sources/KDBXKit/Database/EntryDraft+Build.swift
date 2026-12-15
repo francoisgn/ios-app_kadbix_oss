@@ -10,7 +10,7 @@ extension EntryDraft {
         var changed = false
         var entry = current
         entry.fields = buildFields(changed: &changed)
-        if Set(TagList.split(TagList.join(tags)).map { Array($0.utf8) }) != Set(base.tagList.map { Array($0.utf8) }) {
+        if Self.tagSet(tags) != Self.tagSet(base.tagList) {
             entry.tagList = tags
             changed = true
         }
@@ -106,11 +106,12 @@ extension EntryDraft {
         }
     }
 
-    /// The issues of one value: not text and written in clear or copied (`stored` false: the field is added), or a
-    /// value written in clear with a character XML cannot carry. A protected value is masked, so any text goes.
+    /// The issues of one value: not text and written in clear, copied (`stored` false: the field is added) or given
+    /// text without `replace(with:)`; or written in clear with a character XML cannot carry. A protected value is
+    /// masked, so any text goes.
     static func valueIssues(_ value: Value, stored: Bool, ref: EntryDraftFieldRef) -> [EntryDraftIssue] {
         if value.isNotText {
-            return value.isProtected && stored ? [] : [.notText(ref)]
+            return value.isProtected && stored && value.text.isEmpty ? [] : [.notText(ref)]
         }
         return value.isProtected || DatabaseXMLWriter.canWrite(value.text) ? [] : [.unwritableCharacter(ref)]
     }
@@ -121,6 +122,12 @@ extension EntryDraft {
         guard let uuid, let bin = database.binUUID(index), let binPath = index.groupPath(bin),
               let path = index.groupPath(uuid) else { return false }
         return path.starts(with: binPath)
+    }
+
+    /// Tags as `Entry.tagList` stores them (split, trimmed, empty items and canonical repeats dropped), as a set of
+    /// UTF-8 byte strings: both sides of a comparison go through the same normalisation.
+    static func tagSet(_ tags: [String]) -> Set<[UInt8]> {
+        Set(TagList.split(TagList.join(tags)).map { Array($0.utf8) })
     }
 
     /// Equal as stored: the same UTF-8 bytes, not only canonically equivalent (`String ==`).

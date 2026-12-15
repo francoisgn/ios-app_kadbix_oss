@@ -42,6 +42,39 @@ struct EntryDraftTextTests {
         #expect(tags.hasChanges)
     }
 
+    @Test("A key renamed only in normal form is a change the draft checks: it collides with a canonically equal key")
+    func normalFormRenameChecked() throws {
+        var fixture = Self.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.fields += [EntryField(key: Self.nfc, value: .plain("1")), EntryField(key: Self.nfd, value: .plain("2"))]
+        try fixture.database.update(entry, now: Self.earlier)
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        #expect(draft.validate().isEmpty)  // repeated as read
+        draft.customFields[3].key = Self.nfc
+        #expect(draft.validate() == [.duplicateKey(draft.customFields[3].id)])
+    }
+
+    @Test("Stored tags that repeat in another normal form are no change, and apply writes nothing")
+    func normalFormTagsUntouched() throws {
+        var fixture = Self.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.tags = Self.nfc + ";" + Self.nfd
+        try fixture.database.update(entry, now: Self.earlier)
+        let draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        #expect(!draft.hasChanges)
+        #expect(try !draft.apply(to: &fixture.database, now: Self.now))
+        let stored = try #require(fixture.database.entry(fixture.entry))
+        #expect(Array(stored.tags.utf8) == Array((Self.nfc + ";" + Self.nfd).utf8))
+        #expect(stored.history.count == 1)
+    }
+
+    @Test("Values compare by bytes: an NFC and an NFD value are different values")
+    func valueEquality() {
+        #expect(EntryDraft.Value(text: Self.nfc, isProtected: false) != EntryDraft.Value(text: Self.nfd, isProtected: false))
+        #expect(EntryDraft.Value(text: Self.nfc, isProtected: false) == EntryDraft.Value(text: Self.nfc, isProtected: false))
+        #expect(EntryDraft.Value(text: "a", isProtected: false) != EntryDraft.Value(text: "a", isProtected: true))
+    }
+
     @Test("Keys that differ only in normal form are one key, as Entry.field finds keys: the second is a duplicate")
     func normalFormKeysCollide() throws {
         let fixture = Self.fixture()
@@ -64,7 +97,7 @@ struct EntryDraftTextTests {
         let ids = draft.customFields.map(\.id)
         #expect(draft.validate() == [
             .unwritableCharacter(.standard(.title)), .unwritableCharacter(.standard(.url)),
-            .unwritableCharacter(.custom(ids[0])), .unwritableCharacter(.custom(ids[1])), .unwritableTag("t\u{1}")
+            .unwritableKey(ids[0]), .unwritableCharacter(.custom(ids[1])), .unwritableTag("t\u{1}")
         ])
         draft.customFields[1].isProtected = true
         #expect(!draft.validate().contains(.unwritableCharacter(.custom(ids[1]))))

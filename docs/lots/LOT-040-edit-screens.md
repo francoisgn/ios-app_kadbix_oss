@@ -57,7 +57,10 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - A file may repeat a key. The first field with a standard key is the standard field; later ones are listed as
     custom fields, as read.
   - **Not text**: a stored protected value that is not UTF-8 shows as empty `text` with `isNotText` true (on `Value`
-    and `CustomField`, read-only). It is kept byte for byte until `text` is set, even to "", which replaces it.
+    and `CustomField`, read-only). It is kept byte for byte until `replace(with:)` or `clear()` is called: setting
+    `text` does not end it, so a binding that writes the same text back cannot drop the bytes. Text set without
+    `replace(with:)` is refused (`notText`), not silently dropped.
+  - **Comparing values**: `Value ==` compares the text's UTF-8 bytes and both flags, as `apply` does.
   - **Field identity**: the draft owns the link from each custom field it hands out (by `id`) to the stored field it
     edits. A field from another draft (an old draft carried over after `.entryChanged`, another entry's draft), or a
     second copy of a field in the list, counts as an added field: it never edits a stored field by position.
@@ -68,7 +71,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - a new custom field is protected only when the caller asks.
 - **`hasChanges`**: true when `apply` would write something. That covers a field value, key or protection flag; a
   field removed or added; the tag list, compared as a set after the stored normalisation (split on ';' and ',',
-  trimmed, empty items and repeats dropped); the expiry flag or date. A value changed and then set back is no change. A
+  trimmed, empty items and canonical repeats dropped, on both sides, then compared as bytes); the expiry flag or
+  date. A value changed and then set back is no change. A
   standard field the entry lacks, left empty, is no change.
 - **Text compared as bytes**: a value, a key or a tag changed when its UTF-8 bytes change. `String ==` is canonical
   equivalence: a password stored as `cafe\u{301}` and retyped as `caf\u{E9}` would read as unchanged and the edit
@@ -82,13 +86,13 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     stored is the key typed, and `"Title "` is not silently turned into a standard key.
   - `reservedKey`: the key is a standard key. Keys are case-sensitive, as in `Entry.field`.
   - `duplicateKey`: another field of the entry has the key (S2).
-  - `unwritableCharacter(field)`: a key, or a value written in clear, holds a character XML 1.0 cannot carry (a
-    control character other than tab, LF and CR, U+FFFE, U+FFFF). The check is the writer's own
+  - `unwritableCharacter(field)`: a value written in clear holds a character XML 1.0 cannot carry (a control
+    character other than tab, LF and CR, U+FFFE, U+FFFF); `unwritableKey(id)`: a custom key does. The check is the writer's own
     (`DatabaseXMLWriter.canWrite`, the test `escape` makes), so a save never refuses what the draft accepted. A
     protected value is masked, so any text goes. `unwritableTag(tag)` is the same for a tag.
   - `expiryWithoutDate`: `expires` is on with no date.
-  - `notText(field)`: a value that is not UTF-8 (`isNotText`) would be written in clear, or is copied into a new
-    field.
+  - `notText(field)`: a value that is not UTF-8 (`isNotText`) would be written in clear, is copied into a new field,
+    or has text set without `replace(with:)`.
 - **`apply(to: &database, now:)`**: returns whether it wrote anything.
   - **Errors**: it throws `EntryDraftError`, and the database is then unchanged:
     - `.invalid(issues)`;
@@ -97,7 +101,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     - `.inRecycleBin(uuid)`: the entry was deleted into the recycle bin (on by default, G23) after the draft was made,
       or the group a new entry goes to is the bin or inside it. An edit there would be silent: the user restores the
       entry or picks another group first. A draft made while the entry is already in the bin edits it there: the user
-      opened that entry;
+      opened that entry. The bin is the group `RecycleBinUUID` names, as LOT-014 `binUUID` and `restore` read it,
+      whatever `RecycleBinEnabled` says: with the bin off (G23), the former bin group still gives `.inRecycleBin`,
+      and its entries can still be restored;
     - `.edit(DatabaseEditError)`: the entry or group is gone, or the UUID is in use (a new draft applied twice).
   - **New entry**: LOT-014 `add`. The times are set to `now`: creation, modification, access, location.
   - **Existing entry**: it writes over the **current** stored entry, so edits made outside the draft since then are
@@ -193,7 +199,7 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 
 ## Tests
 `EntryDraftTests`, `EntryDraftTextTests`, `EntryDraftStaleTests`, `EntryDraftProtectionTests` (Swift Testing, Linux,
-34 tests, one of them run with 6 arguments):
+38 tests; two of them run with 6 and 3 arguments):
 - **Draft of an entry**: its fields, customs, tags and expiry; no change; nil for an unknown UUID.
 - **Round trip**: draft, apply, `KDBXDatabase.save`, open. The fields, order, protection, tags and expiry come back.
 - **History and times**:
@@ -203,7 +209,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   keeps the date.
 - **Text**:
   - a value, a key and a tag retyped in another normal form are changes, written as typed; keys that differ only in
-    normal form collide;
+    normal form collide, also when the draft renames one only in normal form; stored tags repeated in two normal forms
+    are no change; `Value ==` tells NFC from NFD;
   - characters the writer refuses, on standard values, custom keys and values and tags; tab, LF, CR and protected
     values accepted and read back after a save;
   - keys with leading or trailing white space refused.
@@ -214,7 +221,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - a field carried from an old draft into a fresh one, after the entry lost a field (no crash), and a field from
     another entry's draft: both added, never bound to a stored field by position.
 - **Stale drafts**: refused after another edit of the fields, also with `HistoryMaxItems` 0, and for each of protection,
-  an added field, value bytes, tags, `expires` and the expiry date. Edits outside the draft (move, icon, history
+  an added field, value bytes, tags, `expires` and the expiry date, and for a value, a key and a tag changed only in
+  normal form. Edits outside the draft (move, icon, history
   removal, access time, usage count) are kept.
 - **Recycle bin** (on, the default): an entry deleted into the bin after its draft gives `inRecycleBin`; a draft made
   in the bin edits there; a new entry for a group in the bin, or for the bin, gives `inRecycleBin`.
@@ -223,8 +231,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - a new entry follows `MemoryProtection`, absent and set (G26);
   - a missing standard field takes it when filled;
   - toggles survive a save;
-  - a non-UTF-8 protected value, custom or standard: `isNotText`, kept byte for byte, `notText` when made plain or
-    copied, and cleared by setting the text.
+  - a non-UTF-8 protected value, custom or standard: `isNotText`, kept byte for byte (also when "" is written back
+    through `text`), `notText` when made plain, copied or given text without `replace(with:)`, and ended by `clear()`
+    or `replace(with:)`.
 - **New entry**: five standard fields, the default user name, times (location included), tags, expiry; added once; an
   invalid one is refused.
 - **Preservation**: unknown elements and attributes (entry, field `Key` and `Value`), icon, colour, `QualityCheck`,
@@ -239,7 +248,12 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     `notText` off for standard fields; tags compared without normalising), and 15 more on the round's fixes (bytes
     against `String ==` for values, keys and tags; field identity by position; a copy editing the stored field; the
     writer check off for values, keys and tags; spaces in keys; the bin checks; `isNotText` kept after the text is
-    set, accepted on a copy, or rewritten).
+    set, accepted on a copy, or rewritten);
+  - review round 2 (#203): the reviewer's 19 mutations, 4 of which survived (the stale check, a renamed key and the
+    field identity compared with `String ==` or by position; the last is equivalent: `min(origin, count - 1)` is
+    `origin`), adapted to the round's changes, and 6 more (`clear()` keeping the flag, a `text` setter ending it, text
+    accepted on a binary value, `Value ==` canonical, stored tags not normalised, a key issue reported as a value
+    one): all killed but the equivalent one.
 
 ## Pending
 - **Part 2**: the app editors (compile-check, then the Mac), with screenshots.

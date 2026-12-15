@@ -109,6 +109,35 @@ struct EntryDraftStaleTests {
         }
     }
 
+    /// What another edit retyped in the other Unicode normal form.
+    enum NormalForm: String, CaseIterable {
+        case value, key, tag
+    }
+
+    @Test("Another edit that only changes the normal form of a value, a key or a tag makes the draft stale",
+          arguments: NormalForm.allCases)
+    func staleOnNormalForm(_ part: NormalForm) throws {
+        let nfc = "caf\u{E9}", nfd = "cafe\u{301}"
+        var fixture = Self.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.fields[1].value = .plain(nfd)
+        entry.fields[6].key = nfd
+        entry.tags = nfd
+        try fixture.database.update(entry, now: Self.earlier)
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        var other = try #require(fixture.database.entry(fixture.entry))
+        switch part {
+        case .value: other.fields[1].value = .plain(nfc)
+        case .key: other.fields[6].key = nfc
+        case .tag: other.tags = nfc
+        }
+        try fixture.database.update(other, now: Self.now)
+        draft.notes.text = "late"
+        #expect(throws: EntryDraftError.entryChanged(fixture.entry)) {
+            try draft.apply(to: &fixture.database, now: Self.later)
+        }
+    }
+
     // MARK: Recycle bin (on by default, KDBX-NOTES G23)
 
     @Test("An entry deleted into the bin after its draft was made is not edited there")
