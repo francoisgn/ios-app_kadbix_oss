@@ -4,8 +4,8 @@
 
 | Part | Responsibility | Never |
 |---|---|---|
-| `KDBXKit` (Swift package) | KDBX read/write (3.1 read, 4.0/4.1 read-write), crypto, model, merge, TOTP | imports SwiftUI/UIKit; touches files or the network |
-| Storage layer (app) | Files app access, bookmarks, coordination, verified save, backup, conflict merge | parses or encrypts (delegates to KDBXKit) |
+| `KDBXKit` (Swift package) | KDBX read/write (3.1 read, 4.0/4.1 read-write), crypto, model, merge, TOTP; the write protocol of ADR 0004 (`VaultWriter`) over storage protocols (`VaultFile`, `VaultBackupStore`) | imports SwiftUI/UIKit; touches files or the network |
+| Storage layer (app) | Files app access, bookmarks, coordination, backup files: implements the engine's storage protocols; conflict merge | parses or encrypts (delegates to KDBXKit) |
 | App (SwiftUI) | unlock, browse, search, edit, settings; adaptive layouts | holds format or crypto logic |
 | AutoFill extension | fill passwords, one-time codes, passkeys | derives a key that would exceed its memory budget |
 
