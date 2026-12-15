@@ -193,7 +193,10 @@ struct EntryRevealTests {
         Wiring(file: "EntryValueControls.swift",
                pattern: #"\.task\(id: TimerID\(deadline: state\.deadline, spared: spared\)\) \{\s*if let instant = await "#
                    + #"RevealState<Key>\.waitForDeadline\(state\.deadline, clock: ContinuousClock\(\)\) \{\s*"#
-                   + #"state\.expire\(at: instant, sparing: spared\)"#, count: 1, why: "the timer"),
+                   + #"guard !Task\.isCancelled else \{ return \}\s*state\.expire\(at: instant, sparing: spared\)"#, count: 1,
+               why: "the timer, which expires nothing once cancelled"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"modifier\(RevealLifetime\(state: state, spared: spared\)\)"#, count: 1,
+               why: "the spared value reaches the timer"),
         Wiring(file: "EntryValueControls.swift", pattern: #"\.onDisappear \{ state\.hideAll\(\) \}"#, count: 1,
                why: "hidden when the screen goes"),
         Wiring(file: "EntryValueControls.swift", pattern: #"\.onChange\(of: scenePhase\) \{ state\.sceneChanged\(to: scenePhase\) \}"#,
@@ -222,6 +225,9 @@ struct EntryRevealTests {
                why: "editor lifetime, focused value spared"),
         Wiring(file: "EntryEditorView.swift", pattern: #"\.focused\(\$editing, equals: reveal\)"#, count: 3,
                why: "each text input reports its focus"),
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"\.onChange\(of: text\.wrappedValue\) \{ self\.reveal\.edited\(reveal, at: \.now\) \}"#, count: 1,
+               why: "each edit is reported, so a focused value is spared only while edited"),
         // No reveal set left beside the state.
         Wiring(file: "EntryDetailView.swift", pattern: #"Set<"#, count: 0, why: "detail: no reveal set"),
         Wiring(file: "EntryEditorView.swift", pattern: #"Set<"#, count: 0, why: "editor: no reveal set")

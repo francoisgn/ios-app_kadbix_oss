@@ -37,6 +37,10 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
 
     /// The values shown, each with the instant it hides (nil: toggled, shown until tapped again).
     private var shown: [Key: Instant?] = [:]
+    /// The last edit of each shown value, while it is shown (the editor reports it). Kept only for shown values and
+    /// dropped when they hide, to hold nothing stale; an older edit could not spare anything anyway, since it precedes
+    /// the reveal whose deadline it is compared with.
+    private var editedAt: [Key: Instant] = [:]
 
     public init() {}
 
@@ -61,27 +65,36 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
         }
     }
 
-    /// Hides the values whose time is up at `now`, except `spared`: the value being edited, whose field has focus
-    /// (review round 1 of #216). Hiding it would swap its text field for a secure one under the user's fingers; its
-    /// deadline moves 30 s on instead, so it hides once it is no longer edited.
+    /// Hides the values whose time is up at `now`, except `spared`, the value being edited (its field has focus), when
+    /// it was edited in the last 30 s: hiding it would swap its text field for a secure one under the user's fingers
+    /// (review round 1 of #216). It then hides 30 s after its last edit instead; a focused value left idle hides on
+    /// time, so a shown secret always has a bound (review round 2 of #216).
     public mutating func expire(at now: Instant, sparing spared: Key? = nil) {
         for (key, hidesAt) in shown {
             guard let hidesAt, hidesAt <= now else { continue }
-            if key == spared {
-                shown.updateValue(now.advanced(by: RevealMode.temporaryDuration), forKey: key)
+            if key == spared, let edited = editedAt[key], edited.advanced(by: RevealMode.temporaryDuration) > now {
+                shown.updateValue(edited.advanced(by: RevealMode.temporaryDuration), forKey: key)
             } else {
-                shown.removeValue(forKey: key)
+                hide(key)
             }
         }
     }
 
+    /// The user changed a shown value at `now`; an edit of a hidden value counts for nothing.
+    public mutating func edited(_ key: Key, at now: Instant) {
+        guard isShown(key) else { return }
+        editedAt[key] = now
+    }
+
     public mutating func hide(_ key: Key) {
         shown.removeValue(forKey: key)
+        editedAt.removeValue(forKey: key)
     }
 
     /// Hides every value at once, and leaves nothing to wait for.
     public mutating func hideAll() {
         shown.removeAll()
+        editedAt.removeAll()
     }
 }
 

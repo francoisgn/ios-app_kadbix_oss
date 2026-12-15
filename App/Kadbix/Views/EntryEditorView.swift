@@ -13,9 +13,9 @@ struct EntryEditorView: View {
     /// The protected values shown in clear: the same reveal as the detail's (#167, `entry.reveal_default`), 30 s or
     /// until tapped again, hidden when the editor goes or the app leaves the foreground (`revealLifetime`).
     @State private var reveal = RevealState<Reveal>()
-    /// The protected value being typed: its 30 s run out, it stays shown (pushed 30 s on) rather than turn into a
-    /// secure field under the user's fingers, which drops the focus and can clear the value at the next keystroke
-    /// (review round 1 of #216).
+    /// The protected value being typed: its 30 s run out while it was edited in the last 30 s, it stays shown until
+    /// 30 s after its last edit rather than turn into a secure field under the user's fingers, which drops the focus
+    /// and can clear the value at the next keystroke (review rounds 1 and 2 of #216; edits reported by `textInput`).
     @FocusState private var editing: Reveal?
     /// The generator sheet, while it is up.
     @State private var generator: GeneratorModel?
@@ -160,8 +160,16 @@ struct EntryEditorView: View {
 
     // MARK: Parts
 
-    /// A text field, secure while the value is protected and not shown.
-    @ViewBuilder private func textInput(
+    /// A text field, secure while the value is protected and not shown; each change is reported to the reveal state,
+    /// which spares a focused value only while it is being edited.
+    private func textInput(
+        _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
+    ) -> some View {
+        inputField(label, text: text, secure: secure, reveal: reveal, multiline: multiline)
+            .onChange(of: text.wrappedValue) { self.reveal.edited(reveal, at: .now) }
+    }
+
+    @ViewBuilder private func inputField(
         _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
     ) -> some View {
         if secure && !self.reveal.isShown(reveal) {

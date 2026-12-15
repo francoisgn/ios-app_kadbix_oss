@@ -23,9 +23,11 @@ struct RevealLifetime<Key: Hashable & Sendable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // The spared value is part of the id: a change of focus restarts the wait with the current one.
+            // The spared value is part of the id: a change of focus restarts the wait with the current one, and a wait
+            // that ends as the focus changes belongs to the cancelled task, which expires nothing (review round 2).
             .task(id: TimerID(deadline: state.deadline, spared: spared)) {
                 if let instant = await RevealState<Key>.waitForDeadline(state.deadline, clock: ContinuousClock()) {
+                    guard !Task.isCancelled else { return }
                     state.expire(at: instant, sparing: spared)
                 }
             }

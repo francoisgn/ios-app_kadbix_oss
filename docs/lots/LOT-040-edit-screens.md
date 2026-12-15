@@ -143,8 +143,10 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - every draft field, each with its name above it. Protected values are secure fields with Show and Hide. A shown
     value is hidden again when the editor goes or the app leaves the foreground.
   - The reveal follows decision `entry.reveal_default` since #167: 30 s, or the toggle when chosen, the same
-    `RevealState` as the detail's. A revealed value whose field has focus is spared at its deadline: it stays shown
-    and its deadline moves 30 s on, so it hides once the user has left the field (`expire(at:sparing:)`). Hiding it
+    `RevealState` as the detail's. A revealed value whose field has focus, and that was edited in the last 30 s, is
+    spared at its deadline: it stays shown until 30 s after its last edit (`expire(at:sparing:)`, edits reported by
+    `edited(_:at:)`). A focused value left idle hides on time, so a shown secret always has a bound (review round 2 of
+    #216). Hiding it
     under the user's fingers would swap the text field for a secure one, drop the focus, and a secure field can clear
     its content at the next keystroke (review round 1 of #216). Leaving the editor, the lock and the background still
     hide it at once.
