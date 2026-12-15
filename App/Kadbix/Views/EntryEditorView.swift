@@ -10,14 +10,14 @@ struct EntryEditorView: View {
     @Bindable var model: EntryEditorModel
     let close: () -> Void
 
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var revealed: Set<Reveal> = []
+    /// The protected values shown in clear: the same reveal as the detail's (#167, `entry.reveal_default`), 30 s or
+    /// until tapped again, hidden when the editor goes or the app leaves the foreground (`revealLifetime`).
+    @State private var reveal = RevealState<Reveal>()
     /// The generator sheet, while it is up.
     @State private var generator: GeneratorModel?
 
-    /// A protected value shown in clear. The toggle stays until the editor goes or the app leaves the foreground; the
-    /// 30 s reveal (`entry.reveal_default`) comes with #167, for the detail and the editor together.
-    enum Reveal: Hashable {
+    /// A protected value of the editor.
+    enum Reveal: Hashable, Sendable {
         case standard(StandardField)
         case custom(UUID)
     }
@@ -52,9 +52,7 @@ struct EntryEditorView: View {
             // The existing generator, its one action "Use Password" (#97; #39, comment of 2026-12-07).
             GeneratorView(model: generator, purpose: .use { password in model.usePassword(password) })
         }
-        // Shown values are hidden again when the editor goes, and as soon as the app is not active.
-        .onDisappear { revealed = [] }
-        .onChange(of: scenePhase) { if scenePhase != .active { revealed = [] } }
+        .revealLifetime($reveal)
     }
 
     // MARK: Standard fields
@@ -162,7 +160,7 @@ struct EntryEditorView: View {
     @ViewBuilder private func textInput(
         _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
     ) -> some View {
-        if secure && !revealed.contains(reveal) {
+        if secure && !self.reveal.isShown(reveal) {
             SecureField(label, text: text)
         } else if multiline {
             TextField(label, text: text, axis: .vertical)
@@ -192,14 +190,8 @@ struct EntryEditorView: View {
         }
     }
 
-    private func revealButton(_ reveal: Reveal, name: Text) -> some View {
-        let shown = revealed.contains(reveal)
-        return Button(shown ? "Hide" : "Show", systemImage: KadbixSymbol.revealAction(isShown: shown).name) {
-            if shown { revealed.remove(reveal) } else { revealed.insert(reveal) }
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.bordered)
-        .accessibilityLabel(shown ? Text("Hide \(name)") : Text("Show \(name)"))
+    private func revealButton(_ key: Reveal, name: Text) -> some View {
+        RevealButton(shown: reveal.isShown(key), name: name) { reveal.toggle(key) }
     }
 
     /// The issues of a field, under it: the text says what is wrong, the colour only adds to it.

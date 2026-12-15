@@ -28,6 +28,11 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
 
         /// The value as text (a copy: not wiped; held only while the screen shows it).
         var text: String? { value.text }
+        /// A copy button (#167): only for a value with text to copy; an empty custom field or a value that is not text
+        /// (non-UTF-8 protected bytes) has none.
+        var canCopy: Bool { text?.isEmpty == false }
+        /// An eye button (#167): a hidden value with something to show.
+        var canReveal: Bool { isMasked && canCopy }
     }
 
     let title: String
