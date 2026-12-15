@@ -1201,6 +1201,16 @@
         }
       }
     },
+    "The stored expiry date cannot be shown. Pick a date to replace it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
+          }
+        }
+      }
+    },
     "The tag %@ holds a character the file cannot store.": {
       "localizations": {
         "fr": {
@@ -1221,6 +1231,16 @@
         }
       }
     },
+    "This entry, or a group above it, shares its identifier with another item: it cannot be edited here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette entrée, ou un groupe au-dessus d’elle, partage son identifiant avec un autre élément : elle ne peut pas être modifiée ici."
+          }
+        }
+      }
+    },
     "This file is not a KeePass database.": {
       "localizations": {
         "fr": {
@@ -1237,6 +1257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce fichier n’est pas un fichier clé valide, ou il est endommagé."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group: it cannot be edited here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
           }
         }
       }

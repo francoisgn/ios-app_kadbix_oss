@@ -29,9 +29,17 @@ final class GroupEditorModel {
         tagsText = EntryEditorModel.tagsText(group.tagList)
     }
 
-    /// The tags as typed, by bytes; compared as a set, as the entry draft does (order and repeats are no change).
+    /// The tags as typed against the stored ones, both as the group would store them (`Group.tagList` drops a repeat,
+    /// also one in another Unicode form, and keeps the first), then by bytes as a set, as the entry draft does: order
+    /// and repeats are no change, another normal form of a tag is one (review of #211).
     private var tagsChanged: Bool {
-        Set(TagList.split(tagsText).map { Array($0.utf8) }) != Set(stored.tagList.map { Array($0.utf8) })
+        Self.tagSet(TagList.split(tagsText)) != Self.tagSet(stored.tagList)
+    }
+
+    private static func tagSet(_ tags: [String]) -> Set<[UInt8]> {
+        var probe = Group(name: "")
+        probe.tagList = tags
+        return Set(probe.tagList.map { Array($0.utf8) })
     }
 
     var hasChanges: Bool { !Self.same(name, stored.name) || !Self.same(notes, stored.notes) || tagsChanged }

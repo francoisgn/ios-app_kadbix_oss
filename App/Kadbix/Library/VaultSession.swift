@@ -213,6 +213,12 @@ final class VaultSession {
         editor = .group(GroupEditorModel(group: group, unlock: unlock))
     }
 
+    /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
+    /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
+    func canEditEntry(_ id: UUID) -> Bool {
+        unlock.isEditable(id)
+    }
+
     /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
     func entryEditor(_ id: UUID) -> EntryEditorModel? {
         unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
@@ -220,10 +226,11 @@ final class VaultSession {
 
     /// The detail of an entry of the open vault; nil when locked or not found.
     /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
-    /// detail must still show (and copy) the edited values (review of #211).
+    /// detail must still show (and copy) the edited values. Read over the whole tree (`firstEntry`), as the outline
+    /// lists it: also an entry below a group whose UUID repeats (review of #211).
     func entryDetail(_ id: UUID) -> EntryDetail? {
         _ = unlock.revision
-        guard case .opened = unlock.phase, let entry = unlock.database?.entry(id) else { return nil }
+        guard case .opened = unlock.phase, let entry = unlock.database?.firstEntry(id) else { return nil }
         return EntryDetail(entry)
     }
 

@@ -10,6 +10,8 @@ struct DatabaseOutlineView: View {
     var newEntry: (UUID) -> Void = { _ in }
     /// "Edit Group".
     var editGroup: (UUID) -> Void = { _ in }
+    /// Whether a group can be edited (`UnlockModel.isEditable`): its menu could act on another group, or on none.
+    var isEditable: (UUID) -> Bool = { _ in true }
 
     var body: some View {
         List {
@@ -48,13 +50,14 @@ struct DatabaseOutlineView: View {
         }
     }
 
-    private var actions: GroupActions { GroupActions(newEntry: newEntry, editGroup: editGroup) }
+    private var actions: GroupActions { GroupActions(newEntry: newEntry, editGroup: editGroup, isEditable: isEditable) }
 }
 
 /// What a group's menu does.
 private struct GroupActions {
     let newEntry: (UUID) -> Void
     let editGroup: (UUID) -> Void
+    let isEditable: (UUID) -> Bool
 }
 
 /// One group's rows, in the order `DatabaseOutline.rows` gives: subgroups (expandable), entries, the recycle bin.
@@ -76,8 +79,13 @@ private struct GroupRows: View {
                     Label(child.name, systemImage: KadbixSymbol.group.name)
                         .contextMenu {
                             if let actions {
-                                Button("New Entry", systemImage: KadbixSymbol.add.name) { actions.newEntry(child.id) }
-                                Button("Edit Group", systemImage: KadbixSymbol.edit.name) { actions.editGroup(child.id) }
+                                if actions.isEditable(child.id) {
+                                    Button("New Entry", systemImage: KadbixSymbol.add.name) { actions.newEntry(child.id) }
+                                    Button("Edit Group", systemImage: KadbixSymbol.edit.name) { actions.editGroup(child.id) }
+                                } else {
+                                    // Said, not hidden: the user sees why this group has no edit (review of #211).
+                                    Text("This group, or one above it, shares its identifier with another group: it cannot be edited here.")
+                                }
                             }
                         }
                 }

@@ -25,3 +25,17 @@ struct EditorValueTests {
         #expect(TagList.split("  ").isEmpty)
     }
 }
+
+/// Review of #211 (CodeRabbit): a timestamp the reader accepts at the edge of `Int64` reads as a date without trapping;
+/// the reader keeps any binary `TDateTime` (XMLValue), and the detail and the editor convert stored times.
+@Suite("Timestamp edges")
+struct TimestampEdgeTests {
+    @Test("Int64.min and Int64.max read as dates far in the past and the future, in order, without overflow")
+    func extremes() {
+        let low = KDBXTimestamp(secondsSinceYearOne: .min).date
+        let high = KDBXTimestamp(secondsSinceYearOne: .max).date
+        #expect(low < Date.distantPast)
+        #expect(high > Date.distantFuture)
+        #expect(KDBXTimestamp(secondsSinceYearOne: 63_113_904_000).date == Date(timeIntervalSinceReferenceDate: 0))
+    }
+}

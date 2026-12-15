@@ -65,6 +65,11 @@ final class UnlockModel {
     /// Bumped by every edit. An edit that keeps every title gives an outline equal to the last one (rows compare by
     /// title), which observers of `phase` are not told about: screens that show an entry read this (review of #211).
     private(set) var revision = 0
+    /// UUIDs of the open database an edit cannot be sure to reach (`Database.uneditableUUIDs`): those more than one
+    /// group, or more than one entry, has, and everything below such a group. The edit lookups would resolve them to
+    /// one object, maybe not the row the user chose, or to none, so they are read-only (review of #211). Computed on
+    /// open and after each edit, so a screen asks without walking the tree.
+    private(set) var uneditableUUIDs: Set<UUID> = []
     var password = ""
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
@@ -163,6 +168,7 @@ final class UnlockModel {
                 rememberedKeyFileMissing = false
                 heldRememberedKeyFile = nil
                 self.database = database
+                uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
                 opens += 1
                 phase = .opened(DatabaseOutline(database: database))
@@ -190,6 +196,7 @@ final class UnlockModel {
         biometricCandidate = nil
         // Unsaved edits go with the database (saving is LOT-041, #40): the vault screen says so before the user locks.
         database = nil
+        uneditableUUIDs = []
         hasUnsavedChanges = false
         phase = fileURL == nil ? .noFile : .locked
         // An unlock cancelled while a remembered key file arrived: offer it now.
@@ -227,19 +234,30 @@ final class UnlockModel {
 
     // MARK: Edits (LOT-040 part 2)
 
-    /// A draft of an entry of the open vault; nil when locked or when the entry is not there ("Entry Not Available").
+    /// Whether the object with this UUID can be edited: the vault is open, the UUID names one object of its kind, and no
+    /// group above it has a repeated UUID.
+    func isEditable(_ id: UUID) -> Bool {
+        database != nil && !uneditableUUIDs.contains(id)
+    }
+
+    /// A draft of an entry of the open vault; nil when locked, when the entry is not there ("Entry Not Available"),
+    /// or when it is not editable (`isEditable`).
     func entryDraft(_ id: UUID) -> EntryDraft? {
-        database.flatMap { EntryDraft(editing: id, in: $0) }
+        guard isEditable(id) else { return nil }
+        return database.flatMap { EntryDraft(editing: id, in: $0) }
     }
 
-    /// A blank draft of a new entry in the group `parent` (EntryDraft: default user name, the vault's protection).
+    /// A blank draft of a new entry in the group `parent` (EntryDraft: default user name, the vault's protection); nil
+    /// when the group is not editable (the entry could land in another group with that UUID, or nowhere).
     func newEntryDraft(in parent: UUID) -> EntryDraft? {
-        database.map { EntryDraft(newEntryIn: parent, of: $0) }
+        guard isEditable(parent) else { return nil }
+        return database.map { EntryDraft(newEntryIn: parent, of: $0) }
     }
 
-    /// A group of the open vault, as stored.
+    /// A group of the open vault, as stored, for its editor; nil when it is not editable.
     func group(_ id: UUID) -> Group? {
-        database?.group(id)
+        guard isEditable(id) else { return nil }
+        return database?.group(id)
     }
 
     /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
@@ -267,6 +285,7 @@ final class UnlockModel {
     /// An edit was applied: the outline shows it and the vault is marked as not saved.
     private func commit(_ database: Database) {
         self.database = database
+        uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true
         revision += 1
         phase = .opened(DatabaseOutline(database: database))

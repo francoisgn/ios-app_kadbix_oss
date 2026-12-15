@@ -64,7 +64,18 @@ struct EntryScreen: View {
     let id: UUID
 
     var body: some View {
-        EntryDetailView(detail: session.entryDetail(id), edit: { session.entryEditor(id) })
+        let detail = session.entryDetail(id)
+        let editable = session.canEditEntry(id)
+        let edit: (() -> EntryEditorModel?)? = editable ? { session.entryEditor(id) } : nil
+        EntryDetailView(detail: detail, edit: edit)
+            .safeAreaInset(edge: .bottom) {
+                // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
+                if detail != nil && !editable {
+                    Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .padding()
+                }
+            }
     }
 }
 
@@ -93,6 +104,7 @@ struct VaultScreen: View {
                     ToolbarItem(placement: .primaryAction) {
                         // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
+                            .disabled(!model.isEditable(outline.id))
                     }
                     ToolbarItem(placement: .primaryAction) {
                         Button("Lock", systemImage: KadbixSymbol.lock.name) {
@@ -133,7 +145,8 @@ struct VaultScreen: View {
         case .opened(let outline):
             DatabaseOutlineView(
                 outline: outline, hasUnsavedChanges: model.hasUnsavedChanges,
-                newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) })
+                newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
+                isEditable: { model.isEditable($0) })
         }
     }
 }

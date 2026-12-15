@@ -54,9 +54,9 @@ public struct KDBXTimestamp: Hashable, Comparable, Sendable {
         self.secondsSinceYearOne = secondsSinceYearOne
     }
 
-    /// The same instant as a `Date`.
+    /// The same instant as a `Date`; in `Double`, so any stored value converts without overflow (review of #211).
     public var date: Date {
-        Date(timeIntervalSinceReferenceDate: TimeInterval(secondsSinceYearOne - Self.secondsToReferenceDate))
+        Date(timeIntervalSinceReferenceDate: TimeInterval(secondsSinceYearOne) - TimeInterval(Self.secondsToReferenceDate))
     }
 
     public static func < (lhs: Self, rhs: Self) -> Bool { lhs.secondsSinceYearOne < rhs.secondsSinceYearOne }

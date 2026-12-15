@@ -142,8 +142,12 @@ struct EntryEditorView: View {
             Toggle("Expires", isOn: Binding(get: { model.draft.expires }, set: { model.setExpires($0) }))
             if model.draft.expires {
                 DatePicker("Expiry Date", selection: Binding(
-                    get: { model.draft.expiryTime?.date ?? .now },
+                    get: { model.expiryPickerDate ?? .now },
                     set: { model.draft.expiryTime = KDBXTimestamp($0) }))
+                if model.hasUnreadableExpiry {
+                    Text("The stored expiry date cannot be shown. Pick a date to replace it.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             if model.issues.contains(.expiryWithoutDate) { issueTexts([.expiryWithoutDate]) }
         } footer: {

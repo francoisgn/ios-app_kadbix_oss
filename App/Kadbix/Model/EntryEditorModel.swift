@@ -127,6 +127,21 @@ final class EntryEditorModel {
         draft.expires = expires
     }
 
+    /// The stored expiry date as the picker can show it: nil when it is outside the years 1 to 9999 the format's dates
+    /// cover (XSD `TDateTime`; a binary value can hold any `Int64`, review of #211). The picker then starts at now
+    /// and the editor says the stored date cannot be shown; nothing changes until the user picks.
+    var expiryPickerDate: Date? {
+        guard let stamp = draft.expiryTime, Self.pickableSeconds.contains(stamp.secondsSinceYearOne) else { return nil }
+        return stamp.date
+    }
+
+    /// Expires is on with a stored date the picker cannot show.
+    var hasUnreadableExpiry: Bool { draft.expires && draft.expiryTime != nil && expiryPickerDate == nil }
+
+    /// 0001-01-01 to 9999-12-31 23:59:59 UTC in seconds since year one: 3 652 059 days of the proleptic Gregorian
+    /// calendar (the range of the XSD's `xs:dateTime` years KeePass writes).
+    static let pickableSeconds: ClosedRange<Int64> = 0...(3_652_059 * 86_400 - 1)
+
     /// "Add Field": a new, plain custom field with an empty name (the name is asked for inline).
     func addCustomField() {
         draft.customFields.append(EntryDraft.CustomField(key: "", text: "", isProtected: false))

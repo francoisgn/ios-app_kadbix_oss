@@ -166,12 +166,20 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **Group editor** (`GroupEditorModel`, `GroupEditorView`, in a sheet from the group row's menu): name, notes, tags,
   written over the group as it is now through LOT-014 `update(_ group:now:)`.
   - Text is compared by its bytes, in the change check and in the stale check: another Unicode form is a change.
+    Tags are compared as the group would store them (`tagList` drops a repeat in another Unicode form), so typing
+    a tag twice is not a change (review of #211).
   - A change made elsewhere to these fields reloads the editor.
   - Text the file cannot store (`Group.unwritableFields`, the writer's `canWrite`, #212) is shown under its field
     and keeps Done disabled.
   - No group draft: these three fields need none.
   - The top group has no row, so it cannot be edited yet (#213).
 - **Recycle bin**: no menu inside it, so no new entry and no group edit there.
+- **Repeated UUIDs** (a file where two groups, or two entries, share a UUID; `Database.uneditableUUIDs`): such a
+  group or entry, and every group and entry below such a group, is shown but read-only (no New Entry, no Edit Group,
+  no Edit; a line says why), since an edit by UUID could change the other one or miss. Entries are read over the
+  whole tree (`Database.firstEntry`), as the outline lists them. Review of #211.
+- **Expiry date out of the picker's range** (before year 1 or after 9999): the picker starts from now and a line says
+  the stored date cannot be shown; `KDBXTimestamp.date` converts any stored value without overflow (review of #211).
 - **Outline ids**: `OutlineRowID` = kind + UUID + occurrence (unique when a file repeats a UUID). A group keeps its
   expanded state when rows are inserted or removed (note from the review of #118, on #39).
 
@@ -314,8 +322,10 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - group text compared by bytes;
   - no unlock over an open vault.
 - `OutlineRowIDTests`: ids stable on insertion; repeated UUIDs unique.
-- Engine (Linux): `EditorValueTests` (a date to a timestamp; tag splitting) and `GroupTextCheckTests` (the group
-  check, which agrees with the save).
+- `ReviewRound3Tests`: an entry below a repeated group is shown and read-only; repeated group and entry UUIDs, and a
+  group below a repeated one, are read-only; group tags compared as stored; an expiry the picker cannot show.
+- Engine (Linux): `EditorValueTests` (a date to a timestamp; tag splitting; extreme timestamps), `GroupTextCheckTests`
+  (the group check, which agrees with the save) and `DatabaseReadLookupTests` (`firstEntry`, `repeatedUUIDs`, `uneditableUUIDs`).
 
 ## Pending
 - **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
