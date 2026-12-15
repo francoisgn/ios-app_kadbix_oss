@@ -25,6 +25,7 @@ final class MemoryVaultFile: VaultFile {
     var replaceFailure: VaultStorageError?
     var accessFailure: VaultStorageError?
     private(set) var log: [String] = []
+    private let lock = NSLock()
     private var inside = false
     private var reads = 0
     private var replaces = 0
@@ -41,6 +42,9 @@ final class MemoryVaultFile: VaultFile {
 
     func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
         if let accessFailure { throw .access(accessFailure) }
+        // A real lock, as a file coordinator is: a second writer waits here until the first leaves.
+        lock.lock()
+        defer { lock.unlock() }
         log.append("begin")
         inside = true
         defer {
@@ -91,7 +95,13 @@ final class MemoryBackupStore: VaultBackupStore {
         return backup
     }
 
+    /// Called on each `list()` with its 0-based count, before the listing (to interleave another writer).
+    var onList: ((Int) -> Void)?
+    private var lists = 0
+
     func list() throws(VaultStorageError) -> [VaultBackup] {
+        defer { lists += 1 }
+        onList?(lists)
         if let listFailure { throw listFailure }
         return items.map(\.backup)
     }

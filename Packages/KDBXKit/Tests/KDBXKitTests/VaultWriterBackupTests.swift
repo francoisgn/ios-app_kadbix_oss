@@ -138,4 +138,55 @@ struct VaultWriterBackupTests {
         #expect(result.retentionFailure == .unavailable)
         #expect(result.expiredBackups.isEmpty)
         #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 3)
-    }}
+    }
+    @Test("Two saves of one vault: the retention runs inside the exclusive access; a save's backup is never removed by another save")
+    func overlappingSaves() throws {
+        // Writer A (clock 100) saves; while it applies its retention, writer B (clock moved back: 99) starts a save of
+        // the same vault. With the retention outside the access, B would run whole in that gap and A's retention
+        // (count 1, B's backup the older) would remove the backup B returns.
+        let vault = try Opened()
+        let retention = BackupRetention(maximumCount: 1)
+        let shared = Shared(vault)
+        let finished = DispatchSemaphore(value: 0)
+        vault.backups.onList = { count in
+            // A's second listing is its retention's (the first is its backup step).
+            guard count == 1 else { return }
+            vault.backups.onList = nil
+            let expected = vault.file.fingerprint
+            shared.startedB = true
+            Thread {
+                shared.resultB = Result { () throws(VaultWriteError) in
+                    try shared.vault.writer(retention: retention, now: Date(timeIntervalSince1970: 99))
+                        .save(shared.databaseB, key: shared.vault.key, expected: expected)
+                }
+                finished.signal()
+            }.start()
+            // B waits for the access while A holds it; if it could run in this gap, it finishes well within the delay.
+            if finished.wait(timeout: .now() + 2) == .success { finished.signal() }
+        }
+        let resultA = try vault.writer(retention: retention, now: Date(timeIntervalSince1970: 100))
+            .save(vault.edited, key: vault.key, expected: vault.expected)
+        // Bounded waits: a writer that never lists twice, or a B that never ends, fails the test instead of hanging it.
+        try #require(shared.startedB, "A's retention never listed the backups")
+        try #require(finished.wait(timeout: .now() + 60) == .success, "B did not finish")
+        let resultB = try #require(shared.resultB).get()
+        // Both backups stay: A's is the newest by date, B's is the one B just made.
+        #expect(vault.backups.items.map(\.backup) == [resultA.backup, resultB.backup])
+        #expect(resultB.expiredBackups.isEmpty)
+        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 4)
+    }
+
+    /// What the second writer's thread uses and gives back (the doubles are not `Sendable`; the access serialises them).
+    final class Shared: @unchecked Sendable {
+        let vault: Opened
+        let databaseB: Database
+        var startedB = false
+        var resultB: Result<VaultWriteResult, VaultWriteError>?
+        init(_ vault: Opened) {
+            self.vault = vault
+            var database = vault.edited
+            database.root.entries.append(KDBXSaveTests.entry("from B"))
+            databaseB = database
+        }
+    }
+}

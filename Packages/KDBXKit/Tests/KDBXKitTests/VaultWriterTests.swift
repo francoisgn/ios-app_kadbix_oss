@@ -172,15 +172,21 @@ struct VaultWriterTests {
         let vault = try Opened()
         vault.file.writeBehaviour = .corrupts
         #expect(throws: VaultWriteError.readBack(.mismatch(previousIntact: false))) { try vault.save() }
-        #expect(vault.file.contents != vault.original)
+        // Not untouched: the file keeps what the failed restore left, the previous bytes garbled by this provider.
+        #expect(vault.file.contents == Data(vault.original.reversed()))
         #expect(vault.backups.items.map(\.contents) == [vault.original])
     }
 
-    @Test("(f) The read-back itself fails: typed; the backup holds the previous file")
+    @Test("(f) The read-back itself fails: typed; the file holds what the replace wrote, the backup the previous file")
     func readBackUnreadable() throws {
         let vault = try Opened()
         vault.file.readFailures = [1: .unavailable]
         #expect(throws: VaultWriteError.readBack(.unreadable(.unavailable))) { try vault.save() }
+        // Not untouched: the replace landed (this double stores the bytes), only reading it back failed; nothing is
+        // put back blindly over a file that could not be read.
+        #expect(vault.file.log == ["begin", "read", "replace", "read", "end"])
+        #expect(vault.file.contents != vault.original)
+        #expect(ModelDump.text(try KDBXDatabase.open(vault.file.contents, key: vault.key)) == ModelDump.text(vault.edited))
         #expect(vault.backups.items.map(\.contents) == [vault.original])
     }
 }

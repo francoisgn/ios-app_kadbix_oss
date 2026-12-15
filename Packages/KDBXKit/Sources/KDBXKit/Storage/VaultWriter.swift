@@ -35,11 +35,13 @@ public struct VaultWriter {
         } catch {
             throw .serialization(error)
         }
-        let (fingerprint, backup) = try file.withExclusiveAccess { () throws(VaultWriteError) in
-            try replace(with: contents, expected: expected)
+        // The retention runs inside the same access: two saves of one vault never interleave, so one save's retention
+        // cannot remove the backup another save is about to return (CodeRabbit on #208).
+        return try file.withExclusiveAccess { () throws(VaultWriteError) in
+            let (fingerprint, backup) = try replace(with: contents, expected: expected)
+            let (expired, failure) = applyRetention(keeping: backup)
+            return VaultWriteResult(fingerprint: fingerprint, backup: backup, expiredBackups: expired, retentionFailure: failure)
         }
-        let (expired, failure) = applyRetention(keeping: backup)
-        return VaultWriteResult(fingerprint: fingerprint, backup: backup, expiredBackups: expired, retentionFailure: failure)
     }
 
     /// Steps (c) to (f), inside the exclusive access.
@@ -121,8 +123,8 @@ public struct VaultWriter {
         }
     }
 
-    /// Removes the backups the retention expires, never `backup` (the one this save made). A failure here does not
-    /// undo a save that landed: it is reported.
+    /// Removes the backups the retention expires, never `backup` (the one this save made), still inside the exclusive
+    /// access. A failure here does not undo a save that landed: it is reported.
     private func applyRetention(keeping backup: VaultBackup) -> ([VaultBackup], VaultStorageError?) {
         var removed: [VaultBackup] = []
         do {
