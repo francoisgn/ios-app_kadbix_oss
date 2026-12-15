@@ -13,7 +13,7 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 | Part | Content | Where | PR |
 |---|---|---|---|
 | 1 | `EntryDraft`: a draft of an entry (or of a new one), validated, applied through the LOT-014 edits | engine, Linux | `lot/entry-edit-1` |
-| 2 | SwiftUI entry editor and group editor; the generator sheet on the password field | app, `compile-check` draft | next |
+| 2 | SwiftUI entry editor and group editor; the generator sheet on the password field | app, `compile-check` draft | #211 (`lot/entry-edit-2`) |
 | 3 | Hand-off to the LOT-041 save (verify, backup, coordinated replace, read back) | app + storage | after #40 |
 | later | Icon picker, attachments (add, rename, remove), history view and restore | engine API exists (LOT-014 part 2) | issues to file |
 
@@ -121,28 +121,57 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - **Field order**: added standard fields come after the stored fields, in standard order, then the added custom
     fields in draft order. The draft does not reorder stored fields.
 
-## Behaviour (part 2: app, outline for its own spec update)
+## Behaviour (part 2: app, PR #211)
+- **Where the database lives**: `UnlockModel` keeps the opened `Database` (the opener returns it) and builds the
+  outline from it. An edit applies to that `Database` in memory, rebuilds the outline, bumps `revision` and sets
+  `hasUnsavedChanges`. Reopening an open vault is refused, so it never drops the edits. The session handles each open
+  once (`opens`), so an edit does not re-record the vault as opened.
+- **Not saved, said** (until part 3): the vault's list opens with a "Not Saved" section ("Your changes stay only
+  until this vault locks. This version cannot save them to the file yet."). Lock with unsaved edits asks first
+  ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault and auto-lock still drop them without asking:
+  part 3 saves them.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
-  - an **Edit** button in the navigation bar of the entry detail (SwiftUI `EditButton` or a `.primaryAction`
-    "Edit"), then Done and Cancel, as in Apple Contacts and Passwords;
-  - a tap on a field's value copies it (expiring, local-only clipboard); editing is reached only through the Edit
-    button (decision `entry.tap_action`, #167);
-  - a hidden value is revealed for 30 s by default, the toggle mode being a Settings choice. It is hidden again when
-    the entry closes, the vault locks or closes, or the app leaves the foreground (decision `entry.reveal_default`,
-    #167). The editor follows the same rule for its protected fields.
-- **Editor**: the entry editor binds to an `EntryDraft`.
-  - Done is enabled when `hasChanges` and `validate()` is empty; issues show next to their field.
-  - Cancel with changes asks to discard them.
-  - A new entry starts from `EntryDraft(newEntryIn:of:)`.
-- **Generator**: a button next to the password field opens
-  `GeneratorView(model: GeneratorModel(), purpose: .use { password in … })` in a sheet. "Use Password" sets
-  `draft.password.text` (#97, comment of 2026-12-07 on #39).
-- **Group editor**: name, notes, tags, through LOT-014 `update(_ group:now:)`. A group draft is added only if that
-  screen needs more than these fields.
-- **Outline ids**: `OutlineRow.id` becomes stable, kind + UUID, with a disambiguator when a file repeats a UUID. This
-  keeps the expanded state on the right group once rows can be inserted or removed (note from the review of #118, on
-  #39).
-- **On `.entryChanged`**: the editor reloads the entry and says it changed. It never overwrites.
+  - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the
+    detail's place in the same screen, with Cancel and Done and no Back button, as in Apple Contacts and Passwords;
+  - a tap on a field's value still copies it (decision `entry.tap_action`, #167);
+  - the entry screen (`EntryScreen`) reads the entry from the `Database` after `revision`, so an edit that keeps the
+    title (the outline then stays equal) still redraws it: the detail never shows, or copies, an old value.
+- **New entry**: "New Entry" (+) in the vault's toolbar for the top group, and in a group row's context menu for that
+  group. The editor opens in a sheet (a form sheet on iPad) from `EntryDraft(newEntryIn:of:)`; the password starts
+  empty (`entry.new_password_empty`, #206).
+- **Entry editor** (`EntryEditorModel`, `EntryEditorView`):
+  - every draft field, each with its name above it. Protected values are secure fields with Show and Hide. A shown
+    value is hidden again when the editor goes or the app leaves the foreground.
+  - The 30 s reveal (decision `entry.reveal_default`) is **deferred to #167**, which builds it for the detail and the
+    editor together. Until then the editor keeps this toggle.
+  - custom fields: add, rename, swipe to delete, protect; multi-line values;
+  - tags typed as text, split by the engine's `TagList`; expiry as a toggle and a date picker. Expiry turned on with
+    no date starts at now; turned off again, that seeded date goes, so on then off is no change;
+  - no automatic capitalisation on the user name, the password, the URL, custom keys and values, and tags;
+  - every `EntryDraftIssue` under its field, in English and French; issues and `hasChanges` are worked out once per
+    change of the draft;
+  - a value that is not text shows "Binary value, not shown" with Clear (`clear()`); no text field is bound to it.
+- **Done and Cancel** (`EditorChrome`, shared by both editors): Done is enabled when the draft has changes and no
+  issue. Cancel with changes asks ("Discard Changes" / "Keep Editing"). A sheet with changes is not swiped away.
+- **When Done is refused** (`EditorNotice`, an alert):
+  - `.entryChanged`, or a group changed elsewhere: the editor reloads and says so. It never overwrites;
+  - entry or group gone: nothing changed, the editor closes;
+  - `.inRecycleBin`: nothing changed, the editor closes. Nothing is retried. Restoring from the bin, or moving the
+    entry to another group, waits for #213;
+  - anything else: nothing changed, the editor stays.
+- **Generator**: a button next to the password opens `GeneratorView(model:purpose: .use { … })` in a sheet. "Use
+  Password" sets `draft.password.text` (#97, comment of 2026-12-07 on #39).
+- **Group editor** (`GroupEditorModel`, `GroupEditorView`, in a sheet from the group row's menu): name, notes, tags,
+  written over the group as it is now through LOT-014 `update(_ group:now:)`.
+  - Text is compared by its bytes, in the change check and in the stale check: another Unicode form is a change.
+  - A change made elsewhere to these fields reloads the editor.
+  - Text the file cannot store (`Group.unwritableFields`, the writer's `canWrite`, #212) is shown under its field
+    and keeps Done disabled.
+  - No group draft: these three fields need none.
+  - The top group has no row, so it cannot be edited yet (#213).
+- **Recycle bin**: no menu inside it, so no new entry and no group edit there.
+- **Outline ids**: `OutlineRowID` = kind + UUID + occurrence (unique when a file repeats a UUID). A group keeps its
+  expanded state when rows are inserted or removed (note from the review of #118, on #39).
 
 ## Behaviour (part 3: save hand-off)
 - **Path**: `apply` changes the in-memory `Database`. The app then saves it through LOT-041 (#40): verify, backup,
@@ -255,8 +284,40 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     accepted on a binary value, `Value ==` canonical, stored tags not normalised, a key issue reported as a value
     one): all killed but the equivalent one.
 
+### Part 2 (app, Swift Testing; run on the Mac)
+- `EntryEditorTests`:
+  - Done and Cancel enablement; a change set back;
+  - custom key issues;
+  - Done applies (outline, password, tags, history, not saved);
+  - a lock drops the edits;
+  - a stale draft reloads;
+  - an entry that is gone;
+  - a new entry;
+  - tags as a set;
+  - expiry seeded, then taken back; a stored date kept.
+- `EntryEditorEdgeTests`:
+  - an untrimmed key and an unwritable tag;
+  - a binary value cleared and saved;
+  - a new entry in the bin refused.
+- `GroupEditorTests`:
+  - rename, notes and tags as a set;
+  - a stale group reloads;
+  - a group that is gone;
+  - the session's editors dropped on lock;
+  - an edit is not an open.
+- `EditRefreshTests`:
+  - a password-only edit notifies the entry screen;
+  - group text the file cannot store is refused (#212);
+  - group text compared by bytes;
+  - no unlock over an open vault.
+- `OutlineRowIDTests`: ids stable on insertion; repeated UUIDs unique.
+- Engine (Linux): `EditorValueTests` (a date to a timestamp; tag splitting) and `GroupTextCheckTests` (the group
+  check, which agrees with the save).
+
 ## Pending
-- **Part 2**: the app editors (compile-check, then the Mac), with screenshots.
+- **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
+- **30 s reveal** in the editor and the detail: #167.
+- **Top group editing, restore from the bin, moving an entry**: #213.
 - **Part 3**: waits for LOT-041 (#40).
 - **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in
   Unicode normal form (black-box, LOT-015 #24).
