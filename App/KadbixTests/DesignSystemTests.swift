@@ -55,18 +55,48 @@ struct DesignSystemTests {
         }
     }
 
-    @MainActor
-    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
+    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131, #193)")
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
-        // One group in the primary placement holds the three, each a ToolbarIcon drawn larger (owner F9: "plus gros").
-        // The font is what the bar honours; `.imageScale` had no visible effect (Fable review of #141, measured).
+        // One group in the primary placement holds the three (owner F9, #131), each at the system size (#222).
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
-        #expect(try Self.count(#"ToolbarIcon\(title: "[^"]+", symbol: \.(sort|openVault|generator)\)"#, in: text) == 3)
-        // The body applies it: without `.font(Self.font)` the glyphs fall back to the bar's size (review round 2).
-        #expect(try Self.count(#"\.font\(Self\.font\)"#, in: text) == 1)
-        #expect(ToolbarIcon.font == .title2)
+        let item = #"(Button|Menu)\("(Sort|Open Vault|Generator)", systemImage: KadbixSymbol\.(sort|openVault|generator)\.name"#
+        #expect(try Self.count(item, in: text) == 3)
+    }
+
+    /// The body of every `.toolbar { … }` of a source, comments removed, its braces matched.
+    static func toolbars(in text: String) throws -> [Substring] {
+        let code = text.replacing(try Regex(#"/\*[\s\S]*?\*/"#), with: "").replacing(try Regex(#"//[^\n]*"#), with: "")
+        return try code.matches(of: Regex(#"\.toolbar\s*\{"#)).map { match in
+            var depth = 1
+            var end = match.range.upperBound
+            while depth > 0, end < code.endIndex {
+                if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+                end = code.index(after: end)
+            }
+            return code[match.range.upperBound..<end]
+        }
+    }
+
+    @Test("Every toolbar symbol takes the system's default size: a titled button, no size override (owner, #222)")
+    func toolbarSymbolsSystemSize() throws {
+        // Owner decision ui.toolbar_symbol_size (docs/DECISIONS.md), reversing F9's "plus gros" (#131): one size on every
+        // screen, the bar's own. A size modifier in a toolbar is refused; so is a custom label (`Button { } label:`,
+        // `Button(action:) { }`, `Menu { } label:`), where a size could hide in another view (ToolbarIcon, #141).
+        let size = #"\.(font|imageScale|controlSize|dynamicTypeSize)\s*\("#
+        let customLabel = #"\b(Button|Menu)\s*(\{|\(\s*(action|role|primaryAction)\s*:)|\blabel\s*:\s*\{"#
+        var seen: [String] = []
+        for (name, text) in try Self.sources() {
+            for toolbar in try Self.toolbars(in: text) {
+                seen.append(name)
+                #expect(try Self.count(size, in: String(toolbar)) == 0, "\(name): a size modifier in a toolbar")
+                #expect(try Self.count(customLabel, in: String(toolbar)) == 0, "\(name): a custom label in a toolbar")
+            }
+        }
+        for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
+            #expect(seen.contains { $0.hasSuffix(screen) }, "the scan reads the toolbar of \(screen)")
+        }
     }
 
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
