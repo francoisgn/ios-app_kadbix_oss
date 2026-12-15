@@ -21,7 +21,7 @@ extension Database {
     }
 
     /// Removes the custom icons no group, entry or history item (at any depth) uses and returns their UUIDs in
-    /// `Meta/CustomIcons` order. Each is logged in `DeletedObjects` only when the next save writes 4.1
+    /// `Meta/CustomIcons` order, each once. Each is logged in `DeletedObjects` only when the next save writes 4.1
     /// (`writesKDBX41`): logging a deleted icon is 4.1 (docs/specs/README.md §3), and a 4.0 file stays 4.0 (G8).
     @discardableResult
     public mutating func removeUnusedCustomIcons(now: KDBXTimestamp) -> [UUID] {
@@ -32,7 +32,8 @@ extension Database {
                 if let icon = item.customIconUUID { used.insert(icon) }
             }
         }
-        let unused = meta.customIcons.map(\.uuid).filter { !used.contains($0) }
+        // Once each: a malformed file can hold one UUID twice in `Meta/CustomIcons` (#196).
+        let unused = Self.firstOccurrences(meta.customIcons.map(\.uuid).filter { !used.contains($0) })
         guard !unused.isEmpty else { return [] }
         meta.customIcons.removeAll { !used.contains($0.uuid) }
         if writesKDBX41 {
@@ -69,6 +70,13 @@ extension Database {
     /// released, so it stays (KDBX-NOTES G6); a deleted attachment does not stay in the file.
     mutating func release(_ refs: Set<Int>) {
         releasedBinaries.formUnion(refs.filter { binaries.indices.contains($0) })
+    }
+
+    /// `uuids` without repeats, each at its first place. A malformed file can hold one UUID twice (two icons, two
+    /// objects of a tree); a second `DeletedObject` row for it would log the same deletion again (#196).
+    static func firstOccurrences(_ uuids: some Sequence<UUID>) -> [UUID] {
+        var seen = Set<UUID>()
+        return uuids.filter { seen.insert($0).inserted }
     }
 
     // MARK: Walks

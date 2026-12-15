@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import Foundation
 #if canImport(CryptoKit)
 import CryptoKit
 #else
@@ -71,6 +72,11 @@ extension CryptoBackend {
 
     /// SHA-256 (FIPS 180-4 §6.2).
     static func sha256(_ data: [UInt8]) -> [UInt8] {
+        Array(SHA256.hash(data: data))
+    }
+
+    /// SHA-256 (FIPS 180-4 §6.2) of bytes where they lie, without a copy into an array (a whole vault file).
+    static func sha256(of data: Data) -> [UInt8] {
         Array(SHA256.hash(data: data))
     }
 

@@ -215,4 +215,25 @@ struct DatabaseEditPoolTests {
         #expect(copy.binaries.map(\.content) == [[1]])
         #expect(Self.refs(copy, tree.entryA) == [0, -1])
     }
+
+    @Test("A released binary before one only a nested history item holds is dropped; the nested reference is renumbered")
+    func nestedHistoryRenumbered() throws {
+        // CodeRabbit on #192: fails if the save skips compaction or the remap of a history item's own history.
+        var tree = Self.pool([[1], [2]])
+        try Assets.attach(&tree, tree.rootEntry, [0])
+        var entry = try #require(tree.database.entry(tree.entryA))
+        var nested = entry
+        nested.binaries = [EntryBinary(key: "nested", ref: 1)]
+        var outer = entry
+        outer.history = [nested]
+        entry.history = [outer]
+        tree.database.replaceForTest(entry)
+        _ = try tree.database.deleteEntry(tree.rootEntry, recycleBinName: "Bin", now: Self.now)
+
+        let reopened = try Self.saved(tree.database)
+        #expect(reopened.binaries.map(\.content) == [[2]])
+        let item = try #require(reopened.entry(tree.entryA)?.history.first?.history.first)
+        #expect(item.binaries.map(\.ref) == [0])
+        #expect(item.binaries.first.flatMap(reopened.binary)?.content == [2])
+    }
 }
