@@ -94,15 +94,19 @@ struct GeneratorModelTests {
         model.regenerate()
         #expect(model.reservedValue == password)
         // A random value is drawn without break opportunities, like its template; copy and VoiceOver keep the value.
-        #expect(model.displayed("a-b") == GeneratorLayout.withoutLineBreaks("a-b"))
+        #expect(model.generated.display == GeneratorLayout.withoutLineBreaks(model.generated.value))
         model.mode = .passphrase
+        // A space splits the value back into its words unambiguously (four EFF words hold a hyphen).
+        model.passphrase.separator = " "
         let longest = try WordList.effLarge().longestWordLength
         let passphrase = GeneratorLayout.longestPassphrase(model.passphrase, longestWordLength: longest)
         #expect(model.reservedValue == passphrase)
         model.passphrase.wordCount = PassphraseOptions.wordCountRange.lowerBound
         model.regenerate()
         #expect(model.reservedValue == passphrase)
-        #expect(model.displayed("a-b") == "a-b", "a passphrase breaks between its words")
+        let words = model.generated.value.split(separator: " ").map(String.init)
+        #expect(model.generated.display == GeneratorLayout.passphraseDisplay(words, separator: " "),
+                "a passphrase breaks only between its words")
     }
 }
 

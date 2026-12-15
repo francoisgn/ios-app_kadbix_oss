@@ -17,9 +17,8 @@ struct GeneratorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var copied = false
-    /// The value area's natural height, measured at accessibility text sizes to cap it (#219).
+    /// The value area's natural height, measured to cap it (#219).
     @State private var valueHeight: CGFloat = 0
 
     var body: some View {
@@ -78,37 +77,47 @@ struct GeneratorView: View {
         }
     }
 
+    /// The value's font, shared with its template and with the hosted layout test (#219).
+    static let valueFont = Font.system(.title3, design: .monospaced)
+
     /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
-    /// that no length, word count or Regenerate moves what lies below. At accessibility text sizes 128 characters can
-    /// be taller than the screen: the area is then capped at half the visible height and scrolls inside.
-    @ViewBuilder private var valueArea: some View {
-        if typeSize.isAccessibilitySize {
-            // A copy for the frame's closure, which may run outside the view's body.
-            let natural = valueHeight
-            ScrollView {
-                generatedValue
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
-            }
-            .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
-        } else {
+    /// that no length, word count or Regenerate moves what lies below. At large text sizes that room can be taller than
+    /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height and scrolls
+    /// inside; below the cap it is the template's height and does not scroll.
+    private var valueArea: some View {
+        // A copy for the frame's closure, which may run outside the view's body.
+        let natural = valueHeight
+        return ScrollView {
             generatedValue
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .containerRelativeFrame(.vertical) { length, _ in min(length / 2, natural) }
     }
 
     private var generatedValue: some View {
-        ZStack(alignment: .topLeading) {
-            // The template: laid out like the value, never seen nor read.
-            Text(verbatim: model.reservedValue)
-                .hidden()
-                .accessibilityHidden(true)
+        Self.reserving(model.reservedValue) {
             // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
-            Text(verbatim: model.displayed(Self.shown(model.generated.value, phase: scenePhase)))
+            // Drawn with word joiners (`display`), read and copied without them (`value`).
+            Text(verbatim: Self.shown(model.generated.display, phase: scenePhase))
                 .privacySensitive()
                 .speechSpellsOutCharacters(model.mode == .random)
                 .accessibilityLabel(Text("Generated password"))
                 .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
         }
-        .font(.system(.title3, design: .monospaced))
+    }
+
+    /// `value` at the top of the room `template` takes, both in the value's font: the area is as tall as the taller of
+    /// the two, the template (#219). Static so that `GeneratorValueLayoutTests` measures this very layout.
+    static func reserving<Value: View>(_ template: String, @ViewBuilder value: () -> Value) -> some View {
+        ZStack(alignment: .topLeading) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: template)
+                .hidden()
+                .accessibilityHidden(true)
+            value()
+        }
+        .font(valueFont)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 

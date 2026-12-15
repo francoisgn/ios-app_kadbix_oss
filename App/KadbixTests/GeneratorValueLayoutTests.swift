@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: MPL-2.0
+#if os(iOS)
+import KDBXKit
+import SwiftUI
+import Testing
+import UIKit
+@testable import Kadbix
+
+/// The generator's value area, rendered for real (#219): the height its template reserves holds every value of the
+/// mode, so nothing below moves. The evidence that the renderer honours the word joiner (U+2060), which the engine's
+/// wrap model only assumes: if it is ignored, `joinerHonoured` fails.
+@MainActor
+@Suite("Generator value layout (rendered)", .timeLimit(.minutes(1)))
+struct GeneratorValueLayoutTests {
+    static let sizes: [DynamicTypeSize] = [.large, .accessibility5]
+    static let widths: [CGFloat] = [300, 350]
+
+    /// The height SwiftUI gives `view` at this width.
+    static func height(of view: some View, width: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        let host = UIHostingController(rootView: view.dynamicTypeSize(size))
+        return host.sizeThatFits(in: CGSize(width: width, height: .greatestFiniteMagnitude)).height
+    }
+
+    /// The height of one string in the value's font.
+    static func height(_ text: String, width: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        height(of: Text(verbatim: text).font(GeneratorView.valueFont), width: width, size: size)
+    }
+
+    /// The generator's own layout: `value` over the hidden `template`.
+    static func area(_ template: String, _ value: String, width: CGFloat, size: DynamicTypeSize) -> CGFloat {
+        height(of: GeneratorView.reserving(template) { Text(verbatim: value) }, width: width, size: size)
+    }
+
+    /// One character's advance in the value's (monospaced) font, from 10 of them on one line.
+    static func advance(size: DynamicTypeSize) -> CGFloat {
+        let view = Text(verbatim: String(repeating: "W", count: 10)).font(GeneratorView.valueFont).fixedSize()
+        let host = UIHostingController(rootView: view.dynamicTypeSize(size))
+        return host.sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)).width / 10
+    }
+
+    @Test("The word joiner is honoured: a value that wraps early at its hyphens takes the template's lines once joined")
+    func joinerHonoured() {
+        // 128 characters in runs of ten ending with a hyphen, on lines 15.5 characters wide: plain, each line breaks
+        // after a hyphen and holds 10 (13 lines); joined, it wraps by character like the template (9 lines).
+        let plain = String(repeating: "wwwwwwwww-", count: 12) + String(repeating: "w", count: 8)
+        let template = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        let width = Self.advance(size: .large) * 15.5
+        let reserved = Self.height(template, width: width, size: .large)
+        #expect(Self.height(plain, width: width, size: .large) > reserved, "the renderer breaks after a hyphen")
+        #expect(Self.height(GeneratorLayout.withoutLineBreaks(plain), width: width, size: .large) == reserved,
+                "joined, the value must wrap like the template: the joiner is ignored otherwise")
+    }
+
+    @Test("Password: symbols only, 4 and 128 characters (with - / ?), the area keeps the template's height")
+    func passwordArea() throws {
+        let template = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        let symbols = RandomPasswordOptions(length: 128, symbols: true)
+        var values = try (0..<10).map { _ in try PasswordGenerator.random(symbols).display }
+        values.append(GeneratorLayout.withoutLineBreaks(String(String(repeating: "-/?", count: 43).dropLast())))
+        values.append(try PasswordGenerator.random(RandomPasswordOptions(length: 4, symbols: true)).display)
+        for size in Self.sizes {
+            for width in Self.widths {
+                let reserved = Self.height(template, width: width, size: size)
+                for value in values {
+                    #expect(Self.height(value, width: width, size: size) <= reserved, "\(size) \(width)")
+                    #expect(Self.area(template, value, width: width, size: size) == reserved, "\(size) \(width)")
+                }
+            }
+        }
+    }
+
+    @Test("Passphrase: 3 and 20 words, every separator, hyphenated words included: the area keeps the template's height")
+    func passphraseArea() throws {
+        let eff = try WordList.effLarge()
+        // The four hyphenated EFF words and a word of the longest length, so that they show up in 20 words.
+        let hyphenated = WordList(words: ["drop-down", "felt-tip", "t-shirt", "yo-yo", "abcdefghi"])
+        var generator = SystemRandomNumberGenerator()
+        for separator in ["-", " ", ".", "_", ""] {
+            for digit in [false, true] {
+                let short = PassphraseOptions(wordCount: 3, separator: separator, includeDigit: digit)
+                let long = PassphraseOptions(wordCount: 20, separator: separator, includeDigit: digit)
+                let template = GeneratorLayout.longestPassphrase(long, longestWordLength: eff.longestWordLength)
+                let values = [
+                    try PasswordGenerator.passphrase(short, words: eff, using: &generator).display,
+                    try PasswordGenerator.passphrase(long, words: eff, using: &generator).display,
+                    try PasswordGenerator.passphrase(long, words: hyphenated, using: &generator).display
+                ]
+                for size in Self.sizes {
+                    for width in Self.widths {
+                        let reserved = Self.height(template, width: width, size: size)
+                        for value in values {
+                            #expect(Self.area(template, value, width: width, size: size) == reserved,
+                                    "separator \"\(separator)\", digit \(digit), \(size), \(width)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+#endif

@@ -21,16 +21,19 @@ struct GeneratorDesignTests {
     func reservedHeight() throws {
         let view = try Self.source("Kadbix/Views/GeneratorView.swift")
         // Template and value share a top-leading ZStack, so the area is as tall as the taller of the two: the template.
-        let stack = #"ZStack\(alignment: \.topLeading\) \{\s*Text\(verbatim: model\.reservedValue\)\s*\.hidden\(\)"#
-        #expect(try Self.count(stack, in: view) == 1, "the hidden template")
-        #expect(try Self.count(#"\}\s*\.font\(\.system\(\.title3, design: \.monospaced\)\)"#, in: view) == 1,
-                "one monospaced font for both, set on the stack")
-        // The value is drawn like its template (no break opportunity in a password); VoiceOver reads the value itself.
-        #expect(try Self.count(#"Text\(verbatim: model\.displayed\(Self\.shown\("#, in: view) == 1)
-        #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\("#, in: view) == 1)
-        #expect(try Self.count(#"model\.displayed\("#, in: view) == 1, "nothing else gets the joined value")
-        // At accessibility sizes the area is capped at half the visible height and scrolls (#219 error behaviours).
-        #expect(try Self.count(#"if typeSize\.isAccessibilitySize \{\s*let natural = valueHeight\s*ScrollView \{"#, in: view) == 1)
+        // `GeneratorValueLayoutTests` measures that layout (`reserving`); here, that the screen uses it with the template.
+        let stack = #"ZStack\(alignment: \.topLeading\) \{\s*Text\(verbatim: template\)\s*\.hidden\(\)"#
+            + #"\s*\.accessibilityHidden\(true\)\s*value\(\)\s*\}\s*\.font\(valueFont\)"#
+        #expect(try Self.count(stack, in: view) == 1, "the hidden template, one font for both")
+        #expect(try Self.count(#"Self\.reserving\(model\.reservedValue\) \{"#, in: view) == 1)
+        #expect(try Self.count(#"static let valueFont = Font\.system\(\.title3, design: \.monospaced\)"#, in: view) == 1)
+        // The value is drawn like its template (`display`, with joiners); VoiceOver reads the value itself.
+        #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
+        #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
+        #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
+        // At every text size the area is capped at half the visible height and scrolls beyond it (review round 1).
+        #expect(try Self.count(#"isAccessibilitySize"#, in: view) == 0, "no size gate on the cap")
+        #expect(try Self.count(#"let natural = valueHeight\s*return ScrollView \{\s*generatedValue"#, in: view) == 1)
         #expect(try Self.count(#"\.containerRelativeFrame\(\.vertical\) \{ length, _ in min\(length / 2, natural\) \}"#,
                                in: view) == 1)
     }

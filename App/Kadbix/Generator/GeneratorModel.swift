@@ -71,21 +71,15 @@ final class GeneratorModel {
     }
 
     /// The longest output of the current mode, drawn hidden behind the value so that its area keeps one height per mode
-    /// (#219, docs/DECISIONS.md generator.value_height): 128 characters, or 20 words with the chosen separator and digit.
+    /// (#219, docs/DECISIONS.md generator.value_height): 128 characters, or 20 words with the chosen separator and digit,
+    /// with the same break opportunities as `generated.display`.
     /// It changes with the mode (and a passphrase's separator or digit), never with the length, the word count or a
     /// new value.
     var reservedValue: String {
         switch mode {
-        case .random: displayed(GeneratorLayout.longestRandom)
+        case .random: GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
         case .passphrase: GeneratorLayout.longestPassphrase(passphrase, longestWordLength: longestWordLength)
         }
-    }
-
-    /// A value as the value area draws it: a random password without line-break opportunities, so that it wraps by
-    /// character like its template; a passphrase as is, breaking between words. Display only: copy and VoiceOver get the
-    /// value itself.
-    func displayed(_ value: String) -> String {
-        mode == .random ? GeneratorLayout.withoutLineBreaks(value) : value
     }
 
     /// Whether the passphrase mode can be offered (the word list was read).
