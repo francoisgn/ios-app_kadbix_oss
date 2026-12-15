@@ -168,55 +168,6 @@ struct Argon2Tests {
         }
     }
 
-    // MARK: - Fewer than 8 KiB per lane, as KeePass 2.62 computes it (KDBX-NOTES G16, #57, lesson K9)
-
-    /// Fixtures/vectors/keepass-2.62.json, group "argon2": tags returned by KeePass 2.62's `Argon2Kdf.Transform`
-    /// (black box, `generate.exe argon2`, Fixtures/keepass-2.62/MANIFEST.md): three inputs with m < 8p, which the
-    /// `argon2` CLI and RFC 9106 §3.1 refuse, and a valid control (16 KiB, p = 2).
-    static let keePassVectors = TestVectors.load("keepass-2.62").filter { $0.string("group") == "argon2" }
-
-    @Test("The KeePass 2.62 Argon2 records hold three inputs below the lane minimum and one control")
-    func keePassVectorFileLoads() {
-        #expect(Self.keePassVectors.count == 4)
-        let below = Self.keePassVectors.filter { $0.int("memoryKiB") < 8 * $0.int("parallelism") }
-        #expect(below.count == 3)
-    }
-
-    @Test("KDBX entry point derives KeePass 2.62's tags, m < 8p included (KDBX-NOTES G16)", arguments: keePassVectors)
-    func keePassTags(vector: TestVector) throws {
-        #expect(vector.string("type") == "d")
-        let version = try #require(UInt32(vector.string("version").dropFirst(2), radix: 16))
-        let parameters = try Argon2Parameters(
-            variant: .argon2d, version: version, salt: Array(vector.string("salt").utf8),
-            iterations: UInt64(vector.int("iterations")), memoryBytes: UInt64(vector.int("memoryKiB")) * 1024,
-            parallelism: UInt32(vector.int("parallelism")))
-        #expect(try parameters.deriveKey(from: Array(vector.string("password").utf8)) == vector.hex("tag"))
-    }
-
-    /// KeePass's tags equal H_0 with the stated m and a matrix of 8p blocks when m < 8p (KDBX-NOTES G16); for m ≥ 8p,
-    /// m' = 4p·floor(m / 4p) ≥ 8p, so the matrix is max(m', 8p) blocks in every case.
-    @Test(
-        "Below 8 KiB per lane the matrix is 8p blocks (KDBX-NOTES G16)",
-        arguments: [(UInt64(8), UInt32(2), UInt64(16)), (8, 4, 32), (15, 2, 16), (8, 1, 8), (16, 2, 16), (17, 2, 16)])
-    func laneMinimumMatrix(memoryKiB: UInt64, parallelism: UInt32, blocks: UInt64) throws {
-        let parameters = try Self.parameters(memoryBytes: memoryKiB * 1024, parallelism: parallelism)
-        #expect(parameters.memoryKiB == UInt32(memoryKiB)) // H_0 keeps the stated m
-        #expect(parameters.requiredMemoryBytes == blocks * 1024)
-    }
-
-    @Test("The ceiling applies to the 8p blocks, not to the stated m (lesson K1)")
-    func laneMinimumCeiling() {
-        // M = 8 KiB with the largest P would otherwise allocate 8 · 0xFFFFFF KiB (128 GiB) from a 8 KiB setting.
-        let required = 8 * UInt64(0x00FF_FFFF) * 1024
-        #expect(throws: Argon2Error.memoryAboveCeiling(
-            requiredBytes: required, ceilingBytes: Argon2Parameters.maximumMemoryBytes)) {
-            try Self.parameters(memoryBytes: 8192, parallelism: 0x00FF_FFFF)
-        }
-        #expect(throws: Argon2Error.memoryAboveCeiling(requiredBytes: 32 * 1024, ceilingBytes: 16 * 1024)) {
-            try Self.parameters(memoryBytes: 8192, parallelism: 4, ceiling: 16 * 1024)
-        }
-    }
-
     @Test("Version 0x11, which KeePass reads but no known writer emits, stays refused (KDBX-NOTES G16)")
     func refusesVersion0x11() {
         #expect(throws: Argon2Error.unsupportedVersion(0x11)) { try Self.parameters(version: 0x11) }

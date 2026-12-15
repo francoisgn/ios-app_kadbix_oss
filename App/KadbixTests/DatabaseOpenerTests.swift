@@ -130,6 +130,7 @@ struct DatabaseOpenerTests {
         (.header(.variantDictionary(fieldID: 11, .trailingBytes)), .damaged),
         (.kdf(.argon2(.unsupportedVersion(0x11))), .unsupported),
         (.kdf(.argon2(.memoryOutOfRange(4096))), .damaged),
+        (.kdf(.argon2(.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 2))), .unsupported),
         (.innerHeader(.unsupportedStreamID(1)), .unsupported),
         (.innerHeader(.truncated), .damaged),
         (.innerStream(.unsupportedStreamID(1)), .unsupported),

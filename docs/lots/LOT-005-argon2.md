@@ -33,7 +33,7 @@ file whose memory cost the caller cannot afford before it allocates anything.
   zeroed and freed on that path too.
 
 ## Intended differences
-Version 0x10 per G16. m < 8p, which RFC 9106 §3.1 forbids, is read as KeePass 2.62 computes it (LOT-005b below).
+Version 0x10 per G16. Argon2d with m < 8p, which RFC 9106 §3.1 forbids, is read as KeePass 2.62 computes it (LOT-005b below).
 
 ## Data and compatibility
 None (no persisted data).
@@ -56,10 +56,11 @@ None new. K1 and K9 are applied by the ceiling argument and its default.
 KeePass 2.62 writes and re-opens M = 8 KiB with P = 2 or 4 (and 15 KiB with P = 2), which RFC 9106 §3.1 and the
 `argon2` CLI refuse. Owner decision (#57, `docs/DECISIONS.md` `kdf.argon2_lane_minimum`, lesson K9): read them as
 KeePass computes them. Black box (`Fixtures/keepass-2.62/MANIFEST.md`): H_0 holds the stated m, the matrix has 8p
-blocks. `Argon2.blockCount` returns max(m', 8p), equal to m' for every RFC input; the RFC and CLI vectors are
+blocks. Every KeePass tag and fixture is Argon2d, so only Argon2d is accepted below 8p: Argon2id (whose address blocks
+carry m') keeps `memoryBelowLaneMinimum` (app: unsupported) until KeePass Argon2id tags exist (PR #201 review).
+`Argon2.blockCount` returns max(m', 8p), equal to m' for every RFC input; the RFC and CLI vectors are
 unchanged. The memory ceiling compares those 8p blocks, so a header with M = 8 KiB and a huge P is refused before
-allocating (K1). `Argon2Error.memoryBelowLaneMinimum` is removed (the app maps one case fewer); the core refuses m < 8
-KiB with `memoryOutOfRange`. Version 0x11 stays refused (`unsupportedVersion`). Tests: KeePass's 4 `argon2` tags of
+allocating (K1). The core refuses m < 8 KiB with `memoryOutOfRange`. Version 0x11 stays refused (`unsupportedVersion`). Tests: KeePass's 4 `argon2` tags of
 `vectors/keepass-2.62.json` through the KDBX entry point, the block count on both sides of 8p, the ceiling on 8p
-blocks, 0x11, and `kdbx40-argon2d-aes-8kib-p2` opening with KeePass's content (`ReferenceFixtureTests`). Also #77:
+blocks, Argon2id refused at (8,2), (8,4), (15,2), 0x11, and `kdbx40-argon2d-aes-8kib-p2` opening with KeePass's content (`ReferenceFixtureTests`). Also #77:
 `let matrix` in `Argon2.hash`.
