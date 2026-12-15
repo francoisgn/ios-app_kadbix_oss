@@ -133,17 +133,21 @@ struct GeneratorView: View {
             groupToggle("Lower Case (a–z)", \.lowercase)
             groupToggle("Digits (0–9)", \.digits)
             groupToggle("Symbols (!@#…)", \.symbols)
-            Toggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
+            optionToggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
         } footer: {
             Text("At least one character of each chosen group. One group always stays on.")
         }
     }
 
     private func groupToggle(_ title: LocalizedStringKey, _ group: WritableKeyPath<RandomPasswordOptions, Bool>) -> some View {
-        Toggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
+        optionToggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
             .disabled(model.isOnlyGroup(group))
     }
 
+    /// Every switch of the screen: the controls' tint, not the switches' default green, a strength colour (#221).
+    private func optionToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn).kadbixControlTint()
+    }
 
     @ViewBuilder private var passphraseOptions: some View {
         Section {
@@ -160,8 +164,8 @@ struct GeneratorView: View {
                 Text("Underscore (_)").tag("_")
                 Text("None").tag("")
             }
-            Toggle("Capitalize Words", isOn: $model.passphrase.capitalize)
-            Toggle("Add a Digit", isOn: $model.passphrase.includeDigit)
+            optionToggle("Capitalize Words", isOn: $model.passphrase.capitalize)
+            optionToggle("Add a Digit", isOn: $model.passphrase.includeDigit)
         } footer: {
             Text("Words from the EFF large word list (eff.org, CC BY 4.0).")
         }
