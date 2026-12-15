@@ -152,7 +152,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     change of the draft;
   - a value that is not text shows "Binary value, not shown" with Clear (`clear()`); no text field is bound to it.
 - **Done and Cancel** (`EditorChrome`, shared by both editors): Done is enabled when the draft has changes and no
-  issue. Cancel with changes asks ("Discard Changes" / "Keep Editing"). A sheet with changes is not swiped away.
+  issue. Cancel asks ("Discard Changes" / "Keep Editing") when the draft has changes, and also when the user's input
+  is an issue without being a change (text typed into a value that is not text): `confirmsCancel`. A sheet in either
+  state is not swiped away.
 - **When Done is refused** (`EditorNotice`, an alert):
   - `.entryChanged`, or a group changed elsewhere: the editor reloads and says so. It never overwrites;
   - entry or group gone: nothing changed, the editor closes;
@@ -298,7 +300,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - `EntryEditorEdgeTests`:
   - an untrimmed key and an unwritable tag;
   - a binary value cleared and saved;
-  - a new entry in the bin refused.
+  - a new entry in the bin refused;
+  - text typed into a binary value: no change, but Cancel asks (`typedIntoBinaryAsksOnCancel`).
 - `GroupEditorTests`:
   - rename, notes and tags as a set;
   - a stale group reloads;

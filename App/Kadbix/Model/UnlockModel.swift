@@ -95,6 +95,8 @@ final class UnlockModel {
 
     /// Unlocks with a password read from the Keychain (biometric unlock); the field is not shown it.
     func unlock(withStoredPassword stored: String) {
+        // Not over an open vault: the stored password is not even put in the field then (review round 2 of #211).
+        guard database == nil else { return }
         password = stored
         unlock()
     }
