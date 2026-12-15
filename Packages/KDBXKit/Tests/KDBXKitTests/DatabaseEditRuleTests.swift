@@ -158,12 +158,12 @@ extension DatabaseEditTests {
         try tree.database.deleteEntry(tree.entryA, recycleBinName: "Bin", now: Self.now)
         try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now)
         // entryA's previous parent, A, is now in the bin: restore goes to the root.
-        try tree.database.restore(tree.entryA, now: Self.later)
+        try tree.database.restoreEntry(tree.entryA, now: Self.later)
         #expect(tree.database.parent(ofEntry: tree.entryA) == tree.root)
         // entryB sits in B, inside A, inside the bin.
-        try tree.database.restore(tree.entryB, now: Self.later)
+        try tree.database.restoreEntry(tree.entryB, now: Self.later)
         #expect(tree.database.parent(ofEntry: tree.entryB) == tree.root)
-        try tree.database.restore(tree.groupA, now: Self.later)
+        try tree.database.restoreGroup(tree.groupA, now: Self.later)
         #expect(tree.database.parent(ofGroup: tree.groupA) == tree.root)
         try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.later)
         #expect(try tree.database.deleteGroup(tree.groupB, recycleBinName: "Bin", now: Self.later) == .deleted)
@@ -173,7 +173,7 @@ extension DatabaseEditTests {
     func restoreGroup() throws {
         var tree = Self.tree()
         try tree.database.deleteGroup(tree.groupB, recycleBinName: "Bin", now: Self.now)
-        try tree.database.restore(tree.groupB, now: Self.later)
+        try tree.database.restoreGroup(tree.groupB, now: Self.later)
         #expect(tree.database.parent(ofGroup: tree.groupB) == tree.groupA)
         #expect(tree.database.entry(tree.entryB) != nil)
     }
