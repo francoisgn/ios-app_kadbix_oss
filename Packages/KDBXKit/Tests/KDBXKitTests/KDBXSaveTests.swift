@@ -226,13 +226,18 @@ struct KDBXSaveTests {
 
     /// Runs `body` on a thread with a 512 KiB stack and waits for it.
     static func onSmallStack<T: Sendable>(_ body: @escaping @Sendable () throws -> T) throws -> T {
+        try onStack(bytes: 512 * 1_024, body)
+    }
+
+    /// Runs `body` on a thread with a stack of `bytes` and waits for it.
+    static func onStack<T: Sendable>(bytes: Int, _ body: @escaping @Sendable () throws -> T) throws -> T {
         let box = SmallStackBox<T>()
         let done = DispatchSemaphore(value: 0)
         let thread = Thread {
             box.result = Result { try body() }
             done.signal()
         }
-        thread.stackSize = 512 * 1_024
+        thread.stackSize = bytes
         thread.start()
         done.wait()
         return try #require(box.result).get()

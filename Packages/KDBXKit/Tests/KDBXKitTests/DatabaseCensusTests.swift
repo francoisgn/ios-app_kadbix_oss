@@ -96,19 +96,30 @@ struct DatabaseCensusTests {
 
     @Test("A 4 092-level group tree is counted without recursion, on a 512 KiB stack")
     func deepTree() throws {
-        var database = try KDBXSaveTests.database()
-        var group = Group(uuid: UUID(), name: "deepest")
-        for level in 0..<4_090 { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
-        database.root.groups = [group]
-        // Only the census runs on the small stack (a full save of such a tree is #191). The closure holds no
-        // reference to the tree: freeing a deep tree recurses, so its last release must happen here, on this thread,
-        // never on the small-stack thread when it drops its closure (a race that crashed the suite at random).
-        let owner = TreeOwner(database)
-        let unowned = Unmanaged.passUnretained(owner)
-        let count = try withExtendedLifetime(owner) {
-            try KDBXSaveTests.onSmallStack { DatabaseCensus(unowned.takeUnretainedValue().database).groups.count }
-        }
+        // The whole test on a 512 KiB stack, the size of Swift Testing's own threads on macOS: there, freeing the tree
+        // on the test's thread crashed (signal 10, #208) while Linux's 8 MiB threads hid it.
+        let count = try KDBXSaveTests.onSmallStack { try Self.deepTreeCount() }
         #expect(count == 4_092)
+    }
+
+    /// Builds, holds and frees the tree on a thread whose stack fits its recursive free (the writer's own sizing,
+    /// `KDBXDatabase.stackBase` + `stackPerLevel` per level); only the census runs on a 512 KiB stack, reading the tree
+    /// without owning it, so no release of the tree can happen there either (a full save of such a tree is #191).
+    static func deepTreeCount() throws -> Int {
+        let levels = 4_092
+        return try KDBXSaveTests.onStack(bytes: KDBXDatabase.stackBase + levels * KDBXDatabase.stackPerLevel) {
+            var database = try KDBXSaveTests.database()
+            var group = Group(uuid: UUID(), name: "deepest")
+            for level in 0..<(levels - 2) { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
+            database.root.groups = [group]
+            group = Group(uuid: UUID())
+            let owner = TreeOwner(database)
+            database = try KDBXSaveTests.database()
+            let unowned = Unmanaged.passUnretained(owner)
+            return try withExtendedLifetime(owner) {
+                try KDBXSaveTests.onSmallStack { DatabaseCensus(unowned.takeUnretainedValue().database).groups.count }
+            }
+        }
     }
 
     /// Keeps a database alive on the test's thread while another thread reads it without owning it.
