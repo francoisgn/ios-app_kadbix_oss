@@ -52,10 +52,10 @@ struct BiometricUnlockTests {
     /// A session whose opener accepts only `password`, with a fake biometric store.
     static func session(_ sandbox: VaultsModelTests.Sandbox, store: FakeStore, password: String = "right")
         throws -> VaultSession {
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let vaults = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         return VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
-            credentials.password == password ? .success(outline) : .failure(.wrongPassword)
+            credentials.password == password ? .success(database) : .failure(.wrongPassword)
         })
     }
 

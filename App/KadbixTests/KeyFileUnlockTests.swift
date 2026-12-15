@@ -145,13 +145,14 @@ struct KeyFileUnlockTests {
 
     @Test("The model hands the chosen key file to the opener, keeps it across a lock, and a new choice clears a failure")
     func modelCarriesKeyFile() async throws {
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
+        let outline = DatabaseOutline(database: database)
         let seen = UnlockModelTests.Probe()
         let keys = KeyProbe()
         let model = UnlockModel { _, credentials in
             seen.record(credentials.password)
             keys.record(credentials.keyFile)
-            return credentials.keyFile == nil ? .failure(.wrongPassword) : .success(outline)
+            return credentials.keyFile == nil ? .failure(.wrongPassword) : .success(database)
         }
         model.choose(UnlockModelTests.file)
         model.unlock()

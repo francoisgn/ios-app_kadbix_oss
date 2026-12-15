@@ -7,15 +7,23 @@ import SwiftUI
 struct EntryDetailView: View {
     /// Nil once the vault is locked: the screen then shows nothing of the entry.
     let detail: EntryDetail?
+    /// Makes the entry's editor for the Edit button (LOT-040); nil: no Edit button.
+    var edit: (() -> EntryEditorModel?)?
 
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @State private var revealed: Set<Int> = []
     @State private var copied: Int?
+    /// The editor while editing: it takes the screen's place, with Cancel and Done instead of Back and Edit, as in
+    /// Apple Contacts and Passwords (docs/DECISIONS.md `entry.edit_entry_point`). A tap on a value still copies it.
+    @State private var editor: EntryEditorModel?
 
     var body: some View {
-        if let detail {
+        if let editor, detail != nil {
+            EntryEditorView(model: editor, close: { self.editor = nil })
+                .navigationBarBackButtonHidden(true)
+        } else if let detail {
             List {
                 // The dates are information about the entry, not fields: they close the footer of the last section,
                 // under its card like the copy note, so they never read as rows (owner feedback F23, #165).
@@ -58,6 +66,16 @@ struct EntryDetailView: View {
                 }
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
+            .toolbar {
+                if let edit {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Edit") {
+                            revealed = []
+                            editor = edit()
+                        }
+                    }
+                }
+            }
             // Revealed secrets do not survive leaving the screen, nor the app going to the background.
             .onDisappear { revealed = [] }
             .onChange(of: scenePhase) { if scenePhase != .active { revealed = [] } }

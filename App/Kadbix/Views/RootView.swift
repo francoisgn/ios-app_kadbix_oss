@@ -23,7 +23,7 @@ struct RootView: View {
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
-                    case .entry(let id): EntryDetailView(detail: session.entryDetail(id))
+                    case .entry(let id): EntryDetailView(detail: session.entryDetail(id), edit: { session.entryEditor(id) })
                     }
                 }
         }
@@ -61,6 +61,7 @@ struct RootView: View {
 struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
+    @State private var confirmingLock = false
 
     var body: some View {
         content
@@ -77,9 +78,33 @@ struct VaultScreen: View {
             }
             .navigationTitle(model.title)
             .toolbar {
-                if case .opened = model.phase {
+                if case .opened(let outline) = model.phase {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Lock", systemImage: KadbixSymbol.lock.name) { model.lock() }
+                        // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
+                        Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Lock", systemImage: KadbixSymbol.lock.name) {
+                            // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
+                            if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
+                        }
+                        .confirmationDialog(
+                            Text("Lock and discard your changes?"), isPresented: $confirmingLock, titleVisibility: .visible
+                        ) {
+                            Button("Discard Changes and Lock", role: .destructive) { model.lock() }
+                            Button("Keep Editing", role: .cancel) {}
+                        } message: {
+                            Text("This version cannot save changes to the file yet.")
+                        }
+                    }
+                }
+            }
+            // A new entry or a group's editor; dropped by the session when the vault locks.
+            .sheet(item: $session.editor) { editor in
+                NavigationStack {
+                    switch editor {
+                    case .newEntry(let entry): EntryEditorView(model: entry, close: { session.editor = nil })
+                    case .group(let group): GroupEditorView(model: group, close: { session.editor = nil })
                     }
                 }
             }
@@ -95,7 +120,9 @@ struct VaultScreen: View {
         case .noFile, .locked, .opening, .failed:
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
-            DatabaseOutlineView(outline: outline)
+            DatabaseOutlineView(
+                outline: outline, hasUnsavedChanges: model.hasUnsavedChanges,
+                newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) })
         }
     }
 }

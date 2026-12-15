@@ -28,7 +28,7 @@ final class UnlockModel {
     }
 
     /// Reads and opens a file with credentials; runs off the main actor. Injected so tests can drive the phases.
-    typealias Opener = @Sendable (URL, Credentials) async -> Result<DatabaseOutline, DatabaseOpenError>
+    typealias Opener = @Sendable (URL, Credentials) async -> Result<Database, DatabaseOpenError>
 
     private(set) var fileURL: URL?
     /// The key file chosen for this vault (LOT-023 part 2), kept when the vault locks.
@@ -54,6 +54,14 @@ final class UnlockModel {
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
     private(set) var phase = Phase.noFile
+    /// The open database (LOT-040): the editors change it in memory; nil unless a vault is open. `phase` carries its
+    /// outline, rebuilt after each edit.
+    private(set) var database: Database?
+    /// Edits applied to `database` since it opened and not written to the file: saving is LOT-041 (#40). They are
+    /// lost when the vault locks, and the screens say so (docs/lots/LOT-040-edit-screens.md, part 3).
+    private(set) var hasUnsavedChanges = false
+    /// Counts successful opens: an edit changes `phase` too, and the session handles each open once.
+    private(set) var opens = 0
     var password = ""
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
@@ -143,12 +151,15 @@ final class UnlockModel {
             // A lock (or another file) came first: the late result must not replace that state.
             guard !Task.isCancelled else { return }
             switch result {
-            case .success(let outline):
+            case .success(let database):
                 // Only a password that opened the vault may be offered for biometric unlock.
                 biometricCandidate = credentials.password.isEmpty ? nil : credentials.password
                 rememberedKeyFileMissing = false
                 heldRememberedKeyFile = nil
-                phase = .opened(outline)
+                self.database = database
+                hasUnsavedChanges = false
+                opens += 1
+                phase = .opened(DatabaseOutline(database: database))
             case .failure(let error):
                 phase = .failed(error)
                 if let held = heldRememberedKeyFile {
@@ -171,6 +182,9 @@ final class UnlockModel {
         openTask = nil
         password = ""
         biometricCandidate = nil
+        // Unsaved edits go with the database (saving is LOT-041, #40): the vault screen says so before the user locks.
+        database = nil
+        hasUnsavedChanges = false
         phase = fileURL == nil ? .noFile : .locked
         // An unlock cancelled while a remembered key file arrived: offer it now.
         if let held = heldRememberedKeyFile {
@@ -180,7 +194,7 @@ final class UnlockModel {
     }
 
     /// The app's opener: security-scoped read of the file (fileImporter, ADR 0004), then `DatabaseOpener`.
-    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<DatabaseOutline, DatabaseOpenError> {
+    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<Database, DatabaseOpenError> {
         var keyFile: KeyFile?
         if let keyURL = credentials.keyFile {
             let scoped = keyURL.startAccessingSecurityScopedResource()
@@ -200,7 +214,54 @@ final class UnlockModel {
             return .failure(.unreadable)
         }
         return Result { () throws(DatabaseOpenError) in
-            try DatabaseOpener.open(data, password: credentials.password, keyFile: keyFile, options: DatabaseOpener.options())
+            try DatabaseOpener.openDatabase(
+                data, password: credentials.password, keyFile: keyFile, options: DatabaseOpener.options())
         }
+    }
+
+    // MARK: Edits (LOT-040 part 2)
+
+    /// A draft of an entry of the open vault; nil when locked or when the entry is not there ("Entry Not Available").
+    func entryDraft(_ id: UUID) -> EntryDraft? {
+        database.flatMap { EntryDraft(editing: id, in: $0) }
+    }
+
+    /// A blank draft of a new entry in the group `parent` (EntryDraft: default user name, the vault's protection).
+    func newEntryDraft(in parent: UUID) -> EntryDraft? {
+        database.map { EntryDraft(newEntryIn: parent, of: $0) }
+    }
+
+    /// A group of the open vault, as stored.
+    func group(_ id: UUID) -> Group? {
+        database?.group(id)
+    }
+
+    /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
+    /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote.
+    @discardableResult
+    func apply(_ draft: EntryDraft, now: Date = .now) throws(EntryDraftError) -> Bool {
+        guard var copy = database else {
+            switch draft.target {
+            case .existing(let uuid): throw .edit(.unknownEntry(uuid))
+            case .new(let parent, _): throw .edit(.unknownGroup(parent))
+            }
+        }
+        guard try draft.apply(to: &copy, now: KDBXTimestamp(now)) else { return false }
+        commit(copy)
+        return true
+    }
+
+    /// Replaces a group's own fields (name, notes, tags) through LOT-014 `update(_:now:)`, in memory, not saved.
+    func update(_ group: Group, now: Date = .now) throws(DatabaseEditError) {
+        guard var copy = database else { throw .unknownGroup(group.uuid) }
+        try copy.update(group, now: KDBXTimestamp(now))
+        commit(copy)
+    }
+
+    /// An edit was applied: the outline shows it and the vault is marked as not saved.
+    private func commit(_ database: Database) {
+        self.database = database
+        hasUnsavedChanges = true
+        phase = .opened(DatabaseOutline(database: database))
     }
 }
