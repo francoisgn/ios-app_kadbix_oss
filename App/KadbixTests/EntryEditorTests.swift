@@ -154,7 +154,7 @@ struct EntryEditorTests {
         #expect(!editor.canSave)
     }
 
-    @Test("Expires turned on with no date starts at now, so the draft stays valid; off keeps the date")
+    @Test("Expires on with no date seeds now, so the draft stays valid; off again takes the seeded date back")
     func expiry() async throws {
         let unlock = try await Self.opened()
         let root = try Self.outline(unlock).id
@@ -164,6 +164,22 @@ struct EntryEditorTests {
         #expect(editor.draft.expiryTime == KDBXTimestamp(now))
         #expect(editor.issues.isEmpty)
         editor.setExpires(false)
-        #expect(editor.draft.expiryTime == KDBXTimestamp(now))
+        #expect(editor.draft.expiryTime == nil, "the date was only seeded")
+        #expect(!editor.canSave, "on then off is no change (review of #211)")
+    }
+
+    @Test("Expires off keeps a date the entry had; on again shows it")
+    func expiryKeepsStoredDate() async throws {
+        let unlock = try await Self.opened()
+        let editor = try Self.editor(unlock)
+        let date = KDBXTimestamp(Date(timeIntervalSinceReferenceDate: 900_000_000))
+        editor.setExpires(true)
+        editor.draft.expiryTime = date
+        #expect(editor.save())
+        let again = try Self.editor(unlock)
+        again.setExpires(false)
+        #expect(again.draft.expiryTime == date)
+        again.setExpires(true)
+        #expect(again.draft.expiryTime == date)
     }
 }

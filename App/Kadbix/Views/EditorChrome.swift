@@ -14,6 +14,9 @@ struct EditorChrome: ViewModifier {
     let close: () -> Void
 
     @State private var confirmingCancel = false
+    /// The notice the alert shows, kept while the alert goes away: its title does not change under the user's eyes
+    /// when `notice` is cleared (review of #211).
+    @State private var shown: EditorNotice?
 
     func body(content: Content) -> some View {
         content
@@ -37,17 +40,18 @@ struct EditorChrome: ViewModifier {
                 }
             }
             .interactiveDismissDisabled(confirmsCancel)
+            .onChange(of: notice, initial: true) { if let notice { shown = notice } }
             .alert(
-                Text(Self.title(notice ?? .notSaved)),
+                Text(Self.title(notice ?? shown ?? .notSaved)),
                 isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }),
                 presenting: notice
-            ) { shown in
+            ) { presented in
                 Button("OK") {
                     notice = nil
-                    if shown.closesEditor { close() }
+                    if presented.closesEditor { close() }
                 }
-            } message: { shown in
-                Text(Self.message(shown))
+            } message: { presented in
+                Text(Self.message(presented))
             }
     }
 

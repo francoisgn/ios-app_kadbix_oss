@@ -219,9 +219,12 @@ final class VaultSession {
     }
 
     /// The detail of an entry of the open vault; nil when locked or not found.
+    /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
+    /// detail must still show (and copy) the edited values (review of #211).
     func entryDetail(_ id: UUID) -> EntryDetail? {
-        guard case .opened(let outline) = unlock.phase, let row = outline.entry(id) else { return nil }
-        return EntryDetail(row.entry)
+        _ = unlock.revision
+        guard case .opened = unlock.phase, let entry = unlock.database?.entry(id) else { return nil }
+        return EntryDetail(entry)
     }
 
     private var isOpened: Bool {

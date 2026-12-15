@@ -62,6 +62,9 @@ final class UnlockModel {
     private(set) var hasUnsavedChanges = false
     /// Counts successful opens: an edit changes `phase` too, and the session handles each open once.
     private(set) var opens = 0
+    /// Bumped by every edit. An edit that keeps every title gives an outline equal to the last one (rows compare by
+    /// title), which observers of `phase` are not told about: screens that show an entry read this (review of #211).
+    private(set) var revision = 0
     var password = ""
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
@@ -139,7 +142,8 @@ final class UnlockModel {
 
     /// Opens the chosen file off the main actor; the password leaves the field as soon as it is used.
     func unlock() {
-        guard let url = fileURL, phase != .opening else { return }
+        // Not while open either: reopening would drop the edits in memory (review of #211).
+        guard let url = fileURL, phase != .opening, database == nil else { return }
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
         phase = .opening
@@ -262,6 +266,7 @@ final class UnlockModel {
     private func commit(_ database: Database) {
         self.database = database
         hasUnsavedChanges = true
+        revision += 1
         phase = .opened(DatabaseOutline(database: database))
     }
 }

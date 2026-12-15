@@ -81,12 +81,12 @@
         }
       }
     },
-    "Binary value, not shown. Type to replace it.": {
+    "Binary value, not shown. Clear it to type a new value.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Valeur binaire, non affichée. Saisissez du texte pour la remplacer."
+            "value": "Valeur binaire, non affichée. Effacez-la pour saisir une nouvelle valeur."
           }
         }
       }
@@ -196,7 +196,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Effacer %@"
+            "value": "Effacer « %@ »"
           }
         }
       }
@@ -487,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Masquer"
+          }
+        }
+      }
+    },
+    "Hide %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer « %@ »"
           }
         }
       }
@@ -901,6 +911,16 @@
         }
       }
     },
+    "Protect %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protéger « %@ »"
+          }
+        }
+      }
+    },
     "Protected": {
       "localizations": {
         "fr": {
@@ -987,6 +1007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher"
+          }
+        }
+      }
+    },
+    "Show %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher « %@ »"
           }
         }
       }
@@ -1211,6 +1241,16 @@
         }
       }
     },
+    "This name holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nom contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
     "This name is reserved for a standard field.": {
       "localizations": {
         "fr": {
@@ -1231,12 +1271,22 @@
         }
       }
     },
-    "This value is not text. Type a new value, or clear it.": {
+    "This value holds a character the file cannot store.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette valeur n’est pas du texte. Saisissez une nouvelle valeur, ou effacez-la."
+            "value": "Cette valeur contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "This value is not text. Clear it to type a new value.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette valeur n’est pas du texte. Effacez-la pour saisir une nouvelle valeur."
           }
         }
       }
@@ -1447,6 +1497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valeur"
+          }
+        }
+      }
+    },
+    "Value of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur de « %@ »"
           }
         }
       }

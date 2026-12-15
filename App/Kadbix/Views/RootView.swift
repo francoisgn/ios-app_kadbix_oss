@@ -23,7 +23,7 @@ struct RootView: View {
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
-                    case .entry(let id): EntryDetailView(detail: session.entryDetail(id), edit: { session.entryEditor(id) })
+                    case .entry(let id): EntryScreen(session: session, id: id)
                     }
                 }
         }
@@ -54,6 +54,17 @@ struct RootView: View {
             grace.end()
         }
         #endif
+    }
+}
+
+/// An entry of the open vault. It reads the session in its own body, so an edit redraws it even when the outline
+/// stays equal (`UnlockModel.revision`, review of #211): the detail never shows, or copies, an old value.
+struct EntryScreen: View {
+    let session: VaultSession
+    let id: UUID
+
+    var body: some View {
+        EntryDetailView(detail: session.entryDetail(id), edit: { session.entryEditor(id) })
     }
 }
 

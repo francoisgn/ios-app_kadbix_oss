@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 
 /// The group editor (LOT-040 part 2): name, notes and tags, in a sheet; Cancel and Done from `EditorChrome`.
@@ -11,18 +12,24 @@ struct GroupEditorView: View {
         Form {
             Section {
                 TextField("Name", text: $model.name)
+                issue(.name)
             } header: {
                 Text("Name")
             }
             Section {
                 TextField("Notes", text: $model.notes, axis: .vertical)
                     .lineLimit(3...)
+                issue(.notes)
             } header: {
                 Text("Notes")
             }
             Section {
                 TextField("Tags", text: $model.tagsText)
                     .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                issue(.tags)
             } header: {
                 Text("Tags")
             } footer: {
@@ -33,5 +40,18 @@ struct GroupEditorView: View {
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
             save: { model.save() }, close: close)
+    }
+
+    /// Under a field holding a character the file cannot store (#212): the text says it, the colour only adds to it.
+    @ViewBuilder private func issue(_ field: GroupTextField) -> some View {
+        if model.unwritableFields.contains(field) {
+            Label {
+                Text("This text holds a character the file cannot store.")
+            } icon: {
+                Image(systemName: KadbixSymbol.warning.name)
+            }
+            .font(.footnote)
+            .foregroundStyle(.red)
+        }
     }
 }

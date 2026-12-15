@@ -6,7 +6,8 @@ import Observation
 /// The state of the group editor (LOT-040 part 2): name, notes and tags, written through LOT-014
 /// `Database.update(_ group:now:)` (docs/lots/LOT-040-edit-screens.md: no group draft for these three fields).
 /// Written over the group as it is now, so a change made elsewhere to anything else is kept; a change made elsewhere
-/// to these fields reloads the editor instead of being overwritten, as the entry editor does.
+/// to these fields reloads the editor instead of being overwritten, as the entry editor does. Text is compared by its
+/// UTF-8 bytes, as the entry draft compares it: a change of Unicode normal form is a change (review of #211).
 @MainActor
 @Observable
 final class GroupEditorModel {
@@ -28,13 +29,18 @@ final class GroupEditorModel {
         tagsText = EntryEditorModel.tagsText(group.tagList)
     }
 
-    /// Tags compare as a set, as the entry draft does (order and repeats are no change).
-    private var tagsChanged: Bool { Set(TagList.split(tagsText)) != Set(stored.tagList) }
+    /// The tags as typed, by bytes; compared as a set, as the entry draft does (order and repeats are no change).
+    private var tagsChanged: Bool {
+        Set(TagList.split(tagsText).map { Array($0.utf8) }) != Set(stored.tagList.map { Array($0.utf8) })
+    }
 
-    var hasChanges: Bool { name != stored.name || notes != stored.notes || tagsChanged }
+    var hasChanges: Bool { !Self.same(name, stored.name) || !Self.same(notes, stored.notes) || tagsChanged }
 
-    /// Done is enabled when something changed.
-    var canSave: Bool { hasChanges }
+    /// The fields holding a character the file cannot store (#212): shown under each, and Done stays disabled.
+    var unwritableFields: [GroupTextField] { edited(stored).unwritableFields }
+
+    /// Done is enabled when something changed and all of it can be written.
+    var canSave: Bool { hasChanges && unwritableFields.isEmpty }
 
     /// Cancel asks before throwing changes away.
     var confirmsCancel: Bool { hasChanges }
@@ -46,22 +52,33 @@ final class GroupEditorModel {
             notice = .gone
             return false
         }
-        guard current.name == stored.name, current.notes == stored.notes, current.tags == stored.tags else {
+        guard Self.same(current.name, stored.name), Self.same(current.notes, stored.notes),
+              Self.same(current.tags, stored.tags) else {
             reload(current)
             notice = .changedElsewhere
             return false
         }
-        var updated = current
-        updated.name = name
-        updated.notes = notes
-        if tagsChanged { updated.tagList = TagList.split(tagsText) }
         do throws(DatabaseEditError) {
-            try unlock.update(updated, now: now)
+            try unlock.update(edited(current), now: now)
             return true
         } catch {
             notice = error == .unknownGroup(stored.uuid) ? .gone : .notSaved
             return false
         }
+    }
+
+    /// `group` with the editor's name, notes and tags (tags rewritten only when they changed, so their stored form
+    /// stays otherwise).
+    private func edited(_ group: Group) -> Group {
+        var group = group
+        group.name = name
+        group.notes = notes
+        if tagsChanged { group.tagList = TagList.split(tagsText) }
+        return group
+    }
+
+    private static func same(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.utf8.elementsEqual(rhs.utf8)
     }
 
     private func reload(_ group: Group) {

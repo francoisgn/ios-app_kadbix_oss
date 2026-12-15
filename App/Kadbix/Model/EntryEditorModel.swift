@@ -25,8 +25,19 @@ enum EditorNotice: Equatable, Sendable {
 @MainActor
 @Observable
 final class EntryEditorModel {
-    /// The draft the form edits.
-    var draft: EntryDraft
+    /// The draft the form edits. Its issues and whether it changed are worked out once per change, not per read: a
+    /// render reads them many times (review of #211).
+    var draft: EntryDraft {
+        didSet { refresh() }
+    }
+
+    /// The draft's issues, in field order (`EntryDraft.validate()`).
+    private(set) var issues: [EntryDraftIssue] = []
+    /// Whether `apply` would write something (`EntryDraft.hasChanges`).
+    private(set) var hasChanges = false
+    /// "Expires" put a date the entry did not have, for the picker: turning it off again takes the date back, so
+    /// on-then-off is no change (review of #211).
+    private var seededExpiry = false
     /// The tags as typed, comma-separated; the draft takes them split (KeePass entry help: "separated by commas (or
     /// semicolons)"), so the text field keeps what the user types, trailing comma included.
     var tagsText: String {
@@ -41,6 +52,12 @@ final class EntryEditorModel {
         self.draft = draft
         self.unlock = unlock
         tagsText = Self.tagsText(draft.tags)
+        refresh()
+    }
+
+    private func refresh() {
+        issues = draft.validate()
+        hasChanges = draft.hasChanges
     }
 
     /// True for a new entry (title "New Entry"), false for an edit.
@@ -49,20 +66,18 @@ final class EntryEditorModel {
         return false
     }
 
-    /// The draft's issues, in field order (`EntryDraft.validate()`).
-    var issues: [EntryDraftIssue] { draft.validate() }
-
     /// Done is enabled only when there is something to write and it can be written.
-    var canSave: Bool { draft.hasChanges && issues.isEmpty }
+    var canSave: Bool { hasChanges && issues.isEmpty }
 
     /// Cancel asks before throwing changes away; with nothing changed it just closes.
-    var confirmsCancel: Bool { draft.hasChanges }
+    var confirmsCancel: Bool { hasChanges }
 
     /// The issues shown under a custom field.
     func issues(forCustomField id: UUID) -> [EntryDraftIssue] {
         issues.filter { issue in
             switch issue {
-            case .emptyKey(let field), .untrimmedKey(let field), .reservedKey(let field), .duplicateKey(let field):
+            case .emptyKey(let field), .untrimmedKey(let field), .reservedKey(let field), .duplicateKey(let field),
+                 .unwritableKey(let field):
                 field == id
             case .notText(let ref), .unwritableCharacter(let ref): ref == .custom(id)
             case .unwritableTag, .expiryWithoutDate: false
@@ -82,19 +97,26 @@ final class EntryEditorModel {
 
     /// "Clear" on a value that is not text (binary bytes a file stored as protected): the field becomes empty text.
     func clearValue(_ field: StandardField) {
-        draft[field].text = ""
+        draft[field].clear()
     }
 
     /// "Clear" on a custom field whose value is not text.
     func clearCustomField(_ id: UUID) {
         guard let index = draft.customFields.firstIndex(where: { $0.id == id }) else { return }
-        draft.customFields[index].text = ""
+        draft.customFields[index].clear()
     }
 
-    /// "Expires" turned on or off. Turned on with no stored date, the date starts at `now` for the picker to change.
+    /// "Expires" turned on or off. Turned on with no date, the date starts at `now` for the picker to change; turned
+    /// off again, that seeded date goes, so the entry is back as it was. A stored date stays (the engine keeps it).
     func setExpires(_ expires: Bool, now: Date = .now) {
+        if expires, draft.expiryTime == nil {
+            seededExpiry = true
+            draft.expiryTime = KDBXTimestamp(now)
+        } else if !expires, seededExpiry {
+            seededExpiry = false
+            draft.expiryTime = nil
+        }
         draft.expires = expires
-        if expires, draft.expiryTime == nil { draft.expiryTime = KDBXTimestamp(now) }
     }
 
     /// "Add Field": a new, plain custom field with an empty name (the name is asked for inline).
@@ -128,6 +150,7 @@ final class EntryEditorModel {
                     return false
                 }
                 draft = fresh
+                seededExpiry = false
                 tagsText = Self.tagsText(fresh.tags)
                 notice = .changedElsewhere
             case .edit(.unknownEntry), .edit(.unknownGroup):

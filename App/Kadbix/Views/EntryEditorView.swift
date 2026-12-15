@@ -15,7 +15,8 @@ struct EntryEditorView: View {
     /// The generator sheet, while it is up.
     @State private var generator: GeneratorModel?
 
-    /// A protected value shown in clear.
+    /// A protected value shown in clear. The toggle stays until the editor goes or the app leaves the foreground; the
+    /// 30 s reveal (`entry.reveal_default`) comes with #167, for the detail and the editor together.
     enum Reveal: Hashable {
         case standard(StandardField)
         case custom(UUID)
@@ -34,6 +35,7 @@ struct EntryEditorView: View {
             Section {
                 TextField("Tags", text: $model.tagsText)
                     .autocorrectionDisabled()
+                    .noAutocapitalization()
                 issueTexts(model.tagIssues)
             } header: {
                 Text("Tags")
@@ -58,20 +60,21 @@ struct EntryEditorView: View {
     // MARK: Standard fields
 
     private func valueRow(_ label: LocalizedStringKey, field: StandardField) -> some View {
-        let value = Binding(get: { model.draft[field] }, set: { model.draft[field] = $0 })
+        let value = model.draft[field]
         return VStack(alignment: .leading, spacing: 4) {
             caption(label)
-            if value.wrappedValue.isNotText {
-                binaryValue(label) { model.clearValue(field) }
-            }
-            HStack {
-                textInput(label, text: value.text, secure: value.wrappedValue.isProtected, reveal: .standard(field),
-                          multiline: field == .notes)
-                if value.wrappedValue.isProtected { revealButton(.standard(field)) }
+            if value.isNotText {
+                binaryValue(name: Text(label)) { model.clearValue(field) }
+            } else {
+                HStack {
+                    textInput(label, text: Binding(get: { model.draft[field].text }, set: { model.draft[field].text = $0 }),
+                              secure: value.isProtected, reveal: .standard(field), multiline: field == .notes)
+                        .standardInput(field)
+                    if value.isProtected { revealButton(.standard(field), name: Text(label)) }
+                }
             }
             issueTexts(model.issues(for: field))
         }
-        .urlInput(field == .url)
     }
 
     /// The password, with the generator next to it (docs/DECISIONS.md, #206: a new entry starts empty).
@@ -79,16 +82,18 @@ struct EntryEditorView: View {
         VStack(alignment: .leading, spacing: 4) {
             caption("Password")
             if model.draft.password.isNotText {
-                binaryValue("Password") { model.clearValue(.password) }
-            }
-            HStack {
-                textInput("Password", text: $model.draft.password.text, secure: model.draft.password.isProtected,
-                          reveal: .standard(.password), multiline: false)
-                    .font(.body.monospaced())
-                if model.draft.password.isProtected { revealButton(.standard(.password)) }
-                Button("Generate Password", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.bordered)
+                binaryValue(name: Text("Password")) { model.clearValue(.password) }
+            } else {
+                HStack {
+                    textInput("Password", text: $model.draft.password.text, secure: model.draft.password.isProtected,
+                              reveal: .standard(.password), multiline: false)
+                        .font(.body.monospaced())
+                        .standardInput(.password)
+                    if model.draft.password.isProtected { revealButton(.standard(.password), name: Text("Password")) }
+                    Button("Generate Password", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.bordered)
+                }
             }
             issueTexts(model.issues(for: .password))
         }
@@ -99,19 +104,25 @@ struct EntryEditorView: View {
     private var customFieldsSection: some View {
         Section {
             ForEach($model.draft.customFields) { $field in
+                let name = Text(verbatim: field.key)
                 VStack(alignment: .leading, spacing: 8) {
                     TextField("Field Name", text: $field.key)
                         .autocorrectionDisabled()
+                        .noAutocapitalization()
                         .font(.caption)
                     if field.isNotText {
-                        binaryValue("Value") { model.clearCustomField(field.id) }
-                    }
-                    HStack {
-                        textInput("Value", text: $field.text, secure: field.isProtected, reveal: .custom(field.id),
-                                  multiline: false)
-                        if field.isProtected { revealButton(.custom(field.id)) }
+                        binaryValue(name: name) { model.clearCustomField(field.id) }
+                    } else {
+                        HStack {
+                            textInput("Value", text: $field.text, secure: field.isProtected, reveal: .custom(field.id),
+                                      multiline: true)
+                                .noAutocapitalization()
+                                .accessibilityLabel(Text("Value of \(name)"))
+                            if field.isProtected { revealButton(.custom(field.id), name: name) }
+                        }
                     }
                     Toggle("Protected", isOn: $field.isProtected)
+                        .accessibilityLabel(Text("Protect \(name)"))
                     issueTexts(model.issues(forCustomField: field.id))
                 }
             }
@@ -151,7 +162,8 @@ struct EntryEditorView: View {
             SecureField(label, text: text)
         } else if multiline {
             TextField(label, text: text, axis: .vertical)
-                .lineLimit(3...)
+                .lineLimit(1...)
+                .autocorrectionDisabled()
         } else {
             TextField(label, text: text)
                 .autocorrectionDisabled()
@@ -163,26 +175,27 @@ struct EntryEditorView: View {
         Text(label).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
     }
 
-    /// A stored value that is not text (protected bytes that are not UTF-8, kept byte for byte): typing replaces it,
-    /// Clear empties it. Nothing of it is shown.
-    private func binaryValue(_ label: LocalizedStringKey, clear: @escaping () -> Void) -> some View {
+    /// A stored value that is not text (protected bytes that are not UTF-8, kept byte for byte): nothing of it is
+    /// shown and no text field is bound to it, so nothing writes it back by accident; Clear is the one way to change it.
+    private func binaryValue(name: Text, clear: @escaping () -> Void) -> some View {
         HStack {
-            Text("Binary value, not shown. Type to replace it.")
+            Text("Binary value, not shown. Clear it to type a new value.")
                 .font(.footnote).foregroundStyle(.secondary)
             Spacer()
             Button("Clear", action: clear)
                 .buttonStyle(.bordered)
-                .accessibilityLabel(Text("Clear \(Text(label))"))
+                .accessibilityLabel(Text("Clear \(name)"))
         }
     }
 
-    private func revealButton(_ reveal: Reveal) -> some View {
+    private func revealButton(_ reveal: Reveal, name: Text) -> some View {
         let shown = revealed.contains(reveal)
         return Button(shown ? "Hide" : "Show", systemImage: KadbixSymbol.revealAction(isShown: shown).name) {
             if shown { revealed.remove(reveal) } else { revealed.insert(reveal) }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.bordered)
+        .accessibilityLabel(shown ? Text("Hide \(name)") : Text("Show \(name)"))
     }
 
     /// The issues of a field, under it: the text says what is wrong, the colour only adds to it.
@@ -204,23 +217,34 @@ struct EntryEditorView: View {
         case .untrimmedKey: "Remove the spaces at the start or end of the name."
         case .reservedKey: "This name is reserved for a standard field."
         case .duplicateKey: "Another field of this entry has this name."
-        case .unwritableCharacter: "This text holds a character the file cannot store."
+        case .unwritableKey: "This name holds a character the file cannot store."
+        case .unwritableCharacter: "This value holds a character the file cannot store."
         case .unwritableTag(let tag): "The tag \(tag) holds a character the file cannot store."
         case .expiryWithoutDate: "Choose an expiry date."
-        case .notText: "This value is not text. Type a new value, or clear it."
+        case .notText: "This value is not text. Clear it to type a new value."
         }
     }
 }
 
 private extension View {
-    /// The URL field: a URL keyboard, no capitalisation or correction (iOS only, ADR 0008).
-    @ViewBuilder func urlInput(_ isURL: Bool) -> some View {
+    /// Input traits by field (iOS only, ADR 0008): a URL keyboard for the URL; no capitalisation for the URL, the user
+    /// name and the password ("alice" stays "alice"); Title and Notes keep the system's sentence capitalisation.
+    @ViewBuilder func standardInput(_ field: StandardField) -> some View {
         #if os(iOS)
-        if isURL {
-            self.keyboardType(.URL).textInputAutocapitalization(.never)
-        } else {
-            self
+        switch field {
+        case .url: self.keyboardType(.URL).textInputAutocapitalization(.never)
+        case .userName, .password: self.textInputAutocapitalization(.never)
+        case .title, .notes: self
         }
+        #else
+        self
+        #endif
+    }
+
+    /// No automatic capitalisation (iOS only): custom keys and values, and tags, are typed as they are stored.
+    @ViewBuilder func noAutocapitalization() -> some View {
+        #if os(iOS)
+        self.textInputAutocapitalization(.never)
         #else
         self
         #endif
