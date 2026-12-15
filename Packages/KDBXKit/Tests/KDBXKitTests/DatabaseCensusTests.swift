@@ -100,11 +100,20 @@ struct DatabaseCensusTests {
         var group = Group(uuid: UUID(), name: "deepest")
         for level in 0..<4_090 { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
         database.root.groups = [group]
-        // Only the census runs on the small stack (a full save of such a tree is #191); `database` stays alive here,
-        // so the tree is not released on that thread.
-        let frozen = database
-        let count = try KDBXSaveTests.onSmallStack { DatabaseCensus(frozen).groups.count }
+        // Only the census runs on the small stack (a full save of such a tree is #191). The closure holds no
+        // reference to the tree: freeing a deep tree recurses, so its last release must happen here, on this thread,
+        // never on the small-stack thread when it drops its closure (a race that crashed the suite at random).
+        let owner = TreeOwner(database)
+        let unowned = Unmanaged.passUnretained(owner)
+        let count = try withExtendedLifetime(owner) {
+            try KDBXSaveTests.onSmallStack { DatabaseCensus(unowned.takeUnretainedValue().database).groups.count }
+        }
         #expect(count == 4_092)
-        _ = database
+    }
+
+    /// Keeps a database alive on the test's thread while another thread reads it without owning it.
+    final class TreeOwner: @unchecked Sendable {
+        let database: Database
+        init(_ database: Database) { self.database = database }
     }
 }

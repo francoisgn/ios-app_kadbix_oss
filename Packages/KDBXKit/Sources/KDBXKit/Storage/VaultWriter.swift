@@ -13,7 +13,7 @@ public struct VaultWriter {
     let now: () -> Date
 
     public init(
-        file: any VaultFile, backups: any VaultBackupStore, retention: BackupRetention, now: @escaping () -> Date = { Date() }
+        file: any VaultFile, backups: any VaultBackupStore, retention: BackupRetention = .init(), now: @escaping () -> Date = { Date() }
     ) {
         self.file = file
         self.backups = backups
@@ -76,22 +76,36 @@ public struct VaultWriter {
     }
 
     /// The backup of `previous`, read back before the replace. A save that failed after its backup leaves the newest
-    /// backup holding these same bytes: it is reused, so repeated failures do not push distinct older versions out of
-    /// the retention.
+    /// backup holding these same bytes: it is reused (compared byte for byte; one that cannot be read is not reused), so
+    /// repeated failures do not push distinct older versions out of the retention. A new backup that does not read
+    /// back is removed (best effort) for the same reason.
     private func keepBackup(of previous: Data) throws(VaultWriteError) -> VaultBackup {
-        let added: VaultBackup
-        let verified: Bool
+        let newest: VaultBackup?
         do {
-            if let newest = try backups.list().max(by: { ($0.created, $0.id) < ($1.created, $1.id) }),
-               newest.size == previous.count, try backups.contents(of: newest) == previous {
-                return newest
-            }
-            added = try backups.add(previous, created: now())
-            verified = try backups.contents(of: added) == previous
+            newest = try backups.list().max(by: { ($0.created, $0.id) < ($1.created, $1.id) })
         } catch {
             throw .backup(error)
         }
-        guard verified else { throw .backupNotVerified }
+        if let newest, newest.size == previous.count, (try? backups.contents(of: newest)) == previous {
+            return newest
+        }
+        let added: VaultBackup
+        do {
+            added = try backups.add(previous, created: now())
+        } catch {
+            throw .backup(error)
+        }
+        let readBack: Data
+        do {
+            readBack = try backups.contents(of: added)
+        } catch {
+            try? backups.remove(added)
+            throw .backup(error)
+        }
+        guard readBack == previous else {
+            try? backups.remove(added)
+            throw .backupNotVerified
+        }
         return added
     }
 
@@ -148,7 +162,7 @@ public enum VaultWriteError: Error, Equatable, Sendable {
     case conflict(found: VaultFingerprint)
     /// (d): the backup of the previous file could not be kept (disk full included): nothing was written.
     case backup(VaultStorageError)
-    /// (d): the backup kept does not read back as the previous file: nothing was written.
+    /// (d): the backup kept does not read back as the previous file (it was removed): nothing was written.
     case backupNotVerified
     /// (e): the storage refused the replace (disk full, provider refusing the write): the file is as it was.
     case replace(VaultStorageError)

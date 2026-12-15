@@ -10,6 +10,18 @@ struct VaultBackupTests {
         VaultBackup(id: id ?? "b\(Int(seconds))", created: Date(timeIntervalSince1970: seconds), size: 1)
     }
 
+    @Test("storage.backup_retention: by default the last 10, none older than 90 days, the newest always kept")
+    func decidedDefault() {
+        let retention = BackupRetention()
+        #expect(retention == BackupRetention(maximumCount: 10, maximumAge: 90 * 86_400))
+        let day = 86_400.0, now = Date(timeIntervalSince1970: 200 * day)
+        let recent = (0..<12).map { Self.backup(200 * day - Double($0) * 60, id: "r\($0)") }
+        #expect(Set(retention.expired(recent, now: now).map(\.id)) == ["r10", "r11"])
+        let aged = [Self.backup(200 * day - 89 * day, id: "89d"), Self.backup(200 * day - 91 * day, id: "91d")]
+        #expect(retention.expired(aged, now: now).map(\.id) == ["91d"])
+        #expect(retention.expired([Self.backup(0, id: "only")], now: now).isEmpty)
+    }
+
     @Test("Retention by count: the newest kept, the rest expired, whatever the listing order")
     func byCount() {
         let backups = [5, 1, 4, 2, 3].map { Self.backup(Double($0)) }
@@ -43,6 +55,21 @@ struct VaultBackupTests {
         #expect(VaultStorageError(POSIXError(.EROFS)) == .notPermitted)
         #expect(VaultStorageError(CocoaError(.fileWriteUnknown)) == .failed("NSCocoaErrorDomain 512"))
         #expect(VaultStorageError(VaultStorageError.unavailable) == .unavailable)
+    }
+
+    @Test("Unreachable: network POSIX codes and the iCloud (ubiquity) Cocoa codes; an iCloud quota is no space")
+    func unavailableMapping() {
+        for code in [ETIMEDOUT, ENETDOWN, ENETUNREACH, EHOSTUNREACH] {
+            #expect(VaultStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(code))) == .unavailable, "\(code)")
+        }
+        #expect(VaultStorageError(POSIXError(.ETIMEDOUT)) == .unavailable)
+        // NSUbiquitousFileUnavailableError 4353, NSUbiquitousFileUbiquityServerNotAvailable 4355,
+        // NSUbiquitousFileNotUploadedDueToQuotaError 4354 (Foundation, FoundationErrors.h).
+        #expect(VaultStorageError(NSError(domain: NSCocoaErrorDomain, code: 4_353)) == .unavailable)
+        #expect(VaultStorageError(NSError(domain: NSCocoaErrorDomain, code: 4_355)) == .unavailable)
+        #expect(VaultStorageError(NSError(domain: NSCocoaErrorDomain, code: 4_354)) == .noSpace)
+        // The same numbers in another domain mean nothing.
+        #expect(VaultStorageError(NSError(domain: "Other", code: Int(ETIMEDOUT))) == .failed("Other \(ETIMEDOUT)"))
     }
 
     @Test("A plain NSError: mapped by its POSIX or Cocoa domain, else by its underlying error, else domain and code")

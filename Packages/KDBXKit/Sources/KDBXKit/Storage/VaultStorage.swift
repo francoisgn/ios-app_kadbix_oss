@@ -3,7 +3,8 @@ import Foundation
 
 // The storage side of the write protocol (ADR 0004 "Write protocol" and "Conflicts"; docs/lots/LOT-041-write-protocol.md).
 // The engine sees only these protocols: the app implements `VaultFile` with NSFileCoordinator on a security-scoped URL
-// (LOT-041 part 2), tests implement it in memory. Nothing here uses an Apple-only API.
+// (LOT-041 part 2), tests implement it in memory; `DirectoryBackupStore` implements `VaultBackupStore`. Nothing here
+// uses an Apple-only API.
 
 /// Why a storage operation failed, as an adapter reports it: no path, no file content.
 public enum VaultStorageError: Error, Equatable, Sendable {
@@ -52,6 +53,9 @@ extension VaultStorageError {
         case .fileWriteOutOfSpace: .noSpace
         case .fileNoSuchFile, .fileReadNoSuchFile: .notFound
         case .fileWriteNoPermission, .fileReadNoPermission, .fileWriteVolumeReadOnly: .notPermitted
+        // iCloud: the item is not available yet, or the server cannot be reached; the quota is full.
+        case .ubiquitousFileUnavailable, .ubiquitousFileUbiquityServerNotAvailable: .unavailable
+        case .ubiquitousFileNotUploadedDueToQuota: .noSpace
         default: nil
         }
     }
@@ -61,6 +65,7 @@ extension VaultStorageError {
         case .ENOSPC, .EDQUOT: .noSpace
         case .ENOENT: .notFound
         case .EACCES, .EPERM, .EROFS: .notPermitted
+        case .ETIMEDOUT, .ENETDOWN, .ENETUNREACH, .EHOSTUNREACH: .unavailable
         default: nil
         }
     }
@@ -80,7 +85,8 @@ public struct VaultFileSnapshot: Sendable {
 
 /// A version of the vault file: size, SHA-256 of the bytes, modification date. Recorded when the vault is opened,
 /// compared before each save (ADR 0004 "Conflicts"; docs/research/PLATFORM.md §4: "record modification date + content
-/// hash"). The bytes decide: a date that moved over the same bytes is not a conflict (LOT-041 spec, "Conflict").
+/// hash"). The bytes decide: a date that moved over the same bytes is not a conflict (docs/DECISIONS.md
+/// `storage.conflict_rule`).
 public struct VaultFingerprint: Sendable, Equatable {
     public let size: Int
     public let sha256: [UInt8]
@@ -129,7 +135,8 @@ public struct VaultBackup: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Where the backups of one vault are kept (the app: a folder of its container per vault, owner note on #40).
+/// Where the backups of one vault are kept (`DirectoryBackupStore`: a folder of the app's container per vault,
+/// docs/DECISIONS.md `storage.backups_in_engine`).
 /// Contract: every `add` creates a new backup with an id no other backup of the store has, now or later, and never
 /// overwrites or changes an existing one; `contents(of:)` gives the bytes that were added. The writer reads each
 /// new backup back before it replaces the vault file.
@@ -143,15 +150,18 @@ public protocol VaultBackupStore {
     func remove(_ backup: VaultBackup) throws(VaultStorageError)
 }
 
-/// Which backups to keep. ADR 0004 says nothing of how many: the app passes the policy (pending owner decision; the
-/// owner's proposal on #40 is the last 10 and none older than 90 days). The newest backup is always kept.
+/// Which backups to keep. The defaults are the owner's decision `storage.backup_retention` (docs/DECISIONS.md): the
+/// last 10, none older than 90 days. The newest backup is always kept, whatever its age.
 public struct BackupRetention: Sendable, Equatable {
     /// At least 1.
     public let maximumCount: Int
     /// Seconds; nil keeps backups whatever their age.
     public let maximumAge: TimeInterval?
 
-    public init(maximumCount: Int, maximumAge: TimeInterval? = nil) {
+    /// 90 days, in seconds.
+    public static let decidedMaximumAge: TimeInterval = 90 * 86_400
+
+    public init(maximumCount: Int = 10, maximumAge: TimeInterval? = BackupRetention.decidedMaximumAge) {
         self.maximumCount = max(1, maximumCount)
         self.maximumAge = maximumAge
     }
