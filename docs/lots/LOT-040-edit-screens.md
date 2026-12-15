@@ -142,8 +142,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **Entry editor** (`EntryEditorModel`, `EntryEditorView`):
   - every draft field, each with its name above it. Protected values are secure fields with Show and Hide. A shown
     value is hidden again when the editor goes or the app leaves the foreground.
-  - The 30 s reveal (decision `entry.reveal_default`) is **deferred to #167**, which builds it for the detail and the
-    editor together. Until then the editor keeps this toggle.
+  - The reveal follows decision `entry.reveal_default` since #167: 30 s, or the toggle when chosen, the same
+    `RevealState` as the detail's.
   - custom fields: add, rename, swipe to delete, protect; multi-line values;
   - tags typed as text, split by the engine's `TagList`; expiry as a toggle and a date picker. Expiry turned on with
     no date starts at now; turned off again, that seeded date goes, so on then off is no change;
@@ -329,7 +329,6 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 
 ## Pending
 - **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
-- **30 s reveal** in the editor and the detail: #167.
 - **Top group editing, restore from the bin, moving an entry**: #213.
 - **Part 3**: waits for LOT-041 (#40).
 - **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in

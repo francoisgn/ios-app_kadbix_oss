@@ -29,12 +29,15 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
   space only counts as empty; a password or protected value of spaces is a secret and stays (masked, copyable). OTP
   fields left out until part 2. Fixed greys: Increase Contrast is not handled yet.
 - Kinds: password and protected custom fields are secret; URL; notes (multi-line); others text. Masked
-  ("••••••••" until "Show", "Hide" again): the password and every value the file protects, standard ones included (a
-  KeePass user can protect the user name, URL or notes). Revealed state resets when the screen goes away or the app
-  leaves the foreground. Rows are identified by position (a file can repeat a key).
+  ("••••••••" until the row's eye button shows it): the password and every value the file protects, standard ones
+  included (a KeePass user can protect the user name, URL or notes). Since #167 the eye shows a value for 30 s, or
+  until tapped again in the toggle mode (`entry.reveal_default`, stored under `entry.revealMode`, tolerant read), and
+  every shown value hides again when the screen goes away, the vault locks or the app leaves the foreground, its
+  timer cancelled (`RevealState` in the engine). Rows are identified by position (a file can repeat a key).
 - A tap on a field copies its value (`SecurePasteboard`, the chosen lifetime, 1 min by default (#103), local-only); "Copied" shows on that row; the footer
-  says how long the copy lasts. Row menu and leading swipe: Copy, Show / Hide (masked values), "Open <host>" (URL;
-  for a masked URL, only once shown).
+  says how long the copy lasts. Since #167 each filled field also has a copy button on the right, and a hidden one
+  its eye button next to it; neither for an empty or non-text value. Row menu and leading swipe: Copy, "Open <host>"
+  (URL; for a masked URL, only once shown).
 - A URL opens only when it is `http` or `https` with an ASCII host and no user, password or backslash; the button
   names the host and port ("Open example.com:8443"). `cmd://`, `javascript:`, field references, look-alike hosts and
   the rest are only copied.
