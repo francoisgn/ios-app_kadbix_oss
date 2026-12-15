@@ -383,18 +383,4 @@ public struct DeletedObject: Sendable {
     public var unknown = UnknownXML()
 }
 
-/// Splits a stored tag string.
-enum TagList {
-    static func split(_ tags: String) -> [String] {
-        tags.split(whereSeparator: { $0 == ";" || $0 == "," })
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-    }
-
-    /// Tags joined with ';', the XSD's separator: each item split again, trimmed, empty items and repeats dropped.
-    static func join(_ tags: [String]) -> String {
-        var seen = Set<String>()
-        return tags.flatMap(split).filter { seen.insert($0).inserted }.joined(separator: ";")
-    }
-}
 // swiftlint:enable discouraged_optional_boolean
