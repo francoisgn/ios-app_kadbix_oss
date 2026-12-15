@@ -60,6 +60,7 @@ struct EntryEditorView: View {
     private func valueRow(_ label: LocalizedStringKey, field: StandardField) -> some View {
         let value = Binding(get: { model.draft[field] }, set: { model.draft[field] = $0 })
         return VStack(alignment: .leading, spacing: 4) {
+            caption(label)
             if value.wrappedValue.isNotText {
                 binaryValue(label) { model.clearValue(field) }
             }
@@ -76,6 +77,7 @@ struct EntryEditorView: View {
     /// The password, with the generator next to it (docs/DECISIONS.md, #206: a new entry starts empty).
     private var passwordRow: some View {
         VStack(alignment: .leading, spacing: 4) {
+            caption("Password")
             if model.draft.password.isNotText {
                 binaryValue("Password") { model.clearValue(.password) }
             }
@@ -154,6 +156,11 @@ struct EntryEditorView: View {
             TextField(label, text: text)
                 .autocorrectionDisabled()
         }
+    }
+
+    /// The field's name above its value, as on the detail screen; VoiceOver reads it from the field itself.
+    private func caption(_ label: LocalizedStringKey) -> some View {
+        Text(label).font(.caption).foregroundStyle(.secondary).accessibilityHidden(true)
     }
 
     /// A stored value that is not text (protected bytes that are not UTF-8, kept byte for byte): typing replaces it,
