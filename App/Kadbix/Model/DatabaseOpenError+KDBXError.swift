@@ -52,7 +52,7 @@ extension DatabaseOpenError {
         case .memoryAboveCeiling: self = .kdfMemoryAboveLimit
         case .cancelled: self = .cancelled
         case .saltLengthOutOfRange, .iterationsOutOfRange, .memoryOutOfRange, .memoryNotMultipleOfKiB,
-             .parallelismOutOfRange, .memoryBelowLaneMinimum, .tagLengthOutOfRange, .inputTooLong:
+             .parallelismOutOfRange, .tagLengthOutOfRange, .inputTooLong:
             self = .damaged
         }
     }
