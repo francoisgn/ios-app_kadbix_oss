@@ -102,6 +102,60 @@ struct RevealStateTests {
         #expect(state.deadline == nil)
     }
 
+    @Test("A value being edited is spared at its deadline: shown 30 s more, then hidden once it is no longer spared")
+    func sparedWhileEdited() {
+        var state = RevealState<Int>()
+        state.toggle(1, mode: .temporary, at: at(0))
+        state.toggle(2, mode: .temporary, at: at(0))
+        state.expire(at: at(30), sparing: 1)
+        #expect(state.isShown(1), "the focused value stays shown")
+        #expect(!state.isShown(2), "the others hide on time")
+        #expect(state.deadline == at(60), "pushed by 30 s, so the timer runs again")
+        state.expire(at: at(45), sparing: nil)
+        #expect(state.isShown(1), "before the pushed deadline")
+        state.expire(at: at(60), sparing: nil)
+        #expect(!state.isShown(1), "no longer spared: hidden at the pushed deadline")
+        #expect(state.deadline == nil)
+    }
+
+    @Test("Sparing a value before its deadline changes nothing; hideAll hides a spared value too")
+    func sparingOnlyAtDeadline() {
+        var state = RevealState<Int>()
+        state.toggle(1, mode: .temporary, at: at(0))
+        state.expire(at: at(10), sparing: 1)
+        #expect(state.deadline == at(30))
+        state.hideAll()
+        #expect(!state.isShown(1))
+    }
+
+    @Test("The timer waits on the clock for the deadline, then gives the instant to expire at, which hides the value")
+    func timerWaitsThenExpires() async {
+        var state = RevealState<Int>()
+        state.toggle(1, mode: .temporary, at: at(0))
+        let clock = TestClock(now: at(1))
+        let fired = await RevealState<Int>.waitForDeadline(state.deadline, clock: clock)
+        #expect(clock.waits == [at(30)])
+        #expect(fired == at(30))
+        if let fired { state.expire(at: fired) }
+        #expect(!state.isShown(1))
+    }
+
+    @Test("The timer never fires before the deadline, even on a clock that wakes early")
+    func timerNeverEarly() async {
+        let fired = await RevealState<Int>.waitForDeadline(at(30), clock: EarlyClock(now: at(29)))
+        #expect(fired == at(30), "expires at the deadline itself at least")
+    }
+
+    @Test("No deadline: no wait, nothing to expire; a cancelled wait expires nothing")
+    func timerIdleOrCancelled() async {
+        let idle = TestClock(now: at(0))
+        #expect(await RevealState<Int>.waitForDeadline(nil, clock: idle) == nil)
+        #expect(idle.waits.isEmpty)
+        let cancelled = TestClock(now: at(0), cancelled: true)
+        #expect(await RevealState<Int>.waitForDeadline(at(30), clock: cancelled) == nil)
+        #expect(cancelled.waits == [at(30)])
+    }
+
     @Test("Temporary lasts 30 s; temporary is the default (owner decision entry.reveal_default)")
     func defaults() {
         #expect(RevealMode.temporaryDuration == .seconds(30))
@@ -126,4 +180,33 @@ struct RevealStateTests {
             #expect(RevealMode(stored: value) == .temporary, "\(String(describing: value))")
         }
     }
+}
+
+/// A clock that never waits: it records each wait and either returns at once or behaves as cancelled.
+private final class TestClock: Clock, @unchecked Sendable {
+    typealias Instant = ContinuousClock.Instant
+    var now: Instant
+    var minimumResolution: Duration { .zero }
+    var waits: [Instant] = []
+    let cancelled: Bool
+
+    init(now: Instant, cancelled: Bool = false) {
+        self.now = now
+        self.cancelled = cancelled
+    }
+
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+        waits.append(deadline)
+        if cancelled { throw CancellationError() }
+        now = Swift.max(now, deadline)
+    }
+}
+
+/// A clock that wakes before the deadline.
+private final class EarlyClock: Clock, @unchecked Sendable {
+    typealias Instant = ContinuousClock.Instant
+    var now: Instant
+    var minimumResolution: Duration { .zero }
+    init(now: Instant) { self.now = now }
+    func sleep(until deadline: Instant, tolerance: Duration?) async throws {}
 }

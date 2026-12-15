@@ -61,11 +61,17 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
         }
     }
 
-    /// Hides the values whose time is up at `now`.
-    public mutating func expire(at now: Instant) {
-        shown = shown.filter { _, hidesAt in
-            guard let hidesAt else { return true }
-            return hidesAt > now
+    /// Hides the values whose time is up at `now`, except `spared`: the value being edited, whose field has focus
+    /// (review round 1 of #216). Hiding it would swap its text field for a secure one under the user's fingers; its
+    /// deadline moves 30 s on instead, so it hides once it is no longer edited.
+    public mutating func expire(at now: Instant, sparing spared: Key? = nil) {
+        for (key, hidesAt) in shown {
+            guard let hidesAt, hidesAt <= now else { continue }
+            if key == spared {
+                shown.updateValue(now.advanced(by: RevealMode.temporaryDuration), forKey: key)
+            } else {
+                shown.removeValue(forKey: key)
+            }
         }
     }
 
@@ -76,5 +82,22 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
     /// Hides every value at once, and leaves nothing to wait for.
     public mutating func hideAll() {
         shown.removeAll()
+    }
+}
+
+extension RevealState {
+    /// The screen's timer (#167): waits on `clock` until `deadline`, then gives the instant to `expire(at:)` at, the
+    /// deadline itself at least, so a clock that wakes early never leaves a value shown. Nil when nothing waits or
+    /// the wait was cancelled (`Clock.sleep(until:tolerance:)` throws when the task is cancelled, Swift standard
+    /// library): the screen then expires nothing. The clock is injected: `ContinuousClock` in the app.
+    public static func waitForDeadline<C: Clock>(_ deadline: Instant?, clock: C) async -> Instant?
+    where C.Instant == Instant {
+        guard let deadline else { return nil }
+        do {
+            try await clock.sleep(until: deadline, tolerance: nil)
+        } catch {
+            return nil
+        }
+        return Swift.max(clock.now, deadline)
     }
 }

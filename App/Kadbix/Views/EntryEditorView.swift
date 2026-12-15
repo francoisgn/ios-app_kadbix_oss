@@ -13,6 +13,10 @@ struct EntryEditorView: View {
     /// The protected values shown in clear: the same reveal as the detail's (#167, `entry.reveal_default`), 30 s or
     /// until tapped again, hidden when the editor goes or the app leaves the foreground (`revealLifetime`).
     @State private var reveal = RevealState<Reveal>()
+    /// The protected value being typed: its 30 s run out, it stays shown (pushed 30 s on) rather than turn into a
+    /// secure field under the user's fingers, which drops the focus and can clear the value at the next keystroke
+    /// (review round 1 of #216).
+    @FocusState private var editing: Reveal?
     /// The generator sheet, while it is up.
     @State private var generator: GeneratorModel?
 
@@ -52,7 +56,7 @@ struct EntryEditorView: View {
             // The existing generator, its one action "Use Password" (#97; #39, comment of 2026-12-07).
             GeneratorView(model: generator, purpose: .use { password in model.usePassword(password) })
         }
-        .revealLifetime($reveal)
+        .revealLifetime($reveal, sparing: editing)
     }
 
     // MARK: Standard fields
@@ -162,13 +166,16 @@ struct EntryEditorView: View {
     ) -> some View {
         if secure && !self.reveal.isShown(reveal) {
             SecureField(label, text: text)
+                .focused($editing, equals: reveal)
         } else if multiline {
             TextField(label, text: text, axis: .vertical)
                 .lineLimit(1...)
                 .autocorrectionDisabled()
+                .focused($editing, equals: reveal)
         } else {
             TextField(label, text: text)
                 .autocorrectionDisabled()
+                .focused($editing, equals: reveal)
         }
     }
 

@@ -120,26 +120,20 @@ struct EntryDetailView: View {
 
     private func row(_ field: EntryDetail.Field) -> some View {
         HStack(spacing: 8) {
-            // A tap on the value copies it (docs/DECISIONS.md `entry.tap_action`).
-            Button {
-                copy(field)
-            } label: {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        label(field).font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        if copied == field.id {
-                            Label("Copied", systemImage: KadbixSymbol.copied.name)
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    value(field)
+            if field.canCopy {
+                // A tap on the value copies it (docs/DECISIONS.md `entry.tap_action`).
+                Button {
+                    copy(field)
+                } label: {
+                    rowText(field)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                .foregroundStyle(.primary)
+                .accessibilityHint(Text("Copies the value"))
+            } else {
+                // Nothing to copy (an empty or non-text value): no tap, no hint that promises a copy (review of #216).
+                rowText(field).accessibilityElement(children: .combine)
             }
-            // Plain text colour: the yellow tint is never text on a light background (brand.colors).
-            .foregroundStyle(.primary)
-            .accessibilityHint(Text("Copies the value"))
             // On the right, the eye next to the copy button (#167); neither for an empty or non-text value.
             if field.canReveal {
                 RevealButton(shown: reveal.isShown(field.id), name: label(field)) { reveal.toggle(field.id) }
@@ -150,11 +144,29 @@ struct EntryDetailView: View {
         }
         .swipeActions(edge: .leading) { extraActions(field) }
         .contextMenu {
-            Button("Copy", systemImage: KadbixSymbol.copy.name) {
-                copy(field)
+            if field.canCopy {
+                Button("Copy", systemImage: KadbixSymbol.copy.name) {
+                    copy(field)
+                }
             }
             extraActions(field)
         }
+    }
+
+    /// The field's name above its value, and "Copied" after a copy.
+    private func rowText(_ field: EntryDetail.Field) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                label(field).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                if copied == field.id {
+                    Label("Copied", systemImage: KadbixSymbol.copied.name)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            value(field)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// Show and Hide are the row's eye button now (#167); the menu keeps Copy and Open.

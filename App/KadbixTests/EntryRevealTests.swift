@@ -169,34 +169,70 @@ struct EntryRevealTests {
 
     // MARK: Sources
 
-    @Test("The copy and eye buttons name their field for VoiceOver, and the eye says whether the value is shown")
-    func voiceOverLabels() throws {
-        let views = Self.view.deletingLastPathComponent()
-        let controls = try String(contentsOf: views.appending(path: "EntryValueControls.swift"), encoding: .utf8)
-        #expect(controls.matches(of: try Regex(#"accessibilityLabel\(Text\("Copy \\\(name\)"\)\)"#)).count == 1)
-        let eye = #"accessibilityLabel\(shown \? Text\("Hide \\\(name\)"\) : Text\("Show \\\(name\)"\)\)"#
-        #expect(controls.matches(of: try Regex(eye)).count == 1)
-        #expect(controls.matches(of: try Regex(#"accessibilityValue\(shown \? Text\("Shown"\) : Text\("Hidden"\)\)"#)).count == 1)
-        // The symbols come from the design system.
-        #expect(controls.matches(of: try Regex(#"KadbixSymbol\.copy\.name"#)).count == 1)
-        #expect(controls.matches(of: try Regex(#"KadbixSymbol\.revealAction\(isShown: shown\)\.name"#)).count == 1)
-        // The detail shows both buttons only where they apply, named after the row's label; the editor the eye.
-        let detail = try String(contentsOf: Self.view, encoding: .utf8)
-        #expect(detail.matches(of: try Regex(#"if field\.canReveal \{\s*RevealButton\("#)).count == 1)
-        #expect(detail.matches(of: try Regex(#"if field\.canCopy \{\s*CopyButton\("#)).count == 1)
-        let editor = try String(contentsOf: views.appending(path: "EntryEditorView.swift"), encoding: .utf8)
-        #expect(editor.matches(of: try Regex(#"RevealButton\("#)).count == 1)
+    /// A line of a screen that must be there, as written: deleting it turns the test red (review round 1 of #216).
+    struct Wiring {
+        let file: String
+        let pattern: String
+        let count: Int
+        let why: String
     }
 
-    @Test("Both screens hide shown values through the shared lifetime: timer, disappearance, scene phase")
-    func bothScreensUseLifetime() throws {
+    static let wiring: [Wiring] = [
+        // The buttons: VoiceOver names the field, the eye says whether the value is shown; symbols from the design system.
+        Wiring(file: "EntryValueControls.swift", pattern: #"accessibilityLabel\(Text\("Copy \\\(name\)"\)\)"#, count: 1,
+               why: "copy button label"),
+        Wiring(file: "EntryValueControls.swift",
+               pattern: #"accessibilityLabel\(shown \? Text\("Hide \\\(name\)"\) : Text\("Show \\\(name\)"\)\)"#, count: 1,
+               why: "eye button label"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"accessibilityValue\(shown \? Text\("Shown"\) : Text\("Hidden"\)\)"#,
+               count: 1, why: "eye button state"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"KadbixSymbol\.copy\.name"#, count: 1, why: "copy symbol"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"KadbixSymbol\.revealAction\(isShown: shown\)\.name"#, count: 1,
+               why: "eye symbol"),
+        // The hiding: the timer waits and expires, the screen going and the scene leaving hide all.
+        Wiring(file: "EntryValueControls.swift",
+               pattern: #"\.task\(id: TimerID\(deadline: state\.deadline, spared: spared\)\) \{\s*if let instant = await "#
+                   + #"RevealState<Key>\.waitForDeadline\(state\.deadline, clock: ContinuousClock\(\)\) \{\s*"#
+                   + #"state\.expire\(at: instant, sparing: spared\)"#, count: 1, why: "the timer"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"\.onDisappear \{ state\.hideAll\(\) \}"#, count: 1,
+               why: "hidden when the screen goes"),
+        Wiring(file: "EntryValueControls.swift", pattern: #"\.onChange\(of: scenePhase\) \{ state\.sceneChanged\(to: scenePhase\) \}"#,
+               count: 1, why: "hidden when the app leaves the foreground"),
+        // The detail: its buttons, wired to their actions and only where they apply; the lock and Edit hide all.
+        Wiring(file: "EntryDetailView.swift",
+               pattern: #"if field\.canReveal \{\s*RevealButton\(shown: reveal\.isShown\(field\.id\), name: label\(field\)\) "#
+                   + #"\{ reveal\.toggle\(field\.id\) \}"#, count: 1, why: "detail eye button"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"if field\.canCopy \{\s*CopyButton\(name: label\(field\)\) \{ copy\(field\) \}"#,
+               count: 1, why: "detail copy button"),
+        Wiring(file: "EntryDetailView.swift",
+               pattern: #"if field\.canCopy \{\s*// A tap on the value copies it[^\n]*\n\s*Button \{\s*copy\(field\)"#, count: 1,
+               why: "the tap copies only a value with text"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"if field\.canCopy \{\s*Button\("Copy", "#, count: 1,
+               why: "the menu copies only a value with text"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"\.revealLifetime\(\$reveal\)"#, count: 1, why: "detail lifetime"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"\.onChange\(of: detail == nil\) \{ if detail == nil \{ reveal\.hideAll\(\) \} \}"#,
+               count: 1, why: "hidden on lock"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"Button\("Edit"\) \{\s*reveal\.hideAll\(\)"#, count: 1,
+               why: "hidden on Edit"),
+        // The editor: the same eye and lifetime, the focused value spared.
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"RevealButton\(shown: reveal\.isShown\(key\), name: name\) \{ reveal\.toggle\(key\) \}"#, count: 1,
+               why: "editor eye button"),
+        Wiring(file: "EntryEditorView.swift", pattern: #"\.revealLifetime\(\$reveal, sparing: editing\)"#, count: 1,
+               why: "editor lifetime, focused value spared"),
+        Wiring(file: "EntryEditorView.swift", pattern: #"\.focused\(\$editing, equals: reveal\)"#, count: 3,
+               why: "each text input reports its focus"),
+        // No reveal set left beside the state.
+        Wiring(file: "EntryDetailView.swift", pattern: #"Set<"#, count: 0, why: "detail: no reveal set"),
+        Wiring(file: "EntryEditorView.swift", pattern: #"Set<"#, count: 0, why: "editor: no reveal set")
+    ]
+
+    @Test("Buttons labelled and wired; values hidden on time, on lock, on Edit, when the screen goes, in the background")
+    func wiringInSources() throws {
         let views = Self.view.deletingLastPathComponent()
-        for screen in ["EntryDetailView.swift", "EntryEditorView.swift"] {
-            let text = try String(contentsOf: views.appending(path: screen), encoding: .utf8)
-            #expect(text.matches(of: try Regex(#"\.revealLifetime\(\$reveal\)"#)).count == 1, "\(screen)")
-            #expect(text.matches(of: try Regex(#"Set<"#)).isEmpty, "\(screen): no reveal set left beside the state")
+        for line in Self.wiring {
+            let text = try String(contentsOf: views.appending(path: line.file), encoding: .utf8)
+            #expect(text.matches(of: try Regex(line.pattern)).count == line.count, "\(line.file): \(line.why)")
         }
-        let detail = try String(contentsOf: Self.view, encoding: .utf8)
-        #expect(detail.matches(of: try Regex(#"onChange\(of: detail == nil\)"#)).count == 1, "the lock hides")
     }
 }
