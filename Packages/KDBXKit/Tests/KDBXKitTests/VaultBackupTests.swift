@@ -44,4 +44,19 @@ struct VaultBackupTests {
         #expect(VaultStorageError(CocoaError(.fileWriteUnknown)) == .failed("NSCocoaErrorDomain 512"))
         #expect(VaultStorageError(VaultStorageError.unavailable) == .unavailable)
     }
+
+    @Test("A plain NSError: mapped by its POSIX or Cocoa domain, else by its underlying error, else domain and code")
+    func nsErrorMapping() {
+        #expect(VaultStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))) == .noSpace)
+        #expect(VaultStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(EROFS))) == .notPermitted)
+        #expect(VaultStorageError(NSError(domain: NSCocoaErrorDomain, code: CocoaError.fileWriteOutOfSpace.rawValue)) == .noSpace)
+        // A provider's own domain says nothing; what it wraps does.
+        let wrapping = NSError(domain: "ProviderDomain", code: 7, userInfo: [NSUnderlyingErrorKey: POSIXError(.ENOSPC)])
+        #expect(VaultStorageError(wrapping) == .noSpace)
+        let nested = NSError(domain: "Outer", code: 1, userInfo: [NSUnderlyingErrorKey: wrapping])
+        #expect(VaultStorageError(nested) == .noSpace)
+        let opaque = NSError(domain: "ProviderDomain", code: 7, userInfo: [NSUnderlyingErrorKey: NSError(domain: "Inner", code: 3)])
+        #expect(VaultStorageError(opaque) == .failed("ProviderDomain 7"))
+        #expect(VaultStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(EINTR))) == .failed("\(NSPOSIXErrorDomain) \(EINTR)"))
+    }
 }

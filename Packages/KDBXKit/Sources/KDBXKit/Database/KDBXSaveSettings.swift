@@ -125,6 +125,7 @@ public enum KDBXSaveError: Error, Equatable, Sendable {
     /// The written bytes did not read back to the same payload (ADR 0004: never report a save that does not verify).
     case verification(KDBXError)
     /// The written bytes read back to a database that does not hold the saved model: a group, an entry, a history
-    /// item, a field, an attachment, a deleted object or a custom icon missing, added or out of order (`DatabaseCensus`).
+    /// item, a field, an attachment, a deleted object or a custom icon missing, added, out of order or under another
+    /// parent (`DatabaseCensus`).
     case structureMismatch
 }

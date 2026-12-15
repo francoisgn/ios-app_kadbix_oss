@@ -54,12 +54,7 @@ public struct VaultWriter {
         let found = VaultFingerprint(current)
         guard found.sameContents(as: expected) else { throw .conflict(found: found) }
         // (d) ADR 0004 "keep a local backup of the previous file".
-        let backup: VaultBackup
-        do {
-            backup = try backups.add(current.contents, created: now())
-        } catch {
-            throw .backup(error)
-        }
+        let backup = try keepBackup(of: current.contents)
         // (e) ADR 0004 "replace through file coordination": atomic by the `VaultFile` contract.
         do {
             try file.replace(with: contents)
@@ -78,6 +73,26 @@ public struct VaultWriter {
             throw .readBack(.mismatch(previousIntact: restore(current.contents, over: landed.contents)))
         }
         return (VaultFingerprint(landed), backup)
+    }
+
+    /// The backup of `previous`, read back before the replace. A save that failed after its backup leaves the newest
+    /// backup holding these same bytes: it is reused, so repeated failures do not push distinct older versions out of
+    /// the retention.
+    private func keepBackup(of previous: Data) throws(VaultWriteError) -> VaultBackup {
+        let added: VaultBackup
+        let verified: Bool
+        do {
+            if let newest = try backups.list().max(by: { ($0.created, $0.id) < ($1.created, $1.id) }),
+               newest.size == previous.count, try backups.contents(of: newest) == previous {
+                return newest
+            }
+            added = try backups.add(previous, created: now())
+            verified = try backups.contents(of: added) == previous
+        } catch {
+            throw .backup(error)
+        }
+        guard verified else { throw .backupNotVerified }
+        return added
     }
 
     /// Puts `previous` back when other bytes than the ones written landed; true when the file then holds `previous`.
@@ -112,7 +127,7 @@ public struct VaultWriter {
 public struct VaultWriteResult: Sendable, Equatable {
     /// The file as it now stands: the `expected` of the next save.
     public let fingerprint: VaultFingerprint
-    /// The backup of the previous file.
+    /// The backup of the previous file (an existing one when it already held those bytes).
     public let backup: VaultBackup
     /// The backups the retention removed.
     public let expiredBackups: [VaultBackup]
@@ -133,6 +148,8 @@ public enum VaultWriteError: Error, Equatable, Sendable {
     case conflict(found: VaultFingerprint)
     /// (d): the backup of the previous file could not be kept (disk full included): nothing was written.
     case backup(VaultStorageError)
+    /// (d): the backup kept does not read back as the previous file: nothing was written.
+    case backupNotVerified
     /// (e): the storage refused the replace (disk full, provider refusing the write): the file is as it was.
     case replace(VaultStorageError)
     /// (f): the replace reported success but the read-back failed; the backup holds the previous file.

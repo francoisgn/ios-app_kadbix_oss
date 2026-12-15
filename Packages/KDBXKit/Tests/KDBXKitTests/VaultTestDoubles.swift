@@ -77,9 +77,13 @@ final class MemoryBackupStore: VaultBackupStore {
     var addFailure: VaultStorageError?
     var listFailure: VaultStorageError?
     var removeFailure: VaultStorageError?
+    /// `contents(of:)` gives other bytes than were added (a store that lost or garbled the copy).
+    var garblesContents = false
+    private(set) var adds = 0
 
     func add(_ contents: Data, created: Date) throws(VaultStorageError) -> VaultBackup {
         if let addFailure { throw addFailure }
+        adds += 1
         let backup = VaultBackup(id: UUID().uuidString, created: created, size: contents.count)
         items.append((backup, contents))
         return backup
@@ -92,7 +96,7 @@ final class MemoryBackupStore: VaultBackupStore {
 
     func contents(of backup: VaultBackup) throws(VaultStorageError) -> Data {
         guard let item = items.first(where: { $0.backup.id == backup.id }) else { throw .notFound }
-        return item.contents
+        return garblesContents ? Data(item.contents.reversed()) : item.contents
     }
 
     func remove(_ backup: VaultBackup) throws(VaultStorageError) {

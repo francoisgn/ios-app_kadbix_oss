@@ -20,18 +20,12 @@ public enum VaultStorageError: Error, Equatable, Sendable {
 }
 
 extension VaultStorageError {
-    /// Maps a Foundation error (Cocoa or POSIX, an underlying error looked at when the outer one says nothing).
+    /// Maps a Foundation error by its domain (Cocoa or POSIX), else by its underlying error, else keeps its domain and
+    /// code. By domain, not by casting: on Linux `as? CocoaError` succeeds on an error of any domain and would read a
+    /// POSIX code as a Cocoa one (EINTR, 4, as `fileNoSuchFile`).
     public init(_ error: any Error) {
         if let storage = error as? VaultStorageError {
             self = storage
-            return
-        }
-        if let posix = error as? POSIXError, let mapped = Self.mapped(posix: posix.code) {
-            self = mapped
-            return
-        }
-        if let cocoa = error as? CocoaError, let mapped = Self.mapped(cocoa: cocoa.code) {
-            self = mapped
             return
         }
         let error = error as NSError
@@ -94,7 +88,7 @@ public struct VaultFingerprint: Sendable, Equatable {
 
     public init(contents: Data, modificationDate: Date?) {
         size = contents.count
-        sha256 = PlatformCrypto.sha256(Array(contents))
+        sha256 = PlatformCrypto.sha256(of: contents)
         self.modificationDate = modificationDate
     }
 
@@ -136,8 +130,11 @@ public struct VaultBackup: Sendable, Equatable, Identifiable {
 }
 
 /// Where the backups of one vault are kept (the app: a folder of its container per vault, owner note on #40).
+/// Contract: every `add` creates a new backup with an id no other backup of the store has, now or later, and never
+/// overwrites or changes an existing one; `contents(of:)` gives the bytes that were added. The writer reads each
+/// new backup back before it replaces the vault file.
 public protocol VaultBackupStore {
-    /// Keeps `contents` as a backup made at `created`.
+    /// Keeps `contents` as a new backup made at `created`, under a new unique id.
     func add(_ contents: Data, created: Date) throws(VaultStorageError) -> VaultBackup
     /// The backups kept, in any order.
     func list() throws(VaultStorageError) -> [VaultBackup]

@@ -46,12 +46,12 @@ unless noted.
 | Step | What | On failure (`VaultWriteError`) | The vault file |
 |---|---|---|---|
 | (a) serialise | `KDBXDatabase.save` (LOT-013), KDF included, before any lock is taken | `.serialization(KDBXSaveError)` | not read, not touched |
-| (b) verify in memory | inside `KDBXDatabase.save`: header fields, header SHA-256 and HMAC, block HMACs, decrypt to the exact payload, parse within `options.readBack`, and now the **census** of the parsed model equal to the saved model's (`DatabaseCensus`: UUIDs of groups, entries, history items in order, field and attachment names, history counts, deleted objects, custom icons; lesson K6). No second KDF: the keys of the save are reused | `.serialization(.verification(…))`, `.serialization(.structureMismatch)` | not touched |
+| (b) verify in memory | inside `KDBXDatabase.save`: header fields, header SHA-256 and HMAC, block HMACs, decrypt to the exact payload, parse within `options.readBack`, and now the **census** of the parsed model equal to the saved model's (`DatabaseCensus`: UUIDs of groups, entries, history items in order, each group's entry and child-group counts (the tree's shape), field and attachment names, history counts, deleted objects, custom icons; lesson K6). No second KDF: the keys of the save are reused | `.serialization(.verification(…))`, `.serialization(.structureMismatch)` | not touched |
 | — exclusive access | `VaultFile.withExclusiveAccess` wraps (c)–(f) (part 2: one coordinated write) | `.access(VaultStorageError)` | not touched |
 | (c) conflict ("Conflicts") | read the file; its fingerprint (size + SHA-256) must equal `expected` (recorded at open, or returned by the previous save) | `.currentFileUnreadable(…)`; `.conflict(found:)`, typed, for LOT-042 to merge | never overwritten |
-| (d) backup | `VaultBackupStore.add(previous bytes, created: now)` | `.backup(…)` (disk full: `.noSpace`) | not touched |
+| (d) backup | `VaultBackupStore.add(previous bytes, created: now)`, then `contents(of:)` must give the previous bytes back; when the newest backup already holds those bytes (a save that failed after its backup), it is reused instead, so repeated failures do not push distinct older versions out of the retention | `.backup(…)` (disk full: `.noSpace`); `.backupNotVerified` | not touched |
 | (e) replace ("replace through file coordination") | `VaultFile.replace(with:)`, atomic by contract | `.replace(…)`: disk full `.noSpace`, provider refusing `.notPermitted`, other `.failed(domain code)` | as it was (atomic) |
-| (f) read back ("read back and verify") | read again; the bytes must equal the bytes verified in (b) | `.readBack(.unreadable(…))`; `.readBack(.mismatch(previousIntact:))` | dropped write: previous intact; other bytes: the previous bytes are put back, still inside the access, and read back; `previousIntact` says whether that worked. The backup holds the previous file in every case |
+| (f) read back ("read back and verify") | read again; the bytes must equal the bytes verified in (b) | `.readBack(.unreadable(…))`; `.readBack(.mismatch(previousIntact:))` | dropped write: previous intact; other bytes: the previous bytes are put back, still inside the access, and read back; `previousIntact` says whether that worked. It means "the file reads as the previous file": a provider can serve a stale read (PLATFORM.md §4), so on a remote provider it is what the read saw, to verify on devices in LOT-032. The backup holds the previous file in every case |
 | retention | after success: remove the backups `BackupRetention` expires, never the one just made | not an error: `VaultWriteResult.retentionFailure` | saved |
 
 Success returns `VaultWriteResult`: the new fingerprint (the `expected` of the next save), the backup made, the
@@ -68,13 +68,20 @@ quota full), `.notPermitted` (read-only, permission, access lost: a provider ref
 (an underlying error is looked at when the outer one maps to nothing).
 
 **Memory.** Peak of a save = the peak of `KDBXDatabase.save` (LOT-013, measured) plus about three copies of the file
-(new bytes, previous bytes kept for the backup and a restore, read-back bytes): 293 KB each for the 5 000-entry
-benchmark file. The census adds two arrays of UUIDs and key names (well under the model's own size). Budget
+(new bytes, previous bytes kept for the backup and a restore, and one transient read: the backup read back in (d),
+released before the replace, or the file read back in (f)): 293 KB each for the 5 000-entry benchmark file. The
+fingerprint hashes the bytes where they lie (no array copy). The census adds two arrays of UUIDs and key names (well under the model's own size). Budget
 (docs/PERFORMANCE.md "Save … ≤ 500 ms after KDF"): the census walk is linear and small; the storage steps are I/O,
 measured on device in part 2.
 
-**Concurrency.** Synchronous: the app calls it off the main actor. The KDF runs before the file is locked, so a slow
-KDF never holds a coordinated write.
+**Concurrency.** Synchronous: the app calls it off the main actor. `VaultWriter` is not `Sendable` (it holds
+`any VaultFile` and `any VaultBackupStore`): the app builds it inside the background task that runs the save, never
+on the main actor to hand it over. The KDF runs before the file is locked, so a slow KDF never holds a coordinated
+write.
+
+**Backup store contract.** Every `add` creates a backup under a new id, unique in the store now and later, and never
+overwrites or changes an existing one; `contents(of:)` gives the bytes added. The writer reads each new backup back
+before the replace, so a store that loses or garbles it stops the save.
 
 ## Behaviour (part 2, to build)
 - `VaultFile` over the bookmark: `withExclusiveAccess` = `startAccessingSecurityScopedResource()` (balanced) +
@@ -112,12 +119,12 @@ it gets a tolerant decoding then (CONVENTIONS.md §Persistence).
 order inside one access, the file opens with the same key to the edited model, another key fails, the backup is the
 previous file); two saves in a row; a failure at each step with the file untouched: serialisation (no settings),
 verification (read-back limits), current file unreadable, access refused, conflict (other file; same size with one
-byte changed), backup (disk full, refused), replace (disk full, refused, other), read-back (dropped write, other bytes
-restored, other bytes not restored, unreadable); a touched date is not a conflict; retention (count, clock moved back,
-failure reported). `VaultBackupTests`: retention by count and age, error mapping. `DatabaseCensusTests`: each kind
-of drop and reorder, a history item promoted to an entry, a 2 000-level tree without recursion. `KDBXSaveTests`:
+byte changed), backup (disk full, refused, listing failed, not reading back), replace (disk full, refused, other), read-back (dropped write, other bytes
+restored, other bytes not restored, unreadable); a touched date is not a conflict; repeated failed saves then a success (one backup per distinct file, older versions kept); retention (count, clock moved back,
+failure reported). `VaultBackupTests`: retention by count and age, error mapping (by domain, underlying error, nested, opaque; a POSIX code is never read as a Cocoa one). `DatabaseCensusTests`: each kind
+of drop and reorder, the tree's shape (an entry moved to the next group in the walk, a nested group made a sibling), a history item promoted to an entry, a 4 092-level tree counted on a 512 KiB stack (the census only: a full save of such a tree is #191). `KDBXSaveTests`:
 `structureMismatch` at verification; every reference file still saves (the census holds on all of them).
-Mutation-checked (each seen failing, then restored): conflict check, read-back compare, restore, retention exclusions (new backup, newest), hash compare, census compare, census history count.
+Mutation-checked (each seen failing, then restored): conflict check, read-back compare, restore, retention exclusions (new backup, newest), hash compare, census compare, census history count, census group counts, recursive census walk, backup reuse, backup read-back, underlying-error mapping.
 By hand (part 2): coordinated replace on each provider, disk full on device.
 
 ## Pending

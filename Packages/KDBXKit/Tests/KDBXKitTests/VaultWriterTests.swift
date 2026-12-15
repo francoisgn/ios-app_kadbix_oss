@@ -149,6 +149,43 @@ struct VaultWriterTests {
         vault.expectUntouched()
     }
 
+    @Test("(d) The backup does not read back as the previous file: nothing written")
+    func backupNotVerified() throws {
+        let vault = try Opened()
+        vault.backups.garblesContents = true
+        #expect(throws: VaultWriteError.backupNotVerified) { try vault.save() }
+        #expect(!vault.file.log.contains("replace"))
+        #expect(vault.file.contents == vault.original)
+    }
+
+    @Test("(d) Listing the backups fails: nothing written", arguments: [VaultStorageError.unavailable])
+    func backupListFailure(error: VaultStorageError) throws {
+        let vault = try Opened()
+        vault.backups.listFailure = error
+        #expect(throws: VaultWriteError.backup(error)) { try vault.save() }
+        vault.expectUntouched()
+    }
+
+    @Test("(d) Repeated failed saves add one backup of the same file, so a success keeps the distinct older versions")
+    func repeatedFailures() throws {
+        let vault = try Opened()
+        let older = [Data([1]), Data([2])]
+        for (index, bytes) in older.enumerated() { _ = try vault.backups.add(bytes, created: Date(timeIntervalSince1970: Double(index))) }
+        vault.file.replaceFailure = .notPermitted
+        for _ in 0..<3 {
+            #expect(throws: VaultWriteError.replace(.notPermitted)) {
+                try vault.writer(retention: .init(maximumCount: 3)).save(vault.edited, key: vault.key, expected: vault.expected)
+            }
+        }
+        #expect(vault.backups.items.map(\.contents) == older + [vault.original])
+        vault.file.replaceFailure = nil
+        let result = try vault.writer(retention: .init(maximumCount: 3)).save(vault.edited, key: vault.key, expected: vault.expected)
+        #expect(vault.backups.items.map(\.contents) == older + [vault.original])
+        #expect(vault.backups.adds == 3)
+        #expect(result.backup == vault.backups.items.last?.backup)
+        #expect(result.expiredBackups.isEmpty)
+    }
+
     @Test("(e) The replace fails (disk full, provider refusing): the file as it was, the backup kept",
           arguments: [VaultStorageError.noSpace, .notPermitted, .failed("NSCocoaErrorDomain 512")])
     func replaceFailure(error: VaultStorageError) throws {
@@ -223,9 +260,11 @@ struct VaultWriterTests {
     @Test("Retention failure does not fail a save that landed: reported in the result")
     func retentionFailure() throws {
         let vault = try Opened()
-        vault.backups.listFailure = .unavailable
-        let result = try vault.save()
+        _ = try vault.backups.add(Data([1]), created: Date(timeIntervalSince1970: 1))
+        vault.backups.removeFailure = .unavailable
+        let result = try vault.writer(retention: .init(maximumCount: 1)).save(vault.edited, key: vault.key, expected: vault.expected)
         #expect(result.retentionFailure == .unavailable)
+        #expect(result.expiredBackups.isEmpty)
         #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 3)
     }
 }
