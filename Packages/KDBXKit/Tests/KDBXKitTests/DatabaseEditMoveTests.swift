@@ -147,7 +147,7 @@ extension DatabaseEditTests {
     func restore() throws {
         var tree = Self.tree()
         _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
-        try tree.database.restore(tree.entryB, now: Self.later)
+        try tree.database.restoreEntry(tree.entryB, now: Self.later)
         #expect(tree.database.parent(ofEntry: tree.entryB) == tree.groupB)
         #expect(tree.database.entry(tree.entryB)?.times?.locationChanged == Self.later)
 
@@ -156,11 +156,11 @@ extension DatabaseEditTests {
         meta.recycleBinEnabled = false
         tree.database.meta = meta
         _ = try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now)
-        try tree.database.restore(tree.entryB, now: Self.later)
+        try tree.database.restoreEntry(tree.entryB, now: Self.later)
         #expect(tree.database.parent(ofEntry: tree.entryB) == tree.root)
 
         #expect(throws: DatabaseEditError.notInRecycleBin(tree.rootEntry)) {
-            try tree.database.restore(tree.rootEntry, now: Self.later)
+            try tree.database.restoreEntry(tree.rootEntry, now: Self.later)
         }
     }
 

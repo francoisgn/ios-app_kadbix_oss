@@ -86,7 +86,8 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
   - Deleting the root, the bin group itself, or a group that holds the bin is refused (the bin cannot go into itself).
     Emptying the bin is its own command.
 - **Empty the recycle bin**: every child of the bin is deleted for good, with the rule above. The bin group stays.
-- **Restore** an object from the bin:
+- **Restore** an object from the bin (`restoreEntry`, `restoreGroup`: the caller names the kind, as for delete, so a
+  group and an entry sharing a UUID are each restorable, #195):
   - it moves to its `PreviousParentGroup` when that group exists and is outside the bin, otherwise to the root;
   - an object not in the bin is refused.
 
@@ -154,7 +155,7 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
 - **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID (in the tree or inside the
   added subtree: two entries, two groups, a group and an entry, an entry with its group's UUID), zero UUID, unknown
   parent. A group and an entry sharing a UUID in the tree, in either order: both stay reachable for read, update and
-  delete.
+  delete, and both restorable from the bin, the other one in or out of it (#195).
 - **Update**:
   - a snapshot is appended, history and UUID are kept, creation time is kept, last modification is `now`;
   - limits: items and size, each with −1 and absent;
