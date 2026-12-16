@@ -145,31 +145,6 @@ struct GeneratorValueLayoutTests {
         (view is UIScrollView ? 1 : 0) + view.subviews.reduce(0) { $0 + scrollViews(in: $1) }
     }
 
-    /// The options of each mode at its shortest and longest: 8 and 128 characters; 3 and 20 words, with a separator
-    /// and a digit.
-    enum Options: CustomStringConvertible {
-        case random(Int)
-        case passphrase(Int)
-
-        @MainActor func apply(to model: GeneratorModel) {
-            switch self {
-            case .random(let length):
-                model.mode = .random
-                model.random.length = length
-            case .passphrase(let words):
-                model.mode = .passphrase
-                model.passphrase = PassphraseOptions(wordCount: words, separator: "-", includeDigit: true)
-            }
-        }
-
-        var description: String {
-            switch self {
-            case .random(let length): "\(length) characters"
-            case .passphrase(let words): "\(words) words"
-            }
-        }
-    }
-
     /// Hosts the whole generator screen (its `Form`) with these options in a window of this size, lets its layout
     /// settle (1 s of layout passes, so that any measure is taken) and returns `measure` of it.
     static func onScreen<T>(
@@ -204,8 +179,7 @@ struct GeneratorValueLayoutTests {
 
     static let screens: [(width: CGFloat, height: CGFloat)] = [(375, 667), (390, 844)]
 
-    @Test("In the real Form, at the default size, the shortest value's row is at least its mode's longest output tall: "
-          + "8 characters, 3 words (#229)")
+    @Test("Real Form, default size: the row of 8 characters or 3 words is the longest output's height (#229)")
     func rowHoldsLongest() async throws {
         for options in [Options.random(8), .passphrase(3)] {
             for screen in Self.screens {
@@ -226,10 +200,10 @@ struct GeneratorValueLayoutTests {
         }
     }
 
-    @Test("In the real Form, the longest value adds no scroll view to the shortest: the area never switches (#229)")
+    @Test("In the real Form, an inner scroll view only at accessibility sizes and only for a value taller than the cap (#229)")
     func noInnerScroll() async throws {
-        // iPhone-sized windows. At standard sizes, no inner scroll view at all; at AX5 the capped room holds one for
-        // every value, the shortest included, so the count is the same either way (option B).
+        // iPhone-sized windows. At the default size, the longest value adds no scroll view to the shortest; at AX5
+        // the capped room scrolls the longest value, and the shortest one is no scroll view (option B).
         let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
         for (short, long) in pairs {
             for size in Self.sizes {
@@ -239,7 +213,11 @@ struct GeneratorValueLayoutTests {
                         short, width: screen.width, height: screen.height, size: size, measure: count)
                     let many = try await Self.onScreen(
                         long, width: screen.width, height: screen.height, size: size, measure: count)
-                    #expect(many == few, "\(long), \(size), \(screen.width)×\(screen.height): only the form's scroll views")
+                    if size.isAccessibilitySize {
+                        #expect(many > few, "\(long), \(size), \(screen.width)×\(screen.height): scrolled inside the cap")
+                    } else {
+                        #expect(many == few, "\(long), \(size), \(screen.width)×\(screen.height): only the form's scroll views")
+                    }
                 }
             }
         }
@@ -254,6 +232,7 @@ struct GeneratorValueLayoutTests {
         }
         for width in Self.widths {
             let reserved = Self.height(template, width: width, size: .accessibility5)
+            try #require(reserved > 422, "at AX5 the 128-character template is taller than half a 390×844 screen")
             // Half an iPhone 390×844 screen, below the template at AX5; and a cap the template fits under.
             for cap in [CGFloat(422), reserved + 100] {
                 for value in values {
@@ -265,28 +244,82 @@ struct GeneratorValueLayoutTests {
         }
     }
 
-    @Test("In the real Form at AX5, the value's row keeps one capped height for 8 and 128 characters, 3 and 20 words")
+    @Test("In the real Form at AX5, the value area is the cap, half the visible height, for 8 and 128 characters, 3 and 20 words")
     func rowCappedAtAccessibilitySizes() async throws {
         let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
         for (short, long) in pairs {
             for screen in Self.screens {
-                let measure = { (view: UIView, model: GeneratorModel) throws -> (row: CGFloat, template: CGFloat) in
-                    let collection = try #require(Self.collectionView(in: view), "the Form is a UICollectionView")
-                    let attributes = try #require(
-                        collection.collectionViewLayout.layoutAttributesForItem(at: IndexPath(item: 0, section: 1)))
-                    let template = Self.height(model.reservedValue, width: attributes.frame.width, size: .accessibility5)
-                    return (attributes.frame.height, template)
-                }
                 let few = try await Self.onScreen(
-                    short, width: screen.width, height: screen.height, size: .accessibility5, measure: measure)
+                    short, width: screen.width, height: screen.height, size: .accessibility5, measure: Self.cappedRow)
                 let many = try await Self.onScreen(
-                    long, width: screen.width, height: screen.height, size: .accessibility5, measure: measure)
-                #expect(few.row == many.row, "\(short) / \(long), \(screen.width)×\(screen.height): no jump")
-                // The template at the row's full width is a lower bound of the uncapped room: the row is below it.
-                #expect(few.row < few.template, "\(short), \(screen.width)×\(screen.height): capped under the longest output")
-                #expect(few.row <= screen.height / 2 + 44, "about half the screen, the row's insets included")
+                    long, width: screen.width, height: screen.height, size: .accessibility5, measure: Self.cappedRow)
+                let place = "\(short) / \(long), \(screen.width)×\(screen.height)"
+                #expect(few.inner == nil, "\(place): a value that fits is no scroll view")
+                // The longest value scrolls inside the area: that scroll view's height is the area's.
+                let area = try #require(many.inner, "\(place): the longest value scrolls inside the cap")
+                #expect(abs(area - many.visible / 2) <= 1, "\(place): the area is half the visible height")
+                #expect(area < many.template, "\(place): capped under the longest output")
+                #expect(abs(few.row - many.row) <= 1, "\(place): the row keeps one height, no jump")
             }
         }
+    }
+}
+
+/// Hosting helpers of the real-Form tests (#229), out of the suite's body.
+@MainActor
+extension GeneratorValueLayoutTests {
+    /// The options of each mode at its shortest and longest: 8 and 128 characters; 3 and 20 words, with a separator
+    /// and a digit.
+    enum Options: CustomStringConvertible {
+        case random(Int)
+        case passphrase(Int)
+
+        @MainActor func apply(to model: GeneratorModel) {
+            switch self {
+            case .random(let length):
+                model.mode = .random
+                model.random.length = length
+            case .passphrase(let words):
+                model.mode = .passphrase
+                model.passphrase = PassphraseOptions(wordCount: words, separator: "-", includeDigit: true)
+            }
+        }
+
+        var description: String {
+            switch self {
+            case .random(let length): "\(length) characters"
+            case .passphrase(let words): "\(words) words"
+            }
+        }
+    }
+
+    /// The `UIScrollView`s under a view, the view itself included.
+    static func innerScrollViews(in view: UIView) -> [UIScrollView] {
+        let own: [UIScrollView] = if let scroll = view as? UIScrollView { [scroll] } else { [] }
+        return own + view.subviews.flatMap { innerScrollViews(in: $0) }
+    }
+
+    /// The value's row in the hosted Form at AX5: its height, the height of the scroll view inside it (nil when there
+    /// is none), the Form's visible height (its bounds less its adjusted insets) and the template's height at the
+    /// row's full width (a lower bound of the uncapped room).
+    struct CappedRow {
+        let row: CGFloat
+        let inner: CGFloat?
+        let visible: CGFloat
+        let template: CGFloat
+    }
+
+    static func cappedRow(_ view: UIView, _ model: GeneratorModel) throws -> CappedRow {
+        let collection = try #require(Self.collectionView(in: view), "the Form is a UICollectionView")
+        let index = IndexPath(item: 0, section: 1)
+        let attributes = try #require(collection.collectionViewLayout.layoutAttributesForItem(at: index))
+        let cell = try #require(collection.cellForItem(at: index), "the value's row is on screen")
+        let inner = Self.innerScrollViews(in: cell).first?.frame.height
+        let insets = collection.adjustedContentInset
+        let template = Self.height(model.reservedValue, width: attributes.frame.width, size: .accessibility5)
+        return CappedRow(
+            row: attributes.frame.height, inner: inner, visible: collection.bounds.height - insets.top - insets.bottom,
+            template: template)
     }
 }
 #endif

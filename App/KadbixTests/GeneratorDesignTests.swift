@@ -45,20 +45,21 @@ struct GeneratorDesignTests {
             + #"\s*\.navigationTitle\("Generator"\)"#
         #expect(try Self.count(measure, in: view) == 1, "the visible height, measured on the form")
         #expect(try Self.count(#"onGeometryChange"#, in: view) == 1, "one measure: the form's")
-        let scroll = #"ScrollView \{ value\(\) \}\s*\.scrollBounceBehavior\(\.basedOnSize\)"#
-        #expect(try Self.count(scroll, in: view) == 1, "the only inner scroll view, in the capped room")
+        let scroll = #"ViewThatFits\(in: \.vertical\) \{\s*drawn\s*ScrollView \{ drawn \}\s*\.scrollBounceBehavior\(\.basedOnSize\)"#
+        #expect(try Self.count(scroll, in: view) == 1, "the only inner scroll view, in the capped room, for a taller value")
         #expect(try Self.count(#"ScrollView"#, in: view) == 1)
-        for gone in [#"containerRelativeFrame"#, #"valueHeight"#, #"ViewThatFits\(in: \.vertical\)"#] {
+        #expect(try Self.count(#"ViewThatFits\(in: \.vertical\)"#, in: view) == 1)
+        for gone in [#"containerRelativeFrame"#, #"valueHeight"#] {
             #expect(try Self.count(gone, in: view) == 0, "\(gone): no cap from a row's container, no value measure")
         }
     }
 
-    @Test("The value area's cap never applies at standard text sizes; at accessibility sizes it is half the visible "
-          + "height (generator.value_height, option B, #229)")
+    @Test("The value cap: none at standard text sizes, half the visible height at accessibility sizes (#229)")
     func valueCap() {
         for size in DynamicTypeSize.allCases {
             let cap = GeneratorView.valueCap(visibleHeight: 800, size: size)
-            #expect(cap == (size.isAccessibilitySize ? 400 : nil), "\(size)")
+            let expected: CGFloat? = size.isAccessibilitySize ? 400 : nil
+            #expect(cap == expected, "\(size)")
         }
         #expect(GeneratorView.valueCap(visibleHeight: nil, size: .accessibility5) == nil, "not before the measure")
         #expect(GeneratorView.valueCap(visibleHeight: 0, size: .accessibility5) == nil, "never a collapsed area")

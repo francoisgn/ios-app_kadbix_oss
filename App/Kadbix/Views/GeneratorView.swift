@@ -102,17 +102,21 @@ struct GeneratorView: View {
         return visibleHeight / 2
     }
 
-    /// `value` in a scroll view, in the room `template` takes capped at `cap` (`CappedRoom`): one height whatever the
-    /// value, from the template and the cap only. Static so that `GeneratorValueLayoutTests` measures this very layout.
+    /// `value` in the room `template` takes capped at `cap` (`CappedRoom`): one height whatever the value, from the
+    /// template and the cap only. The value as is when it fits, a scroll view only when it is taller, so that a short
+    /// value takes none of the form's drags. Static so that `GeneratorValueLayoutTests` measures this very layout.
     static func cappedRoom<Value: View>(_ template: String, cap: CGFloat, @ViewBuilder value: () -> Value) -> some View {
-        CappedRoom(cap: cap) {
+        let drawn = value()
+        return CappedRoom(cap: cap) {
             // The template: laid out like the value, never seen nor read.
             Text(verbatim: template)
                 .hidden()
                 .accessibilityHidden(true)
-            // No bounce when the value fits, so that a short value's scroll view does not take the form's drags.
-            ScrollView { value() }
-                .scrollBounceBehavior(.basedOnSize)
+            ViewThatFits(in: .vertical) {
+                drawn
+                ScrollView { drawn }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
         }
         .font(valueFont)
         .frame(maxWidth: .infinity, alignment: .topLeading)
