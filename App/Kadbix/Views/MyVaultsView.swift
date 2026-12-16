@@ -51,11 +51,10 @@ struct MyVaultsView: View {
         .navigationTitle("My Vaults")
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .toolbar {
-            // Three visible buttons, larger, none in a "…" overflow menu (owner feedback F9, #131): sort, Files,
-            // generator. `.imageScale` and `.controlSize` leave a toolbar glyph unchanged; a font on the image is
-            // honoured (measured per glyph on an iPhone 17 Pro Max: about +27 %, folder 59 → 75 px; PR #141).
+            // Three visible buttons, none in a "…" overflow menu (owner feedback F9, #131): sort, Files, generator.
+            // Each at the bar's own symbol size, like every toolbar of the app (owner decision, #222).
             ToolbarItemGroup(placement: .primaryAction) {
-                Menu {
+                Menu("Sort", systemImage: KadbixSymbol.sort.name) {
                     Picker("Sort", selection: Binding(get: { vaults.library.sort }, set: { vaults.setSort($0) })) {
                         Text("Last Opened").tag(VaultSort.lastOpened)
                         Text("Name").tag(VaultSort.name)
@@ -66,11 +65,9 @@ struct MyVaultsView: View {
                         "Show Hidden Vaults",
                         systemImage: KadbixSymbol.show.name,
                         isOn: Binding(get: { vaults.library.showHidden }, set: { vaults.setShowHidden($0) }))
-                } label: {
-                    ToolbarIcon(title: "Sort", symbol: .sort)
                 }
-                Button(action: openNew) { ToolbarIcon(title: "Open Vault", symbol: .openVault) }
-                Button { generator = GeneratorModel() } label: { ToolbarIcon(title: "Generator", symbol: .generator) }
+                Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
+                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
             }
         }
     }
@@ -270,21 +267,5 @@ extension VaultReachability.UnreachableReason {
         case .noPermission: "Access refused: open it again from Files"
         case .timedOut: "The storage provider did not answer"
         }
-    }
-}
-
-/// A toolbar symbol drawn larger than the bar's default (owner feedback F9, #131), still a Dynamic Type style, with
-/// its title for VoiceOver.
-struct ToolbarIcon: View {
-    /// The text style the symbol takes: the bar honours a font on the image, not `.imageScale` (measured, PR #141).
-    static let font = Font.title2
-
-    let title: LocalizedStringKey
-    let symbol: KadbixSymbol
-
-    var body: some View {
-        symbol.image
-            .font(Self.font)
-            .accessibilityLabel(Text(title))
     }
 }
