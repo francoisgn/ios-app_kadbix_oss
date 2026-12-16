@@ -31,9 +31,9 @@ struct GeneratorDesignTests {
         #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
         #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
         #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
-        // The area is the template's room and nothing else (#229): no cap, no measure, no inner scroll view. Capped at
-        // half the container, inside the Form, it was held at the shortest output's height on the device; at large text
-        // sizes the form scrolls, not the area (owner decision generator.value_height).
+        // The area is the template's room and nothing else (#229): no cap, no measure, no inner scroll view. On the
+        // device it was held at the shortest output's height; the suspected cause, unconfirmed, is the cap at half the
+        // container inside the Form. At large text sizes the form scrolls, not the area (generator.value_height).
         let area = #"private var valueArea: some View \{\s*Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\s*\}"#
         #expect(try Self.count(area, in: view) == 1, "the area is the template's room")
         for gone in [#"containerRelativeFrame"#, #"onGeometryChange"#, #"valueHeight"#, #"ScrollView"#,

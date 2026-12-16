@@ -11,7 +11,7 @@ import UIKit
 /// mode, so nothing below moves. The evidence that the renderer honours the word joiner (U+2060), which the engine's
 /// wrap model only assumes: if it is ignored, `joinerHonoured` fails.
 @MainActor
-@Suite("Generator value layout (rendered)", .timeLimit(.minutes(1)))
+@Suite("Generator value layout (rendered)", .timeLimit(.minutes(2)))
 struct GeneratorValueLayoutTests {
     /// A deterministic generator (SplitMix64: Steele, Lea, Flood, OOPSLA 2014), as in the engine's generator tests.
     struct SplitMix64: RandomNumberGenerator {
@@ -145,15 +145,43 @@ struct GeneratorValueLayoutTests {
         (view is UIScrollView ? 1 : 0) + view.subviews.reduce(0) { $0 + scrollViews(in: $1) }
     }
 
-    /// The scroll views of the whole generator screen, in a `Form`, hosted in a window of this size with a value of
-    /// `length` characters, once its layout has settled (every measure taken: 1 s of layout passes).
-    static func screenScrollViews(length: Int, width: CGFloat, height: CGFloat, size: DynamicTypeSize) async throws -> Int {
+    /// The options of each mode at its shortest and longest: 8 and 128 characters; 3 and 20 words, with a separator
+    /// and a digit.
+    enum Options: CustomStringConvertible {
+        case random(Int)
+        case passphrase(Int)
+
+        @MainActor func apply(to model: GeneratorModel) {
+            switch self {
+            case .random(let length):
+                model.mode = .random
+                model.random.length = length
+            case .passphrase(let words):
+                model.mode = .passphrase
+                model.passphrase = PassphraseOptions(wordCount: words, separator: "-", includeDigit: true)
+            }
+        }
+
+        var description: String {
+            switch self {
+            case .random(let length): "\(length) characters"
+            case .passphrase(let words): "\(words) words"
+            }
+        }
+    }
+
+    /// Hosts the whole generator screen (its `Form`) with these options in a window of this size, lets its layout
+    /// settle (1 s of layout passes, so that any measure is taken) and returns `measure` of it.
+    static func onScreen<T>(
+        _ options: Options, width: CGFloat, height: CGFloat, size: DynamicTypeSize,
+        measure: @MainActor (UIView, GeneratorModel) throws -> T
+    ) async throws -> T {
         let name = "generator-layout-\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: name))
         defer { defaults.removePersistentDomain(forName: name) }
         let model = GeneratorModel(defaults: defaults)
-        model.mode = .random
-        model.random.length = length
+        if case .passphrase = options { try #require(model.hasWordList, "the EFF list is in the test host") }
+        options.apply(to: model)
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: width, height: height)
@@ -166,17 +194,52 @@ struct GeneratorValueLayoutTests {
             window.layoutIfNeeded()
             try await Task.sleep(for: .milliseconds(50))
         }
-        return scrollViews(in: host.view)
+        return try measure(host.view, model)
     }
 
-    @Test("In the real Form, 128 characters add no scroll view to 8: the value is never scrolled inside its area (#229)")
+    static func collectionView(in view: UIView) -> UICollectionView? {
+        if let collection = view as? UICollectionView { return collection }
+        return view.subviews.lazy.compactMap(collectionView(in:)).first
+    }
+
+    static let screens: [(width: CGFloat, height: CGFloat)] = [(375, 667), (390, 844)]
+
+    @Test("In the real Form, at the default size, the shortest value's row is at least its mode's longest output tall: "
+          + "8 characters, 3 words (#229)")
+    func rowHoldsLongest() async throws {
+        for options in [Options.random(8), .passphrase(3)] {
+            for screen in Self.screens {
+                let measure = { (view: UIView, model: GeneratorModel) throws -> (row: CGFloat, template: CGFloat) in
+                    // The Form's rows are collection view cells; the value is the first row of its second section.
+                    let collection = try #require(Self.collectionView(in: view), "the Form is a UICollectionView")
+                    let attributes = try #require(
+                        collection.collectionViewLayout.layoutAttributesForItem(at: IndexPath(item: 0, section: 1)))
+                    // The template at the row's full width: a lower bound of its height at the text's narrower width.
+                    let template = Self.height(model.reservedValue, width: attributes.frame.width, size: .large)
+                    return (attributes.frame.height, template)
+                }
+                let got = try await Self.onScreen(
+                    options, width: screen.width, height: screen.height, size: .large, measure: measure)
+                #expect(got.row >= got.template,
+                        "\(options), \(screen.width)×\(screen.height): the row is shorter than the longest output")
+            }
+        }
+    }
+
+    @Test("In the real Form, the longest value adds no scroll view to the shortest: never scrolled inside its area (#229)")
     func noInnerScroll() async throws {
-        // iPhone-sized windows; at AX5 the 128-character room is taller than the screen: the form scrolls, not the area.
-        for size in Self.sizes {
-            for (width, height) in [(CGFloat(375), CGFloat(667)), (390, 844)] {
-                let short = try await Self.screenScrollViews(length: 8, width: width, height: height, size: size)
-                let long = try await Self.screenScrollViews(length: 128, width: width, height: height, size: size)
-                #expect(long == short, "\(size) \(width)×\(height): only the form's own scroll views")
+        // iPhone-sized windows; at AX5 the longest room is taller than the screen: the form scrolls, not the area.
+        let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
+        for (short, long) in pairs {
+            for size in Self.sizes {
+                for screen in Self.screens {
+                    let count = { (view: UIView, _: GeneratorModel) in Self.scrollViews(in: view) }
+                    let few = try await Self.onScreen(
+                        short, width: screen.width, height: screen.height, size: size, measure: count)
+                    let many = try await Self.onScreen(
+                        long, width: screen.width, height: screen.height, size: size, measure: count)
+                    #expect(many == few, "\(long), \(size), \(screen.width)×\(screen.height): only the form's scroll views")
+                }
             }
         }
     }
