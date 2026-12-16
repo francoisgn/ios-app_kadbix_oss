@@ -1,0 +1,291 @@
+{
+ "_doc": "Kadbix App Store visuals, direction chosen by the owner on 2026-12-15 (LOT-054, #47): 8 'night' iPhone screenshots, yellow product page header and search results asset. Layout as data: sizes, Apple's safe areas, captions, captures used, close-up areas (in pixels of the source capture). Mock-up only: the captures are the 414 px wide ones of docs/assets/screenshots; native captures replace them when the lot starts. Spec: docs/lots/LOT-054-app-store.md.",
+ "theme": "nuit",
+ "fonts": [
+  {
+   "family": "Inter",
+   "pkg": "inter",
+   "weights": [
+    400,
+    600,
+    800
+   ]
+  },
+  {
+   "family": "JetBrains Mono",
+   "pkg": "jetbrains-mono",
+   "weights": [
+    400
+   ]
+  }
+ ],
+ "icon": "docs/assets/icon/kadbix.png",
+ "captures_dir": "docs/assets/screenshots",
+ "captures": {
+  "vaults": "lot-022/iphone-vaults-dark-fr.png",
+  "meta": "vault-meta/meta-iphone-dark-fr.png",
+  "unlock": "lot-023/unlock-keyfile-chosen-dark-fr.png",
+  "entry": "entry-dates/dates-iphone-dark-fr.png",
+  "gen": "generator/generator-dark-fr.png",
+  "phrase": "generator/generator-passphrase-light-fr.png"
+ },
+ "series": {
+  "id": "capture",
+  "w": 1320,
+  "h": 2868,
+  "frames": [
+   {
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"hero\"><img src=\"{icon}\"><div class=\"n\">Kadbix</div><div class=\"t\">Vos clés. Vos fichiers.</div><div class=\"s\">Vos coffres .kdbx sur iPhone et iPad.<br>Libre, ouvert, sans compte.</div></div>"
+     }
+    ]
+   },
+   {
+    "caption": "Tous vos <b>coffres</b>",
+    "sub": "Épinglés en tête, triés à votre façon.",
+    "items": [
+     {
+      "type": "shot",
+      "src": "vaults",
+      "x": 180,
+      "y": 720,
+      "w": 960
+     }
+    ]
+   },
+   {
+    "caption": "Vos fichiers restent <b>chez vous</b>",
+    "items": [
+     {
+      "type": "shot",
+      "src": "meta",
+      "x": 180,
+      "y": 760,
+      "w": 960
+     },
+     {
+      "type": "loupe",
+      "src": "meta",
+      "x": 60,
+      "y": 1215,
+      "w": 1200,
+      "h": 330,
+      "cx": 20,
+      "cy": 192,
+      "cw": 300
+     }
+    ]
+   },
+   {
+    "caption": "Mot de passe<br><b>+ fichier clé</b>",
+    "items": [
+     {
+      "type": "loupe",
+      "src": "unlock",
+      "x": 80,
+      "y": 940,
+      "w": 1160,
+      "h": 480,
+      "cx": 8,
+      "cy": 200,
+      "cw": 398
+     },
+     {
+      "type": "html",
+      "html": "<div class=\"plus\" style=\"top:1455px\">+</div>"
+     },
+     {
+      "type": "loupe",
+      "src": "unlock",
+      "x": 80,
+      "y": 1690,
+      "w": 1160,
+      "h": 440,
+      "cx": 8,
+      "cy": 392,
+      "cw": 398
+     },
+     {
+      "type": "html",
+      "html": "<div class=\"note\" style=\"top:2230px\">Kadbix retient l’emplacement<br>du fichier clé, jamais son contenu.</div>"
+     }
+    ]
+   },
+   {
+    "caption": "Copié, effacé<br>en <b>1 minute</b>",
+    "items": [
+     {
+      "type": "shot",
+      "src": "entry",
+      "x": 180,
+      "y": 760,
+      "w": 960
+     },
+     {
+      "type": "loupe",
+      "src": "entry",
+      "x": 70,
+      "y": 1560,
+      "w": 1180,
+      "h": 170,
+      "cx": 14,
+      "cy": 318,
+      "cw": 386
+     }
+    ]
+   },
+   {
+    "caption": "<b>131 bits.</b><br>Très fort.",
+    "items": [
+     {
+      "type": "shot",
+      "src": "gen",
+      "x": 180,
+      "y": 720,
+      "w": 960
+     },
+     {
+      "type": "loupe",
+      "src": "gen",
+      "x": 60,
+      "y": 1010,
+      "w": 1200,
+      "h": 420,
+      "cx": 14,
+      "cy": 172,
+      "cw": 386
+     }
+    ]
+   },
+   {
+    "caption": "Ou une <b>phrase</b><br>à retenir",
+    "items": [
+     {
+      "type": "shot",
+      "src": "phrase",
+      "x": 180,
+      "y": 720,
+      "w": 960
+     }
+    ]
+   },
+   {
+    "caption": "Rien à <b>cacher</b>",
+    "items": [
+     {
+      "type": "html",
+      "html": "<div class=\"tags\"><div><strong>Code ouvert</strong><span>Licence MPL-2.0, écrit depuis la spécification KDBX.</span></div><div><strong>Aucun compte</strong><span>Pas de serveur : seulement vos fichiers.</span></div><div><strong>Aucun pistage</strong><span>Ni statistiques, ni publicité.</span></div><div><strong>Tout est inclus</strong><span>Toutes les fonctions, pour tout le monde.</span></div></div><div class=\"sig\"><img src=\"{icon}\">Kadbix</div>"
+     }
+    ]
+   }
+  ]
+ },
+ "assets": [
+  {
+   "id": "entete",
+   "class": "jaune",
+   "w": 3840,
+   "h": 1646,
+   "safe": [
+    1097,
+    493,
+    1646,
+    661
+   ],
+   "items": [
+    {
+     "type": "wall",
+     "rows": 20,
+     "cols": 16,
+     "seed": 7
+    },
+    {
+     "type": "html",
+     "html": "<img class=\"bigkey\" src=\"{img:key-light}\" style=\"left:-1050px;top:-477px;width:2600px\">"
+    },
+    {
+     "type": "shot",
+     "src": "vaults",
+     "x": 2880,
+     "y": 110,
+     "w": 900
+    },
+    {
+     "type": "html",
+     "x": 1097,
+     "y": 493,
+     "w": 1646,
+     "h": 661,
+     "safe": true,
+     "style": "font-size:270px",
+     "html": "<div class=\"lockup\"><img src=\"{img:key-dark}\"><div><div class=\"n\">Kadbix</div><div class=\"t\">Vos clés. Vos fichiers.</div></div></div>"
+    }
+   ]
+  },
+  {
+   "id": "recherche",
+   "class": "jaune",
+   "w": 3840,
+   "h": 2560,
+   "safe": [
+    836,
+    765,
+    2168,
+    1030
+   ],
+   "items": [
+    {
+     "type": "wall",
+     "rows": 30,
+     "cols": 16,
+     "seed": 11
+    },
+    {
+     "type": "html",
+     "html": "<img class=\"bigkey\" src=\"{img:key-light}\" style=\"left:-1500px;top:-120px;width:2800px;opacity:.9\">"
+    },
+    {
+     "type": "shot",
+     "src": "vaults",
+     "x": 3120,
+     "y": 520,
+     "w": 700
+    },
+    {
+     "type": "shot",
+     "src": "gen",
+     "x": 2190,
+     "y": 330,
+     "w": 760
+    },
+    {
+     "type": "loupe",
+     "src": "gen",
+     "x": 2090,
+     "y": 1010,
+     "w": 900,
+     "h": 315,
+     "cx": 14,
+     "cy": 172,
+     "cw": 386
+    },
+    {
+     "type": "html",
+     "x": 836,
+     "y": 765,
+     "w": 1230,
+     "h": 1030,
+     "safe": true,
+     "style": "justify-content:flex-start",
+     "html": "<div class=\"stack\"><div class=\"lockup\" style=\"font-size:150px\"><img src=\"{img:key-dark}\"><div class=\"n\">Kadbix</div></div><div class=\"head\" style=\"font-size:186px;margin-top:80px\">Vos clés.<br><b>Vos fichiers.</b></div><div class=\"kicker\" style=\"font-size:66px;margin-top:64px\">Gestionnaire de mots de passe .kdbx</div></div>"
+    }
+   ]
+  }
+ ],
+ "images": {
+  "key-dark": "docs/assets/icon/kadbix-dark.png",
+  "key-light": "docs/assets/icon/kadbix.png"
+ }
+}
