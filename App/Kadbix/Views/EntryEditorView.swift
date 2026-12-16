@@ -129,7 +129,9 @@ struct EntryEditorView: View {
                 }
             }
             .onDelete { model.removeCustomFields(at: $0) }
+            // A default-style button in a Form row draws its label in the tint: the label colour instead (#228).
             Button("Add Field", systemImage: KadbixSymbol.add.name) { model.addCustomField() }
+                .foregroundStyle(.primary)
         } header: {
             Text("Custom Fields")
         } footer: {

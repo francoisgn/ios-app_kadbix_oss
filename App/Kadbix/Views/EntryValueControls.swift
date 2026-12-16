@@ -87,12 +87,24 @@ struct CardIconButtonStyle: ButtonStyle {
     static let glyph: Color = .primary
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Self.glyph)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-            // The press shows as a dimmed symbol, as a plain system button does.
-            .opacity(configuration.isPressed ? 0.4 : 1)
+        CardIcon(configuration: configuration)
+    }
+
+    /// A view, so it can read whether the button is enabled: a custom style with its own colour is not dimmed by the
+    /// system when the button is disabled (review round 1 of #231).
+    private struct CardIcon: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .foregroundStyle(CardIconButtonStyle.glyph)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                // Pressed: a dimmed symbol, as a plain system button does (about 2.8:1 light, 3.4:1 dark, for the
+                // press only); disabled: dimmed further, as inactive controls are (WCAG 2.2 SC 1.4.11 exempts them).
+                .opacity(configuration.isPressed ? 0.4 : isEnabled ? 1 : 0.3)
+        }
     }
 }

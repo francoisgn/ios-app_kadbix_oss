@@ -34,7 +34,10 @@ struct EntryButtonContrastTests {
         Rule(#"\.tint\(|AccentColor|accentColor"#, 0, "no tint set on the controls"),
         Rule(#"\.buttonStyle\(CardIconButtonStyle\(\)\)"#, 2, "both the copy and the eye button use the card style"),
         Rule(#"static let glyph: Color = \.primary"#, 1, "the glyph is the label colour"),
-        Rule(#"\.foregroundStyle\(Self\.glyph\)"#, 1, "the style draws the glyph in that colour"),
+        Rule(#"\.foregroundStyle\(CardIconButtonStyle\.glyph\)"#, 1, "the style draws the glyph in that colour"),
+        Rule(#"@Environment\(\\\.isEnabled\) private var isEnabled"#, 1, "the style reads whether the button is enabled"),
+        Rule(#"\.opacity\(configuration\.isPressed \? 0\.4 : isEnabled \? 1 : 0\.3\)"#, 1,
+             "dimmed while pressed, more when disabled"),
         Rule(#"\.frame\(minWidth: 44, minHeight: 44\)\s*\.contentShape\(Rectangle\(\)\)"#, 1,
              "a 44 × 44 pt hit area, all of it tappable")
     ]
@@ -62,7 +65,7 @@ struct EntryButtonContrastTests {
         return files
     }
 
-    @Test("No system button style draws the yellow tint as a label anywhere in the app")
+    @Test("No bordered or borderless button of the app draws its label in the yellow tint")
     func noTintedLabelInApp() throws {
         let files = try Self.appSources()
         #expect(files.count > 20, "the sweep reads the app's sources")
@@ -77,14 +80,45 @@ struct EntryButtonContrastTests {
         }
     }
 
-    @Test("The editor's icon button next to the password uses the card style, its Clear button the label colour")
-    func editorButtons() throws {
-        let editor = Self.controls.deletingLastPathComponent().appending(path: "EntryEditorView.swift")
-        let text = try String(contentsOf: editor, encoding: .utf8)
-        #expect(text.matches(of: try Regex(#"Button\("Generate Password"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#))
-            .count == 1, "Generate Password")
-        #expect(text.matches(of: try Regex(#"Button\("Clear", action: clear\)\s*\.buttonStyle\(\.bordered\)\s*"#
-            + #"\.foregroundStyle\(\.primary\)"#)).count == 1, "Clear")
+    /// Every button of the entry and group screens, each classified: a button in a `Form` or `List` row with the
+    /// default style draws its label in the app tint, so each in-row button is pinned with its neutral colour; toolbar,
+    /// context-menu and swipe buttons are drawn by the system (left to the Mac screenshots, PR #231). A new button in
+    /// these files changes the count and turns the test red until it is classified here.
+    static let screenButtons: [(file: String, rules: [Rule])] = [
+        ("EntryEditorView.swift", [
+            Rule(#"Button\("Generate Password"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#, 1,
+                 "Generate Password: the card style"),
+            Rule(#"Button\("Add Field", [^\n]*\n\s*\.foregroundStyle\(\.primary\)"#, 1, "Add Field: the label colour"),
+            Rule(#"Button\("Clear", action: clear\)\s*\.buttonStyle\(\.bordered\)\s*\.foregroundStyle\(\.primary\)"#, 1,
+                 "Clear: bordered, the label colour")
+        ]),
+        ("EntryDetailView.swift", [
+            Rule(#"ToolbarItem\(placement: \.primaryAction\) \{\s*Button\("Edit"\)"#, 1, "Edit: a toolbar button"),
+            Rule(#"Button \{\s*copy\(field\)\s*\} label: \{\s*rowText\(field\)\s*\}\s*(//[^\n]*\n\s*)*"#
+                 + #"\.foregroundStyle\(\.primary\)"#, 1, "the value's tap: the label colour"),
+            Rule(#"\.contextMenu \{\s*if field\.canCopy \{\s*Button\("Copy""#, 1, "Copy: a context-menu item"),
+            Rule(#"func extraActions\(_ field: EntryDetail\.Field\) -> some View \{[\s\S]*?Button\(String\(localized: "Open "#, 1,
+                 "Open: in extraActions, a swipe action and context-menu item only")
+        ]),
+        ("GroupEditorView.swift", [])
+    ]
+
+    @Test("Every button of the entry and group screens is classified, and each one in a row draws the label colour")
+    func screenButtonsNeutral() throws {
+        let views = Self.controls.deletingLastPathComponent()
+        for screen in Self.screenButtons {
+            let text = try String(contentsOf: views.appending(path: screen.file), encoding: .utf8)
+            let buttons = text.matches(of: try Regex(#"\bButton\s*[({]"#)).count
+            #expect(buttons == screen.rules.map(\.count).reduce(0, +), "\(screen.file): a button not classified here")
+            for rule in screen.rules {
+                #expect(text.matches(of: try Regex(rule.pattern)).count == rule.count, "\(screen.file): \(rule.why)")
+            }
+        }
+        // The detail's extra actions appear only as a swipe action and in the context menu, never in a row.
+        let detail = try String(contentsOf: views.appending(path: "EntryDetailView.swift"), encoding: .utf8)
+        #expect(detail.matches(of: try Regex(#"extraActions\(field\)"#)).count == 2)
+        #expect(detail.matches(of: try Regex(#"\.swipeActions\(edge: \.leading\) \{ extraActions\(field\) \}"#)).count == 1)
+        #expect(detail.matches(of: try Regex(#"\.contextMenu \{(\s|.)*?\n\s*extraActions\(field\)\n\s*\}"#)).count == 1)
     }
 
     /// WCAG 2.2 relative luminance and contrast ratio (https://www.w3.org/TR/WCAG22/#dfn-relative-luminance,
