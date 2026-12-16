@@ -267,7 +267,10 @@ struct GeneratorValueLayoutTests {
                 #expect(longRow < many.template, "\(place): the row is capped under the longest output; got \(many)")
                 // 8 characters always fit under the cap; 3 random words may not (review round 3): only the row's height.
                 if short.alwaysFitsUnderTheCap {
-                    #expect(!few.inner.contains(where: \.inValueRow), "\(place): a value that fits is no scroll view; got \(few)")
+                    // Computed before the macro: #expect captures a call's arguments, and a key path passed to
+                    // `contains(where:)` there becomes a throwing function, which does not build (CI on e23beff).
+                    let shortScrolls = few.inner.contains { $0.inValueRow }
+                    #expect(!shortScrolls, "\(place): a value that fits is no scroll view; got \(few)")
                 }
                 // The longest value scrolls inside the area: that scroll view's height is the area's.
                 let area = many.inner.first(where: \.inValueRow)?.height
