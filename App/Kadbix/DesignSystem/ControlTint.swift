@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 
@@ -17,7 +17,7 @@ enum ControlTint {
 
     static let color = Color(asset)
 
-    #if canImport(UIKit)
+    #if os(iOS)
     /// The same colour set for a UIKit view, resolved by the view's traits (appearance, Increase Contrast).
     static var uiColor: UIColor { UIColor(named: asset) ?? .label }
     #endif

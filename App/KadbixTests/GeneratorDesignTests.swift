@@ -3,7 +3,7 @@ import Foundation
 import KDBXKit
 import SwiftUI
 import Testing
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 @testable import Kadbix
@@ -51,15 +51,13 @@ struct GeneratorDesignTests {
                 "measured at its natural height, never squeezed")
     }
 
-    /// A SwiftUI colour in a light or dark environment, as 8-bit sRGB components (`Color.Resolved` holds them linear).
+    /// A SwiftUI colour in a light or dark environment, as 8-bit sRGB components: `Color.Resolved`'s `red`, `green` and
+    /// `blue` are already sRGB-encoded (the linear values are `linearRed`…), so they are scaled, not transformed.
     static func rgb(_ color: Color, _ scheme: ColorScheme) -> [Int] {
         var environment = EnvironmentValues()
         environment.colorScheme = scheme
         let resolved = color.resolve(in: environment)
-        return [resolved.red, resolved.green, resolved.blue].map { linear in
-            let gamma = linear <= 0.0031308 ? 12.92 * linear : 1.055 * pow(linear, 1 / 2.4) - 0.055
-            return Int((gamma * 255).rounded())
-        }
+        return [resolved.red, resolved.green, resolved.blue].map { Int(($0 * 255).rounded()) }
     }
 
     /// True when two 8-bit colours are the same colour up to a rounding step in one channel.
@@ -91,7 +89,7 @@ struct GeneratorDesignTests {
         }
     }
 
-    #if canImport(UIKit)
+    #if os(iOS)
     /// A UIKit colour under a light or dark appearance, with or without Increase Contrast, as 8-bit sRGB components.
     static func rgb(_ color: UIColor, _ style: UIUserInterfaceStyle, contrast: UIAccessibilityContrast = .normal) -> [Int] {
         let traits = UITraitCollection { mutable in
