@@ -154,9 +154,16 @@ struct GeneratorView: View {
             // The length and the level it gives, « 20 caractères · Très fort » (#220, owner decision « Niveau courant
             // seul »): the level stays in view while the slider moves, even when the meter has scrolled away. The
             // Stepper's own label, so that it wraps at large text sizes rather than squeezing the buttons.
+            // Every level's text at 128 characters, hidden behind it: the row keeps the height of the longest one, so
+            // crossing a level while dragging never moves the slider under the finger (review round 1).
             Stepper(value: $model.random.length, in: RandomPasswordOptions.lengthRange) {
-                Text(verbatim: model.lengthSummary(model.random.length))
-                    .monospacedDigit()
+                ZStack(alignment: .topLeading) {
+                    ForEach(model.lengthSummaryTemplates, id: \.self) { template in
+                        Text(verbatim: template).hidden().accessibilityHidden(true)
+                    }
+                    Text(verbatim: model.lengthSummary(model.random.length))
+                }
+                .monospacedDigit()
             }
             .accessibilityLabel(Text("Length"))
             .accessibilityValue(Text(verbatim: model.lengthSummary(model.random.length, spoken: true)))

@@ -97,7 +97,17 @@ final class GeneratorModel {
     /// the length and the level the chosen groups give at that length, in the meter's words (`PasswordStrength.label`).
     /// `spoken` is VoiceOver's value, with a comma where the eye reads a middle dot (« 20 caractères, Très fort »).
     func lengthSummary(_ length: Int, spoken: Bool = false) -> String {
-        let level = String(localized: random.strength(atLength: length).label)
+        Self.lengthSummary(length, random.strength(atLength: length), spoken: spoken)
+    }
+
+    /// The length row's room (#220, review round 1): the longest length with every level, in the current language,
+    /// drawn hidden behind the row so that crossing a level never changes its line count (as #219 does for the value).
+    var lengthSummaryTemplates: [String] {
+        PasswordStrength.allCases.map { Self.lengthSummary(RandomPasswordOptions.lengthRange.upperBound, $0) }
+    }
+
+    private static func lengthSummary(_ length: Int, _ strength: PasswordStrength, spoken: Bool = false) -> String {
+        let level = String(localized: strength.label)
         return spoken
             ? String(localized: "\(length.formatted()) characters, \(level)")
             : String(localized: "\(length.formatted()) characters · \(level)")

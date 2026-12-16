@@ -100,6 +100,9 @@ struct GeneratorModelTests {
             model.random.length = length
             #expect(model.lengthSummary(length) == shown(length, model.generated.strength), "length \(length)")
         }
+        // The row's room: every level at the longest length, whatever the groups (review round 1).
+        let longest = RandomPasswordOptions.lengthRange.upperBound
+        #expect(model.lengthSummaryTemplates == PasswordStrength.allCases.map { shown(longest, $0) })
         // Lower case only: weak up to 13, fair from 14, strong from 19, very strong from 22.
         model.random = RandomPasswordOptions(length: 20, lowercase: true)
         let levels: [Int: PasswordStrength] = [13: .weak, 14: .fair, 18: .fair, 19: .strong, 21: .strong, 22: .veryStrong]

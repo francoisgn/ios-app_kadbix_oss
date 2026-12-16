@@ -76,9 +76,12 @@ struct GeneratorDesignTests {
         #expect(try Self.count(#"(?i)strength"#, in: slider) == 0, "no strength colour or level on the slider itself")
         #expect(try Self.count(#"strength\.color"#, in: view) == 1, "the meter's bar only")
         // Next to the length: « 20 caractères · Très fort », the Stepper's own label, so it wraps at large text sizes.
+        // Its room is the longest of every level's text at 128 characters, drawn hidden behind it (review round 1).
         let row = #"Stepper\(value: \$model\.random\.length, in: RandomPasswordOptions\.lengthRange\) \{\s*"#
-            + #"Text\(verbatim: model\.lengthSummary\(model\.random\.length\)\)"#
-        #expect(try Self.count(row, in: view) == 1, "the level next to the length")
+            + #"ZStack\(alignment: \.topLeading\) \{\s*ForEach\(model\.lengthSummaryTemplates, id: \\\.self\) \{ template in\s*"#
+            + #"Text\(verbatim: template\)\.hidden\(\)\.accessibilityHidden\(true\)\s*\}\s*"#
+            + #"Text\(verbatim: model\.lengthSummary\(model\.random\.length\)\)\s*\}\s*\.monospacedDigit\(\)"#
+        #expect(try Self.count(row, in: view) == 1, "the level next to the length, in the room of the longest one")
         #expect(try Self.count(#"\.accessibilityLabel\(Text\("Length"\)\)\s*"#
                                + #"\.accessibilityValue\(Text\(verbatim: model\.lengthSummary\(model\.random\.length, spoken: true\)\)\)"#,
                                in: view) == 1, "the stepper reads « Length, 20 characters, Very Strong »")

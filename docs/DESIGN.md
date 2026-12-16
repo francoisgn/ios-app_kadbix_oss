@@ -93,7 +93,8 @@ from its options (`PasswordStrength` in KDBXKit, vectors in `Fixtures/vectors/ge
 The length row names the current level next to the length, « 20 caractères · Très fort » (`GeneratorModel.lengthSummary`,
 the level from `RandomPasswordOptions.strength(atLength:)`, the meter's words), so that it stays in view while the slider
 moves, even when the meter has scrolled away at large text sizes; it is the Stepper's own label, so it wraps rather
-than squeezing the buttons (docs/DECISIONS.md generator.length_level, #220, owner decision « Niveau courant seul »). The
+than squeezing the buttons, in the room of the longest level's text at 128 characters drawn hidden behind it, so that
+crossing a level never changes its line count (docs/DECISIONS.md generator.length_level, #220, owner decision « Niveau courant seul »). The
 slider draws nothing along its track (the small unlabelled marks of #135 are gone: too small and meaningless without a
 legend; segments with level names did not fit, the short levels taking 2 to 6 % of the track) and keeps the controls'
 tint, never a strength colour (#221). It is a plain slider over whole lengths so that every length stays reachable
