@@ -114,15 +114,20 @@ public struct RandomPasswordOptions: Sendable, Equatable {
         Self.validStringsLog2(groupSizes: groups.map(\.count), length: clampedLength)
     }
 
-    /// The shortest length in `lengthRange` whose entropy, with these groups, reaches `strength` (the slider's
-    /// landmarks, #135); nil when no group is chosen or no length reaches it. Entropy grows with the length.
+    /// The level of the output at `length` with these groups (the length used being clamped as `clampedLength` does):
+    /// the level the generator names next to its length (#220), the strength meter's for a value of that length.
+    public func strength(atLength length: Int) -> PasswordStrength {
+        var options = self
+        options.length = length
+        return PasswordStrength(entropyBits: options.entropyBits)
+    }
+
+    /// The shortest length in `lengthRange` whose level, with these groups, reaches `strength` (where each level
+    /// starts, #135; the footer's very strong length); nil when no group is chosen or no length reaches it. Entropy
+    /// grows with the length.
     public func shortestLength(for strength: PasswordStrength) -> Int? {
         guard !groups.isEmpty else { return nil }
-        var options = self
-        return Self.lengthRange.first { length in
-            options.length = length
-            return options.entropyBits >= strength.minimumBits
-        }
+        return Self.lengthRange.first { self.strength(atLength: $0) >= strength }
     }
 
     /// log2 of the count of strings of `length` over disjoint groups of these sizes holding each group at least once:

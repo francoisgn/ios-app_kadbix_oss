@@ -90,14 +90,28 @@ final class GeneratorModel {
         random[keyPath: group] && random.groups.count == 1
     }
 
-    /// Lengths where the fair, strong and very strong levels start with the chosen groups: the slider's marks
-    /// (ANSSI figures, #135). A level that no length reaches has no mark.
-    var lengthLandmarks: [Int] {
-        [PasswordStrength.fair, .strong, .veryStrong].compactMap(random.shortestLength(for:))
-    }
-
     /// The length where very strong (100 bits, ANSSI's highest level) starts, said under the slider.
     var veryStrongLength: Int? { random.shortestLength(for: .veryStrong) }
+
+    /// What is said next to the length (#220, docs/DECISIONS.md generator.length_level): « 20 caractères · Très fort »,
+    /// the length and the level the chosen groups give at that length, in the meter's words (`PasswordStrength.label`).
+    /// `spoken` is VoiceOver's value, with a comma where the eye reads a middle dot (« 20 caractères, Très fort »).
+    func lengthSummary(_ length: Int, spoken: Bool = false) -> String {
+        Self.lengthSummary(length, random.strength(atLength: length), spoken: spoken)
+    }
+
+    /// The length row's room (#220, review round 1): the longest length with every level, in the current language,
+    /// drawn hidden behind the row so that crossing a level never changes its line count (as #219 does for the value).
+    var lengthSummaryTemplates: [String] {
+        PasswordStrength.allCases.map { Self.lengthSummary(RandomPasswordOptions.lengthRange.upperBound, $0) }
+    }
+
+    private static func lengthSummary(_ length: Int, _ strength: PasswordStrength, spoken: Bool = false) -> String {
+        let level = String(localized: strength.label)
+        return spoken
+            ? String(localized: "\(length.formatted()) characters, \(level)")
+            : String(localized: "\(length.formatted()) characters · \(level)")
+    }
 
     /// Switches a group; switching off the last one is refused.
     func setGroup(_ group: WritableKeyPath<RandomPasswordOptions, Bool>, _ isOn: Bool) {
