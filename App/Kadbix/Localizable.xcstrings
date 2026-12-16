@@ -241,6 +241,16 @@
         }
       }
     },
+    "Copy %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier « %@ »"
+          }
+        }
+      }
+    },
     "Created %@": {
       "localizations": {
         "fr": {
@@ -1027,6 +1037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher les coffres masqués"
+          }
+        }
+      }
+    },
+    "Shown": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché"
           }
         }
       }
