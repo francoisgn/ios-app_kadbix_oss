@@ -75,14 +75,37 @@ struct GeneratorModelTests {
         #expect(model.generated.strength == .weak)
     }
 
-    @Test("Slider marks follow the chosen groups: where fair, strong and very strong start (ANSSI, #135)")
-    func landmarks() throws {
+    @Test("The very strong length of the footer follows the chosen groups (ANSSI, #135)")
+    func veryStrongLength() throws {
         let model = GeneratorModel(defaults: try Self.defaults())
-        #expect(model.lengthLandmarks == [11, 14, 16])
         #expect(model.veryStrongLength == 16)
         model.random = RandomPasswordOptions(length: 20, lowercase: true)
-        #expect(model.lengthLandmarks == [14, 19, 22])
         #expect(model.veryStrongLength == 22)
+    }
+
+    @Test("Next to the length, the level the chosen groups give at that length, in the meter's words (#220)")
+    func lengthSummary() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        func name(_ strength: PasswordStrength) -> String { String(localized: strength.label) }
+        // « 20 caractères · Très fort »: the length, a middle dot, the level; VoiceOver hears a comma instead.
+        func shown(_ length: Int, _ level: PasswordStrength) -> String {
+            String(localized: "\(length.formatted()) characters · \(name(level))")
+        }
+        #expect(model.lengthSummary(20) == shown(20, .veryStrong))
+        #expect(model.lengthSummary(20, spoken: true)
+                == String(localized: "\(20.formatted()) characters, \(name(.veryStrong))"))
+        #expect(model.lengthSummary(20) != model.lengthSummary(20, spoken: true))
+        // The level is the meter's for the value shown, at every length.
+        for length in RandomPasswordOptions.lengthRange {
+            model.random.length = length
+            #expect(model.lengthSummary(length) == shown(length, model.generated.strength), "length \(length)")
+        }
+        // Lower case only: weak up to 13, fair from 14, strong from 19, very strong from 22.
+        model.random = RandomPasswordOptions(length: 20, lowercase: true)
+        let levels: [Int: PasswordStrength] = [13: .weak, 14: .fair, 18: .fair, 19: .strong, 21: .strong, 22: .veryStrong]
+        for (length, level) in levels {
+            #expect(model.lengthSummary(length) == shown(length, level), "length \(length)")
+        }
     }
 
     @Test("The value area reserves its mode's longest output: length, word count and Regenerate never change it (#219)")

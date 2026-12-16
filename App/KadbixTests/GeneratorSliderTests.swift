@@ -6,8 +6,8 @@ import Testing
 import UIKit
 @testable import Kadbix
 
-/// The length slider, rendered for real (#135, review round 1): its ANSSI marks must not turn it into a three-position
-/// control. With `ticks:`, UIKit's `allowsTickValuesOnly` snapped every length to 11, 14 or 16.
+/// The length slider, rendered for real (#135, review round 1): every length stays reachable (with `ticks:`, UIKit's
+/// `allowsTickValuesOnly` snapped every length to 11, 14 or 16), and VoiceOver reads the length with its level (#220).
 @MainActor
 @Suite("Generator length slider", .timeLimit(.minutes(1)))
 struct GeneratorSliderTests {
@@ -47,31 +47,11 @@ struct GeneratorSliderTests {
         #expect(model.random.length == 20)
         let slider = try await Self.slider(in: window, model: model)
         #expect(abs(slider.value - Self.position(of: 20, in: slider)) < 0.001, "the thumb must show 20, not a mark")
-        let marked = try #require(slider as? MarkedUISlider)
-        #expect(marked.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
-        #expect(marked.marks == model.lengthLandmarks)
-        #expect(marked.recommended == model.veryStrongLength)
+        let plain = try #require(slider as? LengthUISlider)
+        #expect(plain.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
         // The controls' tint, not the app's yellow, a warning colour next to the strength meter (#221).
-        #expect(marked.tintColor.resolvedColor(with: marked.traitCollection)
-                == UIColor(ControlTint.color).resolvedColor(with: marked.traitCollection))
-        marked.layoutIfNeeded()
-        let track = marked.trackRect(forBounds: marked.bounds)
-        let thumb = marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: marked.value)
-        let centres = marked.marks.map {
-            marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: marked.position(of: $0)).midX
-        }
-        // Each drawn mark sits at the thumb's centre for its landmark, under the thumb (never across it), inside the
-        // slider, below the thumb in the view order; the recommended one is the tallest.
-        #expect(marked.markViews.map(\.frame.midX) == centres)
-        for mark in marked.markViews {
-            #expect(mark.frame.minY >= thumb.maxY)
-            #expect(marked.bounds.contains(mark.frame))
-        }
-        let order = marked.subviews.indices
-        let markIndices = order.filter { marked.markViews.contains(marked.subviews[$0]) }
-        #expect(markIndices.max() ?? -1 < order.filter { !markIndices.contains($0) }.min() ?? .max)
-        let heights = marked.markViews.map(\.frame.height)
-        #expect(heights.last == heights.max() && heights.first ?? 0 < heights.last ?? 0)
+        #expect(plain.tintColor.resolvedColor(with: plain.traitCollection)
+                == UIColor(ControlTint.color).resolvedColor(with: plain.traitCollection))
         var unreachable: [Int] = []
         for length in RandomPasswordOptions.lengthRange.reversed() {
             slider.setValue(Self.position(of: length, in: slider), animated: false)
@@ -91,17 +71,25 @@ struct GeneratorSliderTests {
         return (model, try await slider(in: host, model: model))
     }
 
-    @Test("VoiceOver moves one length per swipe and reads the length (review round 2 of #142)")
+    @Test("VoiceOver moves one length per swipe and reads the length with its level (#142 round 2, #220)")
     func voiceOverSteps() async throws {
         var window: UIWindow?
         defer { window?.isHidden = true }
         let (model, slider) = try await Self.hosted(&window)
         slider.accessibilityIncrement()
         #expect(model.random.length == 21)
-        #expect(slider.accessibilityValue == 21.formatted())
+        #expect(slider.accessibilityValue == model.lengthSummary(21, spoken: true))
         slider.accessibilityDecrement()
         #expect(model.random.length == 20)
-        #expect(slider.accessibilityValue == 20.formatted())
+        #expect(slider.accessibilityValue == model.lengthSummary(20, spoken: true))
+        #expect(slider.accessibilityValue?.contains(String(localized: PasswordStrength.veryStrong.label)) == true)
+        // Down to where the level changes: the value read right after the swipe already names the new level.
+        model.random.length = 16
+        window?.layoutIfNeeded()
+        slider.accessibilityDecrement()
+        #expect(model.random.length == 15)
+        #expect(slider.accessibilityValue == model.lengthSummary(15, spoken: true))
+        #expect(model.generated.strength == .strong, "the level read is the meter's: strong from 14 to 15 characters")
         model.random.length = RandomPasswordOptions.lengthRange.upperBound
         window?.layoutIfNeeded()
         slider.accessibilityIncrement()

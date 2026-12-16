@@ -60,9 +60,36 @@ struct GeneratorDesignTests {
     func sliderTint() throws {
         let slider = try Self.source("Kadbix/Views/LengthSlider.swift")
         #expect(try Self.count(#"tintColor = UIColor\(ControlTint\.color\)"#, in: slider) == 1, "the UIKit slider")
-        #expect(try Self.count(#"MarkedSlider\([^\n]*\n\s*\.accessibilityLabel\([^\n]*\)\s*\.kadbixControlTint\(\)"#,
+        #expect(try Self.count(#"LengthSliderBridge\([^\n]*\n\s*\.accessibilityLabel\([^\n]*\)\s*\.kadbixControlTint\(\)"#,
                                in: slider) == 1, "the iOS view")
         #expect(try Self.count(#"\{ Text\("Length"\) \}\s*\.kadbixControlTint\(\)"#, in: slider) == 1, "the macOS slider")
+    }
+
+    @Test("No marks on the length slider; the current level is named next to the length and read with it (#220)")
+    func lengthLevel() throws {
+        let slider = try Self.source("Kadbix/Views/LengthSlider.swift")
+        let view = try Self.source("Kadbix/Views/GeneratorView.swift")
+        // Owner decision « Niveau courant seul » (docs/DECISIONS.md generator.length_level): no landmarks, segments or
+        // level names along the track, and never a strength colour on the slider (#221).
+        #expect(try Self.count(#"(?i)\bmarks?\b|markViews|recommended|addSubview|insertSubview"#, in: slider) == 0,
+                "nothing drawn along the track")
+        #expect(try Self.count(#"(?i)strength"#, in: slider) == 0, "no strength colour or level on the slider itself")
+        #expect(try Self.count(#"strength\.color"#, in: view) == 1, "the meter's bar only")
+        // Next to the length: « 20 caractères · Très fort », the Stepper's own label, so it wraps at large text sizes.
+        let row = #"Stepper\(value: \$model\.random\.length, in: RandomPasswordOptions\.lengthRange\) \{\s*"#
+            + #"Text\(verbatim: model\.lengthSummary\(model\.random\.length\)\)"#
+        #expect(try Self.count(row, in: view) == 1, "the level next to the length")
+        #expect(try Self.count(#"\.accessibilityLabel\(Text\("Length"\)\)\s*"#
+                               + #"\.accessibilityValue\(Text\(verbatim: model\.lengthSummary\(model\.random\.length, spoken: true\)\)\)"#,
+                               in: view) == 1, "the stepper reads « Length, 20 characters, Very Strong »")
+        // The slider reads the same, for any length VoiceOver moves it to (computed for that length, not read back).
+        #expect(try Self.count(#"LengthSlider\(\s*length: \$model\.random\.length, range: RandomPasswordOptions\.lengthRange\s*\) \{ "#
+                               + #"model\.lengthSummary\(\$0, spoken: true\) \}"#, in: view) == 1)
+        #expect(try Self.count(#"override var accessibilityValue: String\? \{\s*get \{ valueText\(length\) \}"#,
+                               in: slider) == 1, "iOS: the UIKit slider")
+        #expect(try Self.count(#"\{ Text\("Length"\) \}\s*\.kadbixControlTint\(\)\s*"#
+                               + #"\.accessibilityValue\(Text\(verbatim: valueText\(length\)\)\)"#,
+                               in: slider) == 1, "macOS: the SwiftUI slider")
     }
 
     @Test("Every switch of the generator goes through one helper that gives it the controls' tint (#221)")

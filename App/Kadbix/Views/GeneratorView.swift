@@ -151,18 +151,21 @@ struct GeneratorView: View {
 
     @ViewBuilder private var randomOptions: some View {
         Section {
-            LabeledContent("Length") {
-                Stepper(value: $model.random.length, in: RandomPasswordOptions.lengthRange) {
-                    Text(model.random.length, format: .number).monospacedDigit()
-                }
-                .fixedSize()
+            // The length and the level it gives, « 20 caractères · Très fort » (#220, owner decision « Niveau courant
+            // seul »): the level stays in view while the slider moves, even when the meter has scrolled away. The
+            // Stepper's own label, so that it wraps at large text sizes rather than squeezing the buttons.
+            Stepper(value: $model.random.length, in: RandomPasswordOptions.lengthRange) {
+                Text(verbatim: model.lengthSummary(model.random.length))
+                    .monospacedDigit()
             }
+            .accessibilityLabel(Text("Length"))
+            .accessibilityValue(Text(verbatim: model.lengthSummary(model.random.length, spoken: true)))
             LengthSlider(
-                length: $model.random.length, range: RandomPasswordOptions.lengthRange, marks: model.lengthLandmarks,
-                recommended: model.veryStrongLength)
+                length: $model.random.length, range: RandomPasswordOptions.lengthRange
+            ) { model.lengthSummary($0, spoken: true) }
         } footer: {
             if let length = model.veryStrongLength?.formatted() {
-                Text("Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
+                Text("Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
             }
         }
         Section {
@@ -271,8 +274,9 @@ struct StrengthMeter: View {
 }
 
 extension PasswordStrength {
-    /// What the user is told (thresholds in KDBXKit, from ANSSI: under 65, 85, 100 bits).
-    var label: LocalizedStringKey {
+    /// What the user is told (thresholds in KDBXKit, from ANSSI: under 65, 85, 100 bits): under the meter's bar and
+    /// next to the length (#220). A resource, so that it is also read as a `String` (the slider's VoiceOver value).
+    var label: LocalizedStringResource {
         switch self {
         case .weak: "Weak"
         case .fair: "Fair"
