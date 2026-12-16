@@ -183,7 +183,8 @@ struct GeneratorValueLayoutTests {
     func rowHoldsLongest() async throws {
         for options in [Options.random(8), .passphrase(3)] {
             for screen in Self.screens {
-                let measure = { (view: UIView, model: GeneratorModel) throws -> (row: CGFloat, template: CGFloat) in
+                // Typed: a closure passed to a `@MainActor` function parameter must be `@MainActor` itself (Swift 6).
+                let measure: @MainActor (UIView, GeneratorModel) throws -> (row: CGFloat, template: CGFloat) = { view, model in
                     // The Form's rows are collection view cells; the value is the first row of its second section.
                     let collection = try #require(Self.collectionView(in: view), "the Form is a UICollectionView")
                     let attributes = try #require(
@@ -203,17 +204,19 @@ struct GeneratorValueLayoutTests {
     @Test("In the real Form, an inner scroll view only at accessibility sizes and only for a value taller than the cap (#229)")
     func noInnerScroll() async throws {
         // iPhone-sized windows. At the default size, the longest value adds no scroll view to the shortest; at AX5
-        // the capped room scrolls the longest value, and the shortest one is no scroll view (option B).
+        // the capped room scrolls the longest value, and 8 characters are no scroll view (option B). Three random words
+        // may take 5 lines and scroll at AX5 on a 375-point screen (review round 3), so their count is not compared.
         let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
         for (short, long) in pairs {
             for size in Self.sizes {
                 for screen in Self.screens {
-                    let count = { (view: UIView, _: GeneratorModel) in Self.scrollViews(in: view) }
+                    let count: @MainActor (UIView, GeneratorModel) -> Int = { view, _ in Self.scrollViews(in: view) }
                     let few = try await Self.onScreen(
                         short, width: screen.width, height: screen.height, size: size, measure: count)
                     let many = try await Self.onScreen(
                         long, width: screen.width, height: screen.height, size: size, measure: count)
                     if size.isAccessibilitySize {
+                        guard short.alwaysFitsUnderTheCap else { continue }
                         #expect(many > few, "\(long), \(size), \(screen.width)×\(screen.height): scrolled inside the cap")
                     } else {
                         #expect(many == few, "\(long), \(size), \(screen.width)×\(screen.height): only the form's scroll views")
@@ -254,7 +257,8 @@ struct GeneratorValueLayoutTests {
                 let many = try await Self.onScreen(
                     long, width: screen.width, height: screen.height, size: .accessibility5, measure: Self.cappedRow)
                 let place = "\(short) / \(long), \(screen.width)×\(screen.height)"
-                #expect(few.inner == nil, "\(place): a value that fits is no scroll view")
+                // 8 characters always fit under the cap; 3 random words may not (review round 3): only the row's height.
+                if short.alwaysFitsUnderTheCap { #expect(few.inner == nil, "\(place): a value that fits is no scroll view") }
                 // The longest value scrolls inside the area: that scroll view's height is the area's.
                 let area = try #require(many.inner, "\(place): the longest value scrolls inside the cap")
                 #expect(abs(area - many.visible / 2) <= 1, "\(place): the area is half the visible height")
@@ -282,6 +286,15 @@ extension GeneratorValueLayoutTests {
             case .passphrase(let words):
                 model.mode = .passphrase
                 model.passphrase = PassphraseOptions(wordCount: words, separator: "-", includeDigit: true)
+            }
+        }
+
+        /// Whether this short value fits under the AX5 cap whatever is drawn: 8 characters do; 3 random words can take
+        /// 5 lines on a 375-point screen and scroll.
+        var alwaysFitsUnderTheCap: Bool {
+            switch self {
+            case .random: true
+            case .passphrase: false
             }
         }
 
