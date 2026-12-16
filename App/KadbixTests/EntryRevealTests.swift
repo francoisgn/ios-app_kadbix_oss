@@ -251,12 +251,23 @@ struct EntryRevealTests {
                why: "the detail shows what the model decides"),
         Wiring(file: "EntryDetailView.swift", pattern: #"case \.empty:\s*Text\("Empty"\)\.foregroundStyle\(\.tertiary\)"#, count: 1,
                why: "an empty value reads Empty"),
+        // The Settings row (#167 after #199): the stored mode, read when the screen opens and written on each change,
+        // through `RevealMode.stored(in:)` and `store(in:)`, the API the eye button reads at each tap.
+        Wiring(file: "SettingsView.swift",
+               pattern: #"Picker\("Reveal Hidden Values", selection: \$revealMode\) \{\s*"#
+                   + #"Text\("Show for 30 Seconds"\)\.tag\(RevealMode\.temporary\)\s*"#
+                   + #"Text\("Show Until Hidden"\)\.tag\(RevealMode\.toggle\)\s*\}"#, count: 1,
+               why: "the reveal mode row, its two choices"),
+        Wiring(file: "SettingsView.swift", pattern: #"_revealMode = State\(initialValue: RevealMode\.stored\(in: defaults\)\)"#,
+               count: 1, why: "the row shows the stored mode"),
+        Wiring(file: "SettingsView.swift", pattern: #"\.onChange\(of: revealMode\) \{ _, mode in mode\.store\(in: defaults\) \}"#,
+               count: 1, why: "the row stores the chosen mode"),
         // No reveal set left beside the state.
         Wiring(file: "EntryDetailView.swift", pattern: #"Set<"#, count: 0, why: "detail: no reveal set"),
         Wiring(file: "EntryEditorView.swift", pattern: #"Set<"#, count: 0, why: "editor: no reveal set")
     ]
 
-    @Test("Buttons labelled and wired; values hidden on time, on lock, on Edit, when the screen goes, in the background")
+    @Test("Buttons and the Settings mode row wired; values hidden on time, on lock, on Edit, when the screen goes, in the background")
     func wiringInSources() throws {
         let views = Self.view.deletingLastPathComponent()
         for line in Self.wiring {

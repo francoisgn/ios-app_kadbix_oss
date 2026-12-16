@@ -1,16 +1,37 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 
-/// Settings, opened from My Vaults (#198). For now one section, About: the version and build of the running app, so a
-/// tester can tell which build they report on. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
+/// Settings, opened from My Vaults (#198): how hidden values are revealed (#167), then About, the version and build
+/// of the running app, so a tester can tell which build they report on. Shared view (ADR 0008): no iOS-only API
+/// outside `#if os(iOS)`.
 struct SettingsView: View {
     let version: AppVersionInfo
+    /// Where the choices are stored (`.standard` in the app).
+    let defaults: UserDefaults
 
     @Environment(\.dismiss) private var dismiss
+    /// The eye button's mode (docs/DECISIONS.md `entry.reveal_default`): read once here, stored on each change; the
+    /// eye reads it at each tap (`RevealState.toggle(_:defaults:at:)`), so a change applies to the next reveal.
+    @State private var revealMode: RevealMode
+
+    init(version: AppVersionInfo, defaults: UserDefaults = .standard) {
+        self.version = version
+        self.defaults = defaults
+        _revealMode = State(initialValue: RevealMode.stored(in: defaults))
+    }
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("Reveal Hidden Values", selection: $revealMode) {
+                        Text("Show for 30 Seconds").tag(RevealMode.temporary)
+                        Text("Show Until Hidden").tag(RevealMode.toggle)
+                    }
+                } footer: {
+                    Text("A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.")
+                }
                 Section("About") {
                     // Selectable: a long press copies it into a bug report.
                     Text(version.summary)
@@ -28,6 +49,7 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .onChange(of: revealMode) { _, mode in mode.store(in: defaults) }
             .navigationTitle("Settings")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

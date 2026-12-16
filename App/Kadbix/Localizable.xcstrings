@@ -11,6 +11,16 @@
         }
       }
     },
+    "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
+          }
+        }
+      }
+    },
     "About": {
       "localizations": {
         "fr": {
@@ -1021,6 +1031,16 @@
         }
       }
     },
+    "Reveal Hidden Values": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage des valeurs masquées"
+          }
+        }
+      }
+    },
     "Separate tags with commas.": {
       "localizations": {
         "fr": {
@@ -1077,6 +1097,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher les coffres masqués"
+          }
+        }
+      }
+    },
+    "Show Until Hidden": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher jusqu’au masquage"
+          }
+        }
+      }
+    },
+    "Show for 30 Seconds": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher 30 secondes"
           }
         }
       }
