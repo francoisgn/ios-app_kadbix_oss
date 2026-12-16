@@ -40,26 +40,18 @@ struct ReferenceFixtureTests {
         return try CompositeKey(password: CompositeKeyTests.password(), keyFile: keyFile)
     }
 
-    /// Argon2 with fewer than 8 KiB per lane: KeePass 2.62 writes and re-opens such a file, KDBXKit refuses it
-    /// (RFC 9106 §3.1, KDBX-NOTES G16). #57 decided to accept it as KeePass does (LOT-005b); until then the refusal
-    /// is what is checked here, so this test changes with that lot.
+    /// Argon2 with fewer than 8 KiB per lane: RFC 9106 §3.1 forbids it, KeePass 2.62 writes and re-opens it, and
+    /// KDBXKit reads it as KeePass computes it (KDBX-NOTES G16, #57, LOT-005b). Such a file goes through every test
+    /// below like any other.
     static func belowLaneMinimum(_ file: File) -> Bool {
         file.string("kdf").hasPrefix("argon2") && file.vector.int("memoryKiB") < 8 * file.vector.int("parallelism")
     }
 
     /// Opens the file. Twofish is not wired into `KDBXFile` yet (#64): a known issue until it is, which turns into a
-    /// failure (issue no longer recorded) the day #64 lands, so this test is then updated. Below the Argon2 lane
-    /// minimum: the typed refusal of G16 (#57), and nil.
+    /// failure (issue no longer recorded) the day #64 lands, so this test is then updated.
     static func open(_ file: File) throws -> Database? {
         let data = try data(file, file.string("file"))
         let key = try key(file)
-        if belowLaneMinimum(file) {
-            let memoryKiB = UInt64(file.vector.int("memoryKiB")), parallelism = UInt32(file.vector.int("parallelism"))
-            #expect(throws: KDBXError.kdf(.argon2(.memoryBelowLaneMinimum(memoryKiB: memoryKiB, parallelism: parallelism)))) {
-                try KDBXDatabase.open(data, key: key)
-            }
-            return nil
-        }
         guard file.string("cipher") == "twofish" else { return try KDBXDatabase.open(data, key: key) }
         try withKnownIssue("Twofish is not wired into KDBXFile yet (#64)") {
             _ = try KDBXDatabase.open(data, key: key)
@@ -88,7 +80,7 @@ struct ReferenceFixtureTests {
         #expect(Set(keePass.map { "\($0.string("version"))/\($0.string("kdf"))/\($0.string("cipher"))" }).count == 12)
         let content = Dictionary(grouping: keePass.first?.content ?? [], by: { $0.string("group") }).mapValues(\.count)
         #expect(content == ["field": 14, "history": 3, "tags": 1, "attachment": 1])
-        // KeePass's Argon2 tags below the lane minimum, kept as data for LOT-005b (#57); not used here yet.
+        // KeePass's Argon2 tags below the lane minimum (#57), checked by Argon2LaneMinimumTests.keePassTags.
         #expect(Self.vectors["keepass-2.62"]?.filter { $0.string("group") == "argon2" }.count == 4)
         #expect(keePass.filter(Self.belowLaneMinimum).count == 1)
         #expect(keePass.filter { $0.string("argon2Version") == "0x10" }.count == 1)
@@ -127,10 +119,6 @@ struct ReferenceFixtureTests {
         }
         #expect(String(header.compression.rawValue) == file.string("compression"))
         let dictionary = try #require(header.kdfParameters)
-        if Self.belowLaneMinimum(file) {
-            #expect(throws: KDFError.self) { try KDFParameters(dictionary: dictionary) }
-            return
-        }
         switch try KDFParameters(dictionary: dictionary) {
         case .aesKDF(_, let rounds):
             #expect(file.string("kdf") == "aeskdf")

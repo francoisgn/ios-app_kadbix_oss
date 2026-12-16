@@ -16,6 +16,17 @@ extension DatabaseEditTests {
         #expect(database.parent(ofEntry: deep) == database.meta.recycleBinUUID)
     }
 
+    @Test("A UUID two deleted objects share (malformed file) is logged once in DeletedObjects, in document order (#196)")
+    func sharedUUIDLoggedOnce() throws {
+        var tree = Self.tree()
+        tree.database.meta.recycleBinEnabled = false
+        // A second entry with b1's UUID in B, and a group in A with a1's UUID.
+        tree.database.root.groups[0].groups[0].entries.append(Self.entry("b1 again", uuid: tree.entryB))
+        tree.database.root.groups[0].groups.append(Group(uuid: tree.entryA, name: "a1 group"))
+        #expect(try tree.database.deleteGroup(tree.groupA, recycleBinName: "Bin", now: Self.now) == .deleted)
+        #expect(tree.database.deletedObjects.map(\.uuid) == [tree.groupA, tree.entryA, tree.groupB, tree.entryB])
+    }
+
     @Test("A group with an entry's UUID, found after that entry, is still indexed with what it holds")
     func groupAfterEntryWithSameUUID() throws {
         var tree = Self.tree()
@@ -43,5 +54,48 @@ extension DatabaseEditTests {
         #expect(Self.title(tree.database.entry(tree.groupA)) == "echo")
         try Self.checkReachable(&tree.database, held: tree.groupA, deep: tree.entryB)
         #expect(tree.database.parent(ofGroup: tree.groupB) == tree.groupA && Self.title(tree.database.entry(tree.entryA)) == "a1")
+    }
+
+    /// The tree, with a group "S" under A that has the UUID of the root entry "r1".
+    static func sharedUUIDTree() -> (tree: Tree, shared: UUID) {
+        var tree = Self.tree()
+        tree.database.root.groups[0].groups.append(Group(uuid: tree.rootEntry, name: "S"))
+        return (tree, tree.rootEntry)
+    }
+
+    @Test("A group in the bin is restored when an entry outside the bin has its UUID (#195)")
+    func restoreGroupSharingUUIDWithEntryOutsideBin() throws {
+        var (tree, shared) = Self.sharedUUIDTree()
+        #expect(try tree.database.deleteGroup(shared, recycleBinName: "Bin", now: Self.now) == .recycled)
+        try tree.database.restoreGroup(shared, now: Self.later)
+        #expect(tree.database.parent(ofGroup: shared) == tree.groupA)
+        #expect(tree.database.parent(ofEntry: shared) == tree.root)
+    }
+
+    @Test("A group and an entry with one UUID, both in the bin, are each restored by kind (#195)")
+    func restoreSharedUUIDBothInBin() throws {
+        var (tree, shared) = Self.sharedUUIDTree()
+        #expect(try tree.database.deleteEntry(shared, recycleBinName: "Bin", now: Self.now) == .recycled)
+        #expect(try tree.database.deleteGroup(shared, recycleBinName: "Bin", now: Self.now) == .recycled)
+        let bin = try #require(tree.database.meta.recycleBinUUID)
+        try tree.database.restoreGroup(shared, now: Self.later)
+        #expect(tree.database.parent(ofGroup: shared) == tree.groupA)
+        #expect(tree.database.parent(ofEntry: shared) == bin)
+        try tree.database.restoreEntry(shared, now: Self.later)
+        #expect(tree.database.parent(ofEntry: shared) == tree.root)
+        #expect(tree.database.parent(ofGroup: shared) == tree.groupA)
+    }
+
+    @Test("Each restore names its own kind: a UUID only a group has is no entry to restore, and the reverse (#195)")
+    func restoreByKindRefusals() throws {
+        var tree = Self.tree()
+        _ = try tree.database.deleteGroup(tree.groupB, recycleBinName: "Bin", now: Self.now)
+        _ = try tree.database.deleteEntry(tree.rootEntry, recycleBinName: "Bin", now: Self.now)
+        let before = Self.dump(tree.database)
+        #expect(throws: DatabaseEditError.unknownEntry(tree.groupB)) { try tree.database.restoreEntry(tree.groupB, now: Self.later) }
+        #expect(throws: DatabaseEditError.unknownGroup(tree.rootEntry)) { try tree.database.restoreGroup(tree.rootEntry, now: Self.later) }
+        #expect(throws: DatabaseEditError.notInRecycleBin(tree.root)) { try tree.database.restoreGroup(tree.root, now: Self.later) }
+        #expect(throws: DatabaseEditError.notInRecycleBin(tree.groupA)) { try tree.database.restoreGroup(tree.groupA, now: Self.later) }
+        #expect(Self.dump(tree.database) == before)
     }
 }

@@ -82,11 +82,13 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
       group (G24): otherwise every delete would be final and emptying the bin would wipe the vault. The caller gives its name, and `RecycleBinUUID` and `RecycleBinChanged` are set.
     - The result says `.recycled`.
   - **Otherwise** (bin off, or the object is already in the bin): it is removed for good. A `DeletedObject(uuid, now)`
-    is appended for the object and for every group and entry below it (S1). The result says `.deleted`.
+    is appended for the object and for every group and entry below it (S1), once per UUID (a malformed file can
+    repeat one, #196). The result says `.deleted`.
   - Deleting the root, the bin group itself, or a group that holds the bin is refused (the bin cannot go into itself).
     Emptying the bin is its own command.
 - **Empty the recycle bin**: every child of the bin is deleted for good, with the rule above. The bin group stays.
-- **Restore** an object from the bin:
+- **Restore** an object from the bin (`restoreEntry`, `restoreGroup`: the caller names the kind, as for delete, so a
+  group and an entry sharing a UUID are each restorable, #195):
   - it moves to its `PreviousParentGroup` when that group exists and is outside the bin, otherwise to the root;
   - an object not in the bin is refused.
 
@@ -112,10 +114,11 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
   - Its `LastModificationTime` is set only when the vault is already 4.1: a timestamped icon would make a 4.0 vault
     save as 4.1 (G8). No name is set, for the same reason.
   - `removeUnusedCustomIcons(now:)` removes the icons that no group, entry or history item (at any depth) uses and
-    returns their UUIDs in `Meta/CustomIcons` order. It logs each in `DeletedObjects` only when the next save writes
-    4.1 (the file was 4.1, or a 4.1 feature such as a group tag is used now, as `outputVersion` decides): that
-    logging is a 4.1 item (docs/specs/README.md §3), and a 4.0 vault stays 4.0 (G8). Limit: the gate is read at
-    removal time; a 4.1 feature added after it does not log the icons removed before.
+    returns their UUIDs in `Meta/CustomIcons` order, each once (a malformed file can repeat one, #196). It logs each
+    in `DeletedObjects` only when the next save writes 4.1 (the file was 4.1, or a 4.1 feature such as a group tag is
+    used now, as `outputVersion` decides): that logging is a 4.1 item (docs/specs/README.md §3), and a 4.0 vault
+    stays 4.0 (G8). Limit: the gate is read at removal time; a 4.1 feature added after it does not log the icons
+    removed before.
 - **Attachments**:
   - `attachmentReference(content, protectInMemory:)` returns the pool index of an identical binary (same content and
     flag, G6) or appends one. The app puts `EntryBinary(key:ref:)` on the entry and calls `update`.
@@ -154,7 +157,7 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
 - **Add**: times filled, and a times value already given is kept. Refusals: duplicate UUID (in the tree or inside the
   added subtree: two entries, two groups, a group and an entry, an entry with its group's UUID), zero UUID, unknown
   parent. A group and an entry sharing a UUID in the tree, in either order: both stay reachable for read, update and
-  delete.
+  delete, and both restorable from the bin, the other one in or out of it (#195).
 - **Update**:
   - a snapshot is appended, history and UUID are kept, creation time is kept, last modification is `now`;
   - limits: items and size, each with −1 and absent;
@@ -202,6 +205,10 @@ Engine, `DatabaseEditTests` (Linux), each seen red first:
     read before its own history is removed, an `attachmentReference` result held across another edit: each keeps its
     content after save and reopen, with no orphan binary; in memory the pool is unchanged;
   - round trip with an attachment, tags and an icon, still 4.0.
+  - #196: an unused icon repeated in `Meta/CustomIcons` is returned and logged once; a UUID two deleted objects share
+    is logged once (`sharedUUIDLoggedOnce`); a released binary before one only a nested history item holds is
+    dropped and the nested reference renumbered (`nestedHistoryRenumbered`, CodeRabbit on #192: it alone kills a
+    save that skips the history item's own history).
   - Its own mutation pass (15 mutations, the iterative walk included) fails a test each time. Review round 1: the
     review's 5 surviving mutations and 12 more on the new rules (release per edit, save-time reference check over
     history and every group, dedup hit, stable indices, icon gate and order) each fail a test. Review round 2: its

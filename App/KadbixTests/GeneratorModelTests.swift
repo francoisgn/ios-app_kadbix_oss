@@ -84,6 +84,30 @@ struct GeneratorModelTests {
         #expect(model.lengthLandmarks == [14, 19, 22])
         #expect(model.veryStrongLength == 22)
     }
+
+    @Test("The value area reserves its mode's longest output: length, word count and Regenerate never change it (#219)")
+    func reservedValue() throws {
+        let model = GeneratorModel(defaults: try Self.defaults())
+        let password = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        #expect(model.reservedValue == password)
+        model.random.length = RandomPasswordOptions.lengthRange.lowerBound
+        model.regenerate()
+        #expect(model.reservedValue == password)
+        // A random value is drawn without break opportunities, like its template; copy and VoiceOver keep the value.
+        #expect(model.generated.display == GeneratorLayout.withoutLineBreaks(model.generated.value))
+        model.mode = .passphrase
+        // A space splits the value back into its words unambiguously (four EFF words hold a hyphen).
+        model.passphrase.separator = " "
+        let longest = try WordList.effLarge().longestWordLength
+        let passphrase = GeneratorLayout.longestPassphrase(model.passphrase, longestWordLength: longest)
+        #expect(model.reservedValue == passphrase)
+        model.passphrase.wordCount = PassphraseOptions.wordCountRange.lowerBound
+        model.regenerate()
+        #expect(model.reservedValue == passphrase)
+        let words = model.generated.value.split(separator: " ").map(String.init)
+        #expect(model.generated.display == GeneratorLayout.passphraseDisplay(words, separator: " "),
+                "a passphrase breaks only between its words")
+    }
 }
 
 #if os(iOS)

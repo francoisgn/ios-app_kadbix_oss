@@ -101,32 +101,39 @@ extension Database {
         logDeleted(consume groups, entries: entries, now: now)
     }
 
-    /// Moves an entry or a group out of the recycle bin, to its `PreviousParentGroup` when that group exists outside the
-    /// bin, otherwise to the root. Refused for an object not in the bin.
-    public mutating func restore(_ uuid: UUID, now: KDBXTimestamp) throws(DatabaseEditError) {
+    /// Moves an entry out of the recycle bin, to its `PreviousParentGroup` when that group exists outside the bin,
+    /// otherwise to the root. Refused for an entry not in the bin. The kind is named, as for delete: a tree read from a
+    /// file may hold a group and an entry with one UUID, and each stays restorable (#195).
+    public mutating func restoreEntry(_ uuid: UUID, now: KDBXTimestamp) throws(DatabaseEditError) {
         let index = TreeIndex(root)
-        guard let bin = binUUID(index), let binPath = index.groupPath(bin) else { throw .notInRecycleBin(uuid) }
-        let parentPath: [Int]
-        let previous: UUID?
-        if let location = index.entryLocation(uuid) {
-            parentPath = location.group
-            previous = group(at: location.group).entries[location.index].previousParentGroup
-        } else if let path = index.groupPath(uuid), !path.isEmpty {
-            parentPath = Array(path.dropLast())
-            previous = group(at: path).previousParentGroup
-        } else {
+        guard let location = index.entryLocation(uuid) else { throw .unknownEntry(uuid) }
+        let previous = group(at: location.group).entries[location.index].previousParentGroup
+        let target = try restoreTarget(uuid, parentPath: location.group, previous: previous, index: index)
+        try moveEntry(uuid, to: target, now: now)
+    }
+
+    /// Moves a group, with what it holds, out of the recycle bin, by the rules of `restoreEntry`.
+    public mutating func restoreGroup(_ uuid: UUID, now: KDBXTimestamp) throws(DatabaseEditError) {
+        let index = TreeIndex(root)
+        let path = try index.path(ofGroup: uuid)
+        guard !path.isEmpty else { throw .notInRecycleBin(uuid) }
+        let target = try restoreTarget(uuid, parentPath: Array(path.dropLast()), previous: group(at: path).previousParentGroup,
+                                       index: index)
+        try moveGroup(uuid, to: target, now: now)
+    }
+
+    /// Where an object whose parent is at `parentPath` is restored: `previous` when that group exists outside the bin,
+    /// otherwise the root. Throws when the parent is not the bin or inside it.
+    private func restoreTarget(
+        _ uuid: UUID, parentPath: [Int], previous: UUID?, index: TreeIndex
+    ) throws(DatabaseEditError) -> UUID {
+        guard let bin = binUUID(index), let binPath = index.groupPath(bin), parentPath.starts(with: binPath) else {
             throw .notInRecycleBin(uuid)
         }
-        guard parentPath.starts(with: binPath) else { throw .notInRecycleBin(uuid) }
-        var target = root.uuid
         if let previous, let previousPath = index.groupPath(previous), !previousPath.starts(with: binPath) {
-            target = previous
+            return previous
         }
-        if index.entryLocation(uuid) != nil {
-            try moveEntry(uuid, to: target, now: now)
-        } else {
-            try moveGroup(uuid, to: target, now: now)
-        }
+        return root.uuid
     }
 
     // MARK: Bin helpers
@@ -161,22 +168,23 @@ extension Database {
         return created.uuid
     }
 
-    /// Appends a `DeletedObject` for each group and entry of these subtrees, in document order, and frees them one
-    /// group at a time: without recursion, both for the walk and for the release (a subtree can be 4 096 levels deep):
-    /// each popped group dies at the end of its turn while `pending` still holds its children.
+    /// Appends a `DeletedObject` for each group and entry of these subtrees, in document order, once per UUID (a
+    /// malformed file can repeat one, #196), and frees them one group at a time: without recursion, both for the walk
+    /// and for the release (a subtree can be 4 096 levels deep): each popped group dies at the end of its turn while
+    /// `pending` still holds its children.
     /// Their pool references are released: a save drops those nothing else uses (G6).
     private mutating func logDeleted(_ groups: consuming [Group], entries: [Entry], now: KDBXTimestamp) {
-        var log = entries.map { DeletedObject(uuid: $0.uuid, deletionTime: now) }
+        var log = entries.map(\.uuid)
         var released = Self.binaryRefs(entries)
         var pending = Array(groups.reversed())
         groups = []
         while let group = pending.popLast() {
-            log.append(DeletedObject(uuid: group.uuid, deletionTime: now))
-            log += group.entries.map { DeletedObject(uuid: $0.uuid, deletionTime: now) }
+            log.append(group.uuid)
+            log += group.entries.map(\.uuid)
             released.formUnion(Self.binaryRefs(group.entries))
             pending += group.groups.reversed()
         }
-        deletedObjects += log
+        deletedObjects += Self.firstOccurrences(log).map { DeletedObject(uuid: $0, deletionTime: now) }
         release(released)
     }
 

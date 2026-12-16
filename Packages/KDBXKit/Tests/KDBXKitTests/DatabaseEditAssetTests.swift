@@ -99,6 +99,24 @@ struct DatabaseEditAssetTests {
         #expect(tree.database.deletedObjects.allSatisfy { $0.deletionTime == Self.later })
     }
 
+    @Test("An unused icon whose UUID Meta/CustomIcons holds twice is returned and logged once, in first-seen order (#196)")
+    func duplicatedUnusedIcon() throws {
+        var tree = DatabaseEditTests.tree()
+        tree.database.formatVersion = .init(major: 4, minor: 1)
+        // A malformed file: one UUID twice in Meta/CustomIcons, around a used icon and another unused one.
+        let duplicated = UUID(), used = UUID(), other = UUID()
+        tree.database.meta.customIcons = [duplicated, used, other, duplicated].enumerated().map {
+            CustomIcon(uuid: $0.element, data: [UInt8($0.offset)])
+        }
+        var group = try #require(tree.database.group(tree.groupA))
+        group.customIconUUID = used
+        try tree.database.update(group, now: Self.now)
+
+        #expect(tree.database.removeUnusedCustomIcons(now: Self.later) == [duplicated, other])
+        #expect(tree.database.meta.customIcons.map(\.uuid) == [used])
+        #expect(tree.database.deletedObjects.map(\.uuid) == [duplicated, other])
+    }
+
     @Test("An icon used only by a second sibling group's entry or by a nested history item is kept")
     func iconWalks() throws {
         var tree = DatabaseEditTests.tree()

@@ -39,7 +39,17 @@ public struct GeneratedPassword: Sendable, CustomStringConvertible, CustomDebugS
     public let value: String
     /// Entropy of the generator's output distribution, in bits (exact: every output is equally likely).
     public let entropyBits: Double
+    /// The value as the generator's value area draws it: the same characters, with word joiners where a line must
+    /// not break, so that it wraps like the area's template (#219, `GeneratorLayout`). Display only: copy, fill and
+    /// VoiceOver use `value`.
+    public let display: String
     public var strength: PasswordStrength { PasswordStrength(entropyBits: entropyBits) }
+
+    init(value: String, entropyBits: Double, display: String) {
+        self.value = value
+        self.entropyBits = entropyBits
+        self.display = display
+    }
 
     public var description: String { "GeneratedPassword(\(value.count) characters, \(Int(entropyBits)) bits)" }
     public var debugDescription: String { description }
@@ -185,7 +195,9 @@ public enum PasswordGenerator {
         while true {
             let candidate = (0..<length).map { _ in alphabet[pick(alphabet.count, using: &generator)] }
             if groups.allSatisfy({ group in candidate.contains(where: group.contains) }) {
-                return GeneratedPassword(value: String(candidate), entropyBits: options.entropyBits)
+                let value = String(candidate)
+                return GeneratedPassword(
+                    value: value, entropyBits: options.entropyBits, display: GeneratorLayout.withoutLineBreaks(value))
             }
         }
     }
@@ -210,7 +222,8 @@ public enum PasswordGenerator {
             words[position] += String(pick(10, using: &generator))
         }
         return GeneratedPassword(
-            value: words.joined(separator: options.separator), entropyBits: options.entropyBits(listSize: list.words.count))
+            value: words.joined(separator: options.separator), entropyBits: options.entropyBits(listSize: list.words.count),
+            display: GeneratorLayout.passphraseDisplay(words, separator: options.separator))
     }
 
     /// A uniform index in 0..<count.

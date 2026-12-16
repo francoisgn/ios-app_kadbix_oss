@@ -18,6 +18,9 @@ struct GeneratorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var copied = false
+    /// The value area's natural height, measured to cap it (#219); nil until the first measure, so that the first
+    /// layout is the natural one, never a collapsed area (review round 2).
+    @State private var valueHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -50,14 +53,7 @@ struct GeneratorView: View {
 
     private var valueSection: some View {
         Section {
-            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
-            Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))
-                .privacySensitive()
-                .font(.system(.title3, design: .monospaced))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .speechSpellsOutCharacters(model.mode == .random)
-                .accessibilityLabel(Text("Generated password"))
-                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
+            valueArea
             StrengthMeter(generated: model.generated)
             // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
             // colour: the yellow tint is never text on a light background (brand.colors).
@@ -82,6 +78,77 @@ struct GeneratorView: View {
         }
     }
 
+    /// The value's font, shared with its template and with the hosted layout test (#219).
+    static let valueFont = Font.system(.title3, design: .monospaced)
+
+    /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
+    /// that no length, word count or Regenerate moves what lies below. At large text sizes that room can be taller than
+    /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height. The row's
+    /// height comes from the template; whether it scrolls comes from the visible value alone, so a short value under a
+    /// tall template is not a scroll view (CodeRabbit on #224).
+    @ViewBuilder private var valueArea: some View {
+        if let natural = valueHeight {
+            Self.fitOrScroll(visibleValue)
+                .containerRelativeFrame(.vertical, alignment: .topLeading) { length, _ in min(length / 2, natural) }
+                // The template, measured behind the value: a mode, separator or digit change resizes the room.
+                .background(alignment: .topLeading) { measured(Self.reserving(model.reservedValue) { EmptyView() }) }
+        } else {
+            // First layout: no cap before the first measure, so the area never opens collapsed (review round 2).
+            measured(Self.reserving(model.reservedValue) { visibleValue })
+        }
+    }
+
+    /// The template's room, at its natural height (never squeezed), reported as `valueHeight`.
+    private func measured(_ room: some View) -> some View {
+        room
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
+    }
+
+    /// `value` itself when it fits the height it is given, so that no inner scroll view takes the form's drags; a
+    /// scroll view only when it is taller. Chosen by layout, not by state. Static so that `GeneratorValueLayoutTests`
+    /// checks the choice.
+    static func fitOrScroll<Value: View>(_ value: Value) -> some View {
+        ViewThatFits(in: .vertical) {
+            value
+            ScrollView { value }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    /// The value as drawn: in the value's font, at its natural height (never truncated), full width.
+    static func valueText<Content: View>(_ content: Content) -> some View {
+        content
+            .font(valueFont)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var visibleValue: some View {
+        // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
+        // Drawn with word joiners (`display`), read and copied without them (`value`).
+        Self.valueText(
+            Text(verbatim: Self.shown(model.generated.display, phase: scenePhase))
+                .privacySensitive()
+                .speechSpellsOutCharacters(model.mode == .random)
+                .accessibilityLabel(Text("Generated password"))
+                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))))
+    }
+
+    /// `value` at the top of the room `template` takes, both in the value's font: the area is as tall as the taller of
+    /// the two, the template (#219). Static so that `GeneratorValueLayoutTests` measures this very layout.
+    static func reserving<Value: View>(_ template: String, @ViewBuilder value: () -> Value) -> some View {
+        ZStack(alignment: .topLeading) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: template)
+                .hidden()
+                .accessibilityHidden(true)
+            value()
+        }
+        .font(valueFont)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
     @ViewBuilder private var randomOptions: some View {
         Section {
             LabeledContent("Length") {
@@ -103,15 +170,20 @@ struct GeneratorView: View {
             groupToggle("Lower Case (a–z)", \.lowercase)
             groupToggle("Digits (0–9)", \.digits)
             groupToggle("Symbols (!@#…)", \.symbols)
-            Toggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
+            optionToggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
         } footer: {
             Text("At least one character of each chosen group. One group always stays on.")
         }
     }
 
     private func groupToggle(_ title: LocalizedStringKey, _ group: WritableKeyPath<RandomPasswordOptions, Bool>) -> some View {
-        Toggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
+        optionToggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
             .disabled(model.isOnlyGroup(group))
+    }
+
+    /// Every switch of the screen: the controls' tint, not the switches' default green, a strength colour (#221).
+    private func optionToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn).kadbixControlTint()
     }
 
     @ViewBuilder private var passphraseOptions: some View {
@@ -129,8 +201,8 @@ struct GeneratorView: View {
                 Text("Underscore (_)").tag("_")
                 Text("None").tag("")
             }
-            Toggle("Capitalize Words", isOn: $model.passphrase.capitalize)
-            Toggle("Add a Digit", isOn: $model.passphrase.includeDigit)
+            optionToggle("Capitalize Words", isOn: $model.passphrase.capitalize)
+            optionToggle("Add a Digit", isOn: $model.passphrase.includeDigit)
         } footer: {
             Text("Words from the EFF large word list (eff.org, CC BY 4.0).")
         }

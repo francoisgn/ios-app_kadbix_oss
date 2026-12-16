@@ -48,11 +48,12 @@ extension DatabaseOpenError {
 
     init(_ error: Argon2Error) {
         switch error {
-        case .unsupportedVersion: self = .unsupported
+        // Argon2id below 8 KiB per lane: valid KDBX that Kadbix does not read yet (KDBX-NOTES G16).
+        case .unsupportedVersion, .memoryBelowLaneMinimum: self = .unsupported
         case .memoryAboveCeiling: self = .kdfMemoryAboveLimit
         case .cancelled: self = .cancelled
         case .saltLengthOutOfRange, .iterationsOutOfRange, .memoryOutOfRange, .memoryNotMultipleOfKiB,
-             .parallelismOutOfRange, .memoryBelowLaneMinimum, .tagLengthOutOfRange, .inputTooLong:
+             .parallelismOutOfRange, .tagLengthOutOfRange, .inputTooLong:
             self = .damaged
         }
     }

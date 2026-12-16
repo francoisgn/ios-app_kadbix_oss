@@ -34,8 +34,10 @@ struct DesignSystemTests {
         return try files.map { ($0.path(percentEncoded: false), try String(contentsOf: $0, encoding: .utf8)) }
     }
 
+    /// Matches of `pattern`, with `\b` at every letter/non-letter edge: Swift's default (Unicode) boundary sees no
+    /// edge in `x.navigationBarItems` or `Button.init` (#223 review).
     static func count(_ pattern: String, in text: String) throws -> Int {
-        text.matches(of: try Regex(pattern)).count
+        text.matches(of: try Regex(pattern).wordBoundaryKind(.simple)).count
     }
 
     @Test("The logo of the app-switcher cover and the empty My Vaults screen ships in the app (#111, #116)")
@@ -55,25 +57,79 @@ struct DesignSystemTests {
         }
     }
 
-    @MainActor
-    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
+    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131, #193)")
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
-        // One group in the primary placement holds the three, each a ToolbarIcon drawn larger (owner F9: "plus gros").
-        // The font is what the bar honours; `.imageScale` had no visible effect (Fable review of #141, measured).
+        // One group in the primary placement holds the four (owner F9, #131; Settings, #198), each at the system size
+        // (#222), and no other placement that could push one into a menu.
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
-        #expect(try Self.count(#"ToolbarIcon\(title: "[^"]+", symbol: \.(sort|openVault|generator)\)"#, in: text) == 3)
-        // The body applies it: without `.font(Self.font)` the glyphs fall back to the bar's size (review round 2).
-        #expect(try Self.count(#"\.font\(Self\.font\)"#, in: text) == 1)
-        #expect(ToolbarIcon.font == .title2)
+        #expect(try Self.count(#"ToolbarItem\(placement:"#, in: text) == 0)
+        let item = #"(Button|Menu)\("(Sort|Open Vault|Generator|Settings)", systemImage: KadbixSymbol\."#
+            + #"(sort|openVault|generator|settings)\.name"#
+        #expect(try Self.count(item, in: text) == 4)
     }
 
-    @Test("My Vaults opens Settings from a gear on the leading edge, read \"Settings\" by VoiceOver (#198)")
+    /// A source as code only: line ends made `\n`, comments removed, every string literal emptied to `""`, in one
+    /// left-to-right pass, so a brace, a `//` or a modifier name inside a string never counts (#223 review).
+    static func code(_ text: String) throws -> String {
+        let lines = text.replacing("\r\n", with: "\n").replacing("\r", with: "\n")
+        let token = try Regex(#""{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*[\s\S]*?\*/"#)
+        return lines.replacing(token) { $0.output[0].substring?.first == "/" ? "" : #""""# }
+    }
+
+    /// Every `.toolbar { … }` of a source's code: its body, braces matched, and what follows its closing brace.
+    static func toolbars(in code: String) throws -> [(body: Substring, after: Substring)] {
+        try code.matches(of: Regex(#"\.toolbar\s*\{"#)).map { match in
+            var depth = 1
+            var end = match.range.upperBound
+            while depth > 0, end < code.endIndex {
+                if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+                end = code.index(after: end)
+            }
+            return (code[match.range.upperBound..<end], code[end...])
+        }
+    }
+
+    @Test("Every toolbar symbol takes the system's default size: a titled button, no size override (owner, #222)")
+    func toolbarSymbolsSystemSize() throws {
+        // Owner decision ui.toolbar_symbol_size (docs/DECISIONS.md), reversing F9's "plus gros" (#131): one size on every
+        // screen, the bar's own. Toolbars are only written `.toolbar { … }`, so the scan reads them all; inside, only the
+        // listed types (a new one is a reviewed change here), every control built from its title (no custom label,
+        // where a size could hide: ToolbarIcon, #141), and no modifier that sizes, on an item or on the toolbar.
+        let otherForms = #"\.toolbar\s*\(\s*(content|id)\s*:|\bToolbarContent(Builder)?\b|\bnavigationBarItems\b"#
+        let size = #"\.(font|fontWeight|bold|imageScale|controlSize|dynamicTypeSize|scaleEffect|frame|resizable"#
+            + #"|environment|buttonStyle|labelStyle|menuStyle)\s*\("#
+        let untitled = #"\b(Button|Menu|Toggle|Picker)\b(?!\s*\(\s*")"#
+        // Controls and their menu rows, plus the model types the actions build (My Vaults: the generator sheet).
+        let allowed: Set = ["ToolbarItem", "ToolbarItemGroup", "Button", "Menu", "Toggle", "Picker", "Text", "Binding",
+                            "GeneratorModel"]
+        let typeUse = try Regex(#"\b([A-Z]\w*)\s*(?:\.init\s*)?[({]"#).wordBoundaryKind(.simple)
+        var seen: [String] = []
+        for (name, text) in try Self.sources() {
+            let code = try Self.code(text)
+            #expect(try Self.count(otherForms, in: code) == 0, "\(name): a toolbar the scan does not read")
+            for toolbar in try Self.toolbars(in: code) {
+                seen.append(name)
+                let body = String(toolbar.body)
+                #expect(try Self.count(size, in: body) == 0, "\(name): a size modifier in a toolbar")
+                #expect(try Self.count(untitled, in: body) == 0, "\(name): a control without its title in a toolbar")
+                let types = Set(body.matches(of: typeUse).compactMap { $0.output[1].substring.map(String.init) })
+                #expect(types.isSubset(of: allowed), "\(name): \(types.subtracting(allowed).sorted()) in a toolbar")
+                #expect(try toolbar.after.prefixMatch(of: Regex(#"\s*"# + size)) == nil, "\(name): a size on the toolbar")
+            }
+        }
+        for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
+            #expect(seen.contains { $0.hasSuffix(screen) }, "the scan reads the toolbar of \(screen)")
+        }
+    }
+
+    @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")
     func myVaultsSettingsButton() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
-        #expect(try Self.count(#"ToolbarItem\(placement: \.navigation\)"#, in: text) == 1)
-        #expect(try Self.count(#"ToolbarIcon\(title: "Settings", symbol: \.settings\)"#, in: text) == 1)
+        // A titled system button (ui.toolbar_symbol_size, #222): the title is what VoiceOver reads.
+        let gear = #"Button\("Settings", systemImage: KadbixSymbol\.settings\.name\) \{ showsSettings = true \}"#
+        #expect(try Self.count(gear, in: text) == 1)
         #expect(try Self.count(#"SettingsView\(version: \.current\)"#, in: text) == 1)
         #expect(KadbixSymbol.settings.name == "gearshape")
     }

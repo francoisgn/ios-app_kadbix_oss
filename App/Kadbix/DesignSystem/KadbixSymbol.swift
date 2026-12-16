@@ -59,6 +59,12 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case faceID, touchID, opticID
     /// The vault's recycle bin (deleted entries and groups, KDBX `Meta.RecycleBinUUID`).
     case recycleBin
+    /// Add something: a new entry, a custom field (LOT-040).
+    case add
+    /// Edit a group (LOT-040).
+    case edit
+    /// The open vault has edits that are not saved to its file (LOT-040).
+    case unsaved
     /// The app's settings (#198).
     case settings
 
@@ -71,6 +77,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
     static func generatorAction(copies: Bool, done: Bool) -> KadbixSymbol {
         guard copies else { return .useValue }
         return done ? .copied : .copy
+    }
+
+    /// The action on a hidden value: show it, or hide it again once shown.
+    static func revealAction(isShown: Bool) -> KadbixSymbol {
+        isShown ? .hide : .show
     }
 
     /// The symbol of a biometry.
@@ -115,14 +126,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .touchID: "touchid"
         case .opticID: "opticid"
         case .recycleBin: "xmark.bin"
+        case .add: "plus"
+        case .edit: "pencil"
+        case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
         }
     }
-}
-
-import SwiftUI
-
-extension KadbixSymbol {
-    /// The symbol as an image, for views that take the symbol as a value (`ToolbarIcon`).
-    var image: Image { Image(systemName: name) }
 }

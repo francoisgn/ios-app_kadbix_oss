@@ -64,7 +64,7 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 | M2 Engine writes, merges, proves it | LOT-013 · LOT-014 · LOT-015 · LOT-016 · LOT-017 · LOT-018 · LOT-019 | ⚪ to do |
 | M3 App reads → TestFlight alpha | LOT-020 · LOT-021 · LOT-022 · LOT-023 · LOT-024 · LOT-025 · LOT-026 | ⚪ to do |
 | M4 AutoFill | LOT-030 · LOT-031 · LOT-032 | ⚪ to do |
-| M5 Edit and save safely → TestFlight beta | LOT-040 · LOT-041 · LOT-042 · LOT-043 | ⚪ to do |
+| M5 Edit and save safely → TestFlight beta | LOT-040 · LOT-041 · LOT-042 · LOT-043 | 🔵 in progress |
 | M6 1.0 on the App Store | LOT-050 · LOT-051 · LOT-052 · LOT-053 · LOT-054 | ⚪ to do |
 | M7 macOS app (after 1.0) | LOT-070 · LOT-071 · LOT-072 · LOT-073 | ⚪ to do |
 <!-- harness:end progress -->
