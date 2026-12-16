@@ -1,21 +1,39 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 
-/// An entry of the open vault (LOT-025 part 1, #34): tap a field to copy it (local-only, expiring pasteboard);
-/// secrets stay masked until revealed from the row's menu; a URL opens only when it is http or https.
+/// An entry of the open vault (LOT-025 part 1, #34): tap a field to copy it (local-only, expiring pasteboard,
+/// docs/DECISIONS.md `entry.tap_action`), or its copy button on the right (#167); secrets stay masked until the eye
+/// button shows them, for 30 s or until tapped again (`entry.reveal_default`); a URL opens only when it is http or https.
 /// Shared view (ADR 0008): the pasteboard is behind `SecurePasteboard`.
 struct EntryDetailView: View {
     /// Nil once the vault is locked: the screen then shows nothing of the entry.
     let detail: EntryDetail?
+    /// Makes the entry's editor for the Edit button (LOT-040); nil: no Edit button.
+    var edit: (() -> EntryEditorModel?)?
 
     @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
-    @State private var revealed: Set<Int> = []
+    /// The values shown in clear (by field id), hidden again on time, on lock, when the screen goes and when the app
+    /// leaves the foreground (`revealLifetime`).
+    @State private var reveal = RevealState<Int>()
     @State private var copied: Int?
+    /// The editor while editing: it takes the screen's place, with Cancel and Done instead of Back and Edit, as in
+    /// Apple Contacts and Passwords (docs/DECISIONS.md `entry.edit_entry_point`). A tap on a value still copies it.
+    @State private var editor: EntryEditorModel?
 
     var body: some View {
-        if let detail {
+        content
+            .revealLifetime($reveal)
+            // The vault locked or closed: nothing stays shown for when it opens again.
+            .onChange(of: detail == nil) { if detail == nil { reveal.hideAll() } }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let editor, detail != nil {
+            EntryEditorView(model: editor, close: { self.editor = nil })
+                .navigationBarBackButtonHidden(true)
+        } else if let detail {
             List {
                 // The dates are information about the entry, not fields: they close the footer of the last section,
                 // under its card like the copy note, so they never read as rows (owner feedback F23, #165).
@@ -58,9 +76,16 @@ struct EntryDetailView: View {
                 }
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
-            // Revealed secrets do not survive leaving the screen, nor the app going to the background.
-            .onDisappear { revealed = [] }
-            .onChange(of: scenePhase) { if scenePhase != .active { revealed = [] } }
+            .toolbar {
+                if let edit {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Edit") {
+                            reveal.hideAll()
+                            editor = edit()
+                        }
+                    }
+                }
+            }
         } else {
             ContentUnavailableView {
                 Label("Entry Not Available", systemImage: KadbixSymbol.lock.name)
@@ -94,44 +119,60 @@ struct EntryDetailView: View {
     }
 
     private func row(_ field: EntryDetail.Field) -> some View {
-        Button {
-            copy(field)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    label(field).font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    if copied == field.id {
-                        Label("Copied", systemImage: KadbixSymbol.copied.name)
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
+        HStack(spacing: 8) {
+            if field.canCopy {
+                // A tap on the value copies it (docs/DECISIONS.md `entry.tap_action`).
+                Button {
+                    copy(field)
+                } label: {
+                    rowText(field)
                 }
-                value(field)
+                // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                .foregroundStyle(.primary)
+                .accessibilityHint(Text("Copies the value"))
+            } else {
+                // Nothing to copy (an empty or non-text value): no tap, no hint that promises a copy (review of #216).
+                rowText(field).accessibilityElement(children: .combine)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            // On the right, the eye next to the copy button (#167); neither for an empty or non-text value.
+            if field.canReveal {
+                RevealButton(shown: reveal.isShown(field.id), name: label(field)) { reveal.toggle(field.id) }
+            }
+            if field.canCopy {
+                CopyButton(name: label(field)) { copy(field) }
+            }
         }
-        // Plain text colour: the yellow tint is never text on a light background (brand.colors).
-        .foregroundStyle(.primary)
-        .accessibilityHint(Text("Copies the value"))
         .swipeActions(edge: .leading) { extraActions(field) }
         .contextMenu {
-            Button("Copy", systemImage: KadbixSymbol.copy.name) {
-                copy(field)
+            if field.canCopy {
+                Button("Copy", systemImage: KadbixSymbol.copy.name) {
+                    copy(field)
+                }
             }
             extraActions(field)
         }
     }
 
-    @ViewBuilder private func extraActions(_ field: EntryDetail.Field) -> some View {
-        if field.isMasked {
-            if revealed.contains(field.id) {
-                Button("Hide", systemImage: KadbixSymbol.hide.name) { revealed.remove(field.id) }
-            } else {
-                Button("Show", systemImage: KadbixSymbol.show.name) { revealed.insert(field.id) }
+    /// The field's name above its value, and "Copied" after a copy.
+    private func rowText(_ field: EntryDetail.Field) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                label(field).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                if copied == field.id {
+                    Label("Copied", systemImage: KadbixSymbol.copied.name)
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
+            value(field)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Show and Hide are the row's eye button now (#167); the menu keeps Copy and Open.
+    @ViewBuilder private func extraActions(_ field: EntryDetail.Field) -> some View {
         // A masked URL is opened only once shown (its menu would otherwise name its host).
-        if field.kind == .url, !field.isMasked || revealed.contains(field.id),
+        if field.kind == .url, !field.isMasked || reveal.isShown(field.id),
            let url = EntryDetail.openableURL(field.text ?? "") {
             // The host that will really open (punycode for a look-alike name), not the text of the field.
             Button(String(localized: "Open \(EntryDetail.openHost(url))"), systemImage: KadbixSymbol.openURL.name) {
@@ -140,10 +181,22 @@ struct EntryDetailView: View {
         }
     }
 
-    /// Copies a value; a value that is not text (non-UTF-8 protected bytes) copies nothing and says nothing.
+    /// The row's tap and its copy button: copies the value; a refused copy clears the "Copied" mark and changes nothing
+    /// else (a hidden value stays hidden).
     private func copy(_ field: EntryDetail.Field) {
-        guard let text = field.text else { return }
-        copied = SecurePasteboard.copy(text) ? field.id : nil
+        copied = Self.copy(field) ? field.id : nil
+    }
+
+    /// Copies a value through the secure pasteboard (local-only, expiring after the stored lifetime,
+    /// docs/DECISIONS.md `security.clipboard_lifetime`); a value that is not text (non-UTF-8 protected bytes) copies
+    /// nothing, nor does an empty one. `pasteboard` is a test double's seam.
+    @MainActor
+    static func copy(
+        _ field: EntryDetail.Field, now: Date = .now, defaults: UserDefaults = .standard,
+        pasteboard: @MainActor (String, Date, UserDefaults) -> Bool = { SecurePasteboard.copy($0, now: $1, defaults: $2) }
+    ) -> Bool {
+        guard field.canCopy, let text = field.text else { return false }
+        return pasteboard(text, now, defaults)
     }
 
     /// The accent of filled rows, set apart from the empty rows' default card: a light grey in light (darker than the
@@ -168,10 +221,13 @@ struct EntryDetailView: View {
     }
 
     @ViewBuilder private func value(_ field: EntryDetail.Field) -> some View {
-        if field.isMasked && !revealed.contains(field.id) {
+        switch field.display(revealed: reveal.isShown(field.id)) {
+        case .empty:
+            Text("Empty").foregroundStyle(.tertiary)
+        case .masked:
             Text(verbatim: "••••••••").font(.body.monospaced()).accessibilityLabel(Text("Hidden"))
-        } else {
-            Text(verbatim: field.text ?? "")
+        case .clear(let text):
+            Text(verbatim: text)
                 .font(field.isMasked ? .body.monospaced() : .body)
                 .lineLimit(field.kind == .notes ? nil : 3)
                 .multilineTextAlignment(.leading)
