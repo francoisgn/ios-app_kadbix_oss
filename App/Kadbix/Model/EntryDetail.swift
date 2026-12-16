@@ -14,6 +14,17 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         case notes
     }
 
+    /// What a row shows of its value.
+    enum FieldDisplay: Equatable {
+        /// The value is empty: "Empty", even for a protected field, which has nothing to hide and no eye button
+        /// (CodeRabbit review of #216).
+        case empty
+        /// Dots: a hidden value with text, or a value that is not text (never shown).
+        case masked
+        /// The value in clear.
+        case clear(String)
+    }
+
     struct Field: Identifiable {
         /// The position: unique even when a file repeats a key (review round 1).
         let id: Int
@@ -33,6 +44,13 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         var canCopy: Bool { text?.isEmpty == false }
         /// An eye button (#167): a hidden value with something to show.
         var canReveal: Bool { isMasked && canCopy }
+
+        /// The value as the row shows it, `revealed` when its eye button shows it.
+        func display(revealed: Bool) -> FieldDisplay {
+            guard let text else { return .masked }
+            if text.isEmpty { return .empty }
+            return isMasked && !revealed ? .masked : .clear(text)
+        }
     }
 
     let title: String

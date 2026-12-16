@@ -10,6 +10,7 @@ public enum RevealMode: String, CaseIterable, Sendable {
     /// Shown until the eye is tapped again.
     case toggle
 
+    /// The default mode, and the reading of a missing or unknown stored value: temporary.
     public static let standard = RevealMode.temporary
     /// How long a temporary reveal lasts (owner feedback F24, « affichage temporaire (30 s) »).
     public static let temporaryDuration = Duration.seconds(30)
@@ -33,6 +34,7 @@ public enum RevealMode: String, CaseIterable, Sendable {
 /// foreground. After `hideAll()` there is no deadline: the screen's pending timer has nothing left to wait for.
 /// `ContinuousClock` keeps counting while the device sleeps (Swift standard library), so sleep never stretches a reveal.
 public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
+    /// An instant of `ContinuousClock`, which keeps counting while the device sleeps.
     public typealias Instant = ContinuousClock.Instant
 
     /// The values shown, each with the instant it hides (nil: toggled, shown until tapped again).
@@ -42,12 +44,15 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
     /// the reveal whose deadline it is compared with.
     private var editedAt: [Key: Instant] = [:]
 
+    /// Nothing shown.
     public init() {}
 
+    /// Whether the value is shown in clear.
     public func isShown(_ key: Key) -> Bool {
         shown.keys.contains(key)
     }
 
+    /// Whether any value is shown in clear.
     public var isAnyShown: Bool { !shown.isEmpty }
 
     /// The next instant a value hides on its own; nil when nothing is waiting.
@@ -86,6 +91,7 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
         editedAt[key] = now
     }
 
+    /// Hides one value, and forgets its deadline and its last edit.
     public mutating func hide(_ key: Key) {
         shown.removeValue(forKey: key)
         editedAt.removeValue(forKey: key)

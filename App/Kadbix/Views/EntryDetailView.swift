@@ -221,10 +221,13 @@ struct EntryDetailView: View {
     }
 
     @ViewBuilder private func value(_ field: EntryDetail.Field) -> some View {
-        if field.isMasked && !reveal.isShown(field.id) {
+        switch field.display(revealed: reveal.isShown(field.id)) {
+        case .empty:
+            Text("Empty").foregroundStyle(.tertiary)
+        case .masked:
             Text(verbatim: "••••••••").font(.body.monospaced()).accessibilityLabel(Text("Hidden"))
-        } else {
-            Text(verbatim: field.text ?? "")
+        case .clear(let text):
+            Text(verbatim: text)
                 .font(field.isMasked ? .body.monospaced() : .body)
                 .lineLimit(field.kind == .notes ? nil : 3)
                 .multilineTextAlignment(.leading)

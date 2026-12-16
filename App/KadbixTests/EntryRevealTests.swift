@@ -97,6 +97,24 @@ struct EntryRevealTests {
         }
     }
 
+    @Test("An empty value reads \"Empty\", protected or not; a secret with text and a non-text value stay masked until shown")
+    func displayByValue() {
+        let detail = EntryDetail(EntryDetailTests.entry([
+            ("Password", .protected(SecretBytes(Array("pw".utf8)))), ("Empty secret", .protected(SecretBytes([]))),
+            ("Empty custom", .plain("")), ("Binary", .protected(SecretBytes([0xFF, 0xFE]))), ("Plain", .plain("x"))
+        ]))
+        let byKey = Dictionary(uniqueKeysWithValues: detail.fields.map { ($0.key, $0) })
+        // CodeRabbit on #216: an empty protected custom field showed "Hidden" dots and, with no eye, could not be seen.
+        #expect(byKey["Empty secret"]?.display(revealed: false) == .empty)
+        #expect(byKey["Empty secret"]?.display(revealed: true) == .empty)
+        #expect(byKey["Empty custom"]?.display(revealed: false) == .empty)
+        #expect(byKey["Password"]?.display(revealed: false) == .masked)
+        #expect(byKey["Password"]?.display(revealed: true) == .clear("pw"))
+        #expect(byKey["Binary"]?.display(revealed: false) == .masked)
+        #expect(byKey["Binary"]?.display(revealed: true) == .masked, "nothing of a non-text value is ever shown")
+        #expect(byKey["Plain"]?.display(revealed: false) == .clear("x"))
+    }
+
     @Test("The copy action hands the value, the time and the settings that hold the lifetime to the secure pasteboard")
     func copyThroughPasteboard() throws {
         let detail = EntryDetail(EntryDetailTests.entry([("Password", .protected(SecretBytes(Array("pw".utf8))))]))
@@ -228,6 +246,11 @@ struct EntryRevealTests {
         Wiring(file: "EntryEditorView.swift",
                pattern: #"\.onChange\(of: text\.wrappedValue\) \{ self\.reveal\.edited\(reveal, at: \.now\) \}"#, count: 1,
                why: "each edit is reported, so a focused value is spared only while edited"),
+        // The value as `display(revealed:)` says: "Empty" (the existing key), dots, or the text.
+        Wiring(file: "EntryDetailView.swift", pattern: #"switch field\.display\(revealed: reveal\.isShown\(field\.id\)\) \{"#, count: 1,
+               why: "the detail shows what the model decides"),
+        Wiring(file: "EntryDetailView.swift", pattern: #"case \.empty:\s*Text\("Empty"\)\.foregroundStyle\(\.tertiary\)"#, count: 1,
+               why: "an empty value reads Empty"),
         // No reveal set left beside the state.
         Wiring(file: "EntryDetailView.swift", pattern: #"Set<"#, count: 0, why: "detail: no reveal set"),
         Wiring(file: "EntryEditorView.swift", pattern: #"Set<"#, count: 0, why: "editor: no reveal set")
