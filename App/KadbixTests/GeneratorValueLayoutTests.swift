@@ -226,9 +226,10 @@ struct GeneratorValueLayoutTests {
         }
     }
 
-    @Test("In the real Form, the longest value adds no scroll view to the shortest: never scrolled inside its area (#229)")
+    @Test("In the real Form, the longest value adds no scroll view to the shortest: the area never switches (#229)")
     func noInnerScroll() async throws {
-        // iPhone-sized windows; at AX5 the longest room is taller than the screen: the form scrolls, not the area.
+        // iPhone-sized windows. At standard sizes, no inner scroll view at all; at AX5 the capped room holds one for
+        // every value, the shortest included, so the count is the same either way (option B).
         let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
         for (short, long) in pairs {
             for size in Self.sizes {
@@ -240,6 +241,50 @@ struct GeneratorValueLayoutTests {
                         long, width: screen.width, height: screen.height, size: size, measure: count)
                     #expect(many == few, "\(long), \(size), \(screen.width)×\(screen.height): only the form's scroll views")
                 }
+            }
+        }
+    }
+
+    @Test("Accessibility sizes: the capped room is min(template, cap) tall, the same for 8 and 128 characters (option B)")
+    func cappedRoomHeight() throws {
+        let template = GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        var generator = SplitMix64(state: 2291)
+        let values = try [8, 128].map {
+            try PasswordGenerator.random(RandomPasswordOptions(length: $0, symbols: true), using: &generator).display
+        }
+        for width in Self.widths {
+            let reserved = Self.height(template, width: width, size: .accessibility5)
+            // Half an iPhone 390×844 screen, below the template at AX5; and a cap the template fits under.
+            for cap in [CGFloat(422), reserved + 100] {
+                for value in values {
+                    let view = GeneratorView.cappedRoom(template, cap: cap) { GeneratorView.valueText(Text(verbatim: value)) }
+                    #expect(Self.height(of: view, width: width, size: .accessibility5) == min(reserved, cap),
+                            "\(width), cap \(cap), \(value.count) characters")
+                }
+            }
+        }
+    }
+
+    @Test("In the real Form at AX5, the value's row keeps one capped height for 8 and 128 characters, 3 and 20 words")
+    func rowCappedAtAccessibilitySizes() async throws {
+        let pairs: [(Options, Options)] = [(.random(8), .random(128)), (.passphrase(3), .passphrase(20))]
+        for (short, long) in pairs {
+            for screen in Self.screens {
+                let measure = { (view: UIView, model: GeneratorModel) throws -> (row: CGFloat, template: CGFloat) in
+                    let collection = try #require(Self.collectionView(in: view), "the Form is a UICollectionView")
+                    let attributes = try #require(
+                        collection.collectionViewLayout.layoutAttributesForItem(at: IndexPath(item: 0, section: 1)))
+                    let template = Self.height(model.reservedValue, width: attributes.frame.width, size: .accessibility5)
+                    return (attributes.frame.height, template)
+                }
+                let few = try await Self.onScreen(
+                    short, width: screen.width, height: screen.height, size: .accessibility5, measure: measure)
+                let many = try await Self.onScreen(
+                    long, width: screen.width, height: screen.height, size: .accessibility5, measure: measure)
+                #expect(few.row == many.row, "\(short) / \(long), \(screen.width)×\(screen.height): no jump")
+                // The template at the row's full width is a lower bound of the uncapped room: the row is below it.
+                #expect(few.row < few.template, "\(short), \(screen.width)×\(screen.height): capped under the longest output")
+                #expect(few.row <= screen.height / 2 + 44, "about half the screen, the row's insets included")
             }
         }
     }

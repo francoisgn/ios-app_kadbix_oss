@@ -31,15 +31,37 @@ struct GeneratorDesignTests {
         #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
         #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
         #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
-        // The area is the template's room and nothing else (#229): no cap, no measure, no inner scroll view. On the
-        // device it was held at the shortest output's height; the suspected cause, unconfirmed, is the cap at half the
-        // container inside the Form. At large text sizes the form scrolls, not the area (generator.value_height).
-        let area = #"private var valueArea: some View \{\s*Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\s*\}"#
-        #expect(try Self.count(area, in: view) == 1, "the area is the template's room")
-        for gone in [#"containerRelativeFrame"#, #"onGeometryChange"#, #"valueHeight"#, #"ScrollView"#,
-                     #"ViewThatFits\(in: \.vertical\)"#] {
-            #expect(try Self.count(gone, in: view) == 0, "\(gone): no cap, no measure, no inner scroll")
+        // Standard sizes: the area is the template's room, whole (#229). Accessibility sizes only: that room capped at
+        // half the form's visible height, the value scrolling inside (generator.value_height, option B). The visible
+        // height is measured on the form, never by `containerRelativeFrame` in a row: on the device a row's container
+        // held the area at the shortest output's height (suspected cause, unconfirmed).
+        let area = #"if let cap = Self\.valueCap\(visibleHeight: visibleHeight, size: dynamicTypeSize\) \{\s*"#
+            + #"Self\.cappedRoom\(model\.reservedValue, cap: cap\) \{ visibleValue \}\s*\} else \{\s*"#
+            + #"Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\s*\}"#
+        #expect(try Self.count(area, in: view) == 1, "the template's room, capped only through valueCap")
+        let gate = #"guard size\.isAccessibilitySize, let visibleHeight, visibleHeight > 0 else \{ return nil \}"#
+        #expect(try Self.count(gate, in: view) == 1, "no cap at standard sizes nor before the form is measured")
+        let measure = #"\}\s*\.onGeometryChange\(for: CGFloat\.self\) \{ \$0\.size\.height \} action: \{ visibleHeight = \$0 \}"#
+            + #"\s*\.navigationTitle\("Generator"\)"#
+        #expect(try Self.count(measure, in: view) == 1, "the visible height, measured on the form")
+        #expect(try Self.count(#"onGeometryChange"#, in: view) == 1, "one measure: the form's")
+        let scroll = #"ScrollView \{ value\(\) \}\s*\.scrollBounceBehavior\(\.basedOnSize\)"#
+        #expect(try Self.count(scroll, in: view) == 1, "the only inner scroll view, in the capped room")
+        #expect(try Self.count(#"ScrollView"#, in: view) == 1)
+        for gone in [#"containerRelativeFrame"#, #"valueHeight"#, #"ViewThatFits\(in: \.vertical\)"#] {
+            #expect(try Self.count(gone, in: view) == 0, "\(gone): no cap from a row's container, no value measure")
         }
+    }
+
+    @Test("The value area's cap never applies at standard text sizes; at accessibility sizes it is half the visible "
+          + "height (generator.value_height, option B, #229)")
+    func valueCap() {
+        for size in DynamicTypeSize.allCases {
+            let cap = GeneratorView.valueCap(visibleHeight: 800, size: size)
+            #expect(cap == (size.isAccessibilitySize ? 400 : nil), "\(size)")
+        }
+        #expect(GeneratorView.valueCap(visibleHeight: nil, size: .accessibility5) == nil, "not before the measure")
+        #expect(GeneratorView.valueCap(visibleHeight: 0, size: .accessibility5) == nil, "never a collapsed area")
     }
 
     @Test("The controls' tint is the system blue, none of the strength colours (#221)")

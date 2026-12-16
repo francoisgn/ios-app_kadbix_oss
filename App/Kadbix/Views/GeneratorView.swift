@@ -17,7 +17,10 @@ struct GeneratorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copied = false
+    /// The form's visible height, measured from outside its rows (#229): the value area's cap at accessibility sizes.
+    @State private var visibleHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +39,8 @@ struct GeneratorView: View {
                 case .passphrase: passphraseOptions
                 }
             }
+            // Measured on the form itself, not in a row: a row's container is not the screen (#229).
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
             .navigationTitle("Generator")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -79,11 +84,38 @@ struct GeneratorView: View {
     static let valueFont = Font.system(.title3, design: .monospaced)
 
     /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
-    /// that no length, word count or Regenerate moves what lies below. Always that room, whole: no cap and no inner
-    /// scroll view (#229). At large text sizes the room can be taller than the screen (20 one-word lines, 128
-    /// characters at AX5): the form scrolls, not the area.
-    private var valueArea: some View {
-        Self.reserving(model.reservedValue) { visibleValue }
+    /// that no length, word count or Regenerate moves what lies below (generator.value_height, option B, #229). At
+    /// standard text sizes, always that room, whole: no cap and no inner scroll view. At accessibility sizes, that room
+    /// capped at half the form's visible height, the value scrolling inside when it is longer.
+    @ViewBuilder private var valueArea: some View {
+        if let cap = Self.valueCap(visibleHeight: visibleHeight, size: dynamicTypeSize) {
+            Self.cappedRoom(model.reservedValue, cap: cap) { visibleValue }
+        } else {
+            Self.reserving(model.reservedValue) { visibleValue }
+        }
+    }
+
+    /// The value area's cap: half the visible height at accessibility sizes, none at standard sizes nor before the
+    /// form is measured (generator.value_height, option B, #229).
+    nonisolated static func valueCap(visibleHeight: CGFloat?, size: DynamicTypeSize) -> CGFloat? {
+        guard size.isAccessibilitySize, let visibleHeight, visibleHeight > 0 else { return nil }
+        return visibleHeight / 2
+    }
+
+    /// `value` in a scroll view, in the room `template` takes capped at `cap` (`CappedRoom`): one height whatever the
+    /// value, from the template and the cap only. Static so that `GeneratorValueLayoutTests` measures this very layout.
+    static func cappedRoom<Value: View>(_ template: String, cap: CGFloat, @ViewBuilder value: () -> Value) -> some View {
+        CappedRoom(cap: cap) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: template)
+                .hidden()
+                .accessibilityHidden(true)
+            // No bounce when the value fits, so that a short value's scroll view does not take the form's drags.
+            ScrollView { value() }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .font(valueFont)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     /// The value as drawn: in the value's font, at its natural height (never truncated), full width.
@@ -260,6 +292,25 @@ extension PasswordStrength {
         case .fair: .orange
         case .strong: .green
         case .veryStrong: .green
+        }
+    }
+}
+
+/// The value area at accessibility sizes (#229): as tall as its first subview, the template, at its natural height
+/// for the proposed width, capped at `cap`; every subview placed in that room. Its height never depends on the value.
+struct CappedRoom: Layout {
+    let cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let template = subviews.first else { return .zero }
+        let width = proposal.width ?? template.sizeThatFits(.unspecified).width
+        let natural = template.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        return CGSize(width: width, height: min(natural, cap))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
         }
     }
 }
