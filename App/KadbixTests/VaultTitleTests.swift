@@ -49,10 +49,8 @@ struct VaultTitleTests {
 
     @Test("The screen's title in every phase: the file name until it opens, then the database's name")
     func screenTitle() async throws {
-        let outline = try DatabaseOpener.open(
-            DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),
-            options: DatabaseOpener.options())
-        let model = UnlockModel { _, _ in .success(outline) }
+        let database = try EntryDetailTests.database()
+        let model = UnlockModel { _, _ in .success(database) }
         #expect(model.title.isEmpty)
         model.choose(URL(filePath: "/x/password.kdbx"))
         #expect(model.title == "password")

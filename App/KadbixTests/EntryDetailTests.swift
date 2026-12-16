@@ -34,10 +34,14 @@ struct EntryDetailTests {
         #expect(EntryDetailView.lastSection(EntryDetail(some)) == .empty)
     }
 
-    static func outline() throws -> DatabaseOutline {
-        try DatabaseOpener.open(
+    static func database() throws -> Database {
+        try DatabaseOpener.openDatabase(
             DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),
             options: DatabaseOpener.options())
+    }
+
+    static func outline() throws -> DatabaseOutline {
+        DatabaseOutline(database: try database())
     }
 
     static func sampleLogin() throws -> EntryDetail {
@@ -114,8 +118,9 @@ struct EntryDetailTests {
     @Test("Locking from the vault screen's toolbar (the unlock model directly) pops the entry screen too")
     func toolbarLockPops() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
-        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
+        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(database) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first)
@@ -181,10 +186,11 @@ struct EntryDetailTests {
     @Test("Opening an entry pushes it; locking the vault pops it (no entry stays on screen after a lock)")
     func navigationAndLock() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
         let session = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store),
-            unlock: UnlockModel { _, _ in .success(outline) })
+            unlock: UnlockModel { _, _ in .success(database) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first { $0.title == "Sample login" })
