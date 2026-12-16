@@ -51,9 +51,12 @@ struct GeneratorSliderTests {
         #expect(marked.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
         #expect(marked.marks == model.lengthLandmarks)
         #expect(marked.recommended == model.veryStrongLength)
-        // The controls' tint, not the app's yellow, a warning colour next to the strength meter (#221).
-        #expect(marked.tintColor.resolvedColor(with: marked.traitCollection)
-                == UIColor(ControlTint.color).resolvedColor(with: marked.traitCollection))
+        // The controls' tint (#221, #230): dark grey in light mode, the brand yellow in dark mode, whatever the window's.
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            #expect(GeneratorDesignTests.rgb(marked.tintColor, style) == GeneratorDesignTests.rgb(ControlTint.uiColor, style))
+        }
+        #expect(GeneratorDesignTests.rgb(marked.tintColor, .light) == [0x3A, 0x3A, 0x3C, 255])
+        #expect(GeneratorDesignTests.rgb(marked.tintColor, .dark) == [0xFF, 0xCB, 0x2E, 255])
         marked.layoutIfNeeded()
         let track = marked.trackRect(forBounds: marked.bounds)
         let thumb = marked.thumbRect(forBounds: marked.bounds, trackRect: track, value: marked.value)

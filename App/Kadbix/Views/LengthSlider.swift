@@ -94,9 +94,10 @@ final class MarkedUISlider: UISlider {
         super.init(frame: .zero)
         minimumValue = 0
         maximumValue = 1
-        // The controls' tint for the fill (and the recommended mark), not the app's yellow, which reads as a warning
-        // next to the strength meter (#221). Set on the UIKit view: it would otherwise inherit the window's tint.
-        tintColor = UIColor(ControlTint.color)
+        // The controls' tint for the fill (and the recommended mark), never a strength colour (#221, #230). Set on the
+        // UIKit view: it would otherwise inherit the window's tint. A dynamic colour, so it follows light, dark and
+        // Increase Contrast.
+        tintColor = ControlTint.uiColor
         addTarget(self, action: #selector(settle), for: [.touchUpInside, .touchUpOutside, .touchCancel])
     }
 
