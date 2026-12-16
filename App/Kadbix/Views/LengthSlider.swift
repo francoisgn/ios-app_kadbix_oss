@@ -21,9 +21,12 @@ struct LengthSlider: View {
         #if os(iOS)
         MarkedSlider(length: $length, range: range, marks: marks, recommended: recommended)
             .accessibilityLabel(Text("Length"))
+            // Also in the environment, in case SwiftUI passes its tint down to the UIKit view (#221).
+            .kadbixControlTint()
         #else
         Slider(value: Binding(get: { Double(length) }, set: { length = Int($0.rounded()) }),
                in: Double(range.lowerBound)...Double(range.upperBound), step: 1) { Text("Length") }
+            .kadbixControlTint()
         #endif
     }
 }
@@ -75,7 +78,7 @@ final class MarkedUISlider: UISlider {
         didSet { if marks != oldValue { setNeedsLayout() } }
     }
 
-    /// The recommended mark, drawn taller, wider and tinted (shape, not colour alone).
+    /// The recommended mark, drawn taller, wider and in the slider's tint (shape, not colour alone).
     var recommended: Int? {
         didSet { if recommended != oldValue { setNeedsLayout() } }
     }
@@ -91,6 +94,9 @@ final class MarkedUISlider: UISlider {
         super.init(frame: .zero)
         minimumValue = 0
         maximumValue = 1
+        // The controls' tint for the fill (and the recommended mark), not the app's yellow, which reads as a warning
+        // next to the strength meter (#221). Set on the UIKit view: it would otherwise inherit the window's tint.
+        tintColor = UIColor(ControlTint.color)
         addTarget(self, action: #selector(settle), for: [.touchUpInside, .touchUpOutside, .touchCancel])
     }
 

@@ -34,6 +34,8 @@ final class GeneratorModel {
     private let defaults: UserDefaults
     /// The EFF list, read once (7 776 words); nil when it could not be read.
     @ObservationIgnored private var words: WordList?
+    /// The list's longest word, measured once: the passphrase template's unit (#219).
+    @ObservationIgnored private let longestWordLength: Int
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -41,6 +43,7 @@ final class GeneratorModel {
         let words = try? WordList.effLarge()
         let mode = words == nil ? .random : stored.mode
         self.words = words
+        longestWordLength = words?.longestWordLength ?? 0
         self.mode = mode
         random = stored.random
         passphrase = stored.passphrase
@@ -64,6 +67,18 @@ final class GeneratorModel {
         } catch {
             // Unreachable: `random` always keeps a group (didSet, load) and a read word list is never empty.
             preconditionFailure("generator options without a group or an empty word list")
+        }
+    }
+
+    /// The longest output of the current mode, drawn hidden behind the value so that its area keeps one height per mode
+    /// (#219, docs/DECISIONS.md generator.value_height): 128 characters, or 20 words with the chosen separator and digit,
+    /// with the same break opportunities as `generated.display`.
+    /// It changes with the mode (and a passphrase's separator or digit), never with the length, the word count or a
+    /// new value.
+    var reservedValue: String {
+        switch mode {
+        case .random: GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        case .passphrase: GeneratorLayout.longestPassphrase(passphrase, longestWordLength: longestWordLength)
         }
     }
 
