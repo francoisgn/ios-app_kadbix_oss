@@ -18,9 +18,6 @@ struct GeneratorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var copied = false
-    /// The value area's natural height, measured to cap it (#219); nil until the first measure, so that the first
-    /// layout is the natural one, never a collapsed area (review round 2).
-    @State private var valueHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -82,38 +79,11 @@ struct GeneratorView: View {
     static let valueFont = Font.system(.title3, design: .monospaced)
 
     /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
-    /// that no length, word count or Regenerate moves what lies below. At large text sizes that room can be taller than
-    /// the screen (20 one-word lines, 128 characters at AX5): the area is capped at half the visible height. The row's
-    /// height comes from the template; whether it scrolls comes from the visible value alone, so a short value under a
-    /// tall template is not a scroll view (CodeRabbit on #224).
-    @ViewBuilder private var valueArea: some View {
-        if let natural = valueHeight {
-            Self.fitOrScroll(visibleValue)
-                .containerRelativeFrame(.vertical, alignment: .topLeading) { length, _ in min(length / 2, natural) }
-                // The template, measured behind the value: a mode, separator or digit change resizes the room.
-                .background(alignment: .topLeading) { measured(Self.reserving(model.reservedValue) { EmptyView() }) }
-        } else {
-            // First layout: no cap before the first measure, so the area never opens collapsed (review round 2).
-            measured(Self.reserving(model.reservedValue) { visibleValue })
-        }
-    }
-
-    /// The template's room, at its natural height (never squeezed), reported as `valueHeight`.
-    private func measured(_ room: some View) -> some View {
-        room
-            .fixedSize(horizontal: false, vertical: true)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { valueHeight = $0 }
-    }
-
-    /// `value` itself when it fits the height it is given, so that no inner scroll view takes the form's drags; a
-    /// scroll view only when it is taller. Chosen by layout, not by state. Static so that `GeneratorValueLayoutTests`
-    /// checks the choice.
-    static func fitOrScroll<Value: View>(_ value: Value) -> some View {
-        ViewThatFits(in: .vertical) {
-            value
-            ScrollView { value }
-                .scrollBounceBehavior(.basedOnSize)
-        }
+    /// that no length, word count or Regenerate moves what lies below. Always that room, whole: no cap and no inner
+    /// scroll view (#229). At large text sizes the room can be taller than the screen (20 one-word lines, 128
+    /// characters at AX5): the form scrolls, not the area.
+    private var valueArea: some View {
+        Self.reserving(model.reservedValue) { visibleValue }
     }
 
     /// The value as drawn: in the value's font, at its natural height (never truncated), full width.
@@ -136,7 +106,8 @@ struct GeneratorView: View {
     }
 
     /// `value` at the top of the room `template` takes, both in the value's font: the area is as tall as the taller of
-    /// the two, the template (#219). Static so that `GeneratorValueLayoutTests` measures this very layout.
+    /// the two, the template (#219), at its natural height (#229). Static so that `GeneratorValueLayoutTests` measures
+    /// this very layout.
     static func reserving<Value: View>(_ template: String, @ViewBuilder value: () -> Value) -> some View {
         ZStack(alignment: .topLeading) {
             // The template: laid out like the value, never seen nor read.
@@ -146,6 +117,8 @@ struct GeneratorView: View {
             value()
         }
         .font(valueFont)
+        // The template's natural height, whatever the row proposes: never squeezed to a shorter value's (#229).
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
