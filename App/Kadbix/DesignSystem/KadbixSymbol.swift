@@ -65,6 +65,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case edit
     /// The open vault has edits that are not saved to its file (LOT-040).
     case unsaved
+    /// The app's settings (#198).
+    case settings
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -127,6 +129,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .add: "plus"
         case .edit: "pencil"
         case .unsaved: "square.and.pencil"
+        case .settings: "gearshape"
         }
     }
 }
