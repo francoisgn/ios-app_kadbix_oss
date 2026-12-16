@@ -47,6 +47,46 @@ struct EntryButtonContrastTests {
         }
     }
 
+    /// The class, not the instance (#228): every Swift file of the app and its extensions. A system `.bordered` or
+    /// `.borderless` button draws its label in the app tint, the brand yellow, on a light card; each one must set the
+    /// label colour right after its style (as the generator's buttons, F10, #132). `.borderedProminent` would put a
+    /// white or yellow label on a yellow fill: the one prominent action goes through `kadbixPrimaryAction()`.
+    static func appSources() throws -> [URL] {
+        let app = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        var files: [URL] = []
+        for folder in ["Kadbix", "AutoFill"] {
+            let enumerator = try #require(FileManager.default.enumerator(
+                at: app.appending(path: folder), includingPropertiesForKeys: nil))
+            for case let url as URL in enumerator where url.pathExtension == "swift" { files.append(url) }
+        }
+        return files
+    }
+
+    @Test("No system button style draws the yellow tint as a label anywhere in the app")
+    func noTintedLabelInApp() throws {
+        let files = try Self.appSources()
+        #expect(files.count > 20, "the sweep reads the app's sources")
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            let tinted = text.matches(of: try Regex(#"\.buttonStyle\(\.(bordered|borderless)\)"#)).count
+            let neutral = text.matches(of: try Regex(#"\.buttonStyle\(\.(bordered|borderless)\)\s*\.foregroundStyle\(\.primary\)"#))
+                .count
+            #expect(tinted == neutral, "\(file.lastPathComponent): a bordered or borderless button without the label colour")
+            #expect(text.matches(of: try Regex(#"\.buttonStyle\(\.borderedProminent\)"#)).isEmpty,
+                    "\(file.lastPathComponent): a prominent button outside kadbixPrimaryAction()")
+        }
+    }
+
+    @Test("The editor's icon button next to the password uses the card style, its Clear button the label colour")
+    func editorButtons() throws {
+        let editor = Self.controls.deletingLastPathComponent().appending(path: "EntryEditorView.swift")
+        let text = try String(contentsOf: editor, encoding: .utf8)
+        #expect(text.matches(of: try Regex(#"Button\("Generate Password"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#))
+            .count == 1, "Generate Password")
+        #expect(text.matches(of: try Regex(#"Button\("Clear", action: clear\)\s*\.buttonStyle\(\.bordered\)\s*"#
+            + #"\.foregroundStyle\(\.primary\)"#)).count == 1, "Clear")
+    }
+
     /// WCAG 2.2 relative luminance and contrast ratio (https://www.w3.org/TR/WCAG22/#dfn-relative-luminance,
     /// https://www.w3.org/TR/WCAG22/#dfn-contrast-ratio), on the colour composited over an opaque background.
     static func contrast(_ glyph: Color, on card: Color, _ scheme: ColorScheme) -> Double {

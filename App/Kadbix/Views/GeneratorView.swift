@@ -55,8 +55,8 @@ struct GeneratorView: View {
         Section {
             valueArea
             StrengthMeter(generated: model.generated)
-            // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
-            // colour: the yellow tint is never text on a light background (brand.colors).
+            // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132), each in
+            // the primary text colour: the yellow tint is never text on a light background (brand.colors, #228).
             // Side by side when they fit; stacked and centred at the largest text sizes, a label wrapping rather than
             // being cut (review of #138).
             ViewThatFits(in: .horizontal) {
@@ -70,7 +70,6 @@ struct GeneratorView: View {
                     copyButton.frame(maxWidth: .infinity)
                 }
             }
-            .foregroundStyle(.primary)
             if copied {
                 Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText()).")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -212,6 +211,7 @@ struct GeneratorView: View {
         Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
             // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
             .buttonStyle(.bordered)
+            .foregroundStyle(.primary)
             .labelStyle(.titleAndIcon)
     }
 
@@ -221,6 +221,7 @@ struct GeneratorView: View {
         }
         // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
         .buttonStyle(.bordered)
+        .foregroundStyle(.primary)
         .labelStyle(.titleAndIcon)
     }
 

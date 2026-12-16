@@ -92,9 +92,9 @@ struct EntryEditorView: View {
                         .font(.body.monospaced())
                         .standardInput(.password)
                     if model.draft.password.isProtected { revealButton(.standard(.password), name: Text("Password")) }
+                    // Next to the eye, the same look: the label colour, never the yellow tint (#228).
                     Button("Generate Password", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.bordered)
+                        .buttonStyle(CardIconButtonStyle())
                 }
             }
             issueTexts(model.issues(for: .password))
@@ -199,8 +199,10 @@ struct EntryEditorView: View {
             Text("Binary value, not shown. Clear it to type a new value.")
                 .font(.footnote).foregroundStyle(.secondary)
             Spacer()
+            // A text button: bordered so it reads as one, its label in the label colour, never the yellow tint (#228).
             Button("Clear", action: clear)
                 .buttonStyle(.bordered)
+                .foregroundStyle(.primary)
                 .accessibilityLabel(Text("Clear \(name)"))
         }
     }
