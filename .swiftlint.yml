@@ -19,3 +19,13 @@ line_length:
   error: 200
 identifier_name:
   excluded: [id, iv, x, y]
+custom_rules:
+  # Swift Testing takes a test's display name as one string literal; `"a" + "b"` (or `#"a"# + "b"`) is read as a
+  # trait and the target does not build (PR #232, review rounds 2 and 3). Caught here because the app's tests only
+  # build on a Mac.
+  test_name_literal:
+    name: "Test name literal"
+    # A plain or raw (`#"…"#`) string literal followed by `+`.
+    regex: '@(Test|Suite)\(\s*(?:"(?:[^"\\\n]|\\.)*"|#+"(?:[^"\n]|"(?!#))*"#+)\s*\+'
+    message: "A @Test or @Suite name must be one string literal, not a concatenation"
+    severity: error

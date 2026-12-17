@@ -63,8 +63,11 @@ struct GeneratorModelTests {
     func maskedWhenInactive() {
         let value = "Secret-123"
         #expect(GeneratorView.shown(value, phase: .active) == value)
-        #expect(GeneratorView.shown(value, phase: .inactive) != value)
-        #expect(GeneratorView.shown(value, phase: .background) != value)
+        // 12 bullets whatever the value: the hosted layout tests set the phase to active to measure the value (#229).
+        let mask = String(repeating: "•", count: 12)
+        #expect(GeneratorView.shown(value, phase: .inactive) == mask)
+        #expect(GeneratorView.shown(value, phase: .background) == mask)
+        #expect(GeneratorView.shown(String(repeating: "w", count: 128), phase: .inactive) == mask)
     }
 
     @Test("Strength follows the options: 4 lower-case letters are weak, 20 characters of every group very strong")

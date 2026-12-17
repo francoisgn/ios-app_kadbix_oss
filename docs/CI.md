@@ -45,8 +45,12 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
 **once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
 commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
-Dependabot and fork PRs are skipped. It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained token of the owner,
-"Pull requests: write"): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
+Dependabot and fork PRs are skipped. The free tier allows about 1 review per hour (CodeRabbit's review footer): the
+allowance, like the chat-message limit, is shared by all the owner's repositories, and a request over it is dropped,
+not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives.
+It needs the secret `CODERABBIT_TRIGGER_TOKEN` (one fine-grained token of the owner, shared by the owner's public
+repositories that use the trigger, "Pull requests: read and write" only; owner's keychain service
+`github-coderabbit-trigger`, and KeePass): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
 secret the job only prints a notice.
 
 ## Runners and minutes
