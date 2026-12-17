@@ -4,8 +4,12 @@ name: CodeRabbit trigger
 # posting `@coderabbitai review` once, when a PR becomes ready (ready PR to develop, or a hotfix PR to beta/master);
 # never on later commits, to stay within the free tier (owner, 2026-12-11). `.coderabbit.yaml` never reviews a draft.
 # Not a required check.
-# Token: secret CODERABBIT_TRIGGER_TOKEN (fine-grained PAT of the owner, "Pull requests: write"): CodeRabbit ignores
-# a comment from github-actions[bot] (seen on #178), so without the secret the job only prints a notice (docs/CI.md).
+# Free tier: about 1 review per hour (CodeRabbit's review footer): PRs that become ready within the same hour are
+# queued or skipped; ask again later with `@coderabbitai review`.
+# Token: secret CODERABBIT_TRIGGER_TOKEN, one fine-grained PAT of the owner shared by the owner's public repositories
+# that use this trigger ("Pull requests: read and write" only; owner's keychain service `github-coderabbit-trigger`,
+# and KeePass). CodeRabbit ignores a comment from github-actions[bot] (seen on #178), so without the secret the job
+# only prints a notice (docs/CI.md).
 # `pull_request`, not `pull_request_target`: no checkout, no PR code run; fork PRs and Dependabot are skipped (their
 # token is read-only and gets no secret).
 on:
