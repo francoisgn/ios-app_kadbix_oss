@@ -49,9 +49,12 @@ struct GeneratorSliderTests {
         #expect(abs(slider.value - Self.position(of: 20, in: slider)) < 0.001, "the thumb must show 20, not a mark")
         let plain = try #require(slider as? LengthUISlider)
         #expect(plain.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
-        // The controls' tint, not the app's yellow, a warning colour next to the strength meter (#221).
-        #expect(plain.tintColor.resolvedColor(with: plain.traitCollection)
-                == UIColor(ControlTint.color).resolvedColor(with: plain.traitCollection))
+        // The controls' tint (#221, #230): dark grey in light mode, the brand yellow in dark mode, whatever the window's.
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            #expect(GeneratorDesignTests.rgb(plain.tintColor, style) == GeneratorDesignTests.rgb(ControlTint.uiColor, style))
+        }
+        #expect(GeneratorDesignTests.rgb(plain.tintColor, .light) == [0x3A, 0x3A, 0x3C, 255])
+        #expect(GeneratorDesignTests.rgb(plain.tintColor, .dark) == [0xFF, 0xCB, 0x2E, 255])
         var unreachable: [Int] = []
         for length in RandomPasswordOptions.lengthRange.reversed() {
             slider.setValue(Self.position(of: length, in: slider), animated: false)
