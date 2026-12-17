@@ -1,1656 +1,1746 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "%@ bits": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ bits"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ bits" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ bits"
           }
         }
       }
     },
-    "%@ characters · %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ caractères · %@"
+    "%@ characters · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ caractères · %@"
           }
         }
       }
     },
-    "%@ characters, %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ caractères, %@"
+    "%@ characters, %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ caractères, %@"
           }
         }
       }
     },
-    "Access refused: open it again from Files": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accès refusé : rouvrez-le depuis Fichiers"
+    "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
           }
         }
       }
     },
-    "Add Field": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un champ"
+    "About" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À propos"
           }
         }
       }
     },
-    "Add a Digit": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un chiffre"
+    "Access refused: open it again from Files" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès refusé : rouvrez-le depuis Fichiers"
           }
         }
       }
     },
-    "An expired entry stays in the vault; it is only marked as expired.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une entrée expirée reste dans le coffre ; elle est seulement marquée comme expirée."
+    "Add Field" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un champ"
           }
         }
       }
     },
-    "Another field of this entry has this name.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un autre champ de cette entrée porte ce nom."
+    "Add a Digit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter un chiffre"
           }
         }
       }
     },
-    "At least one character of each chosen group. One group always stays on.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au moins un caractère de chaque groupe choisi. Un groupe reste toujours activé."
+    "An expired entry stays in the vault; it is only marked as expired." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une entrée expirée reste dans le coffre ; elle est seulement marquée comme expirée."
           }
         }
       }
     },
-    "Available": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disponible"
+    "Another field of this entry has this name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un autre champ de cette entrée porte ce nom."
           }
         }
       }
     },
-    "Binary value, not shown. Clear it to type a new value.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valeur binaire, non affichée. Effacez-la pour saisir une nouvelle valeur."
+    "At least one character of each chosen group. One group always stays on." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au moins un caractère de chaque groupe choisi. Un groupe reste toujours activé."
           }
         }
       }
     },
-    "Biometric unlock is not available right now (locked out or turned off). Use the password.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le déverrouillage biométrique n’est pas disponible pour le moment (bloqué ou désactivé). Utilisez le mot de passe."
+    "Available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible"
           }
         }
       }
     },
-    "Biometric unlock was reset on this device. Unlock with the password; it will be offered again.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
+    "Binary value, not shown. Clear it to type a new value." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur binaire, non affichée. Effacez-la pour saisir une nouvelle valeur."
           }
         }
       }
     },
-    "Cancel": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler"
+    "Biometric unlock is not available right now (locked out or turned off). Use the password." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déverrouillage biométrique n’est pas disponible pour le moment (bloqué ou désactivé). Utilisez le mot de passe."
           }
         }
       }
     },
-    "Capitalize Words": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Majuscule à chaque mot"
+    "Biometric unlock was reset on this device. Unlock with the password; it will be offered again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
           }
         }
       }
     },
-    "Changed Elsewhere": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifié ailleurs"
+    "Cancel" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
           }
         }
       }
     },
-    "Check": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vérifier"
+    "Capitalize Words" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Majuscule à chaque mot"
           }
         }
       }
     },
-    "Checking": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vérification"
+    "Changed Elsewhere" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifié ailleurs"
           }
         }
       }
     },
-    "Choose Key File…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisir un fichier clé…"
+    "Check" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier"
           }
         }
       }
     },
-    "Choose an expiry date.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez une date d’expiration."
+    "Checking" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérification"
           }
         }
       }
     },
-    "Clear": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effacer"
+    "Choose Key File…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un fichier clé…"
           }
         }
       }
     },
-    "Clear %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effacer « %@ »"
+    "Choose an expiry date." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une date d’expiration."
           }
         }
       }
     },
-    "Close": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fermer"
+    "Clear" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
           }
         }
       }
     },
-    "Copied": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copié"
+    "Clear %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer « %@ »"
           }
         }
       }
     },
-    "Copies the value": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copie la valeur"
+    "Close" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
           }
         }
       }
     },
-    "Copy": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copier"
+    "Copied" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copié"
           }
         }
       }
     },
-    "Copy %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copier « %@ »"
+    "Copies the value" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie la valeur"
           }
         }
       }
     },
-    "Created %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Créé %@"
+    "Copy" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier"
           }
         }
       }
     },
-    "Custom Fields": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Champs personnalisés"
+    "Copy %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier « %@ »"
           }
         }
       }
     },
-    "Digits (0–9)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiffres (0–9)"
+    "Created %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créé %@"
           }
         }
       }
     },
-    "Discard Changes": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abandonner les modifications"
+    "Custom Fields" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champs personnalisés"
           }
         }
       }
     },
-    "Discard Changes and Lock": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abandonner et verrouiller"
+    "Development build" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de développement"
           }
         }
       }
     },
-    "Discard your changes?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abandonner vos modifications ?"
+    "Development build · %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de développement · %@"
           }
         }
       }
     },
-    "Done": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
+    "Digits (0–9)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiffres (0–9)"
           }
         }
       }
     },
-    "Edit": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier"
+    "Discard Changes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner les modifications"
           }
         }
       }
     },
-    "Edit Entry": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier l’entrée"
+    "Discard Changes and Lock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner et verrouiller"
           }
         }
       }
     },
-    "Edit Group": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier le groupe"
+    "Discard your changes?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abandonner vos modifications ?"
           }
         }
       }
     },
-    "Empty": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vide"
+    "Done" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
     },
-    "Empty Vault": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coffre vide"
+    "Edit" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier"
           }
         }
       }
     },
-    "Enter a name for this field.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisissez un nom pour ce champ."
+    "Edit Entry" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier l’entrée"
           }
         }
       }
     },
-    "Entry Not Available": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrée indisponible"
+    "Edit Group" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier le groupe"
           }
         }
       }
     },
-    "Exclude Look-Alikes (0 O o 1 l I |)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Exclure les caractères ambigus (0 O o 1 l I |)"
+    "Empty" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vide"
           }
         }
       }
     },
-    "Expires": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Expire"
+    "Empty Vault" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffre vide"
           }
         }
       }
     },
-    "Expiry Date": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Date d’expiration"
+    "Enter a name for this field." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez un nom pour ce champ."
           }
         }
       }
     },
-    "Fair": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moyen"
+    "Entry Not Available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrée indisponible"
           }
         }
       }
     },
-    "Field Name": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom du champ"
+    "Exclude Look-Alikes (0 O o 1 l I |)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclure les caractères ambigus (0 O o 1 l I |)"
           }
         }
       }
     },
-    "Generate Password": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Générer un mot de passe"
+    "Expires" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expire"
           }
         }
       }
     },
-    "Generated password": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mot de passe généré"
+    "Expiry Date" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date d’expiration"
           }
         }
       }
     },
-    "Generator": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Générateur"
+    "Fair" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moyen"
           }
         }
       }
     },
-    "Hidden": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masqué"
+    "Field Name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du champ"
           }
         }
       }
     },
-    "Hidden vault": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coffre masqué"
+    "Generate Password" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générer un mot de passe"
           }
         }
       }
     },
-    "Hide": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masquer"
+    "Generated password" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe généré"
           }
         }
       }
     },
-    "Hide %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masquer « %@ »"
+    "Generator" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Générateur"
           }
         }
       }
     },
-    "Hyphen (-)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiret (-)"
+    "Hidden" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masqué"
           }
         }
       }
     },
-    "In iCloud, downloads when opened": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dans iCloud, téléchargé à l’ouverture"
+    "Hidden vault" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffre masqué"
           }
         }
       }
     },
-    "In the Recycle Bin": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dans la corbeille"
+    "Hide" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
           }
         }
       }
     },
-    "It changed while you were editing. You now see the latest version; your changes were not applied.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet élément a été modifié pendant votre saisie. Vous voyez maintenant la dernière version ; vos modifications n’ont pas été appliquées."
+    "Hide %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer « %@ »"
           }
         }
       }
     },
-    "It is no longer in the vault, or its group is not. Nothing was changed.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet élément n’est plus dans le coffre, ou son groupe n’y est plus. Rien n’a été modifié."
+    "Hyphen (-)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiret (-)"
           }
         }
       }
     },
-    "Keep Editing": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continuer la modification"
+    "In iCloud, downloads when opened" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans iCloud, téléchargé à l’ouverture"
           }
         }
       }
     },
-    "Key File": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fichier clé"
+    "In the Recycle Bin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans la corbeille"
           }
         }
       }
     },
-    "Last Modified": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dernière modification"
+    "It changed while you were editing. You now see the latest version; your changes were not applied." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément a été modifié pendant votre saisie. Vous voyez maintenant la dernière version ; vos modifications n’ont pas été appliquées."
           }
         }
       }
     },
-    "Last Opened": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dernière ouverture"
+    "It is no longer in the vault, or its group is not. Nothing was changed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet élément n’est plus dans le coffre, ou son groupe n’y est plus. Rien n’a été modifié."
           }
         }
       }
     },
-    "Length": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Longueur"
+    "Keep Editing" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer la modification"
           }
         }
       }
     },
-    "Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Niveaux aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
+    "Key File" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier clé"
           }
         }
       }
     },
-    "Locate…": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Localiser…"
+    "Last Modified" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière modification"
           }
         }
       }
     },
-    "Lock": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verrouiller"
+    "Last Opened" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dernière ouverture"
           }
         }
       }
     },
-    "Lock and discard your changes?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verrouiller et abandonner vos modifications ?"
+    "Length" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Longueur"
           }
         }
       }
     },
-    "Lower Case (a–z)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Minuscules (a–z)"
+    "Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niveaux aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
           }
         }
       }
     },
-    "Modified %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifié %@"
+    "Locate…" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Localiser…"
           }
         }
       }
     },
-    "My Vaults": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mes coffres"
+    "Lock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrouiller"
           }
         }
       }
     },
-    "Name": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom"
+    "Lock and discard your changes?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrouiller et abandonner vos modifications ?"
           }
         }
       }
     },
-    "New Entry": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouvelle entrée"
+    "Lower Case (a–z)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuscules (a–z)"
           }
         }
       }
     },
-    "No Longer Available": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "N’est plus disponible"
+    "Modified %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifié %@"
           }
         }
       }
     },
-    "No Vault Yet": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun coffre"
+    "My Vaults" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mes coffres"
           }
         }
       }
     },
-    "None": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun"
+    "Name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom"
           }
         }
       }
     },
-    "Not Now": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus tard"
+    "New Entry" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle entrée"
           }
         }
       }
     },
-    "Not Saved": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non enregistré"
+    "No Longer Available" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "N’est plus disponible"
           }
         }
       }
     },
-    "Not found: moved, renamed or deleted": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Introuvable : déplacé, renommé ou supprimé"
+    "No Vault Yet" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun coffre"
           }
         }
       }
     },
-    "Notes": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes"
+    "None" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
           }
         }
       }
     },
-    "OK": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OK"
+    "Not Now" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
           }
         }
       }
     },
-    "Offer %@ Next Time": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proposer %@ la prochaine fois"
+    "Not Saved" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non enregistré"
           }
         }
       }
     },
-    "Only if this vault uses one. Kadbix remembers where the key file is, never its content.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seulement si ce coffre en utilise un. Kadbix retient l’emplacement du fichier clé, jamais son contenu."
+    "Not found: moved, renamed or deleted" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Introuvable : déplacé, renommé ou supprimé"
           }
         }
       }
     },
-    "Only on this device. Cleared from the clipboard in %@.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
+    "Notes" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
           }
         }
       }
     },
-    "Open %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir %@"
+    "OK" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
           }
         }
       }
     },
-    "Open Vault": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir un coffre"
+    "Offer %@ Next Time" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposer %@ la prochaine fois"
           }
         }
       }
     },
-    "Open a KeePass database (.kdbx) from Files. It will be listed here next time.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrez une base KeePass (.kdbx) depuis Fichiers. Elle apparaîtra ici la prochaine fois."
+    "Only if this vault uses one. Kadbix remembers where the key file is, never its content." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seulement si ce coffre en utilise un. Kadbix retient l’emplacement du fichier clé, jamais son contenu."
           }
         }
       }
     },
-    "Opened %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvert %@"
+    "Only on this device. Cleared from the clipboard in %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
           }
         }
       }
     },
-    "Other Vaults": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autres coffres"
+    "Open %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir %@"
           }
         }
       }
     },
-    "Passphrase": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Phrase de passe"
+    "Open Vault" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir un coffre"
           }
         }
       }
     },
-    "Password": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mot de passe"
+    "Open a KeePass database (.kdbx) from Files. It will be listed here next time." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez une base KeePass (.kdbx) depuis Fichiers. Elle apparaîtra ici la prochaine fois."
           }
         }
       }
     },
-    "Period (.)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Point (.)"
+    "Opened %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvert %@"
           }
         }
       }
     },
-    "Pin": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Épingler"
+    "Other Vaults" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres coffres"
           }
         }
       }
     },
-    "Pinned": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Épinglés"
+    "Passphrase" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phrase de passe"
           }
         }
       }
     },
-    "Pinned vault": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coffre épinglé"
+    "Password" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe"
           }
         }
       }
     },
-    "Protect %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protéger « %@ »"
+    "Period (.)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Point (.)"
           }
         }
       }
     },
-    "Protected": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protégé"
+    "Pin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épingler"
           }
         }
       }
     },
-    "Regenerate": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Régénérer"
+    "Pinned" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épinglés"
           }
         }
       }
     },
-    "Remove": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer"
+    "Pinned vault" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffre épinglé"
           }
         }
       }
     },
-    "Remove Key File": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer le fichier clé"
+    "Protect %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protéger « %@ »"
           }
         }
       }
     },
-    "Remove from List": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirer de la liste"
+    "Protected" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protégé"
           }
         }
       }
     },
-    "Remove the spaces at the start or end of the name.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retirez les espaces au début ou à la fin du nom."
+    "Regenerate" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Régénérer"
           }
         }
       }
     },
-    "Separate tags with commas.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Séparez les étiquettes par des virgules."
+    "Remove" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer"
           }
         }
       }
     },
-    "Separator": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Séparateur"
+    "Remove Key File" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer le fichier clé"
           }
         }
       }
     },
-    "Show": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher"
+    "Remove from List" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de la liste"
           }
         }
       }
     },
-    "Show %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher « %@ »"
+    "Remove the spaces at the start or end of the name." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirez les espaces au début ou à la fin du nom."
           }
         }
       }
     },
-    "Show Hidden Vaults": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher les coffres masqués"
+    "Reveal Hidden Values" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage des valeurs masquées"
           }
         }
       }
     },
-    "Shown": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiché"
+    "Separate tags with commas." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparez les étiquettes par des virgules."
           }
         }
       }
     },
-    "Size": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taille"
+    "Separator" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Séparateur"
           }
         }
       }
     },
-    "Sort": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trier"
+    "Settings" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages"
           }
         }
       }
     },
-    "Space": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Espace"
+    "Show" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher"
           }
         }
       }
     },
-    "Stop Biometric Unlock": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactiver le déverrouillage biométrique"
+    "Show %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher « %@ »"
           }
         }
       }
     },
-    "Stop Using %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ne plus utiliser %@"
+    "Show Hidden Vaults" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les coffres masqués"
           }
         }
       }
     },
-    "Strong": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fort"
+    "Show Until Hidden" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher jusqu’au masquage"
           }
         }
       }
     },
-    "Swipe a field to delete it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Balayez un champ pour le supprimer."
+    "Show for 30 Seconds" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher 30 secondes"
           }
         }
       }
     },
-    "Symbols (!@#…)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Symboles (!@#…)"
+    "Shown" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiché"
           }
         }
       }
     },
-    "Tags": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étiquettes"
+    "Size" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille"
           }
         }
       }
     },
-    "Tap a field to copy it. The copy stays on this device and is cleared after %@.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez un champ pour le copier. La copie reste sur cet appareil et est effacée après %@."
+    "Sort" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trier"
           }
         }
       }
     },
-    "The change could not be applied. Nothing was changed.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La modification n’a pas pu être appliquée. Rien n’a été modifié."
+    "Space" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace"
           }
         }
       }
     },
-    "The entry, or the group it goes to, is in the recycle bin. Nothing was changed.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’entrée, ou le groupe où elle va, est dans la corbeille. Rien n’a été modifié."
+    "Stop Biometric Unlock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver le déverrouillage biométrique"
           }
         }
       }
     },
-    "The file cannot be read. Check that it is downloaded and try again.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier est illisible. Vérifiez qu’il est téléchargé et réessayez."
+    "Stop Using %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne plus utiliser %@"
           }
         }
       }
     },
-    "The key file cannot be read. Check that it is downloaded and try again.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier clé est illisible. Vérifiez qu’il est téléchargé et réessayez."
+    "Strong" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fort"
           }
         }
       }
     },
-    "The key file used last time was not found. Choose it again if this vault needs it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
+    "Swipe a field to delete it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayez un champ pour le supprimer."
           }
         }
       }
     },
-    "The password stays on this device, behind %@. You can turn this off in My Vaults.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le mot de passe reste sur cet appareil, protégé par %@. Vous pouvez désactiver cette option dans Mes coffres."
+    "Symbols (!@#…)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symboles (!@#…)"
           }
         }
       }
     },
-    "The storage provider did not answer": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le service de stockage n’a pas répondu"
+    "Tags" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étiquettes"
           }
         }
       }
     },
-    "The stored expiry date cannot be shown. Pick a date to replace it.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
+    "Tap a field to copy it. The copy stays on this device and is cleared after %@." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez un champ pour le copier. La copie reste sur cet appareil et est effacée après %@."
           }
         }
       }
     },
-    "The tag %@ holds a character the file cannot store.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’étiquette %@ contient un caractère que le fichier ne peut pas enregistrer."
+    "The change could not be applied. Nothing was changed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La modification n’a pas pu être appliquée. Rien n’a été modifié."
           }
         }
       }
     },
-    "The vault is locked.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le coffre est verrouillé."
+    "The entry, or the group it goes to, is in the recycle bin. Nothing was changed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’entrée, ou le groupe où elle va, est dans la corbeille. Rien n’a été modifié."
           }
         }
       }
     },
-    "This entry, or a group above it, shares its identifier with another item: it cannot be edited here.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette entrée, ou un groupe au-dessus d’elle, partage son identifiant avec un autre élément : elle ne peut pas être modifiée ici."
+    "The file cannot be read. Check that it is downloaded and try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier est illisible. Vérifiez qu’il est téléchargé et réessayez."
           }
         }
       }
     },
-    "This file is not a KeePass database.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce fichier n’est pas une base KeePass."
+    "The key file cannot be read. Check that it is downloaded and try again." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier clé est illisible. Vérifiez qu’il est téléchargé et réessayez."
           }
         }
       }
     },
-    "This file is not a valid key file, or it is damaged.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce fichier n’est pas un fichier clé valide, ou il est endommagé."
+    "The key file used last time was not found. Choose it again if this vault needs it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
           }
         }
       }
     },
-    "This group, or one above it, shares its identifier with another group: it cannot be edited here.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
+    "The password stays on this device, behind %@. You can turn this off in My Vaults." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mot de passe reste sur cet appareil, protégé par %@. Vous pouvez désactiver cette option dans Mes coffres."
           }
         }
       }
     },
-    "This name holds a character the file cannot store.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce nom contient un caractère que le fichier ne peut pas enregistrer."
+    "The storage provider did not answer" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le service de stockage n’a pas répondu"
           }
         }
       }
     },
-    "This name is reserved for a standard field.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce nom est réservé à un champ standard."
+    "The stored expiry date cannot be shown. Pick a date to replace it." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
           }
         }
       }
     },
-    "This text holds a character the file cannot store.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce texte contient un caractère que le fichier ne peut pas enregistrer."
+    "The tag %@ holds a character the file cannot store." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’étiquette %@ contient un caractère que le fichier ne peut pas enregistrer."
           }
         }
       }
     },
-    "This value holds a character the file cannot store.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette valeur contient un caractère que le fichier ne peut pas enregistrer."
+    "The vault is locked." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le coffre est verrouillé."
           }
         }
       }
     },
-    "This value is not text. Clear it to type a new value.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette valeur n’est pas du texte. Effacez-la pour saisir une nouvelle valeur."
+    "This entry, or a group above it, shares its identifier with another item: it cannot be edited here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette entrée, ou un groupe au-dessus d’elle, partage son identifiant avec un autre élément : elle ne peut pas être modifiée ici."
           }
         }
       }
     },
-    "This vault is damaged.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce coffre est endommagé."
+    "This file is not a KeePass database." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas une base KeePass."
           }
         }
       }
     },
-    "This vault is larger than this device can open.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce coffre est trop volumineux pour cet appareil."
+    "This file is not a valid key file, or it is damaged." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier n’est pas un fichier clé valide, ou il est endommagé."
           }
         }
       }
     },
-    "This vault needs more memory to unlock than this device allows.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce coffre demande plus de mémoire pour se déverrouiller que cet appareil n’en autorise."
+    "This group, or one above it, shares its identifier with another group: it cannot be edited here." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
           }
         }
       }
     },
-    "This vault uses a format this version cannot read yet.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce coffre utilise un format que cette version ne sait pas encore lire."
+    "This name holds a character the file cannot store." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce nom contient un caractère que le fichier ne peut pas enregistrer."
           }
         }
       }
     },
-    "This version cannot save changes to the file yet.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette version ne peut pas encore enregistrer les modifications dans le fichier."
+    "This name is reserved for a standard field." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce nom est réservé à un champ standard."
           }
         }
       }
     },
-    "Title": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titre"
+    "This text holds a character the file cannot store." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce texte contient un caractère que le fichier ne peut pas enregistrer."
           }
         }
       }
     },
-    "Type": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Type"
+    "This value holds a character the file cannot store." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette valeur contient un caractère que le fichier ne peut pas enregistrer."
           }
         }
       }
     },
-    "URL": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "URL"
+    "This value is not text. Clear it to type a new value." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette valeur n’est pas du texte. Effacez-la pour saisir une nouvelle valeur."
           }
         }
       }
     },
-    "Underscore (_)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiret bas (_)"
+    "This vault is damaged." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce coffre est endommagé."
           }
         }
       }
     },
-    "Unlock": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller"
+    "This vault is larger than this device can open." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce coffre est trop volumineux pour cet appareil."
           }
         }
       }
     },
-    "Unlock cancelled.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouillage annulé."
+    "This vault needs more memory to unlock than this device allows." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce coffre demande plus de mémoire pour se déverrouiller que cet appareil n’en autorise."
           }
         }
       }
     },
-    "Unlock this vault": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller ce coffre"
+    "This vault uses a format this version cannot read yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce coffre utilise un format que cette version ne sait pas encore lire."
           }
         }
       }
     },
-    "Unlock with %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déverrouiller avec %@"
+    "This version cannot save changes to the file yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version ne peut pas encore enregistrer les modifications dans le fichier."
           }
         }
       }
     },
-    "Unpin": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désépingler"
+    "Title" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titre"
           }
         }
       }
     },
-    "Untitled": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sans titre"
+    "Type" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
           }
         }
       }
     },
-    "Upper Case (A–Z)": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Majuscules (A–Z)"
+    "URL" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL"
           }
         }
       }
     },
-    "Use %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser %@"
+    "Underscore (_)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiret bas (_)"
           }
         }
       }
     },
-    "Use %@ to unlock this vault next time?": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser %@ pour déverrouiller ce coffre la prochaine fois ?"
+    "Unlock" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller"
           }
         }
       }
     },
-    "Use Password": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser le mot de passe"
+    "Unlock cancelled." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouillage annulé."
           }
         }
       }
     },
-    "User Name": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom d’utilisateur"
+    "Unlock this vault" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller ce coffre"
           }
         }
       }
     },
-    "Value": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valeur"
+    "Unlock with %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déverrouiller avec %@"
           }
         }
       }
     },
-    "Value of %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Valeur de « %@ »"
+    "Unpin" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désépingler"
           }
         }
       }
     },
-    "Vaults": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Coffres"
+    "Untitled" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans titre"
           }
         }
       }
     },
-    "Very Strong": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Très fort"
+    "Upper Case (A–Z)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Majuscules (A–Z)"
           }
         }
       }
     },
-    "Weak": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faible"
+    "Use %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@"
           }
         }
       }
     },
-    "Words": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mots"
+    "Use %@ to unlock this vault next time?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@ pour déverrouiller ce coffre la prochaine fois ?"
           }
         }
       }
     },
-    "Words from the EFF large word list (eff.org, CC BY 4.0).": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mots de la grande liste de l’EFF (eff.org, CC BY 4.0)."
+    "Use Password" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le mot de passe"
           }
         }
       }
     },
-    "Wrong password or key file, or the file was altered.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+    "User Name" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom d’utilisateur"
           }
         }
       }
     },
-    "Your changes stay only until this vault locks. This version cannot save them to the file yet.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vos modifications ne restent que jusqu’au verrouillage du coffre. Cette version ne peut pas encore les enregistrer dans le fichier."
+    "Value" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur"
+          }
+        }
+      }
+    },
+    "Value of %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Valeur de « %@ »"
+          }
+        }
+      }
+    },
+    "Vaults" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffres"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ (%@)"
+          }
+        }
+      }
+    },
+    "Very Strong" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Très fort"
+          }
+        }
+      }
+    },
+    "Weak" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faible"
+          }
+        }
+      }
+    },
+    "Words" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mots"
+          }
+        }
+      }
+    },
+    "Words from the EFF large word list (eff.org, CC BY 4.0)." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mots de la grande liste de l’EFF (eff.org, CC BY 4.0)."
+          }
+        }
+      }
+    },
+    "Wrong password or key file, or the file was altered." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "Your changes stay only until this vault locks. This version cannot save them to the file yet." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modifications ne restent que jusqu’au verrouillage du coffre. Cette version ne peut pas encore les enregistrer dans le fichier."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }

@@ -12,6 +12,7 @@ struct MyVaultsView: View {
     let locate: (VaultRecord) -> Void
 
     @State private var generator: GeneratorModel?
+    @State private var showsSettings = false
     /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
@@ -50,9 +51,10 @@ struct MyVaultsView: View {
         }
         .navigationTitle("My Vaults")
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
+        .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {
-            // Three visible buttons, none in a "…" overflow menu (owner feedback F9, #131): sort, Files, generator.
-            // Each at the bar's own symbol size, like every toolbar of the app (owner decision, #222).
+            // Four visible buttons, none in a "…" overflow menu (owner feedback F9, #131, #193): sort, Files, generator
+            // and Settings (#198). Each at the bar's own symbol size, like every toolbar of the app (owner decision, #222).
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu("Sort", systemImage: KadbixSymbol.sort.name) {
                     Picker("Sort", selection: Binding(get: { vaults.library.sort }, set: { vaults.setSort($0) })) {
@@ -68,6 +70,7 @@ struct MyVaultsView: View {
                 }
                 Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
                 Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
+                Button("Settings", systemImage: KadbixSymbol.settings.name) { showsSettings = true }
             }
         }
     }
