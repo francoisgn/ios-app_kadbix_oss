@@ -29,7 +29,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/labels-sync.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/labels-sync.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
     with:
       apply-aliases: false   # true to rename old labels (e.g. `P1 🔴` → `priority: high`), once the project's workflows and docs use the new names
 
@@ -38,7 +38,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/issue-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/issue-hygiene.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
 
   pr:
     # Branch-flow guard (required check of the beta and master rulesets: `pr / Flow, issue, changelog`) + issue link.
@@ -48,7 +48,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/pr-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/pr-hygiene.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
     with:
       # Model A (develop → beta → master). Model B (one integration branch): leave empty.
       flow: "beta:develop beta:hotfix/* master:beta master:hotfix/*"   # model A (docs/RELEASE.md)
@@ -64,7 +64,7 @@ jobs:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/repo-settings.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/repo-settings.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
     with:
       apply: ${{ github.event_name != 'schedule' }}
     secrets:
@@ -78,7 +78,7 @@ jobs:
       issues: write
       pull-requests: read
       actions: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
 
   # Docs + security baseline, if the project does not have it already (otherwise delete these jobs: do not pay twice).
   # Ready PR to develop or hotfix PR only: a promotion (develop → beta, beta → master) reruns nothing (docs/CI.md).
@@ -88,7 +88,7 @@ jobs:
       && !github.event.pull_request.draft && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
     with:
       gitleaks: false   # already in the security job
   # Secrets (gitleaks): the one gitleaks run of the CI, on ready PRs (PR commits) and weekly (whole history).
@@ -101,7 +101,7 @@ jobs:
       || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@78bb75e04c09d733e446e60748734d440bbe32d5 # v0.9.0
     with:
       semgrep: false
       trivy: false
