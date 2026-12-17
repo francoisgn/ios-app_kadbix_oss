@@ -24,28 +24,45 @@ struct GeneratorDesignTests {
         // `GeneratorValueLayoutTests` measures that layout (`reserving`); here, that the screen uses it with the template.
         let stack = #"ZStack\(alignment: \.topLeading\) \{\s*Text\(verbatim: template\)\s*\.hidden\(\)"#
             + #"\s*\.accessibilityHidden\(true\)\s*value\(\)\s*\}\s*\.font\(valueFont\)"#
-        #expect(try Self.count(stack, in: view) == 1, "the hidden template, one font for both")
+            + #"\s*\.fixedSize\(horizontal: false, vertical: true\)"#
+        #expect(try Self.count(stack, in: view) == 1, "the hidden template, one font for both, at its natural height")
         #expect(try Self.count(#"static let valueFont = Font\.system\(\.title3, design: \.monospaced\)"#, in: view) == 1)
         // The value is drawn like its template (`display`, with joiners); VoiceOver reads the value itself.
         #expect(try Self.count(#"Text\(verbatim: Self\.shown\(model\.generated\.display, phase: scenePhase\)\)"#, in: view) == 1)
         #expect(try Self.count(#"\.accessibilityValue\(Text\(verbatim: Self\.shown\(model\.generated\.value, "#, in: view) == 1)
         #expect(try Self.count(#"\.display\b"#, in: view) == 1, "nothing else gets the joined value")
-        // At every text size the area is capped at half the visible height (review round 1), but only once measured: the
-        // first layout is the natural one, never a collapsed area (round 2). The row's height comes from the template;
-        // whether it scrolls comes from the visible value alone, so a short value under a tall template is not a
-        // scroll view taking the form's drags (CodeRabbit on #224). `GeneratorValueLayoutTests` checks `fitOrScroll`.
-        #expect(try Self.count(#"isAccessibilitySize"#, in: view) == 0, "no size gate on the cap")
-        #expect(try Self.count(#"@State private var valueHeight: CGFloat\?\n"#, in: view) == 1, "nil until measured")
-        let capped = #"if let natural = valueHeight \{\s*Self\.fitOrScroll\(visibleValue\)\s*"#
-            + #"\.containerRelativeFrame\(\.vertical, alignment: \.topLeading\) \{ length, _ in min\(length / 2, natural\) \}"#
-        #expect(try Self.count(capped, in: view) == 1, "fit decided on the visible value, under the template's cap")
-        let room = #"\.background\(alignment: \.topLeading\) \{ measured\(Self\.reserving\(model\.reservedValue\) \{ EmptyView\(\) \}\) \}"#
-        #expect(try Self.count(room, in: view) == 1, "the template measured behind the value")
-        let first = #"\} else \{\s*measured\(Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\)\s*\}"#
-        #expect(try Self.count(first, in: view) == 1, "no cap before the first measure")
-        #expect(try Self.count(#"ViewThatFits\(in: \.vertical\) \{\s*value\s*ScrollView \{ value \}"#, in: view) == 1)
-        #expect(try Self.count(#"\.fixedSize\(horizontal: false, vertical: true\)\s*\.onGeometryChange"#, in: view) == 1,
-                "measured at its natural height, never squeezed")
+        // Standard sizes: the area is the template's room, whole (#229). Accessibility sizes only: that room capped at
+        // half the form's visible height, the value scrolling inside (generator.value_height, option B). The visible
+        // height is measured on the form, never by `containerRelativeFrame` in a row: on the device a row's container
+        // held the area at the shortest output's height (suspected cause, unconfirmed).
+        let area = #"if let cap = Self\.valueCap\(visibleHeight: visibleHeight, size: dynamicTypeSize\) \{\s*"#
+            + #"Self\.cappedRoom\(model\.reservedValue, cap: cap\) \{ visibleValue \}\s*\} else \{\s*"#
+            + #"Self\.reserving\(model\.reservedValue\) \{ visibleValue \}\s*\}"#
+        #expect(try Self.count(area, in: view) == 1, "the template's room, capped only through valueCap")
+        let gate = #"guard size\.isAccessibilitySize, let visibleHeight, visibleHeight > 0 else \{ return nil \}"#
+        #expect(try Self.count(gate, in: view) == 1, "no cap at standard sizes nor before the form is measured")
+        let measure = #"\}\s*\.onGeometryChange\(for: CGFloat\.self\) \{ \$0\.size\.height \} action: \{ visibleHeight = \$0 \}"#
+            + #"\s*\.navigationTitle\("Generator"\)"#
+        #expect(try Self.count(measure, in: view) == 1, "the visible height, measured on the form")
+        #expect(try Self.count(#"onGeometryChange"#, in: view) == 1, "one measure: the form's")
+        let scroll = #"ViewThatFits\(in: \.vertical\) \{\s*drawn\s*ScrollView \{ drawn \}\s*\.scrollBounceBehavior\(\.basedOnSize\)"#
+        #expect(try Self.count(scroll, in: view) == 1, "the only inner scroll view, in the capped room, for a taller value")
+        #expect(try Self.count(#"ScrollView"#, in: view) == 1)
+        #expect(try Self.count(#"ViewThatFits\(in: \.vertical\)"#, in: view) == 1)
+        for gone in [#"containerRelativeFrame"#, #"valueHeight"#] {
+            #expect(try Self.count(gone, in: view) == 0, "\(gone): no cap from a row's container, no value measure")
+        }
+    }
+
+    @Test("The value cap: none at standard text sizes, half the visible height at accessibility sizes (#229)")
+    func valueCap() {
+        for size in DynamicTypeSize.allCases {
+            let cap = GeneratorView.valueCap(visibleHeight: 800, size: size)
+            let expected: CGFloat? = size.isAccessibilitySize ? 400 : nil
+            #expect(cap == expected, "\(size)")
+        }
+        #expect(GeneratorView.valueCap(visibleHeight: nil, size: .accessibility5) == nil, "not before the measure")
+        #expect(GeneratorView.valueCap(visibleHeight: 0, size: .accessibility5) == nil, "never a collapsed area")
     }
 
     @Test("The controls' tint is the system blue, none of the strength colours (#221)")
