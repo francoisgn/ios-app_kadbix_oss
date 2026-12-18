@@ -107,7 +107,9 @@ struct GeneratorDesignTests {
     }
 
     #if os(iOS)
-    /// A UIKit colour under a light or dark appearance, with or without Increase Contrast, as 8-bit sRGB components.
+    /// A UIKit colour under a light or dark appearance, with or without Increase Contrast, as 8-bit sRGB components. On
+    /// the main actor: `UIMutableTraits` is main-actor isolated (macOS CI on #233).
+    @MainActor
     static func rgb(_ color: UIColor, _ style: UIUserInterfaceStyle, contrast: UIAccessibilityContrast = .normal) -> [Int] {
         let traits = UITraitCollection { mutable in
             mutable.userInterfaceStyle = style
@@ -119,6 +121,7 @@ struct GeneratorDesignTests {
     }
 
     @Test("UIKit gets the same tint, Increase Contrast included: a darker grey in light mode, the same yellow in dark (#230)")
+    @MainActor
     func controlTintUIKit() {
         let tint = ControlTint.uiColor
         #expect(Self.rgb(tint, .light) == [0x3A, 0x3A, 0x3C, 255])
