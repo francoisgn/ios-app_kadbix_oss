@@ -26,3 +26,6 @@ tooling/diagrams/package-lock.json
 
 # Local signing settings of the app (App/Config/Kadbix.xcconfig)
 App/Config/Local.xcconfig
+
+# Python bytecode (scripts/tests, #235)
+__pycache__/
