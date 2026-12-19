@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ characters · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères · %@"
+          }
+        }
+      }
+    },
+    "%@ characters, %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères, %@"
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
@@ -651,6 +671,16 @@
         }
       }
     },
+    "Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niveaux aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
+          }
+        }
+      }
+    },
     "Locate…": {
       "localizations": {
         "fr": {
@@ -687,16 +717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuscules (a–z)"
-          }
-        }
-      }
-    },
-    "Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repères aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
           }
         }
       }

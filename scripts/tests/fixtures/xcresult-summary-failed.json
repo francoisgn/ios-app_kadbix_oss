@@ -1,0 +1,22 @@
+{
+  "title": "Test - Kadbix",
+  "environmentDescription": "Kadbix · Built with macOS",
+  "topInsights": [],
+  "result": "Failed",
+  "totalTestCount": 2,
+  "passedTests": 1,
+  "failedTests": 1,
+  "skippedTests": 0,
+  "expectedFailures": 0,
+  "statistics": [],
+  "devicesAndConfigurations": [],
+  "testFailures": [
+    {
+      "failureText": "Expectation failed: \"a\" == \"b\"",
+      "targetName": "KadbixTests",
+      "testIdentifier": 14,
+      "testIdentifierString": "FooTests/fooTest()",
+      "testName": "fooTest()"
+    }
+  ]
+}

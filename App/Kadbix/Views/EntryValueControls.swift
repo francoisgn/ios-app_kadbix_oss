@@ -54,9 +54,7 @@ struct RevealButton: View {
 
     var body: some View {
         Button(shown ? "Hide" : "Show", systemImage: KadbixSymbol.revealAction(isShown: shown).name, action: action)
-            .labelStyle(.iconOnly)
-            // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
-            .buttonStyle(.bordered)
+            .buttonStyle(CardIconButtonStyle())
             .accessibilityLabel(shown ? Text("Hide \(name)") : Text("Show \(name)"))
             .accessibilityValue(shown ? Text("Shown") : Text("Hidden"))
     }
@@ -71,8 +69,42 @@ struct CopyButton: View {
 
     var body: some View {
         Button("Copy", systemImage: KadbixSymbol.copy.name, action: action)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.bordered)
+            .buttonStyle(CardIconButtonStyle())
             .accessibilityLabel(Text("Copy \(name)"))
+    }
+}
+
+/// The look of the icon buttons on a field's card, the copy and eye buttons (#228, owner feedback F34): the symbol in
+/// the label colour, with no capsule, on a hit area of at least 44 × 44 pt (HIG Buttons, "a hit region of at least
+/// 44x44 pt"). Not `.bordered` nor `.borderless`: both draw the app tint, the brand yellow, which is never a glyph on
+/// a light background (docs/DECISIONS.md `brand.colors`); on the light grey card of filled fields it read at 1.4:1.
+/// Not glass either: glass is the one primary action's (docs/DESIGN.md rules, review of #138). A custom style, so a
+/// list row with several buttons still sends each tap to its own button.
+struct CardIconButtonStyle: ButtonStyle {
+    /// The label colour (`UIColor.label`: black in light, white in dark, kept by Increase Contrast): 16.7:1 on the
+    /// filled card in light (white 0.90) and 12.6:1 in dark (white 0.20), `EntryButtonContrastTests`. The secondary
+    /// label colour would read about 3.1:1 in light, under the 4.5:1 the project asks (#228).
+    static let glyph: Color = .primary
+
+    func makeBody(configuration: Configuration) -> some View {
+        CardIcon(configuration: configuration)
+    }
+
+    /// A view, so it can read whether the button is enabled: a custom style with its own colour is not dimmed by the
+    /// system when the button is disabled (review round 1 of #231).
+    private struct CardIcon: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .labelStyle(.iconOnly)
+                .foregroundStyle(CardIconButtonStyle.glyph)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+                // Pressed: a dimmed symbol, as a plain system button does (about 2.8:1 light, 3.4:1 dark, for the
+                // press only); disabled: dimmed further, as inactive controls are (WCAG 2.2 SC 1.4.11 exempts them).
+                .opacity(configuration.isPressed ? 0.4 : isEnabled ? 1 : 0.3)
+        }
     }
 }
