@@ -61,10 +61,13 @@ struct DesignSystemTests {
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
-        // One group in the primary placement holds the three (owner F9, #131), each at the system size (#222).
+        // One group in the primary placement holds the four (owner F9, #131; Settings, #198), each at the system size
+        // (#222), and no other placement that could push one into a menu.
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
-        let item = #"(Button|Menu)\("(Sort|Open Vault|Generator)", systemImage: KadbixSymbol\.(sort|openVault|generator)\.name"#
-        #expect(try Self.count(item, in: text) == 3)
+        #expect(try Self.count(#"ToolbarItem\(placement:"#, in: text) == 0)
+        let item = #"(Button|Menu)\("(Sort|Open Vault|Generator|Settings)", systemImage: KadbixSymbol\."#
+            + #"(sort|openVault|generator|settings)\.name"#
+        #expect(try Self.count(item, in: text) == 4)
     }
 
     /// A source as code only: line ends made `\n`, comments removed, every string literal emptied to `""`, in one
@@ -119,6 +122,40 @@ struct DesignSystemTests {
         for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
             #expect(seen.contains { $0.hasSuffix(screen) }, "the scan reads the toolbar of \(screen)")
         }
+    }
+
+    @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")
+    func myVaultsSettingsButton() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
+        // A titled system button (ui.toolbar_symbol_size, #222): the title is what VoiceOver reads.
+        let gear = #"Button\("Settings", systemImage: KadbixSymbol\.settings\.name\) \{ showsSettings = true \}"#
+        #expect(try Self.count(gear, in: text) == 1)
+        #expect(try Self.count(#"SettingsView\(version: \.current\)"#, in: text) == 1)
+        #expect(KadbixSymbol.settings.name == "gearshape")
+    }
+
+    @Test("Settings › About: the version is selectable, Debug builds are marked with their commit, the word list is credited (#198, #200)")
+    func settingsAbout() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Text\(version\.summary\)\s*\.textSelection\(\.enabled\)"#, in: text) == 1)
+        // The development mark, with the commit (#200), selectable too.
+        let development = #"if version\.isDevelopmentBuild \{\s*(?://[^\n]*\s*)*Text\(version\.developmentLabel\)"#
+            + #"\s*\.foregroundStyle\(\.secondary\)\s*\.textSelection\(\.enabled\)"#
+        #expect(try Self.count(development, in: text) == 1)
+        #expect(try Self.count(#"Text\("Words from the EFF large word list \(eff\.org, CC BY 4\.0\)\."\)"#, in: text) == 1)
+    }
+
+    @Test("Settings: inline reveal choices that wrap, under the section header, check in the controls' tint (#167)")
+    func settingsRevealInline() throws {
+        // Mac check of #199 at AX5 on an iPhone SE: the menu-style value truncated ("Sho…onds"). Inline rows wrap. The
+        // header shows the title; the picker's own label is hidden so it is not shown twice. The check mark, the only
+        // sign of the chosen mode, takes the controls' tint, not the brand yellow (unreadable on a white row).
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
+        let inline = #"Picker\("Reveal Hidden Values", selection: \$revealMode\) \{[^}]*\}\s*"#
+            + #"\.pickerStyle\(\.inline\)\s*\.labelsHidden\(\)\s*\.kadbixControlTint\(\)"#
+        #expect(try Self.count(inline, in: text) == 1)
+        #expect(try Self.count(#"\} header: \{\s*Text\("Reveal Hidden Values"\)\s*\} footer: \{"#, in: text) == 1)
+        #expect(try Self.count(#"\.pickerStyle\("#, in: text) == 1, "no other style on the picker")
     }
 
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")
