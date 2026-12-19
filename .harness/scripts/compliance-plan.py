@@ -140,13 +140,15 @@ def plan(config, root, files=(), diff=""):
                 errors += [f"{cid}: {e}" for e in spec_errors]
                 continue
             if not (root / AGENTS_DIR / f"{GENERIC}.md").is_file():
-                errors.append(f"{cid}: generic reviewer {AGENTS_DIR}/{GENERIC}.md missing (excluded from the sync?)")
+                errors.append(f"{cid}: generic reviewer {AGENTS_DIR}/{GENERIC}.md missing"
+                              " (run the harness sync after adding the entry, or excluded from it?)")
                 continue
             mode, agent, file = "spec", GENERIC, entry["spec"]
         else:
             file = f"{AGENTS_DIR}/compliance-{cid}.md"
             if not (root / file).is_file():
-                errors.append(f"{cid}: no built-in agent {file}; provide `agent` or `spec`")
+                errors.append(f"{cid}: no built-in agent {file} (unknown id, or run the harness sync after"
+                              " adding it); provide `agent` or `spec`")
                 continue
             mode, agent = "built-in", f"compliance-{cid}"
         scope, reason = _in_scope(entry, files, diff)

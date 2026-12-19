@@ -26,8 +26,9 @@ them yet ([#102](https://github.com/francoisgn/belayline-agentic-harness/issues/
 | 4. Run only when needed | Which triggers, loops and runners cost what, and when should work move to the edge? | CI owners, developers | [`run-when-needed.md`](run-when-needed.md) ([#85](https://github.com/francoisgn/belayline-agentic-harness/issues/85)) | 🟢 available |
 | 5. Identity and credentials for a fleet of agents | Who does what, who can reach what, and whom do you stop when something goes wrong? | security, platform teams | [`identity.md`](identity.md) ([#86](https://github.com/francoisgn/belayline-agentic-harness/issues/86)) | 🟢 available |
 | 6. The economics of spawning | How do short context, the right model and the shared bottlenecks change the cost of each agent? | tech leads, whoever pays | [`spawn-economics.md`](spawn-economics.md) ([#87](https://github.com/francoisgn/belayline-agentic-harness/issues/87)) | 🟢 available |
+| 7. Agent telemetry | How do I see what the fleet spends and how the pipeline behaves, without building a proxy? | tech leads, platform teams, whoever pays | [`agent-telemetry.md`](agent-telemetry.md) ([#207](https://github.com/francoisgn/belayline-agentic-harness/issues/207)) | 🟢 available |
 
-The order is the reading order: part 1 gives the reason, parts 2 to 4 the pipeline, part 5 access, part 6 cost. Each
+The order is the reading order: part 1 gives the reason, parts 2 to 4 the pipeline, part 5 access, part 6 cost, part 7 how to watch it. Each
 part can be read alone.
 
 Words used in every part:

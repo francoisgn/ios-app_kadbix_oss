@@ -5,7 +5,9 @@ name: CI
 #   ready PR to develop, hotfix/* PR → everything below; macOS jobs only when the PR touches the code they cover;
 #   PR develop → beta, beta → master → nothing here: the branch-flow guard (harness.yml › pr) is the only check;
 #   push to develop/beta/master      → nothing: the code was verified on its PR (CodeQL runs on develop, codeql.yml).
-# One concurrency group per PR; `converted_to_draft` cancels the running jobs.
+# One concurrency group per PR and draft state (harness 0.10.0, #231): a new push cancels the running jobs within a
+# state, a push on a draft never cancels the "Ready" run; `converted_to_draft` joins the ready group, so it still
+# cancels the running jobs.
 # Public repository: GitHub-hosted standard runners cost no minutes here; the budget we protect is the queue time
 # of the macOS pool and the feedback delay, not money.
 on:
@@ -18,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}-${{ github.event.pull_request.draft && github.event.action != 'converted_to_draft' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # macOS runner label: repository variable MACOS_RUNNER, default `macos-26` (docs/CI.md §Runners).
