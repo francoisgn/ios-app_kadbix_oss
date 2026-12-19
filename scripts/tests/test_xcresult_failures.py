@@ -98,19 +98,25 @@ class Output(unittest.TestCase):
                 self.assertEqual(xf.main([str(FIXTURES / "xcresult-tests-failed.json")]), 0)
             self.assertIn("### App tests: 3 failures", path.read_text(encoding="utf-8"))
 
-    def test_carriage_returns_are_escaped_in_annotations(self):
+    def test_carriage_returns_become_line_breaks_everywhere(self):
         out = io.StringIO()
-        with redirect_stdout(out):
-            xf.report([xf.Failure("T/t()", "", "a\r\nb")], None)
-        self.assertIn("::a%0D%0Ab", out.getvalue())
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "s.md"
+            with redirect_stdout(out):
+                xf.report([xf.Failure("T/t()", "", "a\r::add-mask::x\r\nb\r~~~~~~\rc")], str(path))
+            summary = path.read_text(encoding="utf-8")
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[:4], ["FAILED T/t(): a", "    | ::add-mask::x", "    | b", "    | ~~~~~~"])
+        self.assertIn("::a%0A::add-mask::x%0Ab%0A~~~~~~%0Ac", lines[-1])
+        self.assertNotIn("\r", out.getvalue() + summary)
+        self.assertIn("~~~~~~~text\n", summary)  # the tilde line, now a line of its own, cannot close the fence
 
-    def test_no_log_line_of_a_message_can_start_a_workflow_command(self):
+    def test_no_line_can_carry_a_legacy_runner_command(self):
         out = io.StringIO()
         with redirect_stdout(out):
-            xf.report([xf.Failure("T/t()", "", "first\n::stop-commands::tok\n  ::add-mask::x")], None)
-        plain = [line for line in out.getvalue().splitlines() if not line.startswith("::error ")]
-        self.assertEqual(plain, ["FAILED T/t(): first", "    | ::stop-commands::tok", "    |   ::add-mask::x"])
-        self.assertFalse(any(line.lstrip().startswith("::") for line in plain))
+            xf.report([xf.Failure("T/##[group]t()", "", "got ##[error]oops\nline2 ##[add-mask]abc")], None)
+        self.assertNotIn("##[", out.getvalue())
+        self.assertIn("got # #[error]oops", out.getvalue())
 
     def test_annotations_are_capped_but_the_log_lists_everything(self):
         many = {"testFailures": [{"testName": f"t{i}()", "targetName": "T", "failureText": "boom", "testIdentifier": i}

@@ -98,12 +98,20 @@ def _label(f):
     return f"{f.test} [{f.context}]" if f.context else f.test
 
 
+def _neutral(line):
+    """Breaks the legacy `##[command]` syntax, which the runner parses anywhere in a line (actions/runner,
+    src/Runner.Common/ActionCommand.cs, TryParse: IndexOf("##["))."""
+    return line.replace("##[", "# #[")
+
+
 def report(found, summary_file):
+    # One line-ending convention: a bare \r is a line break for the runner and for CommonMark
+    found = [Failure(f.test, f.context, f.message.replace("\r\n", "\n").replace("\r", "\n")) for f in found]
     for i, f in enumerate(found):
         # Continuation lines get a marker: a message line starting with `::` must not become a workflow command
-        print(f"FAILED {_label(f)}: {f.message}".replace("\r", "").replace("\n", "\n    | "))
+        print(_neutral(f"FAILED {_label(f)}: {f.message}".replace("\n", "\n    | ")))
         if i < MAX_ANNOTATIONS:
-            print(f"::error title={_escape_property(_label(f))}::{_escape_data(f.message)}")
+            print(_neutral(f"::error title={_escape_property(_label(f))}::{_escape_data(f.message)}"))
     if summary_file:
         text = "\n".join(f"{_label(f)}\n  {f.message.replace(chr(10), chr(10) + '  ')}" for f in found)
         # A line of tildes at least as long as the fence would close it early: the fence outgrows every such line
