@@ -4,9 +4,11 @@ import importlib.util
 import io
 import json
 import pathlib
+import os
 import tempfile
 import unittest
 from contextlib import redirect_stdout
+from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
@@ -64,6 +66,16 @@ class TreeParsing(unittest.TestCase):
             [("KadbixTests/FooTests/fooTest()", "", 'Expectation failed: "a" == "b"')],
         )
 
+    def test_failed_device_without_message_is_reported_beside_one_with_a_message(self):
+        case = {"nodeType": "Test Case", "name": "t()", "result": "Failed", "children": [
+            {"nodeType": "Device", "name": "iPhone 17", "result": "Failed", "children": [
+                {"nodeType": "Failure Message", "name": "A.swift:1: boom", "result": "Failed"}]},
+            {"nodeType": "Device", "name": "iPad", "result": "Failed"},
+            {"nodeType": "Device", "name": "iPad mini", "result": "Passed"}]}
+        tree = {"testNodes": [{"nodeType": "Test Suite", "name": "S", "children": [case]}]}
+        self.assertEqual([(f.context, f.message) for f in xf.failures(tree)],
+                         [("iPhone 17", "A.swift:1: boom"), ("iPad", xf.NO_MESSAGE)])
+
     def test_unknown_shape_has_no_failure(self):
         self.assertEqual(xf.failures({"something": []}), [])
         self.assertEqual(xf.failures([]), [])
@@ -78,6 +90,27 @@ class Output(unittest.TestCase):
         self.assertIn("title=KadbixTests/LayoutTests/columnWidth(sizeClass%3A) [iPad Pro 13-inch (M5)%2C .regular]", errors[1])
         # One line per annotation: newlines and % are escaped in the message
         self.assertTrue(errors[1].endswith("::LayoutTests.swift:17: Expectation failed: width == 320%0Awidth: 412 | multi-line, with :colons%25 and ```fences```"))
+
+    def test_step_summary_goes_to_github_step_summary_by_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "summary.md"
+            with mock.patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(path)}), redirect_stdout(io.StringIO()):
+                self.assertEqual(xf.main([str(FIXTURES / "xcresult-tests-failed.json")]), 0)
+            self.assertIn("### App tests: 3 failures", path.read_text(encoding="utf-8"))
+
+    def test_carriage_returns_are_escaped_in_annotations(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            xf.report([xf.Failure("T/t()", "", "a\r\nb")], None)
+        self.assertIn("::a%0D%0Ab", out.getvalue())
+
+    def test_no_log_line_of_a_message_can_start_a_workflow_command(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            xf.report([xf.Failure("T/t()", "", "first\n::stop-commands::tok\n  ::add-mask::x")], None)
+        plain = [line for line in out.getvalue().splitlines() if not line.startswith("::error ")]
+        self.assertEqual(plain, ["FAILED T/t(): first", "    | ::stop-commands::tok", "    |   ::add-mask::x"])
+        self.assertFalse(any(line.lstrip().startswith("::") for line in plain))
 
     def test_annotations_are_capped_but_the_log_lists_everything(self):
         many = {"testFailures": [{"testName": f"t{i}()", "targetName": "T", "failureText": "boom", "testIdentifier": i}
@@ -94,6 +127,8 @@ class Output(unittest.TestCase):
         self.assertIn("### App tests: 3 failures", summary)
         self.assertIn("KadbixTests/GeneratorViewModelTests/lengthIsClamped()", summary)
         self.assertIn("measured 129", summary)
+        # A multi-line message stays indented under its test
+        self.assertIn("  LayoutTests.swift:17: Expectation failed: width == 320\n  width: 412", summary)
         # The fence opened by the summary is never closed early by a message
         body = summary.split("~~~~text\n", 1)[1].rsplit("\n~~~~", 1)[0]
         self.assertNotIn("~~~~", body)

@@ -6,7 +6,7 @@ Usage: xcresult-failures.py JSON_FILE [--summary-file PATH]
              messages carry `File.swift:line:`) or of `... get test-results summary --path <bundle>` (fallback).
   --summary-file  Markdown is appended there (default: $GITHUB_STEP_SUMMARY when set).
 Exit codes: 0 failures reported; 3 no failing test found in the JSON (the caller may try the other shape);
-2 unreadable JSON; 64 usage error.
+2 unreadable JSON or usage error (argparse).
 
 JSON shapes (Xcode 16+, no official published format): see scripts/tests/fixtures/README.md for the sources.
 Unknown fields and node types are ignored, so a newer Xcode adding nodes degrades to less context, not a crash.
@@ -43,8 +43,14 @@ def _messages(node, context):
         kind, name = child.get("nodeType"), str(child.get("name", ""))
         if kind == "Failure Message":
             found.append((", ".join(context), name))
+        elif kind in CONTEXT_NODES:
+            below = _messages(child, context + [name])
+            if not below and child.get("result") == "Failed":
+                # A failed device or argument with no message of its own (crash on one destination only)
+                below = [(", ".join(context + [name]), NO_MESSAGE)]
+            found.extend(below)
         else:
-            found.extend(_messages(child, context + [name] if kind in CONTEXT_NODES else context))
+            found.extend(_messages(child, context))
     return found
 
 
@@ -94,7 +100,8 @@ def _label(f):
 
 def report(found, summary_file):
     for i, f in enumerate(found):
-        print(f"FAILED {_label(f)}: {f.message}")
+        # Continuation lines get a marker: a message line starting with `::` must not become a workflow command
+        print(f"FAILED {_label(f)}: {f.message}".replace("\r", "").replace("\n", "\n    | "))
         if i < MAX_ANNOTATIONS:
             print(f"::error title={_escape_property(_label(f))}::{_escape_data(f.message)}")
     if summary_file:

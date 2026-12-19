@@ -144,18 +144,20 @@ jobs:
             echo "::error title=Simulators::no iPhone or iPad simulator on this image"; exit 1
           fi
           { echo "iphone=$iphone"; echo "ipad=$ipad"; } >> "$GITHUB_OUTPUT"
-      # The result bundle goes to an explicit path in the runner's temp directory (#235: the default location failed
-      # with `mkstemp: No such file or directory`, and `-quiet` hides the Swift Testing expectation messages).
+      # The result bundle goes to an explicit path in the runner's temp directory (#235: `-quiet` hides the Swift
+      # Testing expectation messages, and the default location failed with `mkstemp: No such file or directory`;
+      # an explicit path in an existing directory is expected to avoid it, to confirm on the next failing run).
       - name: Build and test the app, unsigned
         id: test
         env:
           IPHONE: ${{ steps.sims.outputs.iphone }}
           IPAD: ${{ steps.sims.outputs.ipad }}
-          RESULT_BUNDLE: ${{ runner.temp }}/AppTests.xcresult
-        run: >-
-          xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix
-          -destination "id=$IPHONE" -destination "id=$IPAD" -resultBundlePath "$RESULT_BUNDLE"
-          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          mkdir -p "$(dirname "$RESULT_BUNDLE")"
+          xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
+            -destination "id=$IPHONE" -destination "id=$IPAD" -resultBundlePath "$RESULT_BUNDLE" \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
       # The two steps below run only when the test step failed: nothing more on a green run (CI-BUDGET.md §2).
       # Each failing test, its device or arguments and its `File.swift:line: message` → log, annotations, step summary
       # (scripts/xcresult-failures.py, tested on Linux by scripts/tests/). `tests` carries file:line; `summary` is the
@@ -164,9 +166,9 @@ jobs:
         if: failure() && steps.test.outcome == 'failure'
         timeout-minutes: 5
         env:
-          RESULT_BUNDLE: ${{ runner.temp }}/AppTests.xcresult
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
         run: |
-          json="$RUNNER_TEMP/xcresult.json"
+          json="$RUNNER_TEMP/xcresult-failures.json"
           for kind in tests summary; do
             if xcrun xcresulttool get test-results "$kind" --path "$RESULT_BUNDLE" > "$json" \
               && python3 scripts/xcresult-failures.py "$json"; then
@@ -179,7 +181,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: AppTests-xcresult
-          path: ${{ runner.temp }}/AppTests.xcresult
+          # The parent directory, so the download holds `AppTests.xcresult/` (Xcode opens it as is), not its contents
+          path: ${{ runner.temp }}/xcresult
           retention-days: 7
           if-no-files-found: ignore
 
