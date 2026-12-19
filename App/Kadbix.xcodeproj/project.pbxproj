@@ -146,6 +146,7 @@
 				4B0000000000000000000A01 /* Sources */,
 				4B0000000000000000000701 /* Frameworks */,
 				4B0000000000000000000B01 /* Resources */,
+				4B0000000000000000001001 /* Embed build commit */,
 				4B0000000000000000000401 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -280,6 +281,30 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		4B0000000000000000001001 /* Embed build commit */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Embed build commit";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/BuildCommit.txt",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Settings > About shows the commit of a Debug build (#200). Never fails the build: without git, outside a\n# repository (a source archive) or on any error, the file is empty and About shows plain \"Development build\".\nset -u\nout=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/BuildCommit.txt\"\nif [ \"${CONFIGURATION:-}\" != \"Debug\" ]; then\n    # Release and archives: no git call (the script sandbox stays on there, docs/DECISIONS.md build.script_sandbox).\n    printf '' > \"$out\" 2>/dev/null || true\n    exit 0\nfi\nrepo=\"${SRCROOT}/..\"\ncommit=$(git -C \"$repo\" rev-parse --short=7 HEAD 2>/dev/null) || commit=\"\"\nif [ -n \"$commit\" ] && [ -n \"$(git --no-optional-locks -C \"$repo\" status --porcelain --untracked-files=no 2>/dev/null)\" ]; then\n    commit=\"${commit}-dirty\"\nfi\nprintf '%s' \"$commit\" > \"$out\" 2>/dev/null || true\nexit 0\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		4B0000000000000000000A01 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -397,6 +422,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Kadbix;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your vaults with Face ID instead of typing their password.";
