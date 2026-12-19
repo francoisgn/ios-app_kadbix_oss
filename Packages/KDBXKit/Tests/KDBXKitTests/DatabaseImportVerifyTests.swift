@@ -87,14 +87,15 @@ struct DatabaseImportVerifyTests {
         let verification = reread.verifyImport(result)
         try #require(verification.failedSourceUUIDs == [source.top])
         let entriesBefore = reread.root.groups.count
-        #expect(reread.removeFailedImports(verification, now: Self.now) == [source.top])
+        let toRetry = reread.removeFailedImports(verification, now: Self.now)
+        #expect(toRetry == [source.top])
         #expect(reread.firstEntry(result.entries[0].uuid) == nil)
         #expect(reread.deletedObjects.map(\.uuid) == [result.entries[0].uuid])
         #expect(reread.firstEntry(result.entries[1].uuid) != nil)
 
         let retry = try reread.importEntries(
             from: source.database,
-            options: .init(destination: .group(result.group), onlySourceEntries: Set(verification.failedSourceUUIDs)), now: Self.now)
+            options: .init(destination: .group(result.group), onlySourceEntries: Set(toRetry)), now: Self.now)
         #expect(retry.group == result.group)
         #expect(retry.entries.map(\.sourceUUID) == [source.top])
         // The removed copy's UUID was logged as deleted: the retry gives a new one. No group was added.
@@ -119,11 +120,11 @@ struct DatabaseImportVerifyTests {
         _ = Database.modify(&reread.root, path: location.group[...]) { $0.entries.remove(at: location.index) }
         let verification = reread.verifyImport(result)
         try #require(verification.items.first?.check == .missing)
-        reread.removeFailedImports(verification, now: Self.now)
+        let toRetry = reread.removeFailedImports(verification, now: Self.now)
 
         let retry = try reread.importEntries(
             from: source.database,
-            options: .init(destination: .group(result.group), onlySourceEntries: Set(verification.failedSourceUUIDs)), now: Self.now)
+            options: .init(destination: .group(result.group), onlySourceEntries: Set(toRetry)), now: Self.now)
         #expect(retry.entries.map(\.sourceUUID) == [source.top])
         #expect(retry.entries[0].uuid != source.top)
         #expect(try Self.reread(reread).verifyImport(retry).isFullyVerified)

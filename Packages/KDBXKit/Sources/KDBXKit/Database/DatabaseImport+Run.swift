@@ -41,6 +41,7 @@ extension Database {
         // Checks done: nothing below throws.
         let skipped = tree.entries.map(\.entry.uuid).filter(skip.contains)
         tree.entries.removeAll { skip.contains($0.entry.uuid) }
+        let iconsBefore = meta.customIcons.count
         var context = ImportContext(target: self)
         // A retry (import.retry_uuid, 2026-12-19): every retried entry gets a new UUID, whatever became of its failed
         // copy (removed and logged as deleted, or missing from the re-read vault).
@@ -48,6 +49,7 @@ extension Database {
         context.mapReferences(of: tree, from: source, into: &self)
         let imported = context.transform(&tree, from: source)
         let group = place(tree, destination: options.destination, dedicatedName: dedicatedName, context: &context, now: now)
+        dropUnusedIcons(after: iconsBefore)
         return ImportResult(group: group, entries: imported, skipped: skipped, recycleBinEntries: tree.binEntries)
     }
 
@@ -110,6 +112,23 @@ extension Database {
             let identical = firstEntry(entry.uuid).map { digest(of: $0) == source.digest(of: entry) } ?? false
             return ImportConflict(uuid: entry.uuid, isIdentical: identical)
         }
+    }
+
+    /// Removes the custom icons this import appended (from `Meta/CustomIcons` index `start`) that nothing uses: an icon
+    /// of a source group the destination did not add (the source root, a folder merged by name or flattened). Never
+    /// saved, so not logged as deleted; an unused icon would only make the next save write 4.1 (G8).
+    private mutating func dropUnusedIcons(after start: Int) {
+        guard meta.customIcons.count > start else { return }
+        var used = Set<UUID>()
+        Self.forEachGroup(root) { group in
+            if let icon = group.customIconUUID { used.insert(icon) }
+            Self.forEachItem(group.entries) { item in
+                if let icon = item.customIconUUID { used.insert(icon) }
+            }
+        }
+        let added = meta.customIcons[start...].filter { used.contains($0.uuid) }
+        meta.customIcons.removeSubrange(start...)
+        meta.customIcons += added
     }
 
     /// Every group and entry UUID of the tree, below a repeated group too (`TreeIndex` skips that subtree).
@@ -256,7 +275,8 @@ struct ImportSourceTree {
 
 /// The state of one import: UUIDs taken in the vault, and the source's pool binaries and custom icons mapped into it.
 struct ImportContext {
-    /// Live group and entry UUIDs of the vault, the UUIDs it logged as deleted, the zero UUID, and those given so far.
+    /// Live group and entry UUIDs of the vault, the UUIDs it logged as deleted, the zero UUID, those reserved for a
+    /// retry (`reserve`), and those given so far.
     private var taken: Set<UUID>
     private var binaryMap: [Int: Int] = [:]
     /// Source custom icon UUID → the vault's; nil: the reference is dropped (dangling, and its UUID names another icon).
@@ -270,7 +290,8 @@ struct ImportContext {
     /// Marks `uuids` as taken: an entry carrying one gets a new UUID.
     mutating func reserve(_ uuids: Set<UUID>) { taken.formUnion(uuids) }
 
-    /// `uuid` when no object of the vault has it, was logged as deleted or was given before; otherwise a new one.
+    /// `uuid` when no object of the vault has it, was logged as deleted, is reserved for a retry or was given before;
+    /// otherwise a new one.
     mutating func fresh(_ uuid: UUID) -> UUID {
         var given = uuid
         while !taken.insert(given).inserted { given = UUID() }
@@ -284,7 +305,7 @@ struct ImportContext {
             if let icon = item.customIconUUID { icons.insert(icon) }
             for binary in item.binaries where binaryMap[binary.ref] == nil && source.binaries.indices.contains(binary.ref) {
                 let pooled = source.binaries[binary.ref]
-                binaryMap[binary.ref] = target.attachmentReference(pooled.content, protectInMemory: pooled.protectInMemory)
+                binaryMap[binary.ref] = target.attachmentReference(pooled.content, flags: pooled.flags)
             }
         }
         // In `Meta/CustomIcons` order, then the dangling ones: the vault's icon list grows in a stable order.
