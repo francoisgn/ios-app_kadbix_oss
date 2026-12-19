@@ -51,7 +51,12 @@ extension Database {
     /// (`compactPool`). An existing one keeps its state: released stays released, one read unreferenced stays (G6).
     /// A dangling reference read from the file is not renumbered: the appended binary may make it valid (G25).
     public mutating func attachmentReference(_ content: [UInt8], protectInMemory: Bool) -> Int {
-        let flags: UInt8 = protectInMemory ? InnerBinary.protectFlag : 0
+        attachmentReference(content, flags: protectInMemory ? InnerBinary.protectFlag : 0)
+    }
+
+    /// `attachmentReference(_:protectInMemory:)` with the whole flag byte: an import keeps a source binary's unknown
+    /// bits, and identical flags are part of a shared binary's identity (G6).
+    mutating func attachmentReference(_ content: [UInt8], flags: UInt8) -> Int {
         if let existing = binaries.firstIndex(where: { $0.flags == flags && $0.content == content }) { return existing }
         binaries.append(InnerBinary(flags: flags, content: content))
         releasedBinaries.insert(binaries.count - 1)

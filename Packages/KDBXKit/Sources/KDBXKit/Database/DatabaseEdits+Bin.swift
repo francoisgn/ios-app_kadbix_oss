@@ -173,7 +173,7 @@ extension Database {
     /// and for the release (a subtree can be 4 096 levels deep): each popped group dies at the end of its turn while
     /// `pending` still holds its children.
     /// Their pool references are released: a save drops those nothing else uses (G6).
-    private mutating func logDeleted(_ groups: consuming [Group], entries: [Entry], now: KDBXTimestamp) {
+    mutating func logDeleted(_ groups: consuming [Group], entries: [Entry], now: KDBXTimestamp) {
         var log = entries.map(\.uuid)
         var released = Self.binaryRefs(entries)
         var pending = Array(groups.reversed())
