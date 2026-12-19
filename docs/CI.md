@@ -23,10 +23,10 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|---|
 | `ci.yml` › Ready PR gate + changes | Linux | gate of every `ci.yml` job (ready PR to `develop` or `hotfix/*`), and which code the PR touches |
 | `ci.yml` › SwiftLint | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/xcresult-failures.py`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
-| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time); only if the PR touches `App/` or `Packages/` |
+| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log, annotations and step summary (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
 | `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
 | `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
@@ -67,7 +67,7 @@ secret the job only prints a notice.
 
 ## Locally
 
-`scripts/local-check.sh` replays the Linux checks; `swift test --package-path Packages/KDBXKit` is the engine
+`scripts/local-check.sh` replays the Linux checks (the pre-commit step also runs the tests of `scripts/xcresult-failures.py`, `python3 -m unittest discover -s scripts/tests`); `swift test --package-path Packages/KDBXKit` is the engine
 suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read the engine's fixtures in place
 (`#filePath`), so they run on a simulator, not on a device.
 

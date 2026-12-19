@@ -1,0 +1,91 @@
+{
+  "devices": [],
+  "testPlanConfigurations": [],
+  "testNodes": [
+    {
+      "name": "Kadbix",
+      "nodeType": "Test Plan",
+      "result": "Failed",
+      "children": [
+        {
+          "name": "KadbixTests",
+          "nodeType": "Unit test bundle",
+          "result": "Failed",
+          "children": [
+            {
+              "name": "GeneratorViewModelTests",
+              "nodeType": "Test Suite",
+              "result": "Failed",
+              "children": [
+                {
+                  "name": "lengthIsClamped()",
+                  "nodeIdentifier": "GeneratorViewModelTests/lengthIsClamped()",
+                  "nodeType": "Test Case",
+                  "result": "Failed",
+                  "children": [
+                    {
+                      "name": "GeneratorViewModelTests.swift:42: Expectation failed: (model.length → 129) == 128: measured 129",
+                      "nodeType": "Failure Message",
+                      "result": "Failed"
+                    }
+                  ]
+                },
+                {
+                  "name": "passes()",
+                  "nodeIdentifier": "GeneratorViewModelTests/passes()",
+                  "nodeType": "Test Case",
+                  "result": "Passed"
+                }
+              ]
+            },
+            {
+              "name": "LayoutTests",
+              "nodeType": "Test Suite",
+              "result": "Failed",
+              "children": [
+                {
+                  "name": "columnWidth(sizeClass:)",
+                  "nodeIdentifier": "LayoutTests/columnWidth(sizeClass:)",
+                  "nodeType": "Test Case",
+                  "result": "Failed",
+                  "children": [
+                    {
+                      "name": "iPad Pro 13-inch (M5)",
+                      "nodeType": "Device",
+                      "result": "Failed",
+                      "children": [
+                        {
+                          "name": ".regular",
+                          "nodeType": "Arguments",
+                          "result": "Failed",
+                          "children": [
+                            {
+                              "name": "LayoutTests.swift:17: Expectation failed: width == 320\nwidth: 412 | multi-line, with :colons% and ```fences```",
+                              "nodeType": "Failure Message",
+                              "result": "Failed"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "iPhone 17",
+                      "nodeType": "Device",
+                      "result": "Passed"
+                    }
+                  ]
+                },
+                {
+                  "name": "launchDoesNotCrash()",
+                  "nodeIdentifier": "LayoutTests/launchDoesNotCrash()",
+                  "nodeType": "Test Case",
+                  "result": "Failed"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
