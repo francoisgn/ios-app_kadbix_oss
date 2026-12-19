@@ -76,7 +76,8 @@ public struct ImportOptions: Sendable {
     /// The vault file's identity, in the same terms as `sourceIdentity`.
     public var targetIdentity: String?
     /// When set, only the source entries with these UUIDs are imported, with the groups on their way: a retry of the
-    /// entries a verification failed (#185 decision of 2026-12-19). For flat records, pass the records to retry instead.
+    /// entries a verification failed (#185 decision of 2026-12-19), each under a new UUID (import.retry_uuid). For flat
+    /// records, pass the records to retry instead.
     public var onlySourceEntries: Set<UUID>?
 
     /// Options with the defaults of epic #239: keep both, no resolution, no identity.

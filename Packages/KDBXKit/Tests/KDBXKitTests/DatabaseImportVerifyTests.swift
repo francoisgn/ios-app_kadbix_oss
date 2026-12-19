@@ -107,4 +107,25 @@ struct DatabaseImportVerifyTests {
             try reread.importEntries(from: source.database, options: .init(destination: .group(source.bin)), now: Self.now)
         }
     }
+
+    @Test("Retry (import.retry_uuid, 2026-12-19): a copy found missing is retried under a new UUID too")
+    func retryMissingGetsNewUUID() throws {
+        let source = try DatabaseImportTests.source()
+        var target = try DatabaseImportTests.target()
+        let result = try target.database.importEntries(from: source.database, options: DatabaseImportTests.options, now: Self.now)
+        try #require(result.entries.first?.uuid == source.top)
+        var reread = try Self.reread(target.database)
+        let location = try #require(TreeIndex(reread.root).entryLocation(source.top))
+        _ = Database.modify(&reread.root, path: location.group[...]) { $0.entries.remove(at: location.index) }
+        let verification = reread.verifyImport(result)
+        try #require(verification.items.first?.check == .missing)
+        reread.removeFailedImports(verification, now: Self.now)
+
+        let retry = try reread.importEntries(
+            from: source.database,
+            options: .init(destination: .group(result.group), onlySourceEntries: Set(verification.failedSourceUUIDs)), now: Self.now)
+        #expect(retry.entries.map(\.sourceUUID) == [source.top])
+        #expect(retry.entries[0].uuid != source.top)
+        #expect(try Self.reread(reread).verifyImport(retry).isFullyVerified)
+    }
 }

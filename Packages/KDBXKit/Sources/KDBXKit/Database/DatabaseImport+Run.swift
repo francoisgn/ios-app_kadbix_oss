@@ -42,6 +42,9 @@ extension Database {
         let skipped = tree.entries.map(\.entry.uuid).filter(skip.contains)
         tree.entries.removeAll { skip.contains($0.entry.uuid) }
         var context = ImportContext(target: self)
+        // A retry (import.retry_uuid, 2026-12-19): every retried entry gets a new UUID, whatever became of its failed
+        // copy (removed and logged as deleted, or missing from the re-read vault).
+        context.reserve(options.onlySourceEntries ?? [])
         context.mapReferences(of: tree, from: source, into: &self)
         let imported = context.transform(&tree, from: source)
         let group = place(tree, destination: options.destination, dedicatedName: dedicatedName, context: &context, now: now)
@@ -263,6 +266,9 @@ struct ImportContext {
         taken = target.liveUUIDs.union(target.deletedObjects.map(\.uuid))
         taken.insert(zeroUUID)
     }
+
+    /// Marks `uuids` as taken: an entry carrying one gets a new UUID.
+    mutating func reserve(_ uuids: Set<UUID>) { taken.formUnion(uuids) }
 
     /// `uuid` when no object of the vault has it, was logged as deleted or was given before; otherwise a new one.
     mutating func fresh(_ uuid: UUID) -> UUID {
