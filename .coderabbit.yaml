@@ -20,6 +20,8 @@ reviews:
   # Generated, vendored or binary files: nothing to review.
   path_filters:
     - "!.harness/**"            # vendored copy of the Belayline harness (harness-sync.sh)
+    - "!.claude/skills/**"      # vendored harness skills (every skill here comes from the harness)
+    - "!.claude/agents/**"      # vendored harness agents
     - "!**/*.png"
     - "!**/*.jpg"
     - "!**/*.svg"

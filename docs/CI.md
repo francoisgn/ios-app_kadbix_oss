@@ -10,7 +10,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
-| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR, a new push or `converted_to_draft` cancels the running jobs |
+| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push cancels the running jobs; a run on a draft payload (`converted_to_draft` included) never cancels the ready run (harness #231) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
 | Push to `beta` / `master` | nothing on GitHub: Xcode Cloud archives and ships ([RELEASE.md](RELEASE.md)) |
