@@ -6,7 +6,8 @@
 - **Issue:** #47  ·  **Depends on:** M5 (#8)
 
 > **State, 2026-12-16: not started, blocked.** The owner decided on 2026-12-15 that the App Store visuals are
-> produced when the app is close to being submitted, not while it is a draft. This file only records the input
+> produced when the app is close to being submitted, not while it is a draft (`docs/DECISIONS.md`,
+> `appstore.visuals_timing`). This file only records the input
 > gathered early: the art direction the owner chose from mock-ups, the sizes Apple asks for, and what the lot
 > will need. The other parts of the lot (icon in Icon Composer, privacy label, review notes) are untouched.
 
@@ -44,7 +45,8 @@ inside the safe area is sure to be seen.
 ### Direction chosen by the owner (2026-12-15)
 
 Three directions were mocked up; the owner kept the "night" series, and the yellow variant for both the header
-and the search results asset. Layout as data: [`design/appstore/kadbix-nuit.json`](../../design/appstore/kadbix-nuit.json).
+and the search results asset (`docs/DECISIONS.md`, `appstore.visuals_direction`; recorded first in a
+[comment on #47](https://github.com/francoisgn/ios-app_kadbix_oss/issues/47#issuecomment-7739265869)). Layout as data: [`design/appstore/kadbix-nuit.json`](../../design/appstore/kadbix-nuit.json).
 
 | Asset | Direction | Mock-up |
 |---|---|---|
@@ -56,21 +58,25 @@ and the search results asset. Layout as data: [`design/appstore/kadbix-nuit.json
 
 ### Storyboard (French set)
 
-Six of the eight images show the app in use.
+Six of the eight images show the app in use. The table gives each image's caption; the JSON holds all the
+copy, including the lines under it.
 
 | # | Role | Caption | Screen |
 |---|---|---|---|
-| 1 | Brand | Kadbix · Vos clés. Vos fichiers. | none (icon, name, tagline) |
-| 2 | Feature | Tous vos coffres | My Vaults, dark |
+| 1 | Brand | Kadbix · Vos clés. Vos fichiers. · « Vos coffres .kdbx sur iPhone et iPad. Libre, ouvert, sans compte. » | none (icon, name, tagline) |
+| 2 | Feature | Tous vos coffres · « Épinglés en tête, triés à votre façon. » | My Vaults, dark |
 | 3 | Feature | Vos fichiers restent chez vous | My Vaults with the storage place, close-up on the row |
-| 4 | Feature | Mot de passe + fichier clé | Unlock: two close-ups (password field, key file) |
+| 4 | Feature | Mot de passe + fichier clé · « Kadbix retient l’emplacement du fichier clé, jamais son contenu. » | Unlock: two close-ups (password field, key file) |
 | 5 | Feature | Copié, effacé en 1 minute | Entry detail, close-up on the copy notice |
 | 6 | Feature | 131 bits. Très fort. | Generator, close-up on the value and its strength |
 | 7 | Feature | Ou une phrase à retenir | Generator, passphrase |
-| 8 | Statement | Rien à cacher | none (open source, no account, no tracking, everything included) |
+| 8 | Statement | Rien à cacher · Code ouvert · Aucun compte · Aucun pistage · Tout est inclus | none (four claims, each with one line; icon and name) |
 
 Header and search asset: tagline "Vos clés. Vos fichiers."; the search asset adds "Gestionnaire de mots de
-passe .kdbx".
+passe .kdbx". Phones shown: My Vaults (header); generator with its close-up, and My Vaults beside it (search).
+
+"Effacé en 1 minute" states the default: a copied secret leaves the clipboard after 60 seconds unless the user
+changes the duration (`docs/DECISIONS.md`, `security.clipboard_lifetime`).
 
 ### Rules for the real set
 
@@ -80,7 +86,8 @@ passe .kdbx".
   language of the page and proofread image by image.
 - Same messages in the same order on every device; iPad and iPhone Duo sets are retaken, never stretched.
 - The mock-ups are not publishable: their captures are the 414 px wide ones of `docs/assets/screenshots/`,
-  blurry at full size, with sample data (`Root`, `Sample login`, `example.invalid`).
+  blurry at full size, with sample data (`Personal.kdbx`, `Family.kdbx`, `Work.kdbx`, `Archive 2019.kdbx`,
+  `Sample Bank`, `sample.user`).
 
 ## Intended differences
 None.
@@ -95,16 +102,19 @@ By hand, on the Mac: the captures themselves and the upload.
 
 ## Pending
 
+All of it is part of this lot and tracked by #47; `/lot-start` splits it into issues (the capture mode is app
+work of its own).
+
 | What | Why |
 |---|---|
-| A credible demo vault | Groups, entries and names that read as a real vault |
+| A credible demo vault | Groups, entries and names that read as a real vault; no folder or entry named after a third party (the mock-up's frame 3 shows "iCloud Drive › KeePass") |
 | A capture mode in the app, Debug only | Screen, appearance and scroll position chosen by a launch argument, demo data in memory |
 | Native captures at 1320 × 2868, then iPad 13" and iPhone Duo | The mock-ups reuse low-resolution captures |
 | Unlock at the default text size, passphrase generator in dark | The only unlock capture is at the largest accessibility size |
 | Rendering in this repository | The mock-ups were rendered with the owner's private tooling from the JSON above; the lot decides what the repository keeps |
 | AutoFill and Face ID in the storyboard | Not shipped yet |
 | English set | Only French captions are written |
-| Wording to check before submission | "KeePass" in an image is a third party's name; wording close to a price ("free", "no subscription") is discouraged by Apple. The storyboard avoids both |
+| Wording to check before submission | The mock-up still shows a third party's name ("KeePass", frame 3: guideline 5.2.1) and a URL ("eff.org" in the passphrase generator's footer, frame 7: Apple's asset best practices rule out website URLs). Copy close to a price is discouraged by Apple: "Libre" (frame 1), "Tout est inclus · Toutes les fonctions, pour tout le monde" (frame 8) |
 
 ## Lessons
 None yet.

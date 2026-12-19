@@ -1,5 +1,5 @@
 {
- "_doc": "Kadbix App Store visuals, direction chosen by the owner on 2026-12-15 (LOT-054, #47): 8 'night' iPhone screenshots, yellow product page header and search results asset. Layout as data: sizes, Apple's safe areas, captions, captures used, close-up areas (in pixels of the source capture). Mock-up only: the captures are the 414 px wide ones of docs/assets/screenshots; native captures replace them when the lot starts. Spec: docs/lots/LOT-054-app-store.md.",
+ "_doc": "Kadbix App Store visuals, direction chosen by the owner on 2026-12-15 (LOT-054, #47): 8 'night' iPhone screenshots, yellow product page header and search results asset. Layout as data: sizes, Apple's safe areas, captions, captures used, close-up areas (in pixels of the source capture). Mock-up only: the captures are the 414 px wide ones of docs/assets/screenshots; native captures replace them when the lot starts. Spec: docs/lots/LOT-054-app-store.md. The renderer is NOT in this repository (the owner's private tooling): `theme`, `fonts[].pkg`, the item types (`shot`: a capture, framed unless `device` is false; `loupe`: the area cx, cy, cw of a capture enlarged to w; `wall`: a seeded backdrop of random strings; `html`: a free block) and the `{icon}` / `{img:<key>}` placeholders are its vocabulary, kept here as the record of the layout.",
  "theme": "nuit",
  "fonts": [
   {
