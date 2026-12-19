@@ -26,14 +26,17 @@ struct SettingsView: View {
             Form {
                 Section {
                     // Inline: each choice is a row with a check mark, which wraps at every text size (a menu-style
-                    // value truncated at AX5 on an iPhone SE, Mac check of #199). The header shows the title; the
-                    // label stays the picker's VoiceOver name, hidden from sight only.
+                    // value truncated at AX5 on an iPhone SE, Mac check of #199). The section header shows the title
+                    // and names the rows for VoiceOver; the picker's own label is hidden so it is not shown twice.
+                    // The check mark is the only sign of the chosen mode: it takes the controls' tint (dark grey in
+                    // light mode), never the brand yellow, unreadable on a white row (docs/DECISIONS.md brand.colors).
                     Picker("Reveal Hidden Values", selection: $revealMode) {
                         Text("Show for 30 Seconds").tag(RevealMode.temporary)
                         Text("Show Until Hidden").tag(RevealMode.toggle)
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
+                    .kadbixControlTint()
                 } header: {
                     Text("Reveal Hidden Values")
                 } footer: {

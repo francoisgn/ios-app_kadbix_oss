@@ -145,13 +145,14 @@ struct DesignSystemTests {
         #expect(try Self.count(#"Text\("Words from the EFF large word list \(eff\.org, CC BY 4\.0\)\."\)"#, in: text) == 1)
     }
 
-    @Test("Settings: the reveal choices are inline rows that wrap at every text size, titled by the section header (#167)")
+    @Test("Settings: inline reveal choices that wrap, under the section header, check in the controls' tint (#167)")
     func settingsRevealInline() throws {
         // Mac check of #199 at AX5 on an iPhone SE: the menu-style value truncated ("Sho…onds"). Inline rows wrap. The
-        // header shows the title; the picker's own label is hidden from sight, not from VoiceOver (`labelsHidden`).
+        // header shows the title; the picker's own label is hidden so it is not shown twice. The check mark, the only
+        // sign of the chosen mode, takes the controls' tint, not the brand yellow (unreadable on a white row).
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
         let inline = #"Picker\("Reveal Hidden Values", selection: \$revealMode\) \{[^}]*\}\s*"#
-            + #"\.pickerStyle\(\.inline\)\s*\.labelsHidden\(\)"#
+            + #"\.pickerStyle\(\.inline\)\s*\.labelsHidden\(\)\s*\.kadbixControlTint\(\)"#
         #expect(try Self.count(inline, in: text) == 1)
         #expect(try Self.count(#"\} header: \{\s*Text\("Reveal Hidden Values"\)\s*\} footer: \{"#, in: text) == 1)
         #expect(try Self.count(#"\.pickerStyle\("#, in: text) == 1, "no other style on the picker")
