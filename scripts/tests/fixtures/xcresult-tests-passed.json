@@ -1,0 +1,28 @@
+{
+  "devices": [],
+  "testPlanConfigurations": [],
+  "testNodes": [
+    {
+      "name": "Kadbix",
+      "nodeType": "Test Plan",
+      "result": "Passed",
+      "children": [
+        {
+          "name": "KadbixTests",
+          "nodeType": "Unit test bundle",
+          "result": "Passed",
+          "children": [
+            {
+              "name": "GeneratorViewModelTests",
+              "nodeType": "Test Suite",
+              "result": "Passed",
+              "children": [
+                {"name": "passes()", "nodeType": "Test Case", "result": "Passed"}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
