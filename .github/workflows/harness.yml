@@ -19,7 +19,9 @@ on:
     - cron: "47 5 * * 1"   # weekly: settings drift, security (CVE without a commit), doc audit, if those jobs are enabled
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled, closed]   # labels: ledger check; closed: doc steward
-  issue_comment:   # merge gate: a verdict or a `/merge-override` on a PR re-runs the gate (default-branch copy only)
+  # zizmor dangerous-triggers: only the `gate` job runs on it, and merge-gate.yml checks out the default branch
+  # (never the PR's code) with persist-credentials: false; it reads the PR through the API.
+  issue_comment:   # zizmor: ignore[dangerous-triggers] -- merge gate: a verdict or `/merge-override` re-runs the gate
     types: [created, edited, deleted]
   # No `workflow_run` on CI (harness template, optional): its payload has no draft flag, so it would run the gate on
   # drafts (docs/DECISIONS.md `ci.baseline`). The `merge-gate` status may stay "pending" after CI until the next PR
