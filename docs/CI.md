@@ -10,7 +10,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
-| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push cancels the running jobs; a run on a draft payload (`converted_to_draft` included) never cancels the ready run (harness #231) |
+| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push or `converted_to_draft` cancels the running jobs; a push on a draft never cancels the ready run (harness #231) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
 | Push to `beta` / `master` | nothing on GitHub: Xcode Cloud archives and ships ([RELEASE.md](RELEASE.md)) |
@@ -32,6 +32,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
 | `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
 | `harness.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
+| `harness.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, CI, PR body lines); also re-run on a PR comment (no `workflow_run` trigger: it would run on drafts, so the status may stay pending after CI until the next comment); not a required check (#150, #169). A comment on a promotion PR re-runs it too (the comment event has no base branch): its red status there is ignored |
 | `coderabbit-trigger.yml` | Linux | posts `@coderabbitai review` (see below); not a check |
 | `intake.yml` | Linux | issue/PR opened by a non-member: labels `third-party` + `needs: review` / `status: needs-triage` |
 

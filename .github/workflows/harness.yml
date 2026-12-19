@@ -21,11 +21,9 @@ on:
     types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled, closed]   # labels: ledger check; closed: doc steward
   issue_comment:   # merge gate: a verdict or a `/merge-override` on a PR re-runs the gate (default-branch copy only)
     types: [created, edited, deleted]
-  # Merge gate: the status leaves "pending" when CI finishes instead of at the next PR comment (default-branch copy
-  # only; a fork's PR has no run to follow).
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+  # No `workflow_run` on CI (harness template, optional): its payload has no draft flag, so it would run the gate on
+  # drafts (docs/DECISIONS.md `ci.baseline`). The `merge-gate` status may stay "pending" after CI until the next PR
+  # comment or push; it is not a required check.
   workflow_dispatch:
 
 permissions: {}
@@ -73,8 +71,15 @@ jobs:
   # `/merge-override <sha> <reason>`. Not a required check yet (.github/repo-settings.json): until belayline#249 is
   # fixed it judges every run of a check, not the latest one (#169). Off: `.harness/config.json` ›
   # merge_gate.status_check: false. `develop` is the default branch: no `ref:` needed.
+  # Same scope as the CI (docs/DECISIONS.md `ci.baseline`): ready PRs to `develop` and `hotfix/*` PRs, never a draft,
+  # never a promotion (develop → beta → master). An `issue_comment` payload carries no base branch: a comment on a
+  # promotion PR still re-runs the gate (a red, non-required status; docs/CI.md).
   gate:
-    if: (github.event_name == 'pull_request' && (github.event.action != 'closed' || github.event.pull_request.merged)) || (github.event_name == 'issue_comment' && github.event.issue.pull_request) || github.event_name == 'workflow_run'
+    if: >-
+      (github.event_name == 'pull_request'
+       && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))
+       && ((github.event.action != 'closed' && !github.event.pull_request.draft) || github.event.pull_request.merged))
+      || (github.event_name == 'issue_comment' && github.event.issue.pull_request && !github.event.issue.draft)
     permissions:
       contents: read
       statuses: write
