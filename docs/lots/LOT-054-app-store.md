@@ -102,8 +102,8 @@ By hand, on the Mac: the captures themselves and the upload.
 
 ## Pending
 
-All of it is part of this lot and tracked by #47; `/lot-start` splits it into issues (the capture mode is app
-work of its own).
+All of it is part of this lot and tracked by #47; it is split into issues when the lot starts (the capture
+mode is app work of its own).
 
 | What | Why |
 |---|---|
