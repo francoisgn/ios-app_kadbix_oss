@@ -25,7 +25,7 @@ struct DatabaseImportGateTests {
         var target = try DatabaseImportTests.target().database
         let (result, verification) = try Self.run(source.database, into: &target)
         #expect(result.recycleBinEntries == [source.binned])
-        #expect(ImportSourceDeletionGate(result, verification).allowsSourceDeletion)
+        #expect(ImportSourceDeletionGate(result, verification).allowsSourceDeletion(in: target))
     }
 
     @Test("An entry skipped under .ask: no deletion, though the run itself is fully verified")
@@ -38,7 +38,7 @@ struct DatabaseImportGateTests {
         let (result, verification) = try Self.run(source.database, into: &target.database, options: options)
         try #require(result.skipped == [target.entryB])
         #expect(verification.isFullyVerified)
-        #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion)
+        #expect(!ImportSourceDeletionGate(result, verification).isWholeSourceVerified)
     }
 
     @Test("A filtered import (onlySourceEntries, some entries not chosen): no deletion")
@@ -49,7 +49,7 @@ struct DatabaseImportGateTests {
         let (result, verification) = try Self.run(source.database, into: &target, options: options)
         try #require(result.entries.count == 2)
         #expect(verification.isFullyVerified)
-        #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion)
+        #expect(!ImportSourceDeletionGate(result, verification).isWholeSourceVerified)
     }
 
     @Test("Nothing imported (no records, or only recycle bin entries): no deletion")
@@ -58,84 +58,25 @@ struct DatabaseImportGateTests {
         let none = try target.importRecords([], options: DatabaseImportTests.options, now: Self.now)
         let noneVerification = target.verifyImport(none)
         #expect(noneVerification.isFullyVerified)
-        #expect(!ImportSourceDeletionGate(none, noneVerification).allowsSourceDeletion)
+        #expect(!ImportSourceDeletionGate(none, noneVerification).isWholeSourceVerified)
 
         var source = try DatabaseImportTests.source()
         source.database.root.entries = []
         source.database.root.groups.removeFirst()
         let (result, verification) = try Self.run(source.database, into: &target)
         try #require(result.entries.isEmpty && result.recycleBinEntries == [source.binned])
-        #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion)
-    }
-
-    /// A KDBX import whose entry "top" failed verification (tampered on the re-read vault).
-    struct FailedKDBX {
-        let source: DatabaseImportTests.Source
-        var vault: Database
-        let result: ImportResult
-        let verification: ImportVerification
-    }
-
-    static func failedKDBX() throws -> FailedKDBX {
-        let source = try DatabaseImportTests.source()
-        var target = try DatabaseImportTests.target().database
-        let result = try target.importEntries(from: source.database, options: DatabaseImportTests.options, now: now)
-        var vault = try reread(target)
-        var top = try #require(vault.entry(result.entries[0].uuid))
-        top.fields[1].value = .secret("tampered")
-        vault.replaceForTest(top)
-        return FailedKDBX(source: source, vault: vault, result: result, verification: vault.verifyImport(result))
-    }
-
-    /// Removes the failed copies and retries them from `source` (default: the first run's), saved and verified.
-    static func retry(
-        _ failed: inout FailedKDBX, from source: Database? = nil
-    ) throws -> (ImportResult, ImportVerification) {
-        let toRetry = failed.vault.removeFailedImports(failed.verification, now: now)
-        let options = ImportOptions(destination: .group(failed.result.group), onlySourceEntries: Set(toRetry))
-        return try run(source ?? failed.source.database, into: &failed.vault, options: options)
-    }
-
-    /// A flat import of "one", "two" whose record 1 failed verification, its copy removed.
-    struct FailedFlat {
-        let records: [FlatRecord]
-        var vault: Database
-        let result: ImportResult
-        let verification: ImportVerification
-    }
-
-    static func failedFlat() throws -> FailedFlat {
-        var target = try DatabaseImportTests.target().database
-        let records = [
-            FlatRecord(fields: [EntryField(key: "Title", value: .plain("one"))]),
-            FlatRecord(fields: [EntryField(key: "Title", value: .plain("two"))])
-        ]
-        let result = try target.importRecords(records, options: DatabaseImportTests.options, now: now)
-        var vault = try reread(target)
-        var two = try #require(vault.entry(result.entries[1].uuid))
-        two.fields[0].value = .plain("altered")
-        vault.replaceForTest(two)
-        let verification = vault.verifyImport(result)
-        vault.removeFailedImports(verification, now: now)
-        return FailedFlat(records: records, vault: vault, result: result, verification: verification)
-    }
-
-    /// Imports `records` into a scratch copy of the vault, verified there: a retry for a guard to reject.
-    static func flatRun(_ records: [FlatRecord], into vault: Database, group: UUID) throws -> (ImportResult, ImportVerification) {
-        var scratch = vault
-        let result = try scratch.importRecords(records, options: .init(destination: .group(group)), now: now)
-        return (result, scratch.verifyImport(result))
+        #expect(!ImportSourceDeletionGate(result, verification).isWholeSourceVerified)
     }
 
     @Test("A failed entry blocks deletion; the retry that verifies it opens it for the whole import")
     func retryCompletes() throws {
         var failed = try Self.failedKDBX()
         var gate = ImportSourceDeletionGate(failed.result, failed.verification)
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
         let (retry, verification) = try Self.retry(&failed)
         try #require(retry.entries.map(\.sourceUUID) == [failed.source.top])
         gate.addRetry(retry, verification)
-        #expect(gate.allowsSourceDeletion)
+        #expect(gate.allowsSourceDeletion(in: failed.vault))
     }
 
     @Test("A retry that fails again keeps deletion closed")
@@ -145,7 +86,7 @@ struct DatabaseImportGateTests {
         let (retry, _) = try Self.retry(&failed)
         gate.addRetry(retry, ImportVerification(items: [ImportVerification.Item(
             sourceUUID: failed.source.top, uuid: retry.entries[0].uuid, check: .mismatch([.strings]))], imported: retry.entries))
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
     }
 
     @Test("An entry verified, then imported again and failed: deletion closes again")
@@ -154,19 +95,19 @@ struct DatabaseImportGateTests {
         var target = try DatabaseImportTests.target().database
         let (result, verification) = try Self.run(source.database, into: &target)
         var gate = ImportSourceDeletionGate(result, verification)
-        try #require(gate.allowsSourceDeletion)
+        try #require(gate.allowsSourceDeletion(in: target))
         let options = ImportOptions(destination: .group(result.group), onlySourceEntries: [source.top])
         let retry = try target.importEntries(from: source.database, options: options, now: Self.now)
         gate.addRetry(retry, ImportVerification(items: [ImportVerification.Item(
             sourceUUID: source.top, uuid: retry.entries[0].uuid, check: .missing)], imported: retry.entries))
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
     }
 
     @Test("Flat records: a retry of the failed record, mapped to its index in the first run, opens deletion")
     func flatRetry() throws {
         var failed = try Self.failedFlat()
         var gate = ImportSourceDeletionGate(failed.result, failed.verification)
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
         let retry = try failed.vault.importRecords([failed.records[1]], options: .init(destination: .group(failed.result.group)),
                                                    now: Self.now)
         failed.vault = try Self.reread(failed.vault)
@@ -174,9 +115,9 @@ struct DatabaseImportGateTests {
         try #require(verification.isFullyVerified)
         var unmapped = gate
         unmapped.addRetry(retry, verification)
-        #expect(!unmapped.allowsSourceDeletion)
+        #expect(!unmapped.isWholeSourceVerified)
         gate.addRetry(retry, verification, recordIndices: [1])
-        #expect(gate.allowsSourceDeletion)
+        #expect(gate.allowsSourceDeletion(in: failed.vault))
     }
 
     @Test("Flat retry rejected for good (a valid retry after it stays closed)", arguments: [
@@ -192,11 +133,11 @@ struct DatabaseImportGateTests {
         let (bad, badVerification) = try Self.flatRun(retried.map { failed.records[$0] }, into: failed.vault, group: failed.result.group)
         try #require(badVerification.isFullyVerified)
         gate.addRetry(bad, badVerification, recordIndices: indices)
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
         let retry = try failed.vault.importRecords([failed.records[1]], options: .init(destination: .group(failed.result.group)),
                                                    now: Self.now)
         gate.addRetry(retry, failed.vault.verifyImport(retry), recordIndices: [1])
-        #expect(!gate.allowsSourceDeletion)
+        #expect(!gate.isWholeSourceVerified)
     }
 
     @Test("KDBX retry rejected for good: same UUIDs with another content (#258 review finding 2), or another source")
@@ -213,10 +154,10 @@ struct DatabaseImportGateTests {
             let (bad, badVerification) = try Self.retry(&scratch, from: other)
             try #require(badVerification.isFullyVerified)
             gate.addRetry(bad, badVerification)
-            #expect(!gate.allowsSourceDeletion, "content changed: \(changed)")
+            #expect(!gate.isWholeSourceVerified, "content changed: \(changed)")
             let (retry, verification) = try Self.retry(&failed)
             gate.addRetry(retry, verification)
-            #expect(!gate.allowsSourceDeletion, "content changed: \(changed)")
+            #expect(!gate.isWholeSourceVerified, "content changed: \(changed)")
         }
     }
 
@@ -226,7 +167,7 @@ struct DatabaseImportGateTests {
         let other = try DatabaseImportTests.source()
         var target = try DatabaseImportTests.target().database
         let (otherResult, otherVerification) = try Self.run(other.database, into: &target)
-        #expect(!ImportSourceDeletionGate(otherResult, failed.verification).allowsSourceDeletion)
+        #expect(!ImportSourceDeletionGate(otherResult, failed.verification).isWholeSourceVerified)
 
         var foreign = ImportSourceDeletionGate(failed.result, failed.verification)
         foreign.addRetry(failed.result, otherVerification)
@@ -242,9 +183,9 @@ struct DatabaseImportGateTests {
             items: failed.verification.items.map { .init(sourceUUID: UUID(), uuid: $0.uuid, check: .verified) },
             imported: failed.result.entries))
         for var gate in [foreign, mapped, otherCopy, otherEntry] {
-            #expect(!gate.allowsSourceDeletion)
+            #expect(!gate.isWholeSourceVerified)
             gate.addRetry(retry, verification)
-            #expect(!gate.allowsSourceDeletion)
+            #expect(!gate.isWholeSourceVerified)
         }
     }
 
@@ -258,13 +199,13 @@ struct DatabaseImportGateTests {
         let reread = try Self.reread(target)
         let allVerified = reread.verifyImport(result)
         try #require(allVerified.isFullyVerified)
-        #expect(ImportSourceDeletionGate(result, allVerified).allowsSourceDeletion)
+        #expect(ImportSourceDeletionGate(result, allVerified).allowsSourceDeletion(in: reread))
 
         // The second copy left out of the run: every imported entry verified, yet not the whole source.
         let partial = ImportResult(group: result.group, entries: Array(result.entries.prefix(2)), skipped: [],
                                    recycleBinEntries: result.recycleBinEntries, sourceItems: result.sourceItems)
         let partialVerification = ImportVerification(items: Array(allVerified.items.prefix(2)), imported: partial.entries)
-        #expect(!ImportSourceDeletionGate(partial, partialVerification).allowsSourceDeletion)
+        #expect(!ImportSourceDeletionGate(partial, partialVerification).isWholeSourceVerified)
 
         // Either copy failed, the other verified (#258 re-check N1: every copy counts, not the last one).
         for (failedCopy, checks) in [(2, [ImportCheck.verified, .verified, .mismatch([.strings])]),
@@ -275,7 +216,75 @@ struct DatabaseImportGateTests {
             vault.replaceForTest(copy)
             let verification = vault.verifyImport(result)
             try #require(verification.items.map(\.check) == checks)
-            #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion, "failed copy \(failedCopy)")
+            #expect(!ImportSourceDeletionGate(result, verification).isWholeSourceVerified, "failed copy \(failedCopy)")
+            // Both copies verified, then either one changed in the final vault: every copy is checked again.
+            #expect(!ImportSourceDeletionGate(result, allVerified).allowsSourceDeletion(in: vault), "changed copy \(failedCopy)")
         }
+    }
+
+    @Test("A verification of another import with the same UUIDs but other contents is rejected (#258 CodeRabbit)")
+    func verificationBoundToContents() throws {
+        let source = try DatabaseImportTests.source()
+        var changed = source.database
+        changed.root.entries[0].fields[1].value = .secret("another password")
+        let base = try DatabaseImportTests.target().database
+        var vaultA = base
+        var vaultB = base
+        let (resultA, _) = try Self.run(source.database, into: &vaultA)
+        let (resultB, verificationB) = try Self.run(changed, into: &vaultB)
+        try #require(resultA.entries.map(\.uuid) == resultB.entries.map(\.uuid))
+        try #require(resultA.entries.map(\.sourceUUID) == resultB.entries.map(\.sourceUUID))
+        try #require(verificationB.isFullyVerified)
+        #expect(!ImportSourceDeletionGate(resultA, verificationB).isWholeSourceVerified)
+    }
+
+    @Test("Decided on the final vault: a copy verified in the first run, removed or changed later, closes it (#258 CodeRabbit)")
+    func finalVault() throws {
+        for removed in [true, false] {
+            var failed = try Self.failedKDBX()
+            var gate = ImportSourceDeletionGate(failed.result, failed.verification)
+            // Between the runs: the first run's verified copy of "inA" is removed or changed.
+            let inA = failed.result.entries[1].uuid
+            if removed {
+                let location = try #require(TreeIndex(failed.vault.root).entryLocation(inA))
+                _ = Database.modify(&failed.vault.root, path: location.group[...]) { $0.entries.remove(at: location.index) }
+            } else {
+                var entry = try #require(failed.vault.entry(inA))
+                entry.fields[1].value = .secret("changed between runs")
+                failed.vault.replaceForTest(entry)
+            }
+            let (retry, verification) = try Self.retry(&failed)
+            try #require(verification.isFullyVerified)
+            gate.addRetry(retry, verification)
+            #expect(gate.isWholeSourceVerified, "removed: \(removed)")
+            #expect(!gate.allowsSourceDeletion(in: failed.vault), "removed: \(removed)")
+        }
+        // After the last verification: a change in the final vault closes it too.
+        let source = try DatabaseImportTests.source()
+        var target = try DatabaseImportTests.target().database
+        let (result, verification) = try Self.run(source.database, into: &target)
+        let gate = ImportSourceDeletionGate(result, verification)
+        try #require(gate.allowsSourceDeletion(in: target))
+        var top = try #require(target.entry(result.entries[0].uuid))
+        top.fields[1].value = .secret("changed after")
+        target.replaceForTest(top)
+        #expect(!gate.allowsSourceDeletion(in: target))
+
+        // A credited copy moved to the vault's recycle bin (#258 counter-check).
+        let tree = try DatabaseImportTests.target()
+        var restored = tree.database
+        let (again, againVerification) = try Self.run(source.database, into: &restored)
+        let againGate = ImportSourceDeletionGate(again, againVerification)
+        try #require(againGate.allowsSourceDeletion(in: restored))
+        // Deleting a vault entry of its own creates the bin; "inA" is then moved into it as it is (times kept, so it
+        // still verifies, as after a move by another client).
+        try restored.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
+        let bin = try #require(restored.meta.recycleBinUUID)
+        let location = try #require(TreeIndex(restored.root).entryLocation(again.entries[1].uuid))
+        let moved = Database.modify(&restored.root, path: location.group[...]) { $0.entries.remove(at: location.index) }
+        let binPath = try #require(TreeIndex(restored.root).groupPath(bin))
+        Database.modify(&restored.root, path: binPath[...]) { $0.entries.append(moved) }
+        try #require(restored.importCheck(again.entries[1]) == .verified)
+        #expect(!againGate.allowsSourceDeletion(in: restored))
     }
 }

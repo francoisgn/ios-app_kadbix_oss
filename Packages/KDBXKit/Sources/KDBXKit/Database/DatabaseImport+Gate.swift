@@ -22,18 +22,20 @@ struct ImportSourceItem: Hashable, Sendable {
 /// Whether the app may offer to delete an import's source: true only when every entry of the source (its recycle bin
 /// aside) is verified in the vault, across the first run and its retries. Built from the first run, fed with each
 /// retry in order, each with its verification on the vault read back after the save (`Database.verifyImport`, ADR
-/// 0004): the engine cannot tell a verification of the unsaved vault, and the gate knows only the verifications it is
-/// given (a change to the vault after the last one is not seen). It fails closed for good on a run that does not fit:
-/// a verification of another run, a retry of another source (UUIDs or contents), or a flat retry whose records do not
-/// map to the first run's. Unlike `ImportVerification.isFullyVerified` (one run, the entries it imported), it is
-/// false when an entry was skipped, not chosen (`onlySourceEntries`), or when the source has no entry to import.
+/// 0004); the decision is taken on the final vault read back (`allowsSourceDeletion(in:)`), where every credited copy
+/// is checked again, so a copy removed or changed between runs, or after the last verification, closes it. It fails
+/// closed for good on a run that does not fit: a verification of another run (entries, UUIDs or expected contents), a
+/// retry of another source (UUIDs or contents), or a flat retry whose records do not map to the first run's. Unlike
+/// `ImportVerification.isFullyVerified` (one run, the entries it imported), it is false when an entry was skipped, not
+/// chosen (`onlySourceEntries`), or when the source has no entry to import.
 public struct ImportSourceDeletionGate: Sendable {
     /// The whole source of the first run, in document order (a UUID repeated in the source appears as often, G4).
     private let source: [ImportSourceItem]
     /// The contents of the source entries that carry each key, sorted.
     private let required: [ImportSourceKey: [[UInt8]]]
-    /// The keys whose entries were all imported and verified in the latest run that imported any of them.
-    private var verified: Set<ImportSourceKey> = []
+    /// The keys whose entries were all imported and verified in the latest run that imported any of them, with the
+    /// vault copies of that run (checked again on the final vault).
+    private var verified: [ImportSourceKey: [ImportedEntry]] = [:]
     /// False once a run did not fit the first one.
     private var consistent = true
 
@@ -44,8 +46,17 @@ public struct ImportSourceDeletionGate: Sendable {
         record(result, verification, keys: result.entries.map(\.key))
     }
 
-    /// True when every source entry is verified in the vault: the app may offer to delete the source.
-    public var allowsSourceDeletion: Bool { consistent && !required.isEmpty && verified.count == required.count }
+    /// True when every source entry was verified by the runs given and every credited copy still verifies in
+    /// `finalVault`, the vault read back after the last save (ADR 0004), outside its recycle bin (a binned copy is
+    /// deleted, as the source's own bin is): the app may offer to delete the source.
+    public func allowsSourceDeletion(in finalVault: Database) -> Bool {
+        guard isWholeSourceVerified else { return false }
+        let binned = finalVault.binnedEntryUUIDs
+        return verified.values.joined().allSatisfy { !binned.contains($0.uuid) && finalVault.importCheck($0) == .verified }
+    }
+
+    /// True when every source entry was verified by the runs given, before the final check on the vault.
+    var isWholeSourceVerified: Bool { consistent && !required.isEmpty && verified.count == required.count }
 
     /// Adds a retry of the same whole source: a KDBX source with `ImportOptions.onlySourceEntries`, or every flat record
     /// passed again. A retry of some flat records goes through `addRetry(_:_:recordIndices:)`.
@@ -75,16 +86,14 @@ public struct ImportSourceDeletionGate: Sendable {
     private mutating func record(_ result: ImportResult, _ verification: ImportVerification, keys: [ImportSourceKey]) {
         guard Self.belongs(verification, to: result) else { return consistent = false }
         var allVerified: [ImportSourceKey: Bool] = [:]
-        for (key, item) in zip(keys, verification.items) {
+        var copies: [ImportSourceKey: [ImportedEntry]] = [:]
+        for (key, (item, imported)) in zip(keys, zip(verification.items, result.entries)) {
             allVerified[key] = (allVerified[key] ?? true) && item.check == .verified
+            copies[key, default: []].append(imported)
         }
         let imported = Self.contents(zip(keys, result.entries).map { ImportSourceItem(key: $0, content: $1.content) })
         for (key, contents) in imported {
-            if allVerified[key] == true && required[key] == contents {
-                verified.insert(key)
-            } else {
-                verified.remove(key)
-            }
+            verified[key] = allVerified[key] == true && required[key] == contents ? copies[key] : nil
         }
     }
 
@@ -93,12 +102,24 @@ public struct ImportSourceDeletionGate: Sendable {
             .mapValues { $0.sorted { $0.lexicographicallyPrecedes($1) } }
     }
 
-    /// True when `verification` checked exactly `result`'s imported entries, in order.
+    /// True when `verification` checked exactly `result`'s imported entries, in order, against the same expected
+    /// contents: two KDBX imports of sources with the same UUIDs can give the same vault UUIDs (a flat import's UUIDs
+    /// are new at each run). `verifyImport` builds each item from the entry it checked.
     private static func belongs(_ verification: ImportVerification, to result: ImportResult) -> Bool {
-        verification.items.count == result.entries.count
-            && zip(verification.items, result.entries).allSatisfy { item, imported in
-                item.uuid == imported.uuid && item.sourceUUID == imported.sourceUUID
+        verification.items.count == result.entries.count && verification.imported.count == result.entries.count
+            && zip(verification.items, zip(verification.imported, result.entries)).allSatisfy { item, pair in
+                item.uuid == pair.1.uuid && item.sourceUUID == pair.1.sourceUUID && pair.0.content == pair.1.content
             }
+    }
+}
+
+extension Database {
+    /// The UUIDs of the entries in the recycle bin, at any depth (G24).
+    var binnedEntryUUIDs: Set<UUID> {
+        guard let bin = binUUID(TreeIndex(root)), let group = group(bin) else { return [] }
+        var uuids = Set<UUID>()
+        Self.forEachGroup(group) { uuids.formUnion($0.entries.map(\.uuid)) }
+        return uuids
     }
 }
 
