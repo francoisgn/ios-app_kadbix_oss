@@ -60,6 +60,11 @@ public enum DatabaseImportError: Error, Sendable, Equatable {
     case unresolvedConflicts([ImportConflict])
     /// `.group` names no group of the vault.
     case unknownGroup(UUID)
+    /// `ImportOptions.selection` holds these UUIDs (sorted by `uuidString`), which name no group or entry of the source
+    /// outside its recycle bin (#159).
+    case unknownSelection([UUID])
+    /// `ImportOptions.selection` is empty: nothing chosen, nothing imported (#159).
+    case emptySelection
 }
 
 /// How to import.
@@ -75,6 +80,11 @@ public struct ImportOptions: Sendable {
     public var sourceIdentity: String?
     /// The vault file's identity, in the same terms as `sourceIdentity`.
     public var targetIdentity: String?
+    /// When set, the user's choice (#159): source entries and groups by UUID, a group with its whole subtree (empty
+    /// groups included), each chosen entry with the groups on its way. The UUID policy applies as without a selection
+    /// (an entry keeps its UUID unless the vault has it). Nil: the whole source. With `onlySourceEntries` (a retry of
+    /// a selected import), only the entries both name are imported. KDBX sources only (`importRecords` ignores it).
+    public var selection: Set<UUID>?
     /// When set, only the source entries with these UUIDs are imported, with the groups on their way: a retry of the
     /// entries a verification failed (#185 decision of 2026-12-19), each under a new UUID (import.retry_uuid). For flat
     /// records, pass the records to retry instead.
@@ -84,8 +94,9 @@ public struct ImportOptions: Sendable {
     public init(
         destination: ImportDestination, uuidPolicy: ImportUUIDPolicy = .keepBoth,
         resolutions: [UUID: ImportConflictResolution] = [:], sourceIdentity: String? = nil, targetIdentity: String? = nil,
-        onlySourceEntries: Set<UUID>? = nil
+        selection: Set<UUID>? = nil, onlySourceEntries: Set<UUID>? = nil
     ) {
+        self.selection = selection
         self.onlySourceEntries = onlySourceEntries
         self.destination = destination
         self.uuidPolicy = uuidPolicy

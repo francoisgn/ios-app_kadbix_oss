@@ -5,9 +5,10 @@ import Foundation
 // tree, and a history item's own history, can be as deep as the file allows (see `Database.modify`).
 extension Database {
     /// The source entries whose UUID a group or an entry of this vault already has, in source order, each UUID once
-    /// (recycle bin aside): what `ImportUUIDPolicy.ask` asks about.
-    public func importConflicts(from source: Database) -> [ImportConflict] {
-        conflicts(with: ImportSourceTree(source, only: nil).entries.map(\.entry), from: source)
+    /// (recycle bin aside), among the `selection` when one is given (`ImportOptions.selection`): what
+    /// `ImportUUIDPolicy.ask` asks about.
+    public func importConflicts(from source: Database, selection: Set<UUID>? = nil) -> [ImportConflict] {
+        conflicts(with: ImportSourceTree(source, only: nil, selection: selection).entries.map(\.entry), from: source)
     }
 
     /// Imports `source`'s groups and entries (its recycle bin aside) by `options`. Times, attachments (re-indexed in
@@ -19,7 +20,8 @@ extension Database {
     ) throws(DatabaseImportError) -> ImportResult {
         if let sourceID = options.sourceIdentity, sourceID == options.targetIdentity { throw .sameFile }
         if options.uuidPolicy == .merge { throw .mergeUnavailable }
-        var tree = ImportSourceTree(source, only: options.onlySourceEntries)
+        var tree = ImportSourceTree(source, only: options.onlySourceEntries, selection: options.selection)
+        try tree.check(options.selection)
         let dedicatedName: String?
         switch options.destination {
         case .dedicatedGroup(let name):
@@ -203,82 +205,6 @@ extension Database {
             }
             pending += matched.reversed()
         }
-    }
-}
-
-/// The source as the import sees it: its groups in document order (pre-order), each with the entries to import,
-/// the recycle bin's subtree left out; then transformed and assembled into groups.
-struct ImportSourceTree {
-    struct Node {
-        /// The group's own fields; `entries` and `groups` empty.
-        var group: Group
-        var entries: [Entry]
-        let parent: Int?
-    }
-
-    var nodes: [Node] = []
-    /// Every source entry to import, in document order, with its node.
-    var entries: [(entry: Entry, node: Int)] {
-        get { nodes.indices.flatMap { node in nodes[node].entries.map { (entry: $0, node: node) } } }
-        set {
-            for node in nodes.indices { nodes[node].entries = [] }
-            for item in newValue { nodes[item.node].entries.append(item.entry) }
-        }
-    }
-    /// The entries of the source's recycle bin, at any depth: not imported.
-    var binEntries: [UUID] = []
-    /// Every source entry outside the recycle bin, in document order, before the `only` filter.
-    var sourceEntries: [Entry] = []
-    /// Nodes that hold, or have below them, an entry to import; all of them without a filter.
-    private var kept: [Bool] = []
-
-    init(_ source: Database, only: Set<UUID>?) {
-        let bin = source.binUUID(TreeIndex(source.root))
-        var pending: [(group: Group, parent: Int?)] = [(source.root, nil)]
-        while let (group, parent) = pending.popLast() {
-            if parent != nil, group.uuid == bin {
-                Database.forEachGroup(group) { binEntries += $0.entries.map(\.uuid) }
-                continue
-            }
-            var own = group
-            own.entries = []
-            own.groups = []
-            sourceEntries += group.entries
-            let entries = only.map { only in group.entries.filter { only.contains($0.uuid) } } ?? group.entries
-            nodes.append(Node(group: own, entries: entries, parent: parent))
-            pending += group.groups.reversed().map { ($0, nodes.count - 1) }
-        }
-        kept = nodes.map { _ in only == nil }
-        if only != nil {
-            for node in nodes.indices.reversed() where kept[node] || !nodes[node].entries.isEmpty {
-                kept[node] = true
-                if let parent = nodes[node].parent { kept[parent] = true }
-            }
-        }
-    }
-
-    /// The kept child nodes of a node, in document order.
-    func children(of node: Int) -> [Int] {
-        // Children follow their parent in pre-order; a linear scan per call is enough for the few calls per node.
-        nodes.indices.filter { nodes[$0].parent == node && kept[$0] }
-    }
-
-    /// The node as a group holding its kept subtree, built bottom-up without recursion.
-    func assembled(_ top: Int) -> Group {
-        var built: [Int: Group] = [:]
-        var order: [Int] = []
-        var pending = [top]
-        while let node = pending.popLast() {
-            order.append(node)
-            pending += children(of: node)
-        }
-        for node in order.reversed() {
-            var group = nodes[node].group
-            group.entries = nodes[node].entries
-            group.groups = children(of: node).compactMap { built.removeValue(forKey: $0) }
-            built[node] = group
-        }
-        return built[top] ?? nodes[top].group
     }
 }
 
