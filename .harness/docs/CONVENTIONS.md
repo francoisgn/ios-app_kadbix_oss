@@ -57,10 +57,17 @@ Detail and promotions: [BRANCHING-RELEASE](BRANCHING-RELEASE.md).
   / `missing` per line: draft, mergeable, CI green on the head, adversarial APPROVED naming the head (only a verdict
   or a report whose author has `merge_gate.verdict_permission`, default write, counts), open threads,
   `Open questions` of the report, `merge_gate` labels, body lines; with batches on, a slice needs no adversarial
-  verdict and a batch PR no open slice, §Batches). Merge only on "may merge", **with the head sha it
+  verdict and a batch PR no open slice, §Batches). CI green judges the latest run of each check (app and job name, #249): **give
+  each job that runs on PRs a unique name** across workflows; two runs of one name from different workflow runs that
+  overlap in time are both judged, and otherwise the later one decides. Merge only on "may merge", **with the head sha it
   prints** as the expected head (`gh pr merge <pr> --match-head-commit <sha>`); "could not check" (exit 2) is never a
   go. After an APPROVED, a merge of the base and declared `nits:` commits keep the approval ([REVIEW-ROUNDS](REVIEW-ROUNDS.md),
-  re-check after an approval). **Operator override** (#233): the operator may always merge past the gate, and the
+  re-check after an approval). Without GraphQL (sandboxed cloud sessions), the gate reads the review threads from REST
+  (answered when the PR's author opened it or replied in it, not resolved; a security thread stays open) and prints
+  the REST merge call (`gh api -X PUT repos/<o>/<r>/pulls/<n>/merge -f merge_method=<method> -f sha=<head>`, the
+  method from `merge_gate.merge_method`, the project's: merge, squash or rebase; unset, `MERGE_METHOD` to replace).
+  Known limit of that fallback: a thread still counts as answered after the reviewer writes again ("still broken"), when
+  the author opened it, or when "security" appears only in a reply. **Operator override** (#233): the operator may always merge past the gate, and the
   override is always annotated: a PR comment whose first line is `/merge-override <sha> <reason>` (reason
   mandatory; `merge_gate.override_permission`, default admin) turns the gate's answer into "may merge" for that head,
   the missing lines staying on record; the sha is required (the gate prints it), so an override never moves to another

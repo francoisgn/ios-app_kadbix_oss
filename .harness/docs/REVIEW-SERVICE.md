@@ -87,7 +87,7 @@ those of `anthropics/claude-code-action`
      pull-requests: write
      issues: read
      id-token: write
-   uses: francoisgn/belayline-agentic-harness/.github/workflows/ai-review.yml@v0.11.0   # or later
+   uses: francoisgn/belayline-agentic-harness/.github/workflows/ai-review.yml@v1.0.0   # or later
    with:
      anthropic_federation_rule_id: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
      anthropic_organization_id: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
@@ -143,7 +143,9 @@ operator to post it, as before.
 - Reviews: the Free plan allows "1 (Summary only)" PR review per hour per developer, and "150" files per review
   ([plans, Rate limits](https://docs.coderabbit.ai/management/plans#rate-limits)); review limits are "enforced per
   developer over rolling time windows". A rate-limited push gets a comment and a passing check "Review rate limited"
-  ([rate limits](https://docs.coderabbit.ai/management/rate-limits)).
+  ([rate limits](https://docs.coderabbit.ai/management/rate-limits)). Its review footers say the same (about 1 review
+  per hour): the allowance, like the chat-message limit, is shared by all repositories of the same owner/account, and
+  a request over it is dropped, not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives.
 - Chat: "CodeRabbit limits how many chat messages each person can send in an hour", the number "comes from the plan of
   the organization or account that owns the repository", the window is fixed, one hour, and about 20 messages in
   10 seconds in one repository pause chat there for about a minute
@@ -155,9 +157,10 @@ operator to post it, as before.
   thread, a lever not tested here.
 - Automatic reviews: "For public repositories with less than 10 stars, CodeRabbit requires reviews to be triggered
   manually" (plans page): `coderabbit.agent_requests_review` must be on, or the operator posts `@coderabbitai review`.
-  The harness's own repository posts it from `.github/workflows/coderabbit-trigger.yml`, once per ready PR, with the
-  owner's token (secret `CODERABBIT_TRIGGER_TOKEN`, "Pull requests: write"; CodeRabbit ignores `github-actions[bot]`,
-  tested on #252); the opt-in workflow for projects is still to do (#251).
+  The harness's own repository posts it from `.github/workflows/coderabbit-trigger.yml`, once per ready PR, with a
+  user's token, not `GITHUB_TOKEN` (CodeRabbit ignores `github-actions[bot]`, tested on #252): secret
+  `CODERABBIT_TRIGGER_TOKEN`, a fine-grained PAT limited to the repositories that use the trigger ("Pull requests:
+  read and write" only); the opt-in workflow for projects is still to do (#251).
 - Consequence for the rounds: batch the replies on CodeRabbit threads ([REVIEW-ROUNDS](REVIEW-ROUNDS.md) §CodeRabbit
   threads), and the seeded `path_filters` exclude the vendored harness (`.harness/**`, `.claude/skills/**`,
   `.claude/agents/**`) so a PR that updates it stays under the file cap; the project's own skills and agents there are
