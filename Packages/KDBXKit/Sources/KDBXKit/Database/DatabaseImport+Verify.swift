@@ -32,8 +32,9 @@ public struct ImportVerification: Sendable {
     /// What each item was checked against, in the same order: `removeFailedImports` checks again before removing.
     let imported: [ImportedEntry]
 
-    /// True when every imported entry is verified. Entries the import left in the source (`ImportResult.skipped`,
-    /// `recycleBinEntries`) are not part of it: the caller says so before proposing to delete the source.
+    /// True when every entry this run imported is verified: the outcome of one run. Not the gate for offering to delete
+    /// the source (`ImportSourceDeletionGate`): it is true too when the run skipped entries (`ImportResult.skipped`),
+    /// imported a subset (`onlySourceEntries`) or imported nothing.
     public var isFullyVerified: Bool { items.allSatisfy { $0.check == .verified } }
 }
 
@@ -47,11 +48,12 @@ extension Database {
     /// Verifies `result` on this database, the vault read back after the import was saved (ADR 0004).
     public func verifyImport(_ result: ImportResult) -> ImportVerification {
         ImportVerification(items: result.entries.map { imported in
-            ImportVerification.Item(sourceUUID: imported.sourceUUID, uuid: imported.uuid, check: check(imported))
+            ImportVerification.Item(sourceUUID: imported.sourceUUID, uuid: imported.uuid, check: importCheck(imported))
         }, imported: result.entries)
     }
 
-    private func check(_ imported: ImportedEntry) -> ImportCheck {
+    /// The verification of one imported entry on this database.
+    func importCheck(_ imported: ImportedEntry) -> ImportCheck {
         guard let entry = firstEntry(imported.uuid) else { return .missing }
         if let flat = imported.flat {
             return Self.flatDigest(of: entry.fields, keys: flat.keys) == flat.digest ? .verified : .mismatch([.strings])
@@ -75,7 +77,7 @@ extension Database {
         for (item, imported) in zip(verification.items, verification.imported) where item.check != .verified {
             // Decided on the vault as it is now: verified stays and is not retried; gone is retried; still mismatched
             // is removed and retried, unless the copy was missing at verification (the object there is not ours).
-            switch check(imported) {
+            switch importCheck(imported) {
             case .verified:
                 continue
             case .missing:
