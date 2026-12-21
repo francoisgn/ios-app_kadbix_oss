@@ -21,7 +21,7 @@
   <tr>
     <td align="right"><sub><b>BUILD &amp; SECURITY</b></sub></td>
     <td>
-      <a href=".github/workflows/ci.yml"><img src="https://github.com/francoisgn/ios-app_kadbix_oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+      <a href="https://github.com/francoisgn/ios-app_kadbix_oss/actions/workflows/ci.yml"><img src="https://github.com/francoisgn/ios-app_kadbix_oss/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
       <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/francoisgn/ios-app_kadbix_oss?label=CodeRabbit%20reviews&amp;labelColor=171717&amp;color=FF570A" alt="CodeRabbit reviews"></a>
       <a href="https://github.com/francoisgn/belayline-agentic-harness"><img src="https://img.shields.io/badge/harness-Belayline-111111" alt="Belayline harness"></a>
     </td>
@@ -91,7 +91,7 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 | Part | Role |
 |---|---|
 | SwiftUI app | unlock, browse, search, edit, settings; uses `KDBXKit` and the storage layer |
-| AutoFill extension | fills passwords, one-time codes and passkeys; reuses the same storage and engine code |
+| AutoFill extension | planned (M4): will fill passwords, one-time codes and passkeys from the same storage and engine code; today it cancels every request |
 | Storage layer | reads and writes the vault through the Files app providers (bookmarks, coordination), merges conflicts |
 | `KDBXKit` (Swift package) | format, crypto and model; implements the official specs, uses Apple frameworks on device |
 
@@ -143,7 +143,7 @@ scripts/            — local-check.sh (what CI runs on Linux) and xcresult help
 tooling/            — offline Excalidraw diagram export
 ruff.toml           — Ruff rules for the Python fixture generators
 AGENTS.md           — rules for every coding agent working here
-CLAUDE.md           — entry point for Claude Code, imports AGENTS.md
+CLAUDE.md           — entry point for Claude Code, links to AGENTS.md
 CONTRIBUTING.md     — how to contribute (issue, claim, test first, draft PR, review)
 CODE_OF_CONDUCT.md  — community rules
 SECURITY.md         — how to report a security problem
