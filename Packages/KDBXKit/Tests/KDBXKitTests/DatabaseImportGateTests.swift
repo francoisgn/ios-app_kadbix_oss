@@ -233,7 +233,15 @@ struct DatabaseImportGateTests {
         var mapped = ImportSourceDeletionGate(failed.result, failed.verification)
         mapped.addRetry(failed.result, failed.verification, recordIndices: [0, 1, 2])
         let (retry, verification) = try Self.retry(&failed)
-        for var gate in [foreign, mapped] {
+        // A verification of the same source entries under another vault UUID, or of another source entry at the
+        // same vault UUID (#258 re-check N2).
+        let otherCopy = ImportSourceDeletionGate(failed.result, ImportVerification(
+            items: failed.verification.items.map { .init(sourceUUID: $0.sourceUUID, uuid: UUID(), check: .verified) },
+            imported: failed.result.entries))
+        let otherEntry = ImportSourceDeletionGate(failed.result, ImportVerification(
+            items: failed.verification.items.map { .init(sourceUUID: UUID(), uuid: $0.uuid, check: .verified) },
+            imported: failed.result.entries))
+        for var gate in [foreign, mapped, otherCopy, otherEntry] {
             #expect(!gate.allowsSourceDeletion)
             gate.addRetry(retry, verification)
             #expect(!gate.allowsSourceDeletion)
@@ -247,7 +255,7 @@ struct DatabaseImportGateTests {
         var target = try DatabaseImportTests.target().database
         let result = try target.importEntries(from: source.database, options: DatabaseImportTests.options, now: Self.now)
         try #require(result.entries.map(\.sourceUUID) == [source.top, source.inA, source.inA])
-        var reread = try Self.reread(target)
+        let reread = try Self.reread(target)
         let allVerified = reread.verifyImport(result)
         try #require(allVerified.isFullyVerified)
         #expect(ImportSourceDeletionGate(result, allVerified).allowsSourceDeletion)
@@ -258,11 +266,16 @@ struct DatabaseImportGateTests {
         let partialVerification = ImportVerification(items: Array(allVerified.items.prefix(2)), imported: partial.entries)
         #expect(!ImportSourceDeletionGate(partial, partialVerification).allowsSourceDeletion)
 
-        var copy = try #require(reread.entry(result.entries[2].uuid))
-        copy.fields[1].value = .secret("tampered")
-        reread.replaceForTest(copy)
-        let verification = reread.verifyImport(result)
-        try #require(verification.items.map(\.check) == [.verified, .verified, .mismatch([.strings])])
-        #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion)
+        // Either copy failed, the other verified (#258 re-check N1: every copy counts, not the last one).
+        for (failedCopy, checks) in [(2, [ImportCheck.verified, .verified, .mismatch([.strings])]),
+                                     (1, [.verified, .mismatch([.strings]), .verified])] {
+            var vault = reread
+            var copy = try #require(vault.entry(result.entries[failedCopy].uuid))
+            copy.fields[1].value = .secret("tampered")
+            vault.replaceForTest(copy)
+            let verification = vault.verifyImport(result)
+            try #require(verification.items.map(\.check) == checks)
+            #expect(!ImportSourceDeletionGate(result, verification).allowsSourceDeletion, "failed copy \(failedCopy)")
+        }
     }
 }
