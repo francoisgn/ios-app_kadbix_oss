@@ -32,8 +32,9 @@ public struct ImportVerification: Sendable {
     /// What each item was checked against, in the same order: `removeFailedImports` checks again before removing.
     let imported: [ImportedEntry]
 
-    /// True when every imported entry is verified. Entries the import left in the source (`ImportResult.skipped`,
-    /// `recycleBinEntries`) are not part of it: the caller says so before proposing to delete the source.
+    /// True when every entry this run imported is verified: the outcome of one run. Not the gate for offering to delete
+    /// the source (`ImportSourceDeletionGate`): it is true too when the run skipped entries (`ImportResult.skipped`),
+    /// imported a subset (`onlySourceEntries`) or imported nothing.
     public var isFullyVerified: Bool { items.allSatisfy { $0.check == .verified } }
 }
 
