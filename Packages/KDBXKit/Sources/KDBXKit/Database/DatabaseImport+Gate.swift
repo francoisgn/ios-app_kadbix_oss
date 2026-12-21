@@ -12,47 +12,56 @@ enum ImportSourceKey: Hashable, Sendable {
     case record(Int)
 }
 
+/// One entry of a whole source and its content: the digest without UUID (KDBX) or the flat digest of the record's
+/// fields. The content ties a retry to the first run: same UUID or index with another content is another entry.
+struct ImportSourceItem: Hashable, Sendable {
+    let key: ImportSourceKey
+    let content: [UInt8]
+}
+
 /// Whether the app may offer to delete an import's source: true only when every entry of the source (its recycle bin
 /// aside) is verified in the vault, across the first run and its retries. Built from the first run, fed with each
-/// retry in order. It fails closed: a verification of another run, a retry of another source, or a flat retry whose
-/// records are not mapped to the first run's makes it false for good. Unlike `ImportVerification.isFullyVerified`
-/// (one run, the entries it imported), it is false when an entry was skipped, not chosen (`onlySourceEntries`), or
-/// when the source has no entry to import.
+/// retry in order, each with its verification on the vault read back after the save (`Database.verifyImport`, ADR
+/// 0004): the engine cannot tell a verification of the unsaved vault, and the gate knows only the verifications it is
+/// given (a change to the vault after the last one is not seen). It fails closed for good on a run that does not fit:
+/// a verification of another run, a retry of another source (UUIDs or contents), or a flat retry whose records do not
+/// map to the first run's. Unlike `ImportVerification.isFullyVerified` (one run, the entries it imported), it is
+/// false when an entry was skipped, not chosen (`onlySourceEntries`), or when the source has no entry to import.
 public struct ImportSourceDeletionGate: Sendable {
     /// The whole source of the first run, in document order (a UUID repeated in the source appears as often, G4).
-    private let source: [ImportSourceKey]
-    /// How many entries of the source carry each key.
-    private let required: [ImportSourceKey: Int]
-    /// The keys whose entries were all verified in the latest run that imported them.
+    private let source: [ImportSourceItem]
+    /// The contents of the source entries that carry each key, sorted.
+    private let required: [ImportSourceKey: [[UInt8]]]
+    /// The keys whose entries were all imported and verified in the latest run that imported any of them.
     private var verified: Set<ImportSourceKey> = []
     /// False once a run did not fit the first one.
-    private var consistent: Bool
+    private var consistent = true
 
     /// The gate after the first run: `result` and its verification on the re-read vault.
     public init(_ result: ImportResult, _ verification: ImportVerification) {
-        source = result.sourceKeys
-        required = result.sourceKeys.reduce(into: [:]) { $0[$1, default: 0] += 1 }
-        consistent = true
+        source = result.sourceItems
+        required = Self.contents(result.sourceItems)
         record(result, verification, keys: result.entries.map(\.key))
     }
 
     /// True when every source entry is verified in the vault: the app may offer to delete the source.
     public var allowsSourceDeletion: Bool { consistent && !required.isEmpty && verified.count == required.count }
 
-    /// Adds a retry of a KDBX source (`ImportOptions.onlySourceEntries`, the same source as the first run). A flat
-    /// retry goes through `addRetry(_:_:recordIndices:)`.
+    /// Adds a retry of the same whole source: a KDBX source with `ImportOptions.onlySourceEntries`, or every flat record
+    /// passed again. A retry of some flat records goes through `addRetry(_:_:recordIndices:)`.
     public mutating func addRetry(_ result: ImportResult, _ verification: ImportVerification) {
-        guard result.sourceKeys == source, !source.contains(where: \.isRecord) else { return consistent = false }
+        guard result.sourceItems == source else { return consistent = false }
         record(result, verification, keys: result.entries.map(\.key))
     }
 
-    /// Adds a retry of flat records: `recordIndices[i]` is the index, in the first run's records, of the retry's
-    /// record `i`.
+    /// Adds a retry of some flat records: `recordIndices[i]` is the index, in the first run's records, of the retry's
+    /// record `i`, which must have the same fields.
     public mutating func addRetry(_ result: ImportResult, _ verification: ImportVerification, recordIndices: [Int]) {
-        let firstCount = source.count
-        guard source.allSatisfy(\.isRecord), result.sourceKeys.allSatisfy(\.isRecord),
-              result.sourceKeys.count == recordIndices.count, Set(recordIndices).count == recordIndices.count,
-              recordIndices.allSatisfy({ (0..<firstCount).contains($0) })
+        guard result.sourceItems.count == recordIndices.count, Set(recordIndices).count == recordIndices.count,
+              zip(result.sourceItems, recordIndices).allSatisfy({ item, index in
+                  guard source.indices.contains(index), case .record = source[index].key else { return false }
+                  return source[index].content == item.content
+              })
         else { return consistent = false }
         let keys = result.entries.map { imported -> ImportSourceKey in
             guard case .record(let index) = imported.key, recordIndices.indices.contains(index) else { return imported.key }
@@ -61,24 +70,27 @@ public struct ImportSourceDeletionGate: Sendable {
         record(result, verification, keys: keys)
     }
 
-    /// A key is verified when the run imported as many entries with it as the source holds and verified them all;
-    /// otherwise, imported in this run, it is not (any more).
+    /// A key is verified when the run imported every source entry with it (same contents, as many) and verified them
+    /// all; otherwise, imported in this run, it is not (any more).
     private mutating func record(_ result: ImportResult, _ verification: ImportVerification, keys: [ImportSourceKey]) {
-        guard Self.belongs(verification, to: result), keys.allSatisfy({ required[$0] != nil }) else {
-            return consistent = false
-        }
-        var outcome: [ImportSourceKey: (count: Int, allVerified: Bool)] = [:]
+        guard Self.belongs(verification, to: result) else { return consistent = false }
+        var allVerified: [ImportSourceKey: Bool] = [:]
         for (key, item) in zip(keys, verification.items) {
-            let previous = outcome[key] ?? (0, true)
-            outcome[key] = (previous.count + 1, previous.allVerified && item.check == .verified)
+            allVerified[key] = (allVerified[key] ?? true) && item.check == .verified
         }
-        for (key, run) in outcome {
-            if run.allVerified && run.count == required[key] {
+        let imported = Self.contents(zip(keys, result.entries).map { ImportSourceItem(key: $0, content: $1.content) })
+        for (key, contents) in imported {
+            if allVerified[key] == true && required[key] == contents {
                 verified.insert(key)
             } else {
                 verified.remove(key)
             }
         }
+    }
+
+    private static func contents(_ items: [ImportSourceItem]) -> [ImportSourceKey: [[UInt8]]] {
+        items.reduce(into: [:]) { $0[$1.key, default: []].append($1.content) }
+            .mapValues { $0.sorted { $0.lexicographicallyPrecedes($1) } }
     }
 
     /// True when `verification` checked exactly `result`'s imported entries, in order.
@@ -90,14 +102,9 @@ public struct ImportSourceDeletionGate: Sendable {
     }
 }
 
-private extension ImportSourceKey {
-    var isRecord: Bool {
-        if case .record = self { return true }
-        return false
-    }
-}
-
 extension ImportedEntry {
     /// The source entry this one copies.
     var key: ImportSourceKey { recordIndex.map(ImportSourceKey.record) ?? .entry(sourceUUID) }
+    /// The source entry's content, as `ImportSourceItem.content`.
+    var content: [UInt8] { expected?.bytes ?? flat?.digest ?? [] }
 }

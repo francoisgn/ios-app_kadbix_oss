@@ -51,7 +51,9 @@ extension Database {
         let group = place(tree, destination: options.destination, dedicatedName: dedicatedName, context: &context, now: now)
         dropUnusedIcons(after: iconsBefore)
         return ImportResult(group: group, entries: imported, skipped: skipped, recycleBinEntries: tree.binEntries,
-                            sourceKeys: tree.sourceEntries.map(ImportSourceKey.entry))
+                            sourceItems: tree.sourceEntries.map { entry in
+                                ImportSourceItem(key: .entry(entry.uuid), content: source.digest(of: entry, includingUUID: false).bytes)
+                            })
     }
 
     /// Imports flat records (CSV, text) by `options`: each becomes an entry with a new UUID and times `now`; folders
@@ -94,7 +96,9 @@ extension Database {
                                  flat: (Set(fields.map(\.key)), Self.flatDigest(of: fields)))
         }
         return ImportResult(group: result.group, entries: entries, skipped: [], recycleBinEntries: [],
-                            sourceKeys: records.indices.map(ImportSourceKey.record))
+                            sourceItems: records.enumerated().map { index, record in
+                                ImportSourceItem(key: .record(index), content: Self.flatDigest(of: record.fields))
+                            })
     }
 
     // MARK: Steps
@@ -224,7 +228,7 @@ struct ImportSourceTree {
     /// The entries of the source's recycle bin, at any depth: not imported.
     var binEntries: [UUID] = []
     /// Every source entry outside the recycle bin, in document order, before the `only` filter.
-    var sourceEntries: [UUID] = []
+    var sourceEntries: [Entry] = []
     /// Nodes that hold, or have below them, an entry to import; all of them without a filter.
     private var kept: [Bool] = []
 
@@ -239,7 +243,7 @@ struct ImportSourceTree {
             var own = group
             own.entries = []
             own.groups = []
-            sourceEntries += group.entries.map(\.uuid)
+            sourceEntries += group.entries
             let entries = only.map { only in group.entries.filter { only.contains($0.uuid) } } ?? group.entries
             nodes.append(Node(group: own, entries: entries, parent: parent))
             pending += group.groups.reversed().map { ($0, nodes.count - 1) }

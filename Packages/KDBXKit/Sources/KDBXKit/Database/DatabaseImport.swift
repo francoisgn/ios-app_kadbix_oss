@@ -119,9 +119,9 @@ public struct ImportResult: Sendable {
     public let skipped: [UUID]
     /// Entries in the source's recycle bin, not imported (deleted in the source).
     public let recycleBinEntries: [UUID]
-    /// Every entry of the whole source (its recycle bin aside), whatever this run imported, skipped or left out by
-    /// `onlySourceEntries`: what `ImportSourceDeletionGate` requires verified.
-    let sourceKeys: [ImportSourceKey]
+    /// Every entry of the whole source (its recycle bin aside) with its content, whatever this run imported, skipped or
+    /// left out by `onlySourceEntries`: what `ImportSourceDeletionGate` requires verified.
+    let sourceItems: [ImportSourceItem]
 }
 
 /// A record of a flat source (CSV row, text block): its fields as mapped by the caller and its folder path.
