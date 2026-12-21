@@ -6,7 +6,7 @@ import Foundation
 extension Database {
     /// The source entries whose UUID a group or an entry of this vault already has, in source order, each UUID once
     /// (recycle bin aside), among the `selection` when one is given (`ImportOptions.selection`): what
-    /// `ImportUUIDPolicy.ask` asks about.
+    /// `ImportUUIDPolicy.ask` asks about. An empty or unknown selection gives no conflict here; `importEntries` refuses it.
     public func importConflicts(from source: Database, selection: Set<UUID>? = nil) -> [ImportConflict] {
         conflicts(with: ImportSourceTree(source, only: nil, selection: selection).entries.map(\.entry), from: source)
     }

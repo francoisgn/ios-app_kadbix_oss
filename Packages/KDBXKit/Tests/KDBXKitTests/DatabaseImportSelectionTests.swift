@@ -6,7 +6,7 @@ import Testing
 /// Copying another KDBX file into the open vault (#159, epic #239): the user's choice of entries and groups
 /// (`ImportOptions.selection`, UUIDs kept, unlike a retry), and the whole path on real saved files: a source protected
 /// by a password, a key file, both, or an empty password (epic #239 decision 2), opened, imported, saved, re-read and
-/// verified, the source bytes untouched.
+/// verified. The source file is never written: the engine receives a parsed value, so there is no write path to test.
 @Suite("Import from another KDBX file")
 struct DatabaseImportSelectionTests {
     static let now = DatabaseEditTests.now
@@ -145,6 +145,27 @@ struct DatabaseImportSelectionTests {
         #expect(second.entries.first?.uuid != source.inA)
     }
 
+    @Test("A retry of a selected group imports only the retried entries, without the group's empty folders")
+    func retryOfSelectedGroup() throws {
+        var source = try DatabaseImportTests.source()
+        source.database.root.groups[0].groups.append(Group(uuid: UUID(), name: "Empty"))
+        var target = try DatabaseImportTests.target()
+        let first = try target.database.importEntries(
+            from: source.database, options: Self.options([source.groupA]), now: Self.now)
+        let retry = ImportOptions(destination: .group(first.group), selection: [source.groupA],
+                                  onlySourceEntries: [source.inSub])
+        var retried = try DatabaseImportTests.target().database
+        let second = try retried.importEntries(from: source.database, options: retry.with(destination: .rootFlat),
+                                               now: Self.now)
+        #expect(second.entries.map(\.sourceUUID) == [source.inSub])
+        var folders = try DatabaseImportTests.target().database
+        let placed = try folders.importEntries(
+            from: source.database, options: retry.with(destination: .dedicatedGroup(name: "Retry")), now: Self.now)
+        let groupA = try #require(DatabaseImportTests.child(folders.group(placed.group), "A"))
+        #expect(groupA.entries.isEmpty)
+        #expect(groupA.groups.map(\.name) == ["Sub"])
+    }
+
     @Test("A partial selection, verified, never offers to delete the source; the whole source does")
     func gate() throws {
         let source = try DatabaseImportTests.source()
@@ -187,13 +208,12 @@ struct DatabaseImportSelectionTests {
         try KeyFile(bytes: (0..<32).map { UInt8($0 * 7 & 0xFF) })
     }
 
-    @Test("A protected source file: opened, imported, saved, re-read, verified, contents kept, source bytes untouched",
+    @Test("A protected source file: opened, imported, saved, re-read, verified, UUIDs and contents kept",
           arguments: Protection.allCases)
     func protectedSource(protection: Protection) throws {
         let keyFile = try Self.keyFile()
         let fixture = try DatabaseImportTests.source()
         let file = try KDBXDatabase.save(fixture.database, key: protection.key(keyFile))
-        let copy = Data(file)
         let source = try KDBXDatabase.open(file, key: protection.key(keyFile))
         var target = try DatabaseImportTests.target().database
         let result = try target.importEntries(from: source, options: Self.options(nil), now: Self.now)
@@ -208,7 +228,6 @@ struct DatabaseImportSelectionTests {
         #expect(top.customIconUUID.flatMap { icon in reread.meta.customIcons.first { $0.uuid == icon }?.data } == [9, 9, 9])
         #expect(reread.entry(fixture.inA)?.customIconUUID.flatMap { icon in
             reread.meta.customIcons.first { $0.uuid == icon }?.data } == [7, 7])
-        #expect(file == copy)
     }
 
     @Test("A wrong key for the source: refused before anything is imported", arguments: Protection.allCases)
@@ -218,5 +237,14 @@ struct DatabaseImportSelectionTests {
         #expect(throws: KDBXError.wrongKeyOrCorrupted) {
             try KDBXDatabase.open(file, key: protection.wrongKey(keyFile))
         }
+    }
+}
+
+extension ImportOptions {
+    /// The same options with another destination.
+    func with(destination: ImportDestination) -> ImportOptions {
+        var options = self
+        options.destination = destination
+        return options
     }
 }
