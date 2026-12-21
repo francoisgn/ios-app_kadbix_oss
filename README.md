@@ -8,7 +8,7 @@
 
 <p align="center">
   <strong>A free, open-source KeePass password manager for iPhone, iPad and iPhone Duo (Mac next): no paywall, no tracking, your database stays where you keep it.</strong><br>
-  <sub>KDBX 4.1 · AutoFill · Face ID · native Swift and SwiftUI · clean-room</sub>
+  <sub>KDBX 4.1 · Face ID · AutoFill (planned) · native Swift and SwiftUI · clean-room</sub>
 </p>
 
 <p align="center">
@@ -84,14 +84,14 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 
 ## How it works
 
-![Kadbix architecture: the SwiftUI app and the AutoFill extension use KDBXKit (format, crypto, model) and a storage layer over the Files app providers; KDBXKit uses Apple frameworks on device and implements the official specs](docs/diagrams/architecture.svg)
+![Kadbix architecture: the SwiftUI app and the AutoFill extension (planned) use KDBXKit (format, crypto, model) and a storage layer over the Files app providers; KDBXKit uses Apple frameworks on device and implements the official specs](docs/diagrams/architecture.svg)
 
 Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The same in text:
 
 | Part | Role |
 |---|---|
 | SwiftUI app | unlock, browse, search, edit, settings; uses `KDBXKit` and the storage layer |
-| AutoFill extension | planned (M4): will fill passwords, one-time codes and passkeys from the same storage and engine code; today it cancels every request |
+| AutoFill extension | planned: will fill passwords and one-time codes (M4), then passkeys (M6, LOT-050), from the same storage and engine code; today it cancels every request |
 | Storage layer | reads and writes the vault through the Files app providers (bookmarks, coordination), merges conflicts |
 | `KDBXKit` (Swift package) | format, crypto and model; implements the official specs, uses Apple frameworks on device |
 
