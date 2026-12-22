@@ -215,6 +215,13 @@ enum DatabaseOpener {
     static func openDatabase(
         _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
     ) throws(DatabaseOpenError) -> Database {
+        try openWithKey(data, password: password, keyFile: keyFile, options: options).database
+    }
+
+    /// Same, with the key that opened it: of the passwords tried (`passwordAttempts`), the one a save must use again.
+    static func openWithKey(
+        _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
+    ) throws(DatabaseOpenError) -> (database: Database, key: CompositeKey) {
         for attempt in passwordAttempts(typed: password, hasKeyFile: keyFile != nil) {
             let key: CompositeKey
             do {
@@ -224,7 +231,7 @@ enum DatabaseOpener {
                 throw .damaged
             }
             do {
-                return try KDBXDatabase.open(data, key: key, options: options)
+                return (try KDBXDatabase.open(data, key: key, options: options), key)
             } catch {
                 let mapped = DatabaseOpenError(error)
                 guard mapped == .wrongPassword else { throw mapped }

@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+
+/// A vault that just opened: its content, and what saving it will need.
+struct OpenedVault: Sendable {
+    let database: Database
+    let saving: VaultSaveContext
+}
+
+/// What `VaultWriter.save` takes beside the database (LOT-041), recorded when the vault opens. It holds the vault's
+/// key: it lives as long as the open database, is dropped with it on lock, and is never stored nor logged
+/// (`CompositeKey` shows nothing of itself).
+struct VaultSaveContext: Sendable {
+    /// The key that opened the vault.
+    let key: CompositeKey
+    /// The limits it opened with: the save's own check must accept what the open accepted (#40, LOT-013 note).
+    let openOptions: KDBXOpenOptions
+    /// The file as it was read: a save over any other content is a conflict (docs/DECISIONS.md `storage.conflict_rule`).
+    let fingerprint: VaultFingerprint
+
+    /// The options of the save, from those of the open. KDBX 3.1 stays refused (docs/DECISIONS.md `format.kdbx31_save`).
+    var saveOptions: KDBXSaveOptions {
+        KDBXSaveOptions(
+            argon2MemoryCeilingBytes: openOptions.argon2MemoryCeilingBytes, readBack: openOptions,
+            shouldCancel: openOptions.shouldCancel)
+    }
+}

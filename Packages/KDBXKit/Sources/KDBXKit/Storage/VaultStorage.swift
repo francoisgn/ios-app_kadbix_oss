@@ -21,8 +21,8 @@ public enum VaultStorageError: Error, Equatable, Sendable {
 }
 
 extension VaultStorageError {
-    /// Maps a Foundation error by its domain (Cocoa or POSIX), else by its underlying error, else keeps its domain and
-    /// code. By domain, not by casting: on Linux `as? CocoaError` succeeds on an error of any domain and would read a
+    /// Maps an error by its domain (Cocoa, POSIX, a file provider's or the network's), else by its underlying error, else
+    /// keeps its domain and code. By domain, not by casting: on Linux `as? CocoaError` succeeds on an error of any domain and would read a
     /// POSIX code as a Cocoa one (EINTR, 4, as `fileNoSuchFile`).
     public init(_ error: any Error) {
         if let storage = error as? VaultStorageError {
@@ -34,6 +34,8 @@ extension VaultStorageError {
            let mapped = Self.mapped(posix: code) {
             self = mapped
         } else if error.domain == NSCocoaErrorDomain, let mapped = Self.mapped(cocoa: CocoaError.Code(rawValue: error.code)) {
+            self = mapped
+        } else if let mapped = Self.mapped(providerOrNetwork: error) {
             self = mapped
         } else if let underlying = error.userInfo[NSUnderlyingErrorKey] as? any Error,
                   case let mapped = VaultStorageError(underlying), mapped.isSpecific {
@@ -56,6 +58,30 @@ extension VaultStorageError {
         // iCloud: the item is not available yet, or the server cannot be reached; the quota is full.
         case .ubiquitousFileUnavailable, .ubiquitousFileUbiquityServerNotAvailable: .unavailable
         case .ubiquitousFileNotUploadedDueToQuota: .noSpace
+        default: nil
+        }
+    }
+
+    /// What third-party providers return (#218). By domain name and number: the engine imports neither FileProvider nor
+    /// the network. Sources: NSFileProviderError.h (https://developer.apple.com/documentation/fileprovider/nsfileprovidererror/code)
+    /// and NSURLError.h (https://developer.apple.com/documentation/foundation/urlerror/code), iOS 27 SDK.
+    private static func mapped(providerOrNetwork error: NSError) -> Self? {
+        switch (error.domain, error.code) {
+        // notAuthenticated: the user must sign in to the provider again.
+        case ("NSFileProviderErrorDomain", -1_000): .notPermitted
+        // insufficientQuota.
+        case ("NSFileProviderErrorDomain", -1_003): .noSpace
+        // serverUnreachable, providerDomainTemporarilyUnavailable.
+        case ("NSFileProviderErrorDomain", -1_004), ("NSFileProviderErrorDomain", -2_012): .unavailable
+        // noSuchItem, providerNotFound, providerDomainNotFound.
+        case ("NSFileProviderErrorDomain", -1_005), ("NSFileProviderErrorDomain", -2_001),
+             ("NSFileProviderErrorDomain", -2_013): .notFound
+        // timedOut, cannotFindHost, cannotConnectToHost, networkConnectionLost, dnsLookupFailed, notConnectedToInternet.
+        case ("NSURLErrorDomain", -1_001), ("NSURLErrorDomain", -1_006 ... -1_003), ("NSURLErrorDomain", -1_009): .unavailable
+        // userAuthenticationRequired, noPermissionsToReadFile.
+        case ("NSURLErrorDomain", -1_013), ("NSURLErrorDomain", -1_102): .notPermitted
+        // fileDoesNotExist.
+        case ("NSURLErrorDomain", -1_100): .notFound
         default: nil
         }
     }

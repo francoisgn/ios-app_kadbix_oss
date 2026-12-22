@@ -120,7 +120,8 @@ struct EntryDetailTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let database = try Self.database()
         let outline = DatabaseOutline(database: database)
-        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(database) })
+        let session = VaultSession(
+            vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first)
@@ -190,7 +191,7 @@ struct EntryDetailTests {
         let outline = DatabaseOutline(database: database)
         let session = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store),
-            unlock: UnlockModel { _, _ in .success(database) })
+            unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first { $0.title == "Sample login" })

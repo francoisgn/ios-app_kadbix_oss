@@ -39,7 +39,7 @@ struct UnlockModelTests {
         let probe = Probe()
         let model = UnlockModel { _, credentials in
             probe.record(credentials.password)
-            return .success(database)
+            return .success(.inMemory(database))
         }
         #expect(model.phase == .noFile)
         model.choose(Self.file)
@@ -72,7 +72,7 @@ struct UnlockModelTests {
             startedContinuation.yield()
             for await _ in gate { break }
             probe.cancelled(Task.isCancelled)
-            return .success(database)
+            return .success(.inMemory(database))
         }
         model.choose(Self.file)
         model.unlock()
@@ -96,7 +96,7 @@ struct UnlockModelTests {
             startedContinuation.yield()
             for await _ in gate { break }
             probe.cancelled(Task.isCancelled)
-            return .success(database)
+            return .success(.inMemory(database))
         }
         model.choose(Self.file)
         model.unlock()
@@ -132,7 +132,7 @@ struct UnlockModelTests {
     func defaultOpener() async throws {
         let url = DatabaseOpenerTests.fixtures.appending(path: "pykeepass/kdbx40-argon2d-aes.kdbx")
         let result = await UnlockModel.openFile(url, credentials: .init(password: try DatabaseOpenerTests.password()))
-        #expect(result.map { DatabaseOutline(database: $0) } == .success(try Self.outline()))
+        #expect(result.map { DatabaseOutline(database: $0.database) } == .success(try Self.outline()))
         let missing = await UnlockModel.openFile(url.appending(path: "missing"), credentials: .init(password: ""))
         #expect(missing.failureValue == .unreadable)
     }
