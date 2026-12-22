@@ -149,6 +149,8 @@ jobs:
       # The result bundle goes to an explicit path in the runner's temp directory (#235: `-quiet` hides the Swift
       # Testing expectation messages, and the default location failed with `mkstemp: No such file or directory`;
       # an explicit path in an existing directory is expected to avoid it, to confirm on the next failing run).
+      # One simulator after the other (#262): with both at once, one run stalled for more than 3 minutes (neither
+      # test process made progress over that window) and a test that takes 1 to 3 s went past its one-minute limit.
       - name: Build and test the app, unsigned
         id: test
         env:
@@ -159,6 +161,7 @@ jobs:
           mkdir -p "$(dirname "$RESULT_BUNDLE")"
           xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
             -destination "id=$IPHONE" -destination "id=$IPAD" -resultBundlePath "$RESULT_BUNDLE" \
+            -disable-concurrent-destination-testing \
             -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
       # The two steps below run only when the test step failed: nothing more on a green run (CI-BUDGET.md §2).
       # Each failing test, its device or arguments and its `File.swift:line: message` → log, annotations, step summary

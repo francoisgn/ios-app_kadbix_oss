@@ -11,17 +11,25 @@ import UIKit
 @MainActor
 @Suite("Generator length slider", .timeLimit(.minutes(1)))
 struct GeneratorSliderTests {
-    /// Hosts the generator in a window of its own and waits (polled, given up after 10 s) for its `UISlider`.
+    /// Bounds of the two long steps, together under the suite's one-minute limit, so that a slow runner fails here with
+    /// a message naming the step, not on the limit (#262). They are checked between two main-thread calls: a runner
+    /// stalled inside one call still ends on the limit.
+    static let sliderWait = Duration.seconds(10)
+    static let lengthsWait = Duration.seconds(40)
+
+    /// Hosts the generator in a window of its own and waits (polled, given up after `sliderWait`) for its `UISlider`.
     static func slider(in window: UIWindow, model: GeneratorModel) async throws -> UISlider {
         window.rootViewController = UIHostingController(rootView: GeneratorView(model: model, purpose: .copy))
         window.isHidden = false
-        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
-        while ContinuousClock.now < deadline {
+        let start = ContinuousClock.now
+        var passes = 0
+        while start.duration(to: .now) < sliderWait {
             window.layoutIfNeeded()
+            passes += 1
             if let slider = find(in: window) { return slider }
             try await Task.sleep(for: .milliseconds(50))
         }
-        Issue.record("The generator never showed a UISlider")
+        Issue.record("The generator never showed a UISlider: \(passes) layout passes in \(start.duration(to: .now))")
         throw CancellationError()
     }
 
@@ -56,7 +64,13 @@ struct GeneratorSliderTests {
         #expect(GeneratorDesignTests.rgb(plain.tintColor, .light) == [0x3A, 0x3A, 0x3C, 255])
         #expect(GeneratorDesignTests.rgb(plain.tintColor, .dark) == [0xFF, 0xCB, 0x2E, 255])
         var unreachable: [Int] = []
+        let start = ContinuousClock.now
         for length in RandomPasswordOptions.lengthRange.reversed() {
+            let elapsed = start.duration(to: .now)
+            guard elapsed < Self.lengthsWait else {
+                Issue.record("Slow runner: \(elapsed) spent before length \(length) could be tried")
+                break
+            }
             slider.setValue(Self.position(of: length, in: slider), animated: false)
             slider.sendActions(for: .valueChanged)
             if model.random.length != length { unreachable.append(length) }
