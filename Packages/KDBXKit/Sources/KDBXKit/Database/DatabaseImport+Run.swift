@@ -6,9 +6,11 @@ import Foundation
 extension Database {
     /// The source entries whose UUID a group or an entry of this vault already has, in source order, each UUID once
     /// (recycle bin aside), among the `selection` when one is given (`ImportOptions.selection`): what
-    /// `ImportUUIDPolicy.ask` asks about. An empty or unknown selection gives no conflict here; `importEntries` refuses it.
+    /// `ImportUUIDPolicy.ask` asks about. A selection `importEntries` refuses (empty, unknown or ambiguous) gives none.
     public func importConflicts(from source: Database, selection: Set<UUID>? = nil) -> [ImportConflict] {
-        conflicts(with: ImportSourceTree(source, only: nil, selection: selection).entries.map(\.entry), from: source)
+        let tree = ImportSourceTree(source, only: nil, selection: selection)
+        guard (try? tree.check(selection)) != nil else { return [] }
+        return conflicts(with: tree.entries.map(\.entry), from: source)
     }
 
     /// Imports `source`'s groups and entries (its recycle bin aside) by `options`. Times, attachments (re-indexed in
@@ -127,6 +129,14 @@ extension Database {
     /// saved, so not logged as deleted; an unused icon would only make the next save write 4.1 (G8).
     private mutating func dropUnusedIcons(after start: Int) {
         guard meta.customIcons.count > start else { return }
+        let used = usedIcons
+        let added = meta.customIcons[start...].filter { used.contains($0.uuid) }
+        meta.customIcons.removeSubrange(start...)
+        meta.customIcons += added
+    }
+
+    /// The custom icon UUIDs the groups, entries and history items refer to, dangling ones included.
+    var usedIcons: Set<UUID> {
         var used = Set<UUID>()
         Self.forEachGroup(root) { group in
             if let icon = group.customIconUUID { used.insert(icon) }
@@ -134,9 +144,7 @@ extension Database {
                 if let icon = item.customIconUUID { used.insert(icon) }
             }
         }
-        let added = meta.customIcons[start...].filter { used.contains($0.uuid) }
-        meta.customIcons.removeSubrange(start...)
-        meta.customIcons += added
+        return used
     }
 
     /// Every group and entry UUID of the tree, below a repeated group too (`TreeIndex` skips that subtree).
@@ -233,9 +241,9 @@ struct ImportContext {
         return given
     }
 
-    /// Adds to the vault the pool binaries and custom icons the imported entries and groups use.
+    /// Adds to the vault the pool binaries and custom icons the imported entries and the kept groups use.
     mutating func mapReferences(of tree: ImportSourceTree, from source: Database, into target: inout Database) {
-        var icons = Set(tree.nodes.compactMap(\.group.customIconUUID))
+        var icons = Set(tree.keptNodes.compactMap { tree.nodes[$0].group.customIconUUID })
         Database.forEachItem(tree.nodes.flatMap(\.entries)) { item in
             if let icon = item.customIconUUID { icons.insert(icon) }
             for binary in item.binaries where binaryMap[binary.ref] == nil && source.binaries.indices.contains(binary.ref) {
@@ -246,16 +254,20 @@ struct ImportContext {
         // In `Meta/CustomIcons` order, then the dangling ones: the vault's icon list grows in a stable order.
         let listed = source.meta.customIcons.map(\.uuid).filter { icons.remove($0) != nil }
         let ordered = listed + icons.sorted { $0.uuidString < $1.uuidString }
+        // Taken before any icon is added: an import must not give a vault object the image of its dangling reference.
+        let usedByVault = listed.isEmpty ? [] : target.usedIcons
         for uuid in ordered where uuid != zeroUUID {
-            iconMap[uuid] = Self.mappedIcon(uuid, from: source, into: &target)
+            iconMap[uuid] = Self.mappedIcon(uuid, from: source, into: &target, usedByVault: usedByVault)
         }
     }
 
-    private static func mappedIcon(_ uuid: UUID, from source: Database, into target: inout Database) -> UUID? {
+    private static func mappedIcon(
+        _ uuid: UUID, from source: Database, into target: inout Database, usedByVault: Set<UUID>
+    ) -> UUID? {
         let inTarget = target.meta.customIcons.contains { $0.uuid == uuid }
         guard var icon = source.meta.customIcons.first(where: { $0.uuid == uuid }) else { return inTarget ? nil : uuid }
         if let same = target.meta.customIcons.first(where: { $0.data == icon.data }) { return same.uuid }
-        if inTarget { icon.uuid = UUID() }
+        if inTarget || usedByVault.contains(uuid) { icon.uuid = UUID() }
         target.meta.customIcons.append(icon)
         return icon.uuid
     }
@@ -264,7 +276,8 @@ struct ImportContext {
     /// imported entries in document order.
     mutating func transform(_ tree: inout ImportSourceTree, from source: Database) -> [ImportedEntry] {
         var imported: [ImportedEntry] = []
-        for node in tree.nodes.indices {
+        // Kept nodes only: a group left out takes no UUID from a copied object.
+        for node in tree.keptNodes {
             tree.nodes[node].group.uuid = fresh(tree.nodes[node].group.uuid)
             tree.nodes[node].group.customIconUUID = mapped(icon: tree.nodes[node].group.customIconUUID)
             tree.nodes[node].entries = tree.nodes[node].entries.map { entry in
