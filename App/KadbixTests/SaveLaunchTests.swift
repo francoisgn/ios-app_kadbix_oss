@@ -147,6 +147,15 @@ struct SaveLaunchTests {
         #expect(setup.recorded == .notConfirmed)
     }
 
+    @Test("In the background with an alert that was not read: the record keeps its reason, not only that changes are unsaved")
+    func backgroundBeforeTheAlertIsRead() async throws {
+        let setup = try await Setup()
+        setup.held.end(.failure(.replace(.noSpace)))
+        await setup.session.save()
+        setup.session.scenePhaseChanged(.background)
+        #expect(setup.recorded == .noSpace)
+    }
+
     @Test("The file was left in doubt, then the lock tries again: a conflict may be with our own write, so the doubt is what is said",
           arguments: [VaultWriteError.readBack(.unreadable(.unavailable)), .readBack(.mismatch(previousIntact: false))])
     func lockAfterADoubt(error: VaultWriteError) async throws {

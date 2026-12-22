@@ -210,6 +210,7 @@ struct AutoLockSaveTests {
         if canBeListed {
             #expect(outcome == .saved(setup.url))
             #expect(setup.held.requests.map(\.vault) == setup.session.vaults.library.records.map(\.id))
+            #expect(setup.recorded == .saved, "recorded as soon as it has a row")
         } else {
             #expect(outcome == .failed(.backup(.failed("not in My Vaults"))))
             #expect(setup.held.requests.isEmpty)
