@@ -39,7 +39,9 @@ struct RecommendationsView: View {
             if let link = source.link {
                 Link(destination: link) {
                     Label {
+                        // At its natural height: at the largest text size the list cut the title's last word.
                         Text(source.inItsLanguage(source.title)).underline().multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         // Named here too: in a list, a label's icon takes the accent colour, not the tint.
                         Image(systemName: KadbixSymbol.openURL.name).foregroundStyle(ControlTint.color)
