@@ -5,8 +5,9 @@ import Testing
 @testable import Kadbix
 
 /// LOT-041 part 2 (#40): the app's vault file. One coordinated write around the whole protocol, balanced access, an
-/// atomic replace, errors as the engine names them.
-@Suite("Coordinated vault file", .timeLimit(.minutes(2)))
+/// atomic replace, errors as the engine names them. These tests wait for the file on the threads Swift gives them, few
+/// and shared: hence one at a time, each with its own exclusion.
+@Suite("Coordinated vault file", .serialized, .timeLimit(.minutes(2)))
 struct CoordinatedVaultFileTests {
     private let old = Data(repeating: 1, count: 100_000)
     private let new = Data(repeating: 2, count: 90_000)
@@ -17,7 +18,7 @@ struct CoordinatedVaultFileTests {
         let url = try sandbox.file("A.kdbx", bytes: 100_000)
         let past = Date(timeIntervalSince1970: 1_000_000)
         try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: url.path(percentEncoded: false))
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         let (before, after) = try file.withExclusiveAccess { () throws(VaultWriteError) in
             do throws(VaultStorageError) {
                 let before = try file.read()
@@ -38,7 +39,7 @@ struct CoordinatedVaultFileTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try sandbox.file("A.kdbx", bytes: 100_000)
         let opened = try FileHandle(forReadingFrom: url)
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         try file.withExclusiveAccess { () throws(VaultWriteError) in
             do throws(VaultStorageError) { try file.replace(with: new) } catch { throw .replace(error) }
         }
@@ -51,7 +52,7 @@ struct CoordinatedVaultFileTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try sandbox.file("A.kdbx")
         let log = EventLog()
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         file.withExclusiveAccessForTest {
             DispatchQueue.global().async {
                 var error: NSError?
@@ -74,7 +75,7 @@ struct CoordinatedVaultFileTests {
         let log = EventLog()
         let new = new
         DispatchQueue.global().async {
-            let file = CoordinatedVaultFile(url: url, presenter: nil)
+            let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
             file.withExclusiveAccessForTest { log.add((try? file.read().contents) == new ? "new bytes" : "old bytes") }
         }
         try await Task.sleep(for: .seconds(StorageTests.pause))
@@ -89,7 +90,7 @@ struct CoordinatedVaultFileTests {
         let url = try sandbox.file("A.kdbx")
         let editing = EditingPresenter(url, changes: new)
         defer { editing.remove() }
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         let read = EventLog()
         let new = new
         file.withExclusiveAccessForTest { read.add((try? file.read().contents) == new ? "their changes" : "the old bytes") }
@@ -106,7 +107,7 @@ struct CoordinatedVaultFileTests {
         let log = EventLog()
         let (old, new) = (old, new)
         DispatchQueue.global().async {
-            let file = CoordinatedVaultFile(url: url, presenter: nil)
+            let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
             file.withExclusiveAccessForTest {
                 log.add((try? file.read().contents) == old ? "read" : "not read")
                 try? file.replace(with: new)
@@ -123,11 +124,11 @@ struct CoordinatedVaultFileTests {
     }
 
     @Test("Every start of the security scope has its stop: success, failure inside, coordination refused; none when not granted")
-    func balancedScope() throws {
+    func balancedScope() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try sandbox.file("A.kdbx")
         let counter = ScopeCounter()
-        let file = CoordinatedVaultFile(url: url, presenter: nil, scope: counter.scope())
+        let file = CoordinatedVaultFile(url: url, presenter: nil, scope: counter.scope(), exclusion: SaveExclusion())
         file.withExclusiveAccessForTest {}
         #expect(counter.started == [url])
         #expect(counter.stopped == [url])
@@ -139,9 +140,16 @@ struct CoordinatedVaultFileTests {
         #expect(throws: VaultWriteError.self) { try file.withExclusiveAccess { () throws(VaultWriteError) in } }
         #expect(counter.started.count == 3)
         #expect(counter.stopped.count == 3)
+        // Nor does a failed access keep the next save out, on whatever thread it runs.
+        let log = EventLog()
+        refusing.remove()
+        DispatchQueue.global().async { file.withExclusiveAccessForTest { log.add("next save") } }
+        #expect(await log.wait(for: "next save"))
         let refused = ScopeCounter()
         let container = try sandbox.file("B.kdbx")
-        CoordinatedVaultFile(url: container, presenter: nil, scope: refused.scope(grants: false)).withExclusiveAccessForTest {}
+        CoordinatedVaultFile(
+            url: container, presenter: nil, scope: refused.scope(grants: false), exclusion: SaveExclusion()
+        ).withExclusiveAccessForTest {}
         #expect(refused.started == [container])
         #expect(refused.stopped.isEmpty)
     }
@@ -154,7 +162,8 @@ struct CoordinatedVaultFileTests {
         defer { refusing.remove() }
         let log = EventLog()
         #expect(throws: VaultWriteError.access(.unavailable)) {
-            try CoordinatedVaultFile(url: url, presenter: nil).withExclusiveAccess { () throws(VaultWriteError) in log.add("ran") }
+            try CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
+                .withExclusiveAccess { () throws(VaultWriteError) in log.add("ran") }
         }
         #expect(log.events.isEmpty)
     }
@@ -167,10 +176,9 @@ struct CoordinatedVaultFileTests {
         let url = folder.appending(path: "A.kdbx")
         try old.write(to: url)
         let path = folder.path(percentEncoded: false)
-        try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path(percentEncoded: false))
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: path) }
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         #expect(throws: VaultWriteError.replace(.notPermitted)) {
             try file.withExclusiveAccess { () throws(VaultWriteError) in
                 do throws(VaultStorageError) { try file.replace(with: new) } catch { throw .replace(error) }
@@ -179,10 +187,24 @@ struct CoordinatedVaultFileTests {
         #expect(try Data(contentsOf: url) == old)
     }
 
+    @Test("The replace keeps the file's permissions", arguments: [0o600, 0o644, 0o444])
+    func permissions(mode: Int) throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx")
+        let path = url.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
+        try file.withExclusiveAccess { () throws(VaultWriteError) in
+            do throws(VaultStorageError) { try file.replace(with: new) } catch { throw .replace(error) }
+        }
+        #expect(try Data(contentsOf: url) == new)
+        #expect(try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int == mode)
+    }
+
     @Test("A vault that is gone reads as not found")
     func missing() throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let file = CoordinatedVaultFile(url: sandbox.folder.appending(path: "gone.kdbx"), presenter: nil)
+        let file = CoordinatedVaultFile(url: sandbox.folder.appending(path: "gone.kdbx"), presenter: nil, exclusion: SaveExclusion())
         #expect(throws: VaultWriteError.currentFileUnreadable(.notFound)) {
             try file.withExclusiveAccess { () throws(VaultWriteError) in
                 do throws(VaultStorageError) { _ = try file.read() } catch { throw .currentFileUnreadable(error) }
@@ -194,7 +216,7 @@ struct CoordinatedVaultFileTests {
     func outsideAccess() throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try sandbox.file("A.kdbx")
-        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
         file.withExclusiveAccessForTest {}
         #expect(throws: VaultStorageError.self) { try file.read() }
         #expect(throws: VaultStorageError.self) { try file.replace(with: new) }
@@ -226,6 +248,111 @@ struct CoordinatedVaultFileTests {
             #expect(result == KERN_SUCCESS)
             return info.external_pager != 0
         }
+    }
+}
+
+/// NSFileCoordinator.h exempts coordinators "instantiated with the same NSFilePresenter" from waiting for one another,
+/// and our saves all take the open vault's (review round 1 of #277): the app excludes them itself.
+@Suite("One save at a time", .serialized, .timeLimit(.minutes(2)))
+struct SaveExclusionTests {
+    /// How the second access names the file and which presenter it takes.
+    enum Second: CaseIterable, Sendable { case samePresenter, noPresenter, otherPresenter, otherName }
+
+    @Test("A second access of the app waits for the first, whatever its presenter and however it names the file",
+          arguments: Second.allCases)
+    func secondWaits(second: Second) async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try VaultPresenterTests.uniqueFile(sandbox)
+        let link = sandbox.folder.appending(path: "\(UUID().uuidString)-link.kdbx")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: url)
+        let presenter = VaultPresenter(url: url) {}
+        presenter.start()
+        defer { presenter.stop() }
+        let other = VaultPresenter(url: url) {}
+        let log = EventLog()
+        // The second is either in, or known to wait: no timing.
+        let advanced = Meeting("the second access")
+        let exclusion = SaveExclusion(onWait: { advanced.signal() })
+        DispatchQueue.global().async {
+            let first = CoordinatedVaultFile(url: url, presenter: presenter, exclusion: exclusion)
+            first.withExclusiveAccessForTest {
+                log.add("first in")
+                DispatchQueue.global().async {
+                    let taken: VaultPresenter? = switch second {
+                    case .samePresenter, .otherName: presenter
+                    case .noPresenter: nil
+                    case .otherPresenter: other
+                    }
+                    let file = CoordinatedVaultFile(
+                        url: second == .otherName ? link : url, presenter: taken, exclusion: exclusion)
+                    file.withExclusiveAccessForTest {
+                        log.add("second in")
+                        advanced.signal()
+                    }
+                    log.add("done")
+                }
+                advanced.wait()
+                log.add("first out")
+            }
+        }
+        #expect(await log.wait(for: "done"))
+        #expect(log.events == ["first in", "first out", "second in", "done"])
+    }
+
+    @Test("Every vault file of the app shares one exclusion")
+    func shared() {
+        let (one, two) = (URL(filePath: "/one.kdbx"), URL(filePath: "/two.kdbx"))
+        #expect(CoordinatedVaultFile(url: one, presenter: nil).exclusion === SaveExclusion.shared)
+        #expect(CoordinatedVaultFile(url: two, presenter: nil).exclusion === SaveExclusion.shared)
+    }
+
+    @Test("An access inside an access is an error, not a deadlock; the outer one goes on")
+    func nested() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try VaultPresenterTests.uniqueFile(sandbox)
+        let presenter = VaultPresenter(url: url) {}
+        let exclusion = SaveExclusion()
+        let file = CoordinatedVaultFile(url: url, presenter: presenter, exclusion: exclusion)
+        let inner = CoordinatedVaultFile(url: url, presenter: presenter, exclusion: exclusion)
+        let log = EventLog()
+        file.withExclusiveAccessForTest {
+            #expect(throws: VaultWriteError.access(.failed("nested access"))) {
+                try inner.withExclusiveAccess { () throws(VaultWriteError) in log.add("nested") }
+            }
+            #expect(throws: Never.self) { try file.read() }
+        }
+        #expect(log.events.isEmpty)
+        file.withExclusiveAccessForTest { log.add("later") }
+        #expect(log.events == ["later"])
+    }
+
+    @Test("An open's coordinated read waits for a save under way, and gets the saved bytes, never those in between")
+    func openWaitsForSave() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try VaultPresenterTests.uniqueFile(sandbox)
+        let presenter = VaultPresenter(url: url) {}
+        presenter.start()
+        defer { presenter.stop() }
+        let log = EventLog()
+        let (inside, whole) = (Data("between two steps".utf8), Data("saved".utf8))
+        DispatchQueue.global().async {
+            let file = CoordinatedVaultFile(url: url, presenter: presenter, exclusion: SaveExclusion())
+            file.withExclusiveAccessForTest {
+                try? file.replace(with: inside)
+                log.add("saving")
+                // The read below would end within this time if it did not wait.
+                Thread.sleep(forTimeInterval: StorageTests.pause)
+                log.add("saved")
+                try? file.replace(with: whole)
+            }
+        }
+        #expect(await log.wait(for: "saving"))
+        let read = try await CoordinatedRead.run(url) { url in
+            log.add("read")
+            return try? Data(contentsOf: url)
+        }
+        #expect(read == whole)
+        #expect(log.events == ["saving", "saved", "read"])
     }
 }
 

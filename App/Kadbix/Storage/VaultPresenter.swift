@@ -30,7 +30,7 @@ final class VaultPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
 
     var presentedItemURL: URL? { lock.withLock { current } }
 
-    /// `onChange`: another program changed, replaced or deleted the file; called on the presenter's queue.
+    /// `onChange`: another program changed, replaced, moved or deleted the file; called on the presenter's queue.
     init(url: URL, scope: SecurityScope = .system, onChange: @escaping @Sendable () -> Void) {
         self.url = url
         self.scope = scope
@@ -56,7 +56,11 @@ final class VaultPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
 
     func presentedItemDidChange() { onChange() }
 
-    func presentedItemDidMove(to newURL: URL) { lock.withLock { current = newURL } }
+    /// Followed, so that what happens next to the file is still heard, and said: a save to the old place would fail.
+    func presentedItemDidMove(to newURL: URL) {
+        lock.withLock { current = newURL }
+        onChange()
+    }
 
     /// Another program deletes or replaces the file: it goes ahead, the open vault stays in memory.
     func accommodatePresentedItemDeletion(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {

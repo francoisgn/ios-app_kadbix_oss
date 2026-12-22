@@ -92,7 +92,7 @@ measured on device in part 2.
 `any VaultFile` and `any VaultBackupStore`): the app builds it inside the background task that runs the save, never
 on the main actor to hand it over. The KDF runs before the file is locked, so a slow KDF never holds a coordinated
 write. Two saves of one vault can overlap (two tasks, the app and an extension): `withExclusiveAccess` serialises
-them, the retention included, so one save's retention never removes the backup another save returns (tested by
+them (part 2: `SaveExclusion` within the app, the file coordinator between processes), the retention included, so one save's retention never removes the backup another save returns (tested by
 interleaving two writers).
 
 **Backup store contract.** Every `add` creates a backup under a new id, unique in the store now and later, and never
@@ -107,8 +107,27 @@ they are. No screen calls the save yet (part 3).
   (`SecurityScope`, balanced) + one `NSFileCoordinator.coordinate(writingItemAt:options: .forMerging)`: a
   program with the file open saves its changes first, and the comparison then sees them as a conflict. `read` and
   `replace` use the URL the coordinator hands in, kept for the block's duration; outside it both throw, so there is no
-  uncoordinated way to the file. `replace` = `Data.write(options: .atomic)` (temporary file, then rename). The
-  coordinator's own error → `.access(…)`. It blocks its thread: built and used in the background task that saves.
+  uncoordinated way to the file. `replace` = `Data.write(options: .atomic)` (temporary file, then rename). Measured on macOS 27 and
+  the iOS 27.3 simulator: the file's permissions are kept (a read-only file in a writable folder is replaced); the creation
+  date and the extended attributes, Finder tags included, are not. `replaceItemAt` keeps them but can leave the original
+  elsewhere when it fails (`NSFileOriginalItemLocationKey`), against the contract: not used, #280. In a provider's folder
+  the mode means nothing to other users; the tags do. The
+  coordinator's own error → `.access(…)`. It blocks its thread: built and used on a Dispatch queue, never in a plain
+  `Task`. Seen in the tests: with every thread of Swift's cooperative pool waiting for a file, coordination itself stopped.
+- **`SaveExclusion`: one save at a time in the app.** NSFileCoordinator.h (iOS 27 SDK) exempts from waiting "different
+  instances instantiated with the same NSFilePresenter", and every save takes the open vault's. Seen before the fix: of two
+  interleaved saves, one returned a success, the other put the previous bytes back, and the file was the original.
+  `withExclusiveAccess` now takes a process-wide exclusion first, whatever the presenter.
+  - *Key*: none, one exclusion for all vaults. A file has several names (symbolic link, `/private`, moved while open), and
+    one vault is open at a time. *Cost*: a save stuck in a provider that does not answer keeps every later save waiting,
+    another vault's included; opens are not affected. Part 3 needs a way out of that wait (below).
+  - *Order*: exclusion, then security scope, then coordination, released in reverse on every path. Nothing takes the
+    exclusion inside a coordination, and the presenter answers on its own queue without it: no cycle. The key derivation
+    runs before. An access inside an access throws `.access(.failed("nested access"))` instead of hanging. A debug
+    assertion keeps it off the main thread.
+  - *An open during a save*: `CoordinatedRead` has no presenter, so the exemption does not apply: it waits for the
+    coordinator and reads the saved bytes, without the exclusion (tested).
+  - *Another process* (the AutoFill extension, later) has another presenter or none: the coordinator makes it wait.
 - **`CoordinatedRead`** (#268). `UnlockModel.openFile` reads the vault, and the key file, inside
   `coordinate(readingItemAt:)`, on a Dispatch queue (neither the main actor nor Swift's cooperative pool). Cancelling the
   task calls `NSFileCoordinator.cancel()`: the wait ends at once, nothing is read, the screen is already locked. A
@@ -130,7 +149,7 @@ they are. No screen calls the save yet (part 3).
   folder excluded from device backups, set again before each save; if that fails, no store and so no save. The opt-in is
   not built. Removing or merging a row orphans its folder: see Pending.
 - **`VaultPresenter`**: registered while the vault is open and the app is not in the background (`.background` removes it,
-  `.active` puts it back, a lock removes it). It has its own queue, follows a move, lets others write, and sets
+  `.active` puts it back, a lock removes it). It has its own queue, follows a move, lets others write, and on a write, a move or a deletion sets
   `UnlockModel.fileChangedElsewhere`, a hint for part 3 and LOT-042: some providers do not tell presenters (PLATFORM.md
   §4), and what happens during the key derivation or in the background is not heard. The save's content comparison
   decides, whatever the hint says. Part 3 hands the presenter to `CoordinatedVaultFile`, so our own write neither waits
@@ -147,7 +166,7 @@ they are. No screen calls the save yet (part 3).
 One message per `VaultWriteError` case: disk full, provider refused, offline, conflict ("changed elsewhere": hand off
 to LOT-042, the edit is kept in memory), read-back mismatch (with `previousIntact` false: "your previous vault is in
 the backups"), backup failure. The edit is never discarded on a failure. Backups listed with date and size.
-Also for part 3: a save that waits for a provider has no way to be cancelled yet (only the open has), and the context's
+Also for part 3: a save that waits for a provider, or behind another save, has no way to be cancelled yet (only the open has), and the context's
 fingerprint must become the one `VaultWriteResult` returns.
 
 ## Intended differences
@@ -192,14 +211,20 @@ Mutation-checked (each seen failing, then restored): conflict check, read-back c
 unreachable mapping, default retention, never overwrite, folder confinement.
 Part 2 (app tests, real files, coordinators and presenters on a temporary folder): `CoordinatedVaultFileTests` (read,
 replace, read back with the new date; atomic for a program holding the old file open; others wait, and it waits for
-others; other programs save first and are told of no deletion; a rename while waiting is followed; balanced scope; coordination refused; read-only folder; missing file; nothing outside the access; not mapped),
-`CoordinatedReadTests` (waits, off the main thread; cancelled while waiting and before; refused), `VaultPresenterTests`
+others; other programs save first and are told of no deletion; a rename while waiting is followed; balanced scope; coordination refused; read-only folder; permissions kept; missing file; nothing outside the access; not mapped),
+`SaveExclusionTests` (a second access waits with the same, another or no presenter and under another name; shared by the
+app; nested; an open waits for a save), `CoordinatedReadTests` (waits, off the main thread; cancelled while waiting and before; refused), `VaultPresenterTests`
 (lifecycle, hears others, own write silent while its queue is stopped, follows a move), `VaultBackupFolderTests`,
-`VaultOpenTests` (the open waits, fails and stops as #268 asks; the save context and when it is dropped; open, edit, save
-twice, reopen; conflict, also with changes another program saves at that moment; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
+`VaultOpenTests` and `VaultSaveTests` (the open waits, fails and stops as #268 asks; the save context and when it is dropped; open, edit, save
+twice, reopen; conflict, also with changes another program saves at that moment; two saves at once; moved while open; late notice dropped; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
 By hand (part 2, LOT-032): coordinated replace on each provider, disk full on device.
 
 ## Pending
+- **A vault moved while it is open** (#279): `UnlockModel.fileURL` keeps the old URL. The next save there fails with
+  `.currentFileUnreadable(.notFound)` and writes nothing; an unlock on the same screen says "unreadable"; from My Vaults it
+  opens, since the row's bookmark follows the file. Part 3 saves to the URL resolved again from the bookmark, not to
+  `presentedItemURL`, whose access is unknown.
+- **Tags and creation date lost on save**: #280.
 - **Backups of a removed or merged row** stay in the container with no screen to reach them: #276 (decision needed).
 - **Backups and key changes** (lesson K7): a master-key change must re-encrypt or delete the backups made with the old
   key. Not in part 1 (the pipeline saves with the key it is given); needs an issue for the key-change lot.

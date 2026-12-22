@@ -60,7 +60,7 @@ final class UnlockModel {
     /// What saving the open vault needs, its key included (LOT-041); nil unless a vault is open, dropped on lock. Kept
     /// out of observation: no screen reads it.
     @ObservationIgnored private(set) var saving: VaultSaveContext?
-    /// Another program wrote, moved away or deleted the open vault's file (a hint: `VaultPresenter`); for the save
+    /// Another program wrote, moved or deleted the open vault's file (a hint: `VaultPresenter`); for the save
     /// screens and the merge (LOT-041 part 3, LOT-042). A save compares the content whatever this says.
     private(set) var fileChangedElsewhere = false
     /// Presents the open vault's file while the app is not in the background; the save hands it to `CoordinatedVaultFile`.

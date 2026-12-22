@@ -3,9 +3,10 @@ import Foundation
 import KDBXKit
 
 /// The user's vault file for the engine's `VaultWriter` (ADR 0004 "Write protocol"; docs/lots/LOT-041-write-protocol.md,
-/// part 2): one coordinated write, with the security scope held, around the comparison, the backup, the replace and the
-/// read-back. It blocks its thread while it waits for the file, so it is built and used in the background task that
-/// saves, never on the main actor. Not to be confused with the app's `VaultFile`, a row's description.
+/// part 2): one save at a time in the app (`SaveExclusion`), and one coordinated write, with the security scope held,
+/// around the comparison, the backup, the replace and the read-back. It blocks its thread while it waits for the file:
+/// build it and use it on a Dispatch queue, as `CoordinatedRead` does, never on the main actor nor in a plain task (a
+/// blocked cooperative pool stops the app). Not to be confused with the app's `VaultFile`, a row's description.
 final class CoordinatedVaultFile: KDBXKit.VaultFile {
     /// Another program with the file open is asked to save its changes first, so that the comparison sees them as a
     /// conflict. Not `.forReplacing`, which tells it that the file is being deleted, and which NSFileCoordinator.h rules
@@ -16,36 +17,45 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
     /// The presenter of the open vault: the coordinator does not ask it to give way, nor tells it of our own write.
     private let presenter: VaultPresenter?
     private let scope: SecurityScope
+    /// Shared by the whole app; a test passes its own to see who waits.
+    let exclusion: SaveExclusion
     /// The URL the coordinator handed in, for the time of the access.
     private var granted: URL?
 
-    init(url: URL, presenter: VaultPresenter?, scope: SecurityScope = .system) {
+    init(url: URL, presenter: VaultPresenter?, scope: SecurityScope = .system, exclusion: SaveExclusion = .shared) {
         self.url = url
         self.presenter = presenter
         self.scope = scope
+        self.exclusion = exclusion
     }
 
     func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
-        try scope.access(url) { () throws(VaultWriteError) in
-            var result: Result<T, VaultWriteError>?
-            var error: NSError?
-            NSFileCoordinator(filePresenter: presenter).coordinate(
-                writingItemAt: url, options: Self.writingOptions, error: &error
-            ) { url in
-                granted = url
-                defer { granted = nil }
-                result = Result(catching: body)
-            }
-            guard let result else { throw .access(VaultStorageError(coordination: error)) }
-            return try result.get()
+        try exclusion.run { () throws(VaultWriteError) in
+            try scope.access(url) { () throws(VaultWriteError) in try coordinated(body) }
         }
+    }
+
+    private func coordinated<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
+        var result: Result<T, VaultWriteError>?
+        var error: NSError?
+        NSFileCoordinator(filePresenter: presenter).coordinate(
+            writingItemAt: url, options: Self.writingOptions, error: &error
+        ) { url in
+            granted = url
+            defer { granted = nil }
+            result = Result(catching: body)
+        }
+        guard let result else { throw .access(VaultStorageError(coordination: error)) }
+        return try result.get()
     }
 
     func read() throws(VaultStorageError) -> VaultFileSnapshot {
         try VaultFileSnapshot(coordinated: try grantedURL())
     }
 
-    /// Writes a temporary file and renames it over the vault: on a throw the vault is as it was.
+    /// Writes a temporary file and renames it over the vault: on a throw the vault is as it was. The permissions are
+    /// kept, a read-only file is replaced; the creation date and the extended attributes (Finder tags) are not kept.
+    /// `FileManager.replaceItemAt` keeps them, but may leave the original elsewhere when it fails (LOT-041, part 2).
     func replace(with contents: Data) throws(VaultStorageError) {
         let url = try grantedURL()
         do {

@@ -138,7 +138,8 @@ public struct VaultFingerprint: Sendable, Equatable {
 public protocol VaultFile {
     /// Runs `body` while no other coordinated reader or writer can touch the file (the app: one coordinated write
     /// with `.forMerging`, ADR 0004). It also serialises two saves of the same vault, the backups' retention
-    /// included: every writer of a vault goes through it. A failure to get that access throws `VaultWriteError.access`.
+    /// included, those of one process too (a file coordinator alone does not: it exempts coordinators that share a
+    /// presenter): every writer of a vault goes through it. A failure to get that access throws `VaultWriteError.access`.
     func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T
     /// The file's current bytes and modification date.
     func read() throws(VaultStorageError) -> VaultFileSnapshot

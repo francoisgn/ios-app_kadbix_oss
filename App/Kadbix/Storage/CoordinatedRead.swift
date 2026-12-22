@@ -33,8 +33,10 @@ enum CoordinatedRead {
         return try result.get()
     }
 
-    /// One coordinator for one read. `cancel()` may be called "from any thread" (NSFileCoordinator.h), also before the
-    /// read starts, which then does not run; everything else stays on the reading thread: hence `@unchecked Sendable`.
+    /// One coordinator for one read. `cancel()` may be called "from any thread" (NSFileCoordinator.h); everything else
+    /// stays on the reading thread: hence `@unchecked Sendable`. The header speaks of active calls only. Cancelled before
+    /// the read starts, the read does not run either: observed (iOS 27.3), held by a test, and not relied on, since `run`
+    /// checks the task afterwards.
     private final class Coordination: @unchecked Sendable {
         private let coordinator = NSFileCoordinator(filePresenter: nil)
 

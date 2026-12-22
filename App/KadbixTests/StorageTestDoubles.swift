@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import KDBXKit
 import Testing
 @testable import Kadbix
 
@@ -150,5 +151,56 @@ final class OtherMover: @unchecked Sendable {
     func finish() async -> Bool {
         release.signal()
         return await log.wait(for: "moved")
+    }
+}
+
+/// A meeting point between two threads: `signal` before or after `wait`, in any order. A wait that nobody ends gives up
+/// after `patience` and says so.
+final class Meeting: @unchecked Sendable {
+    private let semaphore = DispatchSemaphore(value: 0)
+    private let name: String
+
+    init(_ name: String) { self.name = name }
+    func signal() { semaphore.signal() }
+    func wait() {
+        if semaphore.wait(timeout: .now() + StorageTests.patience) == .timedOut { Issue.record("nobody came: \(name)") }
+    }
+}
+
+/// The app's vault file with stops between the steps of a save, so a test decides how two saves interleave.
+final class SteppedVaultFile: KDBXKit.VaultFile {
+    private let file: CoordinatedVaultFile
+    private let beforeAccess: () -> Void
+    private let afterCompare: () -> Void
+    private let afterReplace: () -> Void
+    private var reads = 0
+    private var replaces = 0
+
+    init(
+        _ file: CoordinatedVaultFile, beforeAccess: @escaping () -> Void = {}, afterCompare: @escaping () -> Void,
+        afterReplace: @escaping () -> Void = {}
+    ) {
+        self.file = file
+        self.beforeAccess = beforeAccess
+        self.afterCompare = afterCompare
+        self.afterReplace = afterReplace
+    }
+
+    func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
+        beforeAccess()
+        return try file.withExclusiveAccess(body)
+    }
+
+    func read() throws(VaultStorageError) -> VaultFileSnapshot {
+        let snapshot = try file.read()
+        reads += 1
+        if reads == 1 { afterCompare() }
+        return snapshot
+    }
+
+    func replace(with contents: Data) throws(VaultStorageError) {
+        try file.replace(with: contents)
+        replaces += 1
+        if replaces == 1 { afterReplace() }
     }
 }
