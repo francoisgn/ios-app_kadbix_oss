@@ -253,6 +253,7 @@ with the one that waits for the device lock (`BackgroundGrace`).
 | A save under way | it goes on, with every edit: none can be made during a save |
 | A save just stopped, by the user or by iOS | a new save takes the edits; only its end is said |
 | An earlier save failed, a conflict included | tried again: the file may be back. The protocol never overwrites; the new reason is said |
+| The last save left the file in doubt ("Not Confirmed", or neither version in the file) | tried again; a conflict may then be with our own write (#284), so the doubt is said again, with where the previous version is |
 | KDBX 3.1, or a file the engine does not write | refused by the engine, the file not read; said with that reason |
 | No row in My Vaults | the row is made after the lock, off the main actor, 10 s at most; without it, no save (its backup would be out of reach), and that is said |
 | An editor with changes and no Done | not saved: nothing goes in the vault that the user did not confirm. Said on the unlock screen until the vault opens |
@@ -290,7 +291,7 @@ the end of a save started by the device lock must still be written, and nothing 
 
 | Moment | Record |
 |---|---|
-| A save starts | `underway`, before anything else of it |
+| A save starts | `underway`, before anything else of it; after a save that left the file in doubt, that ending: the file may not be whole |
 | It fails, or iOS stops it | the kind of failure, until the alert is closed |
 | It lands | none if the open vault shows it; else `saved`, until the unlock screen has shown it |
 | The user stops it | none |

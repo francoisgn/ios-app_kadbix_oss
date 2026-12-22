@@ -145,6 +145,21 @@ struct SaveLaunchTests {
         #expect(setup.recorded == .notConfirmed)
     }
 
+    @Test("The file was left in doubt, then the lock tries again: a conflict may be with our own write, so the doubt is what is said",
+          arguments: [VaultWriteError.readBack(.unreadable(.unavailable)), .readBack(.mismatch(previousIntact: false))])
+    func lockAfterADoubt(error: VaultWriteError) async throws {
+        let setup = try await Setup()
+        setup.held.end(.failure(error))
+        await setup.session.save()
+        setup.session.deviceLocked()
+        // Closed during this try: "the file is whole" is not known here.
+        #expect(setup.recorded == SaveJournal.Ending(.write(error)))
+        setup.held.end(.failure(.conflict(found: SaveMessageTests.fingerprint)))
+        _ = await setup.session.lockSave?.value
+        #expect(setup.unlock.saveFailure.map { SaveJournal.Ending($0.problem) } == SaveJournal.Ending(.write(error)))
+        #expect(setup.recorded == SaveJournal.Ending(.write(error)))
+    }
+
     @Test("Nothing unsaved in the background: nothing recorded")
     func nothingUnsaved() async throws {
         let setup = try await Setup()

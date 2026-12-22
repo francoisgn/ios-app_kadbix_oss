@@ -61,6 +61,8 @@ extension UnlockModel {
         /// Nil while a vault without a row gets one.
         var vault: VaultRecord.ID?
         var places: Set<String>
+        /// The save before it left the file in a state that is not known, or damaged (`fileInDoubt`).
+        let doubt: SaveJournal.Ending?
         let task: Task<SaveOutcome, Never>
     }
 
@@ -99,7 +101,7 @@ extension UnlockModel {
         saveFailure = nil
         leavingRow = nil
         // Before anything of the save: iOS may close the app at any moment of it.
-        if let vault { journal?.write(.underway, for: vault) }
+        if let vault { journal?.write(fileInDoubt ?? .underway, for: vault) }
         let (title, presenter, write, backups) = (title, presenter, write, backups)
         let finished = keepRunning { control.stop(.timeUp) }
         let task = Task { () -> SaveOutcome in
@@ -116,7 +118,7 @@ extension UnlockModel {
             }
             return ended(id, result?.1, stop: control.stopReason, at: result?.0 ?? url, title: title)
         }
-        saves.append(RunningSave(id: id, open: open, vault: vault, places: [Self.place(url)], task: task))
+        saves.append(RunningSave(id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, task: task))
         return task
     }
 
@@ -159,14 +161,14 @@ extension UnlockModel {
                 return .stopped
             }
             // Nobody asked for this one: said on return, or a locked vault would look as if the save had landed.
-            missed(.timeUp, of: vault, row: save.vault, isOpen: isOpen)
+            missed(.timeUp, of: vault, save, isOpen: isOpen)
             return .timeUp
         case .success(let written):
             if isOpen { landed(written) } else if isOnScreen { lateSave = .saved }
             recordEnd(.saved, of: save.vault, seen: isOpen && !isInBackground)
             return .saved(url)
         case .failure(let error):
-            missed(.write(error), of: vault, row: save.vault, isOpen: isOpen)
+            missed(.write(error), of: vault, save, isOpen: isOpen)
             return .failed(error)
         }
     }
@@ -181,14 +183,18 @@ extension UnlockModel {
     }
 
     /// The save did not land: said in an alert.
-    private func missed(_ problem: SaveProblem, of vault: String, row: VaultRecord.ID?, isOpen: Bool) {
+    private func missed(_ found: SaveProblem, of vault: String, _ save: RunningSave, isOpen: Bool) {
+        var problem = found
+        // After a file left in doubt, a conflict may be with our own write (#284). Once the vault is locked and its edits are
+        // gone, the last word is the doubt, and where the previous version is.
+        if !isOpen, case .write(.conflict) = found, let doubt = save.doubt?.problem { problem = doubt }
         let ending = SaveJournal.Ending(problem)
-        recordEnd(ending, of: row)
+        recordEnd(ending, of: save.vault)
         if isOpen {
             if case .write(let error) = problem { nextSaveWouldFail = !error.canBeRetried }
             fileInDoubt = [.notConfirmed, .damaged].contains(ending) ? ending : nil
         }
-        saveFailure = SaveFailure(problem: problem, vault: vault, row: row, lockedMeanwhile: !isOpen)
+        saveFailure = SaveFailure(problem: problem, vault: vault, row: save.vault, lockedMeanwhile: !isOpen)
     }
 
     /// The open vault is no longer being saved, or is no longer open.
