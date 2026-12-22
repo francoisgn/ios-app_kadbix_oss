@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ characters": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères"
+          }
+        }
+      }
+    },
     "%@ characters · %@": {
       "localizations": {
         "fr": {
@@ -31,12 +41,42 @@
         }
       }
     },
+    "%@ words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mots"
+          }
+        }
+      }
+    },
+    "20 characters, from a warning about shorter passphrases, not a length the standard recommends. It allows 8 to 63.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée par la norme. Elle en autorise de 8 à 63."
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
+          }
+        }
+      }
+    },
+    "ANSSI 🇫🇷": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI 🇫🇷"
           }
         }
       }
@@ -101,6 +141,26 @@
         }
       }
     },
+    "At least 12 characters for a password, at least 4 words and 15 characters for a passphrase.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 12 caractères pour un mot de passe, au moins 4 mots et 15 caractères pour une phrase de passe."
+          }
+        }
+      }
+    },
+    "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 15 caractères quand c’est le seul facteur. Le NIST ne demande aucun mélange : les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
     "At least one character of each chosen group. One group always stays on.": {
       "localizations": {
         "fr": {
@@ -147,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
+          }
+        }
+      }
+    },
+    "Canadian Centre for Cyber Security": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre canadien pour la cybersécurité"
           }
         }
       }
@@ -311,6 +381,16 @@
         }
       }
     },
+    "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par défaut d’une fonction de Windows pour les mots de passe administrateur : 14 caractères ou 6 mots, tirés ici de la liste de Kadbix."
+          }
+        }
+      }
+    },
     "Development build": {
       "localizations": {
         "fr": {
@@ -377,6 +457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Each preset sets the generator from a published text, quoted here word for word.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque préréglage règle le générateur d’après un texte publié, cité ici mot pour mot."
           }
         }
       }
@@ -497,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom du champ"
+          }
+        }
+      }
+    },
+    "For a password nobody has to remember, more than 20 characters: 21, from every group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21, de tous les groupes."
           }
         }
       }
@@ -721,6 +821,16 @@
         }
       }
     },
+    "Microsoft Windows LAPS": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microsoft Windows LAPS"
+          }
+        }
+      }
+    },
     "Modified %@": {
       "localizations": {
         "fr": {
@@ -737,6 +847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mes coffres"
+          }
+        }
+      }
+    },
+    "NIST (United States)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (États-Unis)"
           }
         }
       }
@@ -787,6 +907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun"
+          }
+        }
+      }
+    },
+    "None of these organizations has reviewed or endorsed Kadbix.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de ces organismes n’a examiné ni approuvé Kadbix."
           }
         }
       }
@@ -867,6 +997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
+          }
+        }
+      }
+    },
+    "Only the sources whose quoted text gives a number of words.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement les sources dont le texte cité donne un nombre de mots."
           }
         }
       }
@@ -981,6 +1121,16 @@
         }
       }
     },
+    "Presets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préréglages"
+          }
+        }
+      }
+    },
     "Protect %@": {
       "localizations": {
         "fr": {
@@ -997,6 +1147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommandations"
           }
         }
       }
@@ -1057,6 +1217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Affichage des valeurs masquées"
+          }
+        }
+      }
+    },
+    "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source secondaire : ce document cite IEEE 802.11i ; la norme elle-même n’a pas été lue."
           }
         }
       }
@@ -1167,6 +1337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trier"
+          }
+        }
+      }
+    },
+    "Source dated %@, read %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date de la source : %@ ; lue : %@"
           }
         }
       }
@@ -1697,6 +1877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faible"
+          }
+        }
+      }
+    },
+    "Wi-Fi WPA2": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi WPA2"
           }
         }
       }

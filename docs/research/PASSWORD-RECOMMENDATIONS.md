@@ -114,6 +114,21 @@ not random ones.
 - The "128 bits" figure in the guide is the salt length (R28), not a password target; for a password, ANSSI's highest
   level is ≥ 100 bits.
 
+## Generator presets (#136)
+
+The options each preset button sets (`GeneratorPreset` in KDBXKit; `GeneratorPresetTests` compares them with this table
+and every quote shown in the app with the quotes above). "4 groups" = upper case, lower case, digits, symbols, at least
+one character of each, look-alikes kept. The hyphen between words is Kadbix's choice; so are the 4 groups for NIST,
+which forbids composition rules, and for WPA2, which allows them all, and the EFF word list for the passphrases.
+
+| Preset | Password | Passphrase | Why these figures |
+|---|---|---|---|
+| ANSSI | 21 characters, 4 groups | none | §4.2, not memorised: « supérieure à 20 caractères par exemple », so the first length above 20; no word count in the quotes |
+| NIST | 15 characters, 4 groups | none | Minimum for a single-factor password; no word count in the quotes |
+| CCCS | 12 characters, 4 groups | 4 words, `-` | Minimums; four EFF words of 3 letters and three hyphens already make the 15 characters asked |
+| LAPS | 14 characters, 4 groups | 6 words, `-` | Windows LAPS defaults, with the complexity (4) Microsoft recommends: settings of a product, not a general recommendation |
+| WPA2 | 20 characters, 4 groups | none | Not a recommended length: 20 comes from the warning on pass-phrases "of less than about 20 characters" (802.11i, through CWNP). Within 8 to 63, and the 94 characters of the 4 groups are all within 32 to 126: none left out. Secondary source, said so in the app; #148 still has to quote the standard |
+
 ## Not read yet (to read before a preset cites them)
 The pass-phrase annex of IEEE 802.11-2024 (free through IEEE GET with an IEEE account; the owner can download it), to
 replace the secondary quotes above; the word lists behind Windows LAPS passphrases.

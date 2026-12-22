@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-22 | generator.preset_wpa2 | The generator offers a Wi-Fi WPA2 preset now, 20 characters from every group, and the Recommendations page marks its source as secondary; #148 still has to quote the standard | owner, cloud session 2026-12-22, recorded on [#136](https://github.com/francoisgn/ios-app_kadbix_oss/issues/136#issuecomment-7970305385) (option B) | in force |
 | 2026-12-19 | import.source_deletion_scope | Deleting the source file is proposed only when the whole source was imported and verified; a partial import (some entries skipped, failed or not chosen) never offers it (refines import.source_deletion) | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |
 | 2026-12-19 | import.source_recycle_bin_count | The source-deletion proposal states how many entries the source's recycle bin holds, which the import did not bring over | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |
 | 2026-12-19 | import.retry_uuid | A retried copy of an entry whose first copy failed verification gets a new UUID | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |

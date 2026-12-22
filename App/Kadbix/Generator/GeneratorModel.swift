@@ -118,6 +118,36 @@ final class GeneratorModel {
         random[keyPath: group] = isOn
     }
 
+    // MARK: Presets (#136)
+
+    /// The presets the current mode offers: all of them for a password, those whose source gives a word count for a
+    /// passphrase.
+    var presets: [GeneratorPreset] {
+        GeneratorPreset.all.filter { mode == .random || $0.passphrase != nil }
+    }
+
+    /// Sets the preset's options, password and passphrase, over the current ones; the mode stays the user's.
+    func apply(_ preset: GeneratorPreset) {
+        random = preset.random
+        if let words = preset.passphrase { passphrase = words }
+    }
+
+    /// Whether the current mode's options are the preset's.
+    func matches(_ preset: GeneratorPreset) -> Bool {
+        switch mode {
+        case .random: random == preset.random
+        case .passphrase: passphrase == preset.passphrase
+        }
+    }
+
+    /// What the preset sets in the current mode, « 21 caractères » or « 4 mots ».
+    func detail(of preset: GeneratorPreset) -> String {
+        if mode == .passphrase, let words = preset.passphrase {
+            return String(localized: "\(words.wordCount.formatted()) words")
+        }
+        return String(localized: "\(preset.random.length.formatted()) characters")
+    }
+
     private func optionsChanged() {
         save()
         regenerate()
