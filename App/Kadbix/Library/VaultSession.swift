@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import Accessibility
 import Foundation
 import Observation
 import SwiftUI
@@ -66,9 +67,13 @@ final class VaultSession {
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
 
+    /// What VoiceOver is told (tests listen).
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+
     init(vaults: VaultsModel, unlock: UnlockModel) {
         self.vaults = vaults
         self.unlock = unlock
+        unlock.rowOnScreen = { [weak self] in self?.row }
         unlock.locate = { [weak self] in await self?.currentFile() }
     }
 

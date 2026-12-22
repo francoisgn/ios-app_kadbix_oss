@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: MPL-2.0
-import Accessibility
 import Foundation
 
 /// Saving the open vault (docs/DECISIONS.md ui.save_button, docs/lots/LOT-041-write-protocol.md part 3).
@@ -8,7 +7,7 @@ extension VaultSession {
     func startSave() {
         Task {
             if case .saved = await save() {
-                AccessibilityNotification.Announcement(String(localized: "Changes saved")).post()
+                announce(String(localized: "Changes saved"))
             }
         }
     }
@@ -24,9 +23,7 @@ extension VaultSession {
         let outcome = await unlock.save(for: id)
         // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
         // would not be followed. Not an open: the row keeps the date of the last one.
-        if case .saved(let url) = outcome, let record = vaults.library.records.first(where: { $0.id == id }) {
-            _ = try? vaults.recordOpened(url, at: record.lastOpened ?? .now, row: id)
-        }
+        if case .saved(let url) = outcome { await vaults.recordSaved(url, row: id) }
         return outcome
     }
 

@@ -37,11 +37,18 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
 
     func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
         try exclusion.run { () throws(VaultWriteError) in
-            try scope.access(url) { () throws(VaultWriteError) in try coordinated(body) }
+            try scope.access(url) { () throws(VaultWriteError) in try coordinated(target, body) }
         }
     }
 
-    private func coordinated<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
+    /// The file to wait for and to write: a symbolic link is followed, or the replace would put a file in place of the
+    /// link and leave the real one as it was. Access is still asked for `url`, the one the user gave.
+    private var target: URL {
+        let isLink = (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path(percentEncoded: false))) != nil
+        return isLink ? url.resolvingSymlinksInPath() : url
+    }
+
+    private func coordinated<T>(_ url: URL, _ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
         var result: Result<T, VaultWriteError>?
         var error: NSError?
         let coordinator = NSFileCoordinator(filePresenter: presenter)

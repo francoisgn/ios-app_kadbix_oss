@@ -129,7 +129,7 @@ struct VaultScreen: View {
                             Button("Discard Changes and Lock", role: .destructive) { model.lock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
-                            Text("They are not in the file. To keep them, choose Keep Editing, then Save.")
+                            Text(SaveMessage.beforeLock(saveCanWork: model.canBeSaved && !model.nextSaveWouldFail))
                         }
                         // The question would not be true during a save. Auto-lock and the device lock still lock.
                         .disabled(model.isSaving)
@@ -167,7 +167,8 @@ struct VaultScreen: View {
     private var unsaved: UnsavedChanges? {
         guard model.hasUnsavedChanges else { return nil }
         return UnsavedChanges(
-            isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved, stop: model.stopSaving)
+            isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved,
+            nextSaveWouldFail: model.nextSaveWouldFail, stop: model.stopSaving)
     }
 }
 

@@ -123,6 +123,29 @@ struct CoordinatedVaultFileTests {
         #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
     }
 
+    @Test("Through a symbolic link: access is asked for the link, the wait and the write are for the real file")
+    func throughLink() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let real = try sandbox.file("Real.kdbx")
+        let link = sandbox.folder.appending(path: "Link.kdbx")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: real)
+        let other = try await OtherWriter(holding: real)
+        let (counter, log, new) = (ScopeCounter(), EventLog(), new)
+        DispatchQueue.global().async {
+            let file = CoordinatedVaultFile(url: link, presenter: nil, scope: counter.scope(), exclusion: SaveExclusion())
+            file.withExclusiveAccessForTest { try? file.replace(with: new) }
+            log.add("ended")
+        }
+        try await Task.sleep(for: .seconds(StorageTests.pause))
+        #expect(log.events.isEmpty, "the program that holds the real file is waited for")
+        #expect(await other.finish())
+        #expect(await log.wait(for: "ended"))
+        #expect(try Data(contentsOf: real) == new)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: link.path(percentEncoded: false))) != nil)
+        #expect(counter.started == [link])
+        #expect(counter.stopped == [link])
+    }
+
     @Test("Every start of the security scope has its stop: success, failure inside, coordination refused; none when not granted")
     func balancedScope() async throws {
         let sandbox = try VaultsModelTests.Sandbox()

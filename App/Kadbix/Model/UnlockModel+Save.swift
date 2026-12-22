@@ -15,17 +15,44 @@ extension UnlockModel {
         case alreadySaving
         /// The user stopped waiting before the file was replaced: nothing was written to it.
         case stopped
+        /// iOS ended the background time before the file was replaced: nothing was written to it. In `saveFailure` too.
+        case timeUp
         /// The reason is in `saveFailure` too.
         case failed(VaultWriteError)
     }
 
+    /// Why a save did not land.
+    enum SaveProblem: Equatable, Sendable {
+        case write(VaultWriteError)
+        /// iOS stopped the save in the background, before the file was replaced.
+        case timeUp
+    }
+
     /// A save that did not land, for the alert.
     struct SaveFailure: Equatable, Sendable {
-        let error: VaultWriteError
+        let problem: SaveProblem
         /// The vault's title when the save started: another vault may be on screen when it ends.
         let vault: String
         /// The vault locked since: its edits are gone from memory.
         var lockedMeanwhile: Bool
+    }
+
+    /// The end of a save that outlived the lock of its vault, for the unlock screen.
+    enum LateSave: Equatable, Sendable { case saving, saved }
+
+    /// A save under way: the vault it is of, by its row and by every place its file is known at.
+    struct RunningSave {
+        let open: Int
+        let vault: VaultRecord.ID
+        var places: Set<String>
+        let task: Task<SaveOutcome, Never>
+    }
+
+    /// Whether the open vault's file is of a version and with a cipher the engine writes (not KDBX 3.1,
+    /// docs/DECISIONS.md `format.kdbx31_save`). Otherwise a save is refused, and the screen says so before.
+    var canBeSaved: Bool {
+        guard let database else { return false }
+        return database.saveSettings != nil && (try? KDBXDatabase.outputVersion(for: database)) != nil
     }
 
     /// Saves the open vault, `vault` naming the folder of its backups. The vault stays readable meanwhile and cannot be
@@ -44,7 +71,7 @@ extension UnlockModel {
         saveFailure = nil
         let (title, presenter, write, backups) = (title, presenter, write, backups)
         let task = Task { () -> SaveOutcome in
-            let finished = keepRunning { control.stop() }
+            let finished = keepRunning { control.stop(.timeUp) }
             defer { finished() }
             let result = await control.value { @MainActor in
                 let url = await self.follow(url, open: open)
@@ -53,10 +80,9 @@ extension UnlockModel {
                     vault: vault, backups: backups)
                 return (url, await write(request, control))
             }
-            saves = saves.filter { $0.value.open != open }
-            return ended(result?.1, at: result?.0 ?? url, open: open, title: title)
+            return ended(result?.1, stop: control.stopReason, at: result?.0 ?? url, open: open, title: title)
         }
-        saves[Self.place(url)] = (open, task)
+        saves.append(RunningSave(open: open, vault: vault, places: [Self.place(url)], task: task))
         return await task.value
     }
 
@@ -67,7 +93,7 @@ extension UnlockModel {
 
     /// A save that cannot even start.
     func refuseSave(_ error: VaultWriteError) -> SaveOutcome {
-        saveFailure = SaveFailure(error: error, vault: title, lockedMeanwhile: false)
+        saveFailure = SaveFailure(problem: .write(error), vault: title, lockedMeanwhile: false)
         return .failed(error)
     }
 
@@ -79,22 +105,32 @@ extension UnlockModel {
     }
 
     private func ended(
-        _ result: Result<VaultFingerprint, VaultWriteError>?, at url: URL, open: Int, title: String
+        _ result: Result<VaultFingerprint, VaultWriteError>?, stop: SaveControl.StopReason?, at url: URL, open: Int, title: String
     ) -> SaveOutcome {
+        let isOnScreen = fileURL.flatMap(runningSave)?.open == open
+        saves.removeAll { $0.open == open }
         let isOpen = isOpen(open)
         if isOpen { forgetSave() }
+        if isOnScreen { lateSave = nil }
         switch result {
         case nil, .failure(.serialization(.cancelled)):
-            return .stopped
+            guard stop == .timeUp else { return .stopped }
+            // Nobody asked for this one: said on return, or a locked vault would look as if the save had landed.
+            saveFailure = SaveFailure(problem: .timeUp, vault: title, lockedMeanwhile: !isOpen)
+            return .timeUp
         case .success(let written):
             if isOpen {
                 saving?.fingerprint = written
                 hasUnsavedChanges = false
                 fileChangedElsewhere = false
+                nextSaveWouldFail = false
+            } else if isOnScreen {
+                lateSave = .saved
             }
             return .saved(url)
         case .failure(let error):
-            saveFailure = SaveFailure(error: error, vault: title, lockedMeanwhile: !isOpen)
+            if isOpen { nextSaveWouldFail = !error.canBeRetried }
+            saveFailure = SaveFailure(problem: .write(error), vault: title, lockedMeanwhile: !isOpen)
             return .failed(error)
         }
     }
@@ -111,7 +147,7 @@ extension UnlockModel {
     /// The chosen file, ready to be read: a save of it that outlived a lock ended first, or the open would keep the
     /// fingerprint of the file that save replaces; and at its new place when it moved since it was open. Nil: cancelled.
     func readyToOpen(_ chosen: URL) async -> URL? {
-        if let save = saves[Self.place(chosen)]?.task {
+        while let save = runningSave(of: chosen)?.task, !Task.isCancelled {
             // `Task.value` does not end with the task that waits; a stream does.
             let (ended, continuation) = AsyncStream<Void>.makeStream()
             Task {
@@ -130,8 +166,9 @@ extension UnlockModel {
     /// The URL to save to. When the file moved, the model follows it: its URL, its presenter.
     private func follow(_ url: URL, open: Int) async -> URL {
         guard let found = await located(url) else { return url }
+        // Locked meanwhile or not: an unlock at the new place waits for this save too.
+        if let index = saves.firstIndex(where: { $0.open == open }) { saves[index].places.insert(Self.place(found)) }
         if isOpen(open) {
-            if let save = saves[Self.place(url)] { saves[Self.place(found)] = save }
             fileURL = found
             stopPresenting()
             present(found)
@@ -146,6 +183,14 @@ extension UnlockModel {
         guard mayHaveMoved, let found = await locate?(), Self.place(found) != Self.place(url),
               !found.pathComponents.contains(".Trash") else { return nil }
         return found
+    }
+
+    /// The save under way of the vault on screen, whose file is `url`: by its row too, since a file that moved is known at
+    /// its new place only once that save has looked it up.
+    func runningSave(of url: URL) -> RunningSave? {
+        let place = Self.place(url)
+        let row = rowOnScreen?()
+        return saves.first { $0.vault == row || $0.places.contains(place) }
     }
 
     private static func place(_ url: URL) -> String {

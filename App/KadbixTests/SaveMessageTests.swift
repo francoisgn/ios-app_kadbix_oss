@@ -27,7 +27,7 @@ struct SaveMessageTests {
         let french = try Self.french(SaveMessage.reason(error))
         #expect(french != "MISSING", "\(SaveMessage.reason(error).key)")
         for locked in [false, true] {
-            #expect(try Self.french(SaveMessage.consequence(error, lockedMeanwhile: locked)) != "MISSING")
+            #expect(try Self.french(SaveMessage.consequence(.write(error), lockedMeanwhile: locked)) != "MISSING")
         }
     }
 
@@ -62,7 +62,7 @@ struct SaveMessageTests {
     @Test("The titles are translated; a save that may have landed is not said to have failed")
     func titles() throws {
         func title(_ error: VaultWriteError) -> LocalizedStringResource {
-            SaveMessage.title(.init(error: error, vault: "Family", lockedMeanwhile: false))
+            SaveMessage.title(.init(problem: .write(error), vault: "Family", lockedMeanwhile: false))
         }
         #expect(try Self.french(title(.backupNotVerified)).contains("n’a pas pu être enregistré"))
         #expect(try Self.french(title(.readBack(.unreadable(.unavailable)))).contains("non confirmé"))
@@ -70,15 +70,46 @@ struct SaveMessageTests {
 
     @Test("Saving again is only suggested where it can work", arguments: errors)
     func whatToDo(error: VaultWriteError) {
-        let suggests = SaveMessage.consequence(error, lockedMeanwhile: false).key.contains("save again")
+        let suggests = SaveMessage.consequence(.write(error), lockedMeanwhile: false).key.contains("save again")
         switch error {
-        case .conflict, .serialization(.kdbx3RequiresUpgrade), .serialization(.noSettings), .serialization(.versionNotWritable),
+        // After these two read-backs the file may hold bytes that are not the version opened: a conflict (#284).
+        case .conflict, .serialization, .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)),
              .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound):
             #expect(!suggests, "\(error)")
         default:
             #expect(suggests, "\(error)")
         }
-        #expect(!SaveMessage.consequence(error, lockedMeanwhile: true).key.contains("save again"))
+        #expect(!SaveMessage.consequence(.write(error), lockedMeanwhile: true).key.contains("save again"))
+    }
+
+    @Test("The time that iOS gave ran out: said with the state of the file and what became of the edits, in both languages")
+    func timeUp() throws {
+        #expect(SaveMessage.reason(.timeUp).key.contains("Nothing was written"))
+        #expect(try Self.french(SaveMessage.reason(.timeUp)).contains("Rien n’a été écrit"))
+        #expect(SaveMessage.consequence(.timeUp, lockedMeanwhile: false).key.contains("save again"))
+        #expect(SaveMessage.consequence(.timeUp, lockedMeanwhile: true).key.contains("no longer in memory"))
+    }
+
+    @Test("A conflict starts with what matters most: nothing was overwritten")
+    func conflictStart() throws {
+        let reason = SaveMessage.reason(.conflict(found: Self.fingerprint))
+        #expect(reason.key.hasPrefix("Nothing was overwritten"))
+        #expect(try Self.french(reason).hasPrefix("Rien n’a été écrasé"))
+    }
+
+    @Test("The list and the lock's question advise Save only where it can work, in both languages")
+    func adviceBeforeLock() throws {
+        for (changes, saves) in [
+            (UnsavedChanges(), true), (UnsavedChanges(canBeSaved: false), false), (UnsavedChanges(nextSaveWouldFail: true), false)
+        ] {
+            #expect(changes.explanation.key.contains("Tap Save") == saves)
+            #expect(try Self.french(changes.explanation) != "MISSING")
+        }
+        for canWork in [true, false] {
+            let text = SaveMessage.beforeLock(saveCanWork: canWork)
+            #expect(text.key.contains("then Save") == canWork)
+            #expect(try Self.french(text) != "MISSING")
+        }
     }
 
     @Test("Text that said this version cannot save is gone, in both languages")

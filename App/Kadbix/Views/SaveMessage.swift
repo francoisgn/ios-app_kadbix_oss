@@ -7,18 +7,25 @@ import SwiftUI
 enum SaveMessage {
     static func title(_ failure: UnlockModel.SaveFailure) -> LocalizedStringResource {
         // The replace was reported done: the changes may be in the file.
-        if case .readBack(.unreadable) = failure.error { return "Save of “\(failure.vault)” Not Confirmed" }
+        if case .write(.readBack(.unreadable)) = failure.problem { return "Save of “\(failure.vault)” Not Confirmed" }
         return "Could Not Save “\(failure.vault)”"
     }
 
     /// The reason, and the state of the file.
+    static func reason(_ problem: UnlockModel.SaveProblem) -> LocalizedStringResource {
+        switch problem {
+        case .write(let error): reason(error)
+        case .timeUp: "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written."
+        }
+    }
+
     static func reason(_ error: VaultWriteError) -> LocalizedStringResource {
         switch error {
         case .serialization(let error): reason(error)
         case .access(let error), .currentFileUnreadable(let error), .replace(let error): reason(error)
         case .conflict:
             """
-            The file is not the version you opened: another app or device may have changed it. Nothing was overwritten. \
+            Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. \
             Kadbix cannot merge the two versions yet.
             """
         case .backup(.noSpace):
@@ -66,16 +73,33 @@ enum SaveMessage {
     }
 
     /// What becomes of the changes.
-    static func consequence(_ error: VaultWriteError, lockedMeanwhile: Bool) -> LocalizedStringResource {
+    static func consequence(_ problem: UnlockModel.SaveProblem, lockedMeanwhile: Bool) -> LocalizedStringResource {
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
-        switch error {
-        // Saving again would fail again: say what can be done (LOT-042 for the merge, #107 for KDBX 3.1).
-        case .conflict, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
-             .serialization(.kdbx3RequiresUpgrade), .serialization(.noSettings),
-             .serialization(.versionNotWritable):
-            return "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
-        default:
-            return "Your changes are still here and you can save again. They are lost if the vault locks first."
+        if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
+        return "Your changes are still here and you can save again. They are lost if the vault locks first."
+    }
+
+    /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
+    static let copyByHand: LocalizedStringResource =
+        "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
+
+    /// Under "Lock and discard your changes?".
+    static func beforeLock(saveCanWork: Bool) -> LocalizedStringResource {
+        saveCanWork
+            ? "They are not in the file. To keep them, choose Keep Editing, then Save."
+            : "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand."
+    }
+}
+
+extension VaultWriteError {
+    /// Whether the same save may work later. False: the next one is known to fail too, so nobody is told to save again.
+    var canBeRetried: Bool {
+        switch self {
+        // The last two: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
+        case .conflict, .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)):
+            false
+        default: true
         }
     }
 }
@@ -96,9 +120,9 @@ struct SaveFailureAlert: ViewModifier {
             ) { _ in
                 Button("OK", role: .cancel) {}
             } message: { failure in
-                let reason = String(localized: SaveMessage.reason(failure.error))
+                let reason = String(localized: SaveMessage.reason(failure.problem))
                 let consequence = String(
-                    localized: SaveMessage.consequence(failure.error, lockedMeanwhile: failure.lockedMeanwhile))
+                    localized: SaveMessage.consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile))
                 Text(verbatim: "\(reason)\n\n\(consequence)")
             }
     }

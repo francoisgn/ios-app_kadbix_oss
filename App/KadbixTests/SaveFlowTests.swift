@@ -18,12 +18,23 @@ struct SaveFlowTests {
         var unlock: UnlockModel { session.unlock }
         var backups: URL { sandbox.folder.appending(path: "Backups") }
 
-        init() async throws {
+        /// `link`: the vault is chosen through a symbolic link to it.
+        init(link: Bool = false, keepRunning: @escaping UnlockModel.KeepRunning = UnlockModel.backgroundTask) async throws {
             sandbox = try VaultsModelTests.Sandbox()
-            url = try VaultOpenTests.vault(sandbox)
+            let file = try VaultOpenTests.vault(sandbox)
+            if link {
+                // A link to a link, the second one relative.
+                let near = sandbox.folder.appending(path: "Near.kdbx")
+                url = sandbox.folder.appending(path: "Link.kdbx")
+                let files = FileManager.default
+                try files.createSymbolicLink(atPath: near.path(percentEncoded: false), withDestinationPath: file.lastPathComponent)
+                try files.createSymbolicLink(at: url, withDestinationURL: near)
+            } else {
+                url = file
+            }
             session = VaultSession(
                 vaults: VaultsModelTests.patient(sandbox.store),
-                unlock: UnlockModel(backups: sandbox.folder.appending(path: "Backups")))
+                unlock: UnlockModel(backups: sandbox.folder.appending(path: "Backups"), keepRunning: keepRunning))
             session.picked(url)
             try await reopen()
         }
@@ -107,7 +118,7 @@ struct SaveFlowTests {
             Issue.record("no conflict: \(outcome)")
             return
         }
-        guard case .conflict? = flow.unlock.saveFailure?.error else {
+        guard case .write(.conflict)? = flow.unlock.saveFailure?.problem else {
             Issue.record("the conflict is not said")
             return
         }
@@ -136,7 +147,7 @@ struct SaveFlowTests {
         root.name = "Edited"
         try unlock.update(root)
         #expect(await session.save() == .failed(.serialization(.kdbx3RequiresUpgrade)))
-        #expect(unlock.saveFailure?.error == .serialization(.kdbx3RequiresUpgrade))
+        #expect(unlock.saveFailure?.problem == .write(.serialization(.kdbx3RequiresUpgrade)))
         #expect(try Data(contentsOf: url) == original)
         #expect(unlock.hasUnsavedChanges)
         #expect(unlock.database?.root.name == "Edited")
@@ -148,6 +159,7 @@ struct SaveFlowTests {
     func movedThenSaved() async throws {
         let flow = try await Flow()
         try flow.edit("After the move")
+        let presenter = flow.unlock.presenter
         let moved = try await flow.move(flow.url)
         guard case .saved = await flow.session.save() else {
             Issue.record("not saved: \(String(describing: flow.unlock.saveFailure))")
@@ -155,6 +167,10 @@ struct SaveFlowTests {
         }
         #expect(!Self.exists(flow.url))
         #expect(try await flow.stored(at: moved) == "After the move")
+        // Presented from its new place, with the access that the bookmark gave.
+        #expect(flow.unlock.presenter != nil && flow.unlock.presenter !== presenter)
+        #expect(flow.unlock.presenter?.presentedItemURL?.lastPathComponent == moved.lastPathComponent)
+        #expect(presenter?.isPresenting == false)
         let row = try #require(flow.session.row)
         #expect(flow.session.vaults.library.records.map(\.name) == [moved.lastPathComponent])
         #expect(flow.session.vaults.library.records.map(\.id) == [row])

@@ -187,15 +187,29 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 | During a save | Result |
 |---|---|
 | Second save | not started, `.alreadySaving` |
-| Lock (auto-lock, device lock, leaving the vault) | the vault locks at once; the save goes on with what it took, since ending it would drop the edits. A failure is then said, with the edits gone from memory |
+| Lock (auto-lock, device lock, leaving the vault) | the vault locks at once; the save goes on with what it took, since ending it would drop the edits. What the user then sees: next table |
 | Another file chosen | same; the other vault opens without waiting and has its own save, queued behind |
 | The same file unlocked again | the open waits for the save, or it would keep the fingerprint of the file being replaced and its next save would be a false conflict. Cancel ends the wait |
-| The app goes to the background | a background task of its own; when iOS says that the time is up, a save that has not started to replace is stopped |
+| The app goes to the background | a background task of its own; when iOS says that the time is up, a save that has not started to replace is stopped (`.timeUp`), and that is an alert on return: nobody asked for it. A replace that has started goes on |
 | "Stop Saving" (shown after 2 s) | `.stopped` at once, even when the provider still holds the thread; nothing is written then or later. Possible until the replace, never during it: `SaveControl` gives the file to whichever of stop and replace comes first |
 
+| The vault locked during the save | On return |
+|---|---|
+| The save is still running | unlock screen: "Your changes are still being saved." |
+| It landed | unlock screen: "Your changes were saved.", until the vault opens or another one is chosen |
+| iOS ended the background time first | alert: "Could Not Save", not enough time in the background, nothing was written, the changes are no longer in memory |
+| It failed | alert: the reason, and the changes are no longer in memory |
+| iOS ended the app itself | nothing is said: no trace of the save is kept. The file is whole, old or new (atomic replace) |
+
+  An alert shows on any screen. The two lines are on the unlock screen only: from My Vaults, a save that lands says nothing.
+
+- **A symbolic link** is followed: the access is asked for the link that the user chose, the wait and the replace are for the
+  real file, and the link stays. The row, its bookmark and its backups stay those of the link. If the app may not write
+  beside the real file, the save fails and says so.
 - **Moved while open** (#279): before a save, and before an unlock of a file that was open on this screen, the row's
   bookmark is resolved again. When it gives another place, the URL and the presenter follow. After each save the row
-  takes a new bookmark: the save puts a new file in place of the old one. A file found in a `.Trash` folder was
+  takes a new bookmark, made off the main actor: the save puts a new file in place of the old one. A save that runs is known by
+  its row and by each place of its file, so an unlock waits for it even while the new place is still looked up. A file found in a `.Trash` folder was
   deleted: not followed, "no longer where it was". When the bookmark gives nothing in 10 s, the old URL is tried.
   Whatever the place, the content decides (`storage.conflict_rule`): another file is never overwritten.
 - **Messages** (`SaveMessage`, EN and FR): the reason with the state of the file, then what becomes of the changes.
@@ -205,11 +219,16 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 | `.access`, `.currentFileUnreadable`, `.replace` | by cause: not found, no space, read-only or refused, no answer, other (with its code); "Nothing was written" |
 | `.backup`, `.backupNotVerified` | no backup, so no save; no space is told apart |
 | `.serialization` | KDBX 3.1; a cipher or a version that is only read; else "did not pass the check" |
-| `.conflict` | not the version you opened, nothing overwritten, no merge yet |
+| `.conflict` | nothing overwritten (said first), not the version you opened, no merge yet |
+| none: iOS ended the background time | not enough time in the background; "Nothing was written" |
 | `.readBack(.unreadable)` | titled "Not Confirmed": not known whether the changes are in the file; previous version in the backups |
 | `.readBack(.mismatch(previousIntact: true))` | the file holds the previous version |
 | `.readBack(.mismatch(previousIntact: false))` | neither is in the file; previous version in the backups |
 
+  "You can save again" is said only where it can work (`VaultWriteError.canBeRetried`). Not after a conflict, a file not
+  found, a refused serialisation, nor the two read-backs that send to the backups: the file may then hold bytes that are not
+  the version opened, so the next save is a conflict (#284). There the advice is to copy by hand, in the alert, in the "Not
+  Saved" section and in the question before a lock. The Save button stays: the file may come back.
   The two that send to the backups also say that no screen opens them yet and not to delete the app.
 - **Conflict.** Nothing is overwritten, the edits stay in memory, Save stays. The merge is LOT-042 (#41). Until then a
   save cannot work again, so the message says to copy by hand what matters before the vault locks. A better way out is
@@ -221,7 +240,7 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
   be out of reach.
 
 **Left for later**: the list of backups with "Restore as a new vault" and "Delete"; auto-lock that saves first (#254,
-second half). Until then an auto-lock with unsaved changes and no save under way still drops them.
+second half). Until then an auto-lock with unsaved changes drops them, unless a save under way lands (table above).
 The decision row `security.autolock_unsaved` (owner comment on #254) is added by the auto-lock PR, with the behaviour it
 records; this one adds `ui.save_button` only.
 
@@ -273,16 +292,19 @@ app; nested; an open waits for a save), `CoordinatedReadTests` (waits, off the m
 (lifecycle, hears others, own write silent while its queue is stopped, follows a move), `VaultBackupFolderTests`,
 `VaultOpenTests` and `VaultSaveTests` (the open waits, fails and stops as #268 asks; the save context and when it is dropped; open, edit, save
 twice, reopen; conflict, also with changes another program saves at that moment; two saves at once; moved while open; late notice dropped; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
-Part 3: `SaveFlowTests` (real files, the app's own opener and queue: open, edit, save, lock, reopen, save again; nothing to
+Part 3: `SaveFlowTests` and `SaveFlowEdgeTests` (real files, the app's own opener and queue: open, edit, save, lock, reopen, save again; nothing to
 save; conflict; KDBX 3.1; moved twice with a save between; moved then unlocked; another file at the old place; in the
-trash; stopped while another program holds the file, then saved), `SaveStateTests` (the write is played: exclusion, the request,
-each failure, lock, reopen, another file, background, what can be saved, stop against replace), `SaveMessageTests` (every
-case in both languages, what each says of the file, no stale text), `DesignSystemTests.vaultSaveButton`.
+trash; through a symbolic link; the background time ends before or after the lock; the VoiceOver announcement; stopped while
+another program holds the file, then saved), `SaveStateTests` and `SaveLockTests` (the write is played: exclusion, the request,
+each failure, lock and what is said after it, reopen, also while a moved file is looked up, another file, background, what can be
+saved, stop against replace, stop frees the thread), `SaveMessageTests` (every
+case in both languages, what each says of the file, no stale text), `DesignSystemTests.vaultSaveButton` and
+`whileSaving` (source scans: Lock and Stop off, ⌘S), `CoordinatedVaultFileTests.throughLink`.
 By hand (parts 2 and 3, LOT-032): coordinated replace on each provider, disk full on device.
 
 ## Pending
 - **After "Not Confirmed"**, a second save compares with the version that was opened: if the new bytes did land, it is a
-  conflict with our own save. Nothing is lost, the message is less exact than it could be: #284.
+  conflict with our own save. Nothing is lost, and the message no longer advises to save again; the cause is #284.
 - **A vault already in the trash when it is opened** from My Vaults is saved there: #283.
 - **A way to keep the edits after a conflict** before the merge exists: decision needed on #40.
 - **Tags and creation date lost on save**: #280.

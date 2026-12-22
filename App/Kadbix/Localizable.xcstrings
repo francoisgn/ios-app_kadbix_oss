@@ -651,6 +651,16 @@
         }
       }
     },
+    "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix était en arrière-plan et iOS ne lui a pas laissé assez de temps pour enregistrer. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "Keep Editing": {
       "localizations": {
         "fr": {
@@ -857,6 +867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        }
+      }
+    },
+    "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. Kadbix cannot merge the two versions yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été écrasé : le fichier n’est plus la version que vous avez ouverte. Une autre app ou un autre appareil l’a peut-être modifié. Kadbix ne sait pas encore fusionner les deux versions."
           }
         }
       }
@@ -1421,16 +1441,6 @@
         }
       }
     },
-    "The file is not the version you opened: another app or device may have changed it. Nothing was overwritten. Kadbix cannot merge the two versions yet.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le fichier n’est plus la version que vous avez ouverte : une autre app ou un autre appareil l’a peut-être modifié. Rien n’a été écrasé. Kadbix ne sait pas encore fusionner les deux versions."
-          }
-        }
-      }
-    },
     "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written.": {
       "localizations": {
         "fr": {
@@ -1577,6 +1587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il n’y a plus de place sur cet appareil pour garder une sauvegarde de la version précédente. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main."
           }
         }
       }
@@ -1981,6 +2001,16 @@
         }
       }
     },
+    "Your changes are still being saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications sont encore en cours d’enregistrement."
+          }
+        }
+      }
+    },
     "Your changes are still here and you can save again. They are lost if the vault locks first.": {
       "localizations": {
         "fr": {
@@ -1997,6 +2027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications restent ici jusqu’au verrouillage de ce coffre. Avant cela, copiez à la main ce que vous voulez garder."
+          }
+        }
+      }
+    },
+    "Your changes were saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications ont été enregistrées."
           }
         }
       }

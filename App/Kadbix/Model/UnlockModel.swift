@@ -75,9 +75,15 @@ final class UnlockModel {
     var canStopSaving = false
     /// Why the last save did not land; nil once read.
     var saveFailure: SaveFailure?
+    /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
+    var nextSaveWouldFail = false
+    /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
+    var lateSave: LateSave?
     @ObservationIgnored var saveControl: SaveControl?
-    /// The saves under way by file, with the open each is of. One can outlive a lock: an unlock of its file waits for it.
-    @ObservationIgnored var saves: [String: (open: Int, task: Task<SaveOutcome, Never>)] = [:]
+    /// The saves under way. One can outlive a lock: an unlock of its vault waits for it.
+    @ObservationIgnored var saves: [RunningSave] = []
+    /// The row of the vault on screen, from the session; nil: a new file.
+    @ObservationIgnored var rowOnScreen: (@MainActor () -> VaultRecord.ID?)?
     /// Where the open vault's file is now (the session resolves the row's bookmark again); nil: not known.
     @ObservationIgnored var locate: (@MainActor () async -> URL?)?
     /// The chosen file was opened here once: it may have been moved since (#279).
@@ -129,6 +135,7 @@ final class UnlockModel {
         heldRememberedKeyFile = nil
         biometryKind = nil
         biometricNotice = nil
+        lateSave = runningSave(of: url) == nil ? nil : .saving
         phase = .locked
     }
 
@@ -214,6 +221,7 @@ final class UnlockModel {
                 saving = opened.saving
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
+                lateSave = nil
                 mayHaveMoved = true
                 opens += 1
                 present(url)
@@ -241,7 +249,9 @@ final class UnlockModel {
         password = ""
         biometricCandidate = nil
         // Unsaved edits go with the database: the vault screen says so before the user locks. A save under way goes on.
+        if isSaving { lateSave = .saving }
         forgetSave()
+        nextSaveWouldFail = false
         saveFailure?.lockedMeanwhile = true
         database = nil
         saving = nil
@@ -303,13 +313,6 @@ final class UnlockModel {
     /// `isEditable` whatever the save does: what a screen explains when it is false.
     func hasOwnIdentifier(_ id: UUID) -> Bool {
         database != nil && !uneditableUUIDs.contains(id)
-    }
-
-    /// Whether the open vault's file is of a version and with a cipher the engine writes (not KDBX 3.1,
-    /// docs/DECISIONS.md `format.kdbx31_save`). Otherwise a save is refused, and the screen says so before.
-    var canBeSaved: Bool {
-        guard let database else { return false }
-        return database.saveSettings != nil && (try? KDBXDatabase.outputVersion(for: database)) != nil
     }
 
     /// A draft of an entry of the open vault; nil when locked, when the entry is not there ("Entry Not Available"),

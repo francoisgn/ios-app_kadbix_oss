@@ -139,6 +139,16 @@ struct DesignSystemTests {
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
     }
 
+    @Test("While saving: Lock is off, Stop is off once the replace starts; Save answers to ⌘S")
+    func whileSaving() throws {
+        let root = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name\)[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
+        #expect(try Self.count(lock, in: root) == 1)
+        #expect(try Self.count(#"Button\("Save", action: session\.startSave\)\.keyboardShortcut\("s"\)"#, in: root) == 1)
+        let section = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnsavedChangesSection.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Button\("Stop Saving", action: changes\.stop\)\.disabled\(!changes\.canStop\)"#, in: section) == 1)
+    }
+
     @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")
     func myVaultsSettingsButton() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)

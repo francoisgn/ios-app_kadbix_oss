@@ -7,7 +7,19 @@ struct UnsavedChanges {
     var canStop = false
     /// False for a file Kadbix reads but does not write in place (KDBX 3.1…): said before the user edits more.
     var canBeSaved = true
+    /// The last save failed and the next one would too (a conflict…).
+    var nextSaveWouldFail = false
     var stop: () -> Void = {}
+
+    /// What is said of them.
+    var explanation: LocalizedStringResource {
+        if isSaving { return "The vault can be read, not edited, until its file is written and checked." }
+        guard canBeSaved else {
+            return "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks."
+        }
+        if nextSaveWouldFail { return SaveMessage.copyByHand }
+        return "Tap Save to write your changes to the file. They are lost if the vault locks first."
+    }
 }
 
 /// "Not Saved", then "Saving…" with a way out of the wait (LOT-041 part 3).
@@ -21,7 +33,7 @@ struct UnsavedChangesSection: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(changes.isSaving ? "Saving…" : "Not Saved").font(.headline)
-                    explanation.font(.footnote).foregroundStyle(.secondary)
+                    Text(changes.explanation).font(.footnote).foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: KadbixSymbol.unsaved.name)
@@ -37,13 +49,5 @@ struct UnsavedChangesSection: View {
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled { takesLong = true }
         }
-    }
-
-    private var explanation: Text {
-        if changes.isSaving { return Text("The vault can be read, not edited, until its file is written and checked.") }
-        guard changes.canBeSaved else {
-            return Text("Kadbix reads the format of this vault but does not write it: your changes stay only until it locks.")
-        }
-        return Text("Tap Save to write your changes to the file. They are lost if the vault locks first.")
     }
 }
