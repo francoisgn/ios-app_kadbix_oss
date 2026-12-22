@@ -253,7 +253,7 @@ extension UnlockModel {
     func runningSave(of url: URL) -> RunningSave? {
         let place = Self.place(url)
         let row = rowOnScreen?()
-        return saves.last { ($0.vault != nil && $0.vault == row) || $0.places.contains(place) }
+        return saves.first { ($0.vault != nil && $0.vault == row) || $0.places.contains(place) }
     }
 
     private static func place(_ url: URL) -> String {

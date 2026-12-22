@@ -367,7 +367,7 @@ case in both languages, what each says of the file, no stale text), `DesignSyste
 Locking by itself and the record: `AutoLockSaveTests` (the write played, then real files: each row of the table, both
 triggers, the lock before the end, the background time without a gap, the announcement), `SaveJournalTests` (the file:
 content, exclusion, damaged or later versions, sweep, same words later), `SaveLaunchTests` (a launch is a new session on the
-same folders: each row of the record's table, two vaults, unreadable list, unfinished editor, the app's wiring).
+same folders: each row of the record's table, two vaults, unreadable list, the app's wiring), `UnfinishedEditTests` (an editor left open).
 Screenshots: `docs/assets/screenshots/autolock-save/`, from a UI test that leaves the app, closes it and starts it again.
 By hand (#254, on a device): lock the phone during a save and just after an edit; a slow key derivation; an offline file.
 By hand (parts 2 and 3, LOT-032): coordinated replace on each provider, disk full on device.
