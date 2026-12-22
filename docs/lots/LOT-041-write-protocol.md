@@ -18,7 +18,7 @@ overwrite a change made elsewhere. This lot builds that protocol in three parts:
    folder-backed backup store (`storage.backups_in_engine`). Platform-independent, tested on Linux with in-memory
    implementations and a failure injected at each step, and the backup store on a temporary folder.
 2. **Apple coordinated replace (built, with #268).** The app's `VaultFile` over a security-scoped bookmark: `NSFileCoordinator`
-   (`.forReplacing`) around the steps (c) to (f), a file presenter while the vault is open, `startAccessing…`/`stop…`
+   (`.forMerging`) around the steps (c) to (f), a file presenter while the vault is open, `startAccessing…`/`stop…`
    balanced, provider quirks; the backup folder per vault in the app's container (file protection, excluded from
    device backups) handed to `DirectoryBackupStore`. Tested on the Mac's simulators; providers on devices in LOT-032.
 3. **UI.** Save state (saving, saved, failed), one message per error below, "Restore as a new vault" and "Delete" on
@@ -29,7 +29,7 @@ overwrite a change made elsewhere. This lot builds that protocol in three parts:
   (compare before saving, merge, never overwrite), "security-scoped bookmarks", "every read and write goes through
   `NSFileCoordinator`".
 - docs/research/PLATFORM.md §4 "Design for Kadbix": record modification date and content hash at open; re-read and
-  compare before save; write atomically through `NSFileCoordinator` `.forReplacing`, then re-read and verify the bytes
+  compare before save; write atomically through `NSFileCoordinator` (`.forMerging`), then re-read and verify the bytes
   landed ("silent failure seen on Google Drive": a coordinated write reports success and the file does not change).
 - docs/research/AUDIT.md §4 item 4 (interrupted remote writes: temp-then-replace with backup), AUDIT-KeeForge F-M1
   (re-decrypt every produced file: lesson K6), F-M2 (backups made with an old key: lesson K7); lesson K2.
@@ -104,7 +104,8 @@ In `App/Kadbix/Storage/`; the engine's `VaultWriter`, `DirectoryBackupStore` and
 they are. No screen calls the save yet (part 3).
 
 - **`CoordinatedVaultFile`** (the engine's `VaultFile`). `withExclusiveAccess` = `startAccessingSecurityScopedResource()`
-  (`SecurityScope`, balanced) + one `NSFileCoordinator.coordinate(writingItemAt:options: .forReplacing)`. `read` and
+  (`SecurityScope`, balanced) + one `NSFileCoordinator.coordinate(writingItemAt:options: .forMerging)`: a
+  program with the file open saves its changes first, and the comparison then sees them as a conflict. `read` and
   `replace` use the URL the coordinator hands in, kept for the block's duration; outside it both throw, so there is no
   uncoordinated way to the file. `replace` = `Data.write(options: .atomic)` (temporary file, then rename). The
   coordinator's own error → `.access(…)`. It blocks its thread: built and used in the background task that saves.
@@ -157,12 +158,12 @@ fingerprint must become the one `VaultWriteResult` returns.
 - **Read-back compares bytes, not a second decryption.** The bytes were decrypted and parsed in (b); equality of the
   landed bytes with them proves the file decrypts too, without a second KDF.
 
-- **`.forReplacing` against Apple's header.** This spec and PLATFORM.md §4 ask for it, and part 2 does it. NSFileCoordinator.h
-  (iOS 27 SDK) says of it: "Don't use this when simply updating the contents of a file, even if the way you do that is
-  writing the contents to another file and renaming it into place." Effects: other programs presenting the file are told
-  it is about to be deleted, and a file renamed while the save waits is not followed (the read then gives `.notFound`:
-  nothing is written). No loss either way; the option is one constant, `CoordinatedVaultFile.writingOptions`. Open question
-  on #40.
+- **`.forMerging`, not `.forReplacing`.** This spec and PLATFORM.md §4 asked for `.forReplacing` until 2026-12-22: a
+  technical error, not a decision. NSFileCoordinator.h (iOS 27 SDK) says of it: "Don't use this when simply updating the
+  contents of a file, even if the way you do that is writing the contents to another file and renaming it into place."
+  Seen in the tests: with it, a program that has the file open is told of a deletion and not asked to save.
+  The header also says that a `.forReplacing` writer is not handed the new URL of a file renamed while it waits; on the
+  iOS 27.3 simulator it was, with both options. The rename test therefore holds the behaviour, not the choice.
 - **The key file is read under coordination too**, beyond #268: ADR 0004 says every read.
 
 ## Data and compatibility
@@ -191,11 +192,11 @@ Mutation-checked (each seen failing, then restored): conflict check, read-back c
 unreachable mapping, default retention, never overwrite, folder confinement.
 Part 2 (app tests, real files, coordinators and presenters on a temporary folder): `CoordinatedVaultFileTests` (read,
 replace, read back with the new date; atomic for a program holding the old file open; others wait, and it waits for
-others; balanced scope; coordination refused; read-only folder; missing file; nothing outside the access; not mapped),
+others; other programs save first and are told of no deletion; a rename while waiting is followed; balanced scope; coordination refused; read-only folder; missing file; nothing outside the access; not mapped),
 `CoordinatedReadTests` (waits, off the main thread; cancelled while waiting and before; refused), `VaultPresenterTests`
 (lifecycle, hears others, own write silent while its queue is stopped, follows a move), `VaultBackupFolderTests`,
 `VaultOpenTests` (the open waits, fails and stops as #268 asks; the save context and when it is dropped; open, edit, save
-twice, reopen; conflict; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
+twice, reopen; conflict, also with changes another program saves at that moment; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
 By hand (part 2, LOT-032): coordinated replace on each provider, disk full on device.
 
 ## Pending

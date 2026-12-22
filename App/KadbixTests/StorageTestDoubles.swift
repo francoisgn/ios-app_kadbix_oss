@@ -91,3 +91,64 @@ final class RefusingPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
     /// NSFileProviderError.serverUnreachable.
     static let unreachable = NSError(domain: "NSFileProviderErrorDomain", code: -1_004)
 }
+
+/// Another program with the file open and changes of its own: asked to save them, it writes them then answers. It logs
+/// what it is asked.
+final class EditingPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
+    let presentedItemURL: URL?
+    let presentedItemOperationQueue = OperationQueue()
+    let log = EventLog()
+    private let changes: Data
+
+    init(_ url: URL, changes: Data) {
+        presentedItemURL = url
+        self.changes = changes
+        super.init()
+        NSFileCoordinator.addFilePresenter(self)
+    }
+
+    func remove() { NSFileCoordinator.removeFilePresenter(self) }
+
+    func savePresentedItemChanges(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        log.add("asked to save")
+        do {
+            if let presentedItemURL { try changes.write(to: presentedItemURL, options: .atomic) }
+            completionHandler(nil)
+        } catch {
+            completionHandler(error)
+        }
+    }
+
+    func accommodatePresentedItemDeletion(completionHandler: @escaping @Sendable ((any Error)?) -> Void) {
+        log.add("told of a deletion")
+        completionHandler(nil)
+    }
+}
+
+/// Another program renaming the file under coordination: it holds the file from `init`, and renames it at `finish`.
+final class OtherMover: @unchecked Sendable {
+    private let release = DispatchSemaphore(value: 0)
+    private let log = EventLog()
+
+    init(holding url: URL, thenMovingTo destination: URL) async throws {
+        DispatchQueue.global().async { [self] in
+            let coordinator = NSFileCoordinator(filePresenter: nil)
+            var error: NSError?
+            coordinator.coordinate(
+                writingItemAt: url, options: .forMoving, writingItemAt: destination, options: .forReplacing, error: &error
+            ) { source, target in
+                log.add("holding")
+                _ = release.wait(timeout: .now() + StorageTests.patience)
+                guard (try? FileManager.default.moveItem(at: source, to: target)) != nil else { return }
+                coordinator.item(at: source, didMoveTo: target)
+                log.add("moved")
+            }
+        }
+        try #require(await log.wait(for: "holding"))
+    }
+
+    func finish() async -> Bool {
+        release.signal()
+        return await log.wait(for: "moved")
+    }
+}

@@ -83,6 +83,45 @@ struct CoordinatedVaultFileTests {
         #expect(await log.wait(for: "new bytes"))
     }
 
+    @Test("Another program with the file open is asked to save its changes, and never told that the file is being deleted")
+    func othersSaveFirst() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx")
+        let editing = EditingPresenter(url, changes: new)
+        defer { editing.remove() }
+        let file = CoordinatedVaultFile(url: url, presenter: nil)
+        let read = EventLog()
+        let new = new
+        file.withExclusiveAccessForTest { read.add((try? file.read().contents) == new ? "their changes" : "the old bytes") }
+        #expect(editing.log.events == ["asked to save"])
+        #expect(read.events == ["their changes"])
+    }
+
+    @Test("A file renamed while the access waits: the read and the replace follow it, nothing is left under the old name")
+    func followsRename() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx", bytes: 100_000)
+        let renamed = sandbox.folder.appending(path: "Renamed.kdbx")
+        let mover = try await OtherMover(holding: url, thenMovingTo: renamed)
+        let log = EventLog()
+        let (old, new) = (old, new)
+        DispatchQueue.global().async {
+            let file = CoordinatedVaultFile(url: url, presenter: nil)
+            file.withExclusiveAccessForTest {
+                log.add((try? file.read().contents) == old ? "read" : "not read")
+                try? file.replace(with: new)
+            }
+            log.add("ended")
+        }
+        try await Task.sleep(for: .seconds(StorageTests.pause))
+        #expect(log.events.isEmpty)
+        #expect(await mover.finish())
+        #expect(await log.wait(for: "ended"))
+        #expect(log.events == ["read", "ended"])
+        #expect(try Data(contentsOf: renamed) == new)
+        #expect(!FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
+    }
+
     @Test("Every start of the security scope has its stop: success, failure inside, coordination refused; none when not granted")
     func balancedScope() throws {
         let sandbox = try VaultsModelTests.Sandbox()

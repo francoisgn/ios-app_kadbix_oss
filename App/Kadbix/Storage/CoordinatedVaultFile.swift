@@ -7,8 +7,10 @@ import KDBXKit
 /// read-back. It blocks its thread while it waits for the file, so it is built and used in the background task that
 /// saves, never on the main actor. Not to be confused with the app's `VaultFile`, a row's description.
 final class CoordinatedVaultFile: KDBXKit.VaultFile {
-    /// `.forReplacing`, as LOT-041 and PLATFORM.md §4 say: the file is replaced whole.
-    static let writingOptions = NSFileCoordinator.WritingOptions.forReplacing
+    /// Another program with the file open is asked to save its changes first, so that the comparison sees them as a
+    /// conflict. Not `.forReplacing`, which tells it that the file is being deleted, and which NSFileCoordinator.h rules
+    /// out "when simply updating the contents of a file", an atomic write included (docs/research/PLATFORM.md §4).
+    static let writingOptions = NSFileCoordinator.WritingOptions.forMerging
 
     private let url: URL
     /// The presenter of the open vault: the coordinator does not ask it to give way, nor tells it of our own write.
