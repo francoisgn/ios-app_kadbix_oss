@@ -44,7 +44,9 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 
 `.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out, no summary written
 into the PR description: that edit started a second Harness run that skips `security` and `docs`, and the PR stayed
-blocked (#288). The free OSS tier
+blocked (#288). Never put `@coderabbitai summary` in a PR description: it is the default placeholder, and the summary
+is then written even with the setting off
+([schema](https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json), read 2026-12-22). The free OSS tier
 gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
 **once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
 commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
