@@ -280,7 +280,9 @@ By hand (parts 2 and 3, LOT-032): coordinated replace on each provider, disk ful
 
 ## Pending
 - **After "Not Confirmed"**, a second save compares with the version that was opened: if the new bytes did land, it is a
-  conflict with our own save. Nothing is lost, the message is less exact than it could be.
+  conflict with our own save. Nothing is lost, the message is less exact than it could be: #284.
+- **A vault already in the trash when it is opened** from My Vaults is saved there: #283.
+- **A way to keep the edits after a conflict** before the merge exists: decision needed on #40.
 - **Tags and creation date lost on save**: #280.
 - **Backups of a removed or merged row** stay in the container with no screen to reach them: #276 (decision needed).
 - **Backups and key changes** (lesson K7): a master-key change must re-encrypt or delete the backups made with the old
