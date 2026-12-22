@@ -46,7 +46,8 @@
 </table>
 
 > [!IMPORTANT]
-> Early development: the engine is being built, test first. No app to install yet. Watch the repository or
+> Early development: the app opens and reads a vault, but cannot save changes yet. No public build to install.
+> See [Progress](#progress), watch the repository or
 > [join an issue](https://github.com/francoisgn/ios-app_kadbix_oss/issues) to help.
 
 > [!NOTE]
@@ -61,10 +62,10 @@
 
 **TL;DR**
 
-- 🟢 Free KeePass (KDBX 4.1 read/write, 3.1 read) manager for iPhone, iPad and iPhone Duo, MPL-2.0, no ads, no analytics.
+- 🟢 Free KeePass manager (engine: KDBX 4.x read/write, 3.1 read) for iPhone, iPad and iPhone Duo, MPL-2.0, no ads, no analytics.
 - 🟢 Opens your `.kdbx` through the Files app (iCloud Drive, Dropbox, OneDrive, Google Drive, Nextcloud…): no account, no server.
-- 🟢 Written clean-room from the official specs, test first; saves are verified before they replace your file.
-- 🟠 Early development: no app to install yet, see Progress below.
+- 🟢 Written clean-room from the official specs, test first.
+- 🟠 Early development: edits cannot be saved to the file yet, no public build, see [Progress](#progress).
 
 ## Why
 
@@ -78,9 +79,9 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 | **Standard** | KDBX 4.1 and 4.0 read and write, 3.1 read (decryption in LOT-018, XML model in LOT-010) and upgraded to a 4.x copy, never in place, from the [official specification](docs/specs/README.md); works with KeePass, KeePassXC and the others. |
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
-| **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults (from an entry with LOT-040); a copy stays on the device and expires. |
+| **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults or from the entry editor; a copy stays on the device and expires. |
 | **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), the level named next to the generator's length ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
-| **Safe saves** | Every save is verified before it replaces your file; conflicts are merged, never overwritten. |
+| **Safe saves** | The rule for saving, not in the app yet: every save is verified before it replaces your file (engine part merged, [#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208)); conflicts are merged, never overwritten (planned, [#25](https://github.com/francoisgn/ios-app_kadbix_oss/issues/25) and [#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)). |
 
 ## How it works
 
@@ -99,21 +100,38 @@ Dependencies point inward: app → storage → `KDBXKit`.
 
 ## Progress
 
+**Where we are (2026-12-22): 🔴 the TestFlight beta cannot start yet, because the app cannot save to the file.** The beta is the
+MVP: open, read, edit and save a vault, without AutoFill (owner decisions on #8:
+[MVP](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874102919), [AutoFill later](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874167712)).
+
+| | On `develop` |
+|---|---|
+| 🟢 Works in the app | Open a vault from the Files app ([#89](https://github.com/francoisgn/ios-app_kadbix_oss/pull/89)); unlock with a password, a key file ([#106](https://github.com/francoisgn/ios-app_kadbix_oss/pull/106)) or Face ID / Touch ID ([#121](https://github.com/francoisgn/ios-app_kadbix_oss/pull/121)); auto-lock ([#143](https://github.com/francoisgn/ios-app_kadbix_oss/pull/143)); browse groups and entries, copy and reveal fields ([#125](https://github.com/francoisgn/ios-app_kadbix_oss/pull/125), [#216](https://github.com/francoisgn/ios-app_kadbix_oss/pull/216)); password generator ([#101](https://github.com/francoisgn/ios-app_kadbix_oss/pull/101)) |
+| 🟠 In memory only | Create and edit entries and groups ([#211](https://github.com/francoisgn/ios-app_kadbix_oss/pull/211)): the changes are lost when the vault locks |
+| 🟠 Engine only, no screen yet | Verified write with backups ([#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208)); import from another KDBX file ([#241](https://github.com/francoisgn/ios-app_kadbix_oss/pull/241), [#260](https://github.com/francoisgn/ios-app_kadbix_oss/pull/260)) |
+| 🟠 In review | Search ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); one-time codes, engine part ([#152](https://github.com/francoisgn/ios-app_kadbix_oss/pull/152)) |
+| 🔴 Blocks the beta | Saving to the file: LOT-041 parts 2 and 3 ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), then the Save button and auto-lock that saves first ([#254](https://github.com/francoisgn/ios-app_kadbix_oss/issues/254)); the back arrow drops unsaved edits without asking ([#253](https://github.com/francoisgn/ios-app_kadbix_oss/issues/253)); round-trip check with KeePass and KeePassXC, a release blocker ([#24](https://github.com/francoisgn/ios-app_kadbix_oss/issues/24)); first TestFlight build not out yet ([#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184)) |
+
+The owner's order for the beta also includes the two PRs in review, then the rest of M3 ([#33](https://github.com/francoisgn/ios-app_kadbix_oss/issues/33), [#34](https://github.com/francoisgn/ios-app_kadbix_oss/issues/34), [#35](https://github.com/francoisgn/ios-app_kadbix_oss/issues/35)), then conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) and
+the new-vault wizard ([#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42)).
+
 <!-- harness:begin progress -->
-| Milestone | Lots | State |
-|---|---|---|
-| M0 Bootstrap: harness, CI, specs, audit, plan | LOT-001 | 🟢 done |
-| M1 Engine reads KDBX 4.x | LOT-002 · LOT-003 · LOT-004 · LOT-005 · LOT-006 · LOT-007 · LOT-008 · LOT-009 · LOT-010 · LOT-011 · LOT-012 | ⚪ to do |
-| M2 Engine writes, merges, proves it | LOT-013 · LOT-014 · LOT-015 · LOT-016 · LOT-017 · LOT-018 · LOT-019 | ⚪ to do |
-| M3 App reads → TestFlight alpha | LOT-020 · LOT-021 · LOT-022 · LOT-023 · LOT-024 · LOT-025 · LOT-026 | ⚪ to do |
-| M4 AutoFill | LOT-030 · LOT-031 · LOT-032 | ⚪ to do |
-| M5 Edit and save safely → TestFlight beta | LOT-040 · LOT-041 · LOT-042 · LOT-043 | 🔵 in progress |
-| M6 1.0 on the App Store | LOT-050 · LOT-051 · LOT-052 · LOT-053 · LOT-054 | ⚪ to do |
-| M7 macOS app (after 1.0) | LOT-070 · LOT-071 · LOT-072 · LOT-073 | ⚪ to do |
+| Lot | State | Done | Lots | Issue / PR |
+|---|---|---|---|---|
+| M1: Engine reads KDBX 4.x (Linux, no UI) | ⚪ to do | 10/12 | LOT-001 · LOT-002 · LOT-003 · LOT-004 · LOT-005 · LOT-006 · LOT-007 · LOT-008 · LOT-009 · LOT-010 · LOT-011 · LOT-012 | [#4](https://github.com/francoisgn/ios-app_kadbix_oss/issues/4) · [#51](https://github.com/francoisgn/ios-app_kadbix_oss/pull/51) · [#52](https://github.com/francoisgn/ios-app_kadbix_oss/pull/52) · [#54](https://github.com/francoisgn/ios-app_kadbix_oss/pull/54) · [#56](https://github.com/francoisgn/ios-app_kadbix_oss/pull/56) · [#58](https://github.com/francoisgn/ios-app_kadbix_oss/pull/58) · [#63](https://github.com/francoisgn/ios-app_kadbix_oss/pull/63) · [#65](https://github.com/francoisgn/ios-app_kadbix_oss/pull/65) · [#72](https://github.com/francoisgn/ios-app_kadbix_oss/pull/72) · [#75](https://github.com/francoisgn/ios-app_kadbix_oss/pull/75) · [#78](https://github.com/francoisgn/ios-app_kadbix_oss/pull/78) |
+| M2: Engine writes, merges, and proves it | 🟠 in review | 4/7 | LOT-013 · LOT-014 · LOT-015 · LOT-016 · LOT-017 · LOT-018 · LOT-019 | [#5](https://github.com/francoisgn/ios-app_kadbix_oss/issues/5) · [#61](https://github.com/francoisgn/ios-app_kadbix_oss/pull/61) · [#67](https://github.com/francoisgn/ios-app_kadbix_oss/pull/67) · [#108](https://github.com/francoisgn/ios-app_kadbix_oss/pull/108) · [#152](https://github.com/francoisgn/ios-app_kadbix_oss/pull/152) · [#190](https://github.com/francoisgn/ios-app_kadbix_oss/pull/190) · [#192](https://github.com/francoisgn/ios-app_kadbix_oss/pull/192) · [#197](https://github.com/francoisgn/ios-app_kadbix_oss/pull/197) |
+| M3: The app opens and reads (TestFlight alpha) | 🟠 in review | 2/7 | LOT-020 · LOT-021 · LOT-022 · LOT-023 · LOT-024 · LOT-025 · LOT-026 | [#6](https://github.com/francoisgn/ios-app_kadbix_oss/issues/6) · [#74](https://github.com/francoisgn/ios-app_kadbix_oss/pull/74) · [#82](https://github.com/francoisgn/ios-app_kadbix_oss/pull/82) · [#83](https://github.com/francoisgn/ios-app_kadbix_oss/pull/83) · [#85](https://github.com/francoisgn/ios-app_kadbix_oss/pull/85) · [#89](https://github.com/francoisgn/ios-app_kadbix_oss/pull/89) · [#105](https://github.com/francoisgn/ios-app_kadbix_oss/pull/105) · [#106](https://github.com/francoisgn/ios-app_kadbix_oss/pull/106) · [#121](https://github.com/francoisgn/ios-app_kadbix_oss/pull/121) · [#125](https://github.com/francoisgn/ios-app_kadbix_oss/pull/125) · [#128](https://github.com/francoisgn/ios-app_kadbix_oss/pull/128) · [#143](https://github.com/francoisgn/ios-app_kadbix_oss/pull/143) · [#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149) |
+| M4: AutoFill | 🔴 blocked | 0/3 | LOT-030 · LOT-031 · LOT-032 | [#7](https://github.com/francoisgn/ios-app_kadbix_oss/issues/7) |
+| M5: Edit and save safely (TestFlight beta) | ⚪ to do (2 waiting) | 0/4 | LOT-040 · LOT-041 · LOT-042 · LOT-043 | [#8](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8) · [#203](https://github.com/francoisgn/ios-app_kadbix_oss/pull/203) · [#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208) · [#211](https://github.com/francoisgn/ios-app_kadbix_oss/pull/211) |
+| M6: 1.0 on the App Store | 🔴 blocked | 0/5 | LOT-050 · LOT-051 · LOT-052 · LOT-053 · LOT-054 | [#9](https://github.com/francoisgn/ios-app_kadbix_oss/issues/9) · [#226](https://github.com/francoisgn/ios-app_kadbix_oss/pull/226) |
+| Feedback 2026-12-08 (owner, iPhone test) | 🔵 in progress (2 waiting) | 11/14 |  | [#115](https://github.com/francoisgn/ios-app_kadbix_oss/issues/115) · [#110](https://github.com/francoisgn/ios-app_kadbix_oss/pull/110) · [#112](https://github.com/francoisgn/ios-app_kadbix_oss/pull/112) · [#117](https://github.com/francoisgn/ios-app_kadbix_oss/pull/117) · [#118](https://github.com/francoisgn/ios-app_kadbix_oss/pull/118) · [#128](https://github.com/francoisgn/ios-app_kadbix_oss/pull/128) · [#138](https://github.com/francoisgn/ios-app_kadbix_oss/pull/138) · [#139](https://github.com/francoisgn/ios-app_kadbix_oss/pull/139) · [#140](https://github.com/francoisgn/ios-app_kadbix_oss/pull/140) · [#141](https://github.com/francoisgn/ios-app_kadbix_oss/pull/141) · [#142](https://github.com/francoisgn/ios-app_kadbix_oss/pull/142) · [#147](https://github.com/francoisgn/ios-app_kadbix_oss/pull/147) · [#223](https://github.com/francoisgn/ios-app_kadbix_oss/pull/223) |
+| Import into an open vault: one flow for every format, chosen destination, verified, source deletion proposed | ⚪ to do (2 waiting) | 3/7 |  | [#239](https://github.com/francoisgn/ios-app_kadbix_oss/issues/239) · [#241](https://github.com/francoisgn/ios-app_kadbix_oss/pull/241) · [#258](https://github.com/francoisgn/ios-app_kadbix_oss/pull/258) · [#260](https://github.com/francoisgn/ios-app_kadbix_oss/pull/260) |
 <!-- harness:end progress -->
 
-Plan and estimate: [docs/LOTS.md](docs/LOTS.md). Once the lots have issues, this table is generated from them
-(`python3 .harness/scripts/readme-progress.py`).
+Generated from the issues by `python3 .harness/scripts/readme-progress.py`, never by hand. **Done** counts closed
+lots; a lot merged in part counts as open. **State** says what is moving now: "⚪ to do" means that no open lot is
+claimed or in review, not that nothing is done. Plan and estimate, M7 (macOS app, after 1.0) included:
+[docs/LOTS.md](docs/LOTS.md).
 
 ## Quick start
 
