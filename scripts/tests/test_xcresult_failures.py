@@ -135,6 +135,16 @@ class Output(unittest.TestCase):
         self.assertIn("T/?() [?]", summary)
         self.assertIn(b"FAILED T/?() [?]: m?", out.buffer.getvalue())
 
+    def test_an_output_that_is_not_utf8_gets_replacement_characters_not_a_traceback(self):
+        out = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "t.json"
+            path.write_text(json.dumps({"testFailures": [{"testName": "t\u00e9()", "failureText": "a \u2192 b"}]}))
+            with redirect_stdout(out):
+                self.assertEqual(xf.main([str(path), "--summary-file", str(pathlib.Path(tmp) / "s.md")]), 0)
+                out.flush()
+        self.assertIn(b"FAILED t?(): a ? b", out.buffer.getvalue())
+
     def test_no_line_can_carry_a_legacy_runner_command(self):
         out = io.StringIO()
         with redirect_stdout(out):
@@ -216,6 +226,14 @@ class MalformedInput(unittest.TestCase):
                 summary = {"testFailures": [{"testIdentifierString": bad, "testName": bad, "targetName": bad,
                                              "failureText": bad}]}
                 self.assertEqual(xf.failures(summary), [xf.Failure("?", "", xf.NO_MESSAGE)])
+
+    def test_a_context_without_a_name_adds_nothing(self):
+        message = {"nodeType": "Failure Message", "name": "boom"}
+        inner = {"nodeType": "Arguments", "name": 7, "children": [message]}
+        device = {"nodeType": "Device", "name": "iPad", "children": [inner]}
+        case = {"nodeType": "Test Case", "name": "t()", "result": "Failed",
+                "children": [{"nodeType": "Device", "name": ["x"], "children": [device]}]}
+        self.assertEqual(xf.failures({"testNodes": [case]}), [xf.Failure("t()", "iPad", "boom")])
 
     def test_a_tree_deeper_than_the_python_stack_is_walked(self):
         depth = 5000

@@ -60,7 +60,8 @@ def _messages(case):
             found.append((", ".join(context), name or NO_MESSAGE))
             continue
         if kind in CONTEXT_NODES:
-            context += (name,)
+            if name:
+                context += (name,)
             if _text(node, "result") == "Failed":
                 stack.append((node, context, len(found)))
         stack.extend((kid, context, None) for kid in reversed(_children(node)))
@@ -152,6 +153,9 @@ def main(argv=None):
     parser.add_argument("json_file")
     parser.add_argument("--summary-file", default=os.environ.get("GITHUB_STEP_SUMMARY") or None)
     args = parser.parse_args(argv)
+    # A runner locale that cannot encode a test name must not turn the report into a traceback
+    if hasattr(sys.stdout, "reconfigure"):  # absent on a redirected in-memory stream
+        sys.stdout.reconfigure(errors="replace")
     try:
         with open(args.json_file, encoding="utf-8") as f:
             data = json.load(f)
