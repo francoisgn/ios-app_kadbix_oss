@@ -222,6 +222,8 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 
 **Left for later**: the list of backups with "Restore as a new vault" and "Delete"; auto-lock that saves first (#254,
 second half). Until then an auto-lock with unsaved changes and no save under way still drops them.
+The decision row `security.autolock_unsaved` (owner comment on #254) is added by the auto-lock PR, with the behaviour it
+records; this one adds `ui.save_button` only.
 
 ## Intended differences
 - **Conflict by content, not by date.** ADR 0004 says "compare the file's version/modification date"; PLATFORM.md §4
