@@ -19,6 +19,9 @@ struct AutoLockSaveTests {
         let session: VaultSession
         let url: URL
         var unlock: UnlockModel { session.unlock }
+        var journalFolder: URL { sandbox.folder.appending(path: "Saves") }
+        /// What the next launch would find about the vault on screen.
+        var recorded: SaveJournal.Ending? { SaveJournal(folder: journalFolder).leftovers().first?.ending }
 
         init(keepRunning: @escaping UnlockModel.KeepRunning = { _ in {} }) async throws {
             sandbox = try VaultsModelTests.Sandbox()
@@ -28,7 +31,8 @@ struct AutoLockSaveTests {
                 vaults: VaultsModelTests.patient(sandbox.store),
                 unlock: UnlockModel(
                     open: { _, _ in .success(.inMemory(database)) }, save: { await held.run($0, $1) },
-                    backups: sandbox.folder.appending(path: "Backups"), keepRunning: keepRunning))
+                    backups: sandbox.folder.appending(path: "Backups"), keepRunning: keepRunning),
+                journal: SaveJournal(folder: sandbox.folder.appending(path: "Saves")))
             session.announce = { _ in }
             session.picked(url)
             await VaultSessionTests.unlockAndWait(session)
@@ -106,6 +110,24 @@ struct AutoLockSaveTests {
         #expect(began == 1)
         setup.held.end(.success(SaveStateTests.landed))
         _ = await setup.session.lockSave?.value
+    }
+
+    @Test("VoiceOver hears that the changes were saved when the user is back, and only then", arguments: [true, false])
+    func announced(isBack: Bool) async throws {
+        let setup = try await Setup()
+        let log = EventLog()
+        setup.session.announce = { log.add($0) }
+        if isBack {
+            setup.autoLock(.delay)
+        } else {
+            setup.session.scenePhaseChanged(.background)
+            setup.session.deviceLocked()
+        }
+        #expect(log.events.isEmpty)
+        setup.held.end(.success(SaveStateTests.landed))
+        _ = await setup.session.lockSave?.value
+        for _ in 0..<100 { await Task.yield() }
+        #expect(log.events == (isBack ? [String(localized: "Your changes were saved.")] : []))
     }
 
     @Test("The save fails: the vault stays locked, and it is said by its file's name, with the reason and the edits gone",
@@ -249,7 +271,7 @@ struct AutoLockSaveTests {
         #expect(unlock.database == nil)
         #expect(await session.lockSave?.value == .failed(.serialization(.kdbx3RequiresUpgrade)))
         #expect(unlock.saveFailure == .init(
-            problem: .write(.serialization(.kdbx3RequiresUpgrade)), vault: "Old", lockedMeanwhile: true))
+            problem: .write(.serialization(.kdbx3RequiresUpgrade)), vault: "Old", row: session.row, lockedMeanwhile: true))
         #expect(try Data(contentsOf: url) == original)
     }
 }

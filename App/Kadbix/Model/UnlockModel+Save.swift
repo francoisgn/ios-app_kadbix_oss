@@ -27,6 +27,13 @@ extension UnlockModel {
         case write(VaultWriteError)
         /// iOS stopped the save in the background, before the file was replaced.
         case timeUp
+        // Known from a record only (`SaveJournal`), after the app was closed:
+        /// The app was closed during the save: how it ended is not known.
+        case interrupted
+        /// The app was closed in the background with unsaved changes, before any save of them.
+        case leftUnsaved
+        /// The file could not be reached or written; the code was not recorded.
+        case unknownCause
     }
 
     /// A save that did not land, for the alert.
@@ -35,8 +42,12 @@ extension UnlockModel {
         /// The vault's title when the save started: another vault may be on screen when it ends. Its file's name once it
         /// is locked: the database's own name is part of what is encrypted.
         var vault: String
+        /// Its row, whose record goes once this was read; nil: none.
+        var row: VaultRecord.ID?
         /// The vault locked since: its edits are gone from memory.
         var lockedMeanwhile: Bool
+        /// When it happened, for one that is said at a later launch.
+        var date: Date?
     }
 
     /// The end of a save that outlived the lock of its vault, for the unlock screen.
@@ -86,6 +97,9 @@ extension UnlockModel {
         canStopSaving = true
         saveControl = control
         saveFailure = nil
+        leavingRow = nil
+        // Before anything of the save: iOS may close the app at any moment of it.
+        if let vault { journal?.write(.underway, for: vault) }
         let (title, presenter, write, backups) = (title, presenter, write, backups)
         let finished = keepRunning { control.stop(.timeUp) }
         let task = Task { () -> SaveOutcome in
@@ -110,6 +124,7 @@ extension UnlockModel {
         if let known { return known }
         let added = await add()
         if let index = saves.firstIndex(where: { $0.id == save }) { saves[index].vault = added }
+        if let added { journal?.write(.underway, for: added) }
         return added
     }
 
@@ -139,15 +154,19 @@ extension UnlockModel {
         let vault = isOpen ? title : Self.fileName(url)
         switch result {
         case nil, .failure(.serialization(.cancelled)):
-            guard stop == .timeUp else { return .stopped }
+            guard stop == .timeUp else {
+                recordEnd(nil, of: save.vault)
+                return .stopped
+            }
             // Nobody asked for this one: said on return, or a locked vault would look as if the save had landed.
-            missed(.timeUp, of: vault, isOpen: isOpen)
+            missed(.timeUp, of: vault, row: save.vault, isOpen: isOpen)
             return .timeUp
         case .success(let written):
             if isOpen { landed(written) } else if isOnScreen { lateSave = .saved }
+            recordEnd(.saved, of: save.vault, seen: isOpen && !isInBackground)
             return .saved(url)
         case .failure(let error):
-            missed(.write(error), of: vault, isOpen: isOpen)
+            missed(.write(error), of: vault, row: save.vault, isOpen: isOpen)
             return .failed(error)
         }
     }
@@ -158,12 +177,18 @@ extension UnlockModel {
         hasUnsavedChanges = false
         fileChangedElsewhere = false
         nextSaveWouldFail = false
+        fileInDoubt = nil
     }
 
     /// The save did not land: said in an alert.
-    private func missed(_ problem: SaveProblem, of vault: String, isOpen: Bool) {
-        if isOpen, case .write(let error) = problem { nextSaveWouldFail = !error.canBeRetried }
-        saveFailure = SaveFailure(problem: problem, vault: vault, lockedMeanwhile: !isOpen)
+    private func missed(_ problem: SaveProblem, of vault: String, row: VaultRecord.ID?, isOpen: Bool) {
+        let ending = SaveJournal.Ending(problem)
+        recordEnd(ending, of: row)
+        if isOpen {
+            if case .write(let error) = problem { nextSaveWouldFail = !error.canBeRetried }
+            fileInDoubt = [.notConfirmed, .damaged].contains(ending) ? ending : nil
+        }
+        saveFailure = SaveFailure(problem: problem, vault: vault, row: row, lockedMeanwhile: !isOpen)
     }
 
     /// The open vault is no longer being saved, or is no longer open.

@@ -10,7 +10,7 @@ import Observation
 /// UTF-8 bytes, as the entry draft compares it: a change of Unicode normal form is a change (review of #211).
 @MainActor
 @Observable
-final class GroupEditorModel {
+final class GroupEditorModel: UnfinishedEdit {
     var name: String
     var notes: String
     /// Comma-separated, as in the entry editor.
@@ -19,7 +19,7 @@ final class GroupEditorModel {
     var notice: EditorNotice?
     /// The group as the editor opened it (or last reloaded it).
     private var stored: Group
-    private let unlock: UnlockModel
+    let unlock: UnlockModel
 
     init(group: Group, unlock: UnlockModel) {
         stored = group
@@ -27,6 +27,7 @@ final class GroupEditorModel {
         name = group.name
         notes = group.notes
         tagsText = EntryEditorModel.tagsText(group.tagList)
+        unlock.editing = self
     }
 
     /// The tags as typed against the stored ones, both as the group would store them (`Group.tagList` drops a repeat,
@@ -68,6 +69,7 @@ final class GroupEditorModel {
         }
         do throws(DatabaseEditError) {
             try unlock.update(edited(current), now: now)
+            closed()
             return true
         } catch {
             notice = error == .unknownGroup(stored.uuid) ? .gone : .notSaved

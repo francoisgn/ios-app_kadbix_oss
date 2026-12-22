@@ -112,6 +112,35 @@ struct SaveMessageTests {
         }
     }
 
+    static func french(alert problem: UnlockModel.SaveProblem) throws -> [String] {
+        [try french(SaveMessage.title(.init(problem: problem, vault: "V", lockedMeanwhile: true))),
+         try french(SaveMessage.reason(problem)), try french(SaveMessage.consequence(problem, lockedMeanwhile: true))]
+    }
+
+    @Test("Said at a later launch: translated, dated, and a save cut short claims neither that it landed nor that it did not")
+    func laterLaunch() throws {
+        for problem in [UnlockModel.SaveProblem.interrupted, .leftUnsaved, .unknownCause] {
+            #expect(try !Self.french(alert: problem).contains("MISSING"), "\(problem)")
+        }
+        let cut = UnlockModel.SaveFailure(problem: .interrupted, vault: "V", lockedMeanwhile: true, date: .distantPast)
+        #expect(SaveMessage.title(cut).key == "Save of “%@” Not Confirmed")
+        let reason = SaveMessage.reason(.interrupted).key
+        #expect(reason.contains("does not know") && reason.contains("whole") && !reason.contains("othing was written"))
+        #expect(SaveMessage.consequence(.interrupted, lockedMeanwhile: true).key.contains("look for your last changes"))
+        #expect(SaveMessage.text(cut).hasPrefix(Date.distantPast.formatted(date: .long, time: .shortened)))
+        var now = cut
+        now.date = nil
+        #expect(SaveMessage.text(now).hasPrefix(String(localized: SaveMessage.reason(.interrupted))))
+    }
+
+    @Test("No text says any more that a vault that locks by itself drops the changes without a try")
+    func autoLockTexts() throws {
+        for text in [UnsavedChanges().explanation, SaveMessage.consequence(.timeUp, lockedMeanwhile: false)] {
+            #expect(!text.key.contains("lost") && text.key.contains("tries"), "\(text.key)")
+            #expect(try Self.french(text) != "MISSING")
+        }
+    }
+
     @Test("Text that said this version cannot save is gone, in both languages")
     func noStaleText() throws {
         for (key, entry) in try LocalizationTests.load().strings {

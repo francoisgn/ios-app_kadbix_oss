@@ -73,9 +73,11 @@ final class VaultSession {
     /// What VoiceOver is told (tests listen).
     @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
-    init(vaults: VaultsModel, unlock: UnlockModel) {
+    init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil) {
         self.vaults = vaults
         self.unlock = unlock
+        vaults.journal = journal
+        unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.row }
         unlock.locate = { [weak self] in await self?.currentFile() }
     }
@@ -90,7 +92,9 @@ final class VaultSession {
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
         case .background: unlock.enteredBackground()
-        case .active: unlock.becameActive()
+        case .active:
+            unlock.becameActive()
+            tellSaveCutShort()
         default: break
         }
     }

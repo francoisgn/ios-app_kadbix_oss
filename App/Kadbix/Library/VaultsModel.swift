@@ -16,6 +16,8 @@ final class VaultsModel {
     private let resolver: @Sendable (Data) async -> VaultProbe.Resolution
     /// Where vault passwords are kept behind biometrics (LOT-023 part 3).
     let biometricStore: any BiometricStore
+    /// The records of saves, which go with their rows (`SaveJournal`); from the session.
+    @ObservationIgnored var journal: SaveJournal?
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -90,7 +92,7 @@ final class VaultsModel {
         let before = Set(library.records.map(\.id))
         let id = library.recordOpen(file, at: date, row: row)
         // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
-        for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
+        for gone in before.subtracting(library.records.map(\.id)) { forget(gone) }
         reachability[id] = .available
         save()
         return id
@@ -181,10 +183,15 @@ final class VaultsModel {
     func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
 
     func remove(_ id: VaultRecord.ID) {
-        // Its password leaves the Keychain with it.
-        biometricStore.delete(for: id)
+        forget(id)
         change { $0.remove(id) }
         reachability[id] = nil
+    }
+
+    /// What is kept elsewhere under a row's id goes with the row: its password in the Keychain, the record of its save.
+    private func forget(_ id: VaultRecord.ID) {
+        biometricStore.delete(for: id)
+        journal?.remove(id)
     }
 
     private func change(_ edit: (inout VaultLibrary) -> Void) {
@@ -201,7 +208,7 @@ final class VaultsModel {
             library = Self.merge(saved: saved, into: library)
             canSave = true
             // Rows whose id the saved list replaced: their items are keyed by an id that no longer exists.
-            for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
+            for gone in before.subtracting(library.records.map(\.id)) { forget(gone) }
         }
         try? store.save(library)
     }

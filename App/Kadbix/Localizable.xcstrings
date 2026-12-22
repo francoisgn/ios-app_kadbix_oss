@@ -81,6 +81,16 @@
         }
       }
     },
+    "An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée ou un groupe était en cours de modification quand le coffre s’est verrouillé. Ce que vous n’aviez pas validé avec OK n’a pas été gardé."
+          }
+        }
+      }
+    },
     "An expired entry stays in the vault; it is only marked as expired.": {
       "localizations": {
         "fr": {
@@ -187,6 +197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifications enregistrées"
+          }
+        }
+      }
+    },
+    "Changes to “%@” Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications de « %@ » non enregistrées"
           }
         }
       }
@@ -647,6 +667,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kadbix lit le format de ce coffre mais ne l’écrit pas : vos modifications ne restent que jusqu’à son verrouillage."
+          }
+        }
+      }
+    },
+    "Kadbix was closed during the save, so it does not know how it ended. The file is whole: it holds your last changes, or the version before them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier est entier : il contient vos dernières modifications, ou la version d’avant."
+          }
+        }
+      }
+    },
+    "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé alors qu’il était en arrière-plan, avant l’enregistrement de ces modifications. Le fichier ne les contient pas."
           }
         }
       }
@@ -1331,12 +1371,12 @@
         }
       }
     },
-    "Tap Save to write your changes to the file. They are lost if the vault locks first.": {
+    "Tap Save to write your changes to the file. If the vault locks by itself first, Kadbix tries to save them.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Si le coffre se verrouille de lui-même avant, Kadbix essaie de les enregistrer."
           }
         }
       }
@@ -1407,6 +1447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier n’a pas pu être atteint ou écrit (%@). Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file could not be reached or written. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit. Rien n’a été écrit."
           }
         }
       }
@@ -1821,6 +1871,16 @@
         }
       }
     },
+    "Unlock the vault and look for your last changes. If they are missing, make them again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez le coffre et cherchez vos dernières modifications. Si elles manquent, refaites-les."
+          }
+        }
+      }
+    },
     "Unlock this vault": {
       "localizations": {
         "fr": {
@@ -2011,12 +2071,12 @@
         }
       }
     },
-    "Your changes are still here and you can save again. They are lost if the vault locks first.": {
+    "Your changes are still here and you can save again. If the vault locks by itself first, Kadbix tries once more.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Si le coffre se verrouille de lui-même avant, Kadbix essaie encore une fois."
           }
         }
       }

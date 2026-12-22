@@ -8,7 +8,11 @@ enum SaveMessage {
     static func title(_ failure: UnlockModel.SaveFailure) -> LocalizedStringResource {
         // The replace was reported done: the changes may be in the file.
         if case .write(.readBack(.unreadable)) = failure.problem { return "Save of “\(failure.vault)” Not Confirmed" }
-        return "Could Not Save “\(failure.vault)”"
+        switch failure.problem {
+        case .interrupted: return "Save of “\(failure.vault)” Not Confirmed"
+        case .leftUnsaved: return "Changes to “\(failure.vault)” Not Saved"
+        default: return "Could Not Save “\(failure.vault)”"
+        }
     }
 
     /// The reason, and the state of the file.
@@ -16,6 +20,14 @@ enum SaveMessage {
         switch problem {
         case .write(let error): reason(error)
         case .timeUp: "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written."
+        case .interrupted:
+            """
+            Kadbix was closed during the save, so it does not know how it ended. The file is whole: it holds your last changes, \
+            or the version before them.
+            """
+        case .leftUnsaved:
+            "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them."
+        case .unknownCause: "The file could not be reached or written. Nothing was written."
         }
     }
 
@@ -74,9 +86,19 @@ enum SaveMessage {
 
     /// What becomes of the changes.
     static func consequence(_ problem: UnlockModel.SaveProblem, lockedMeanwhile: Bool) -> LocalizedStringResource {
+        if problem == .interrupted {
+            return "Unlock the vault and look for your last changes. If they are missing, make them again."
+        }
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
         if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
-        return "Your changes are still here and you can save again. They are lost if the vault locks first."
+        return "Your changes are still here and you can save again. If the vault locks by itself first, Kadbix tries once more."
+    }
+
+    /// The whole message: when, for a failure said at a later launch; why; what becomes of the changes.
+    static func text(_ failure: UnlockModel.SaveFailure) -> String {
+        let said = [reason(failure.problem), consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile)]
+        let date = failure.date.map { $0.formatted(date: .long, time: .shortened) }
+        return ([date].compactMap(\.self) + said.map { String(localized: $0) }).joined(separator: "\n\n")
     }
 
     /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
@@ -115,15 +137,12 @@ struct SaveFailureAlert: ViewModifier {
             .onChange(of: model.saveFailure) { if let failure = model.saveFailure { shown = failure } }
             .alert(
                 (model.saveFailure ?? shown).map { Text(SaveMessage.title($0)) } ?? Text(verbatim: ""),
-                isPresented: Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailure = nil } }),
+                isPresented: Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailureShown() } }),
                 presenting: model.saveFailure
             ) { _ in
                 Button("OK", role: .cancel) {}
             } message: { failure in
-                let reason = String(localized: SaveMessage.reason(failure.problem))
-                let consequence = String(
-                    localized: SaveMessage.consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile))
-                Text(verbatim: "\(reason)\n\n\(consequence)")
+                Text(verbatim: SaveMessage.text(failure))
             }
     }
 }

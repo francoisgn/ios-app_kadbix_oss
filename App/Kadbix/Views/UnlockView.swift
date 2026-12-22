@@ -8,6 +8,7 @@ struct UnlockView: View {
     let chooseKeyFile: () -> Void
     /// Reads the password behind Face ID / Touch ID (shown when the vault has biometric unlock).
     var unlockWithBiometrics: () -> Void = {}
+    @Environment(\.scenePhase) private var scenePhase
     @FocusState private var passwordFocused: Bool
 
     var body: some View {
@@ -54,6 +55,16 @@ struct UnlockView: View {
                     case .saving: Text("Your changes are still being saved.").font(.footnote)
                     case .saved: Text("Your changes were saved.").font(.footnote)
                     }
+                }
+                // Said once somebody can read it: not behind the cover.
+                .onChange(of: scenePhase == .active && save == .saved, initial: true) { _, isRead in
+                    if isRead { model.lateSaveShown() }
+                }
+            }
+            if model.draftLost {
+                Section {
+                    Text("An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.")
+                        .font(.footnote)
                 }
             }
             Section {
