@@ -80,6 +80,8 @@ struct VaultBackTests {
         // The other row, out of reach and locked, does go to "Locate…".
         try FileManager.default.removeItem(at: fixture.sandbox.file("B.kdbx"))
         await fixture.session.vaults.check(fixture.vaultB.id)
+        // Its row says so: that decides, even when the bookmark would resolve again.
+        _ = try fixture.sandbox.file("B.kdbx")
         fixture.session.path = []
         await fixture.session.open(fixture.vaultB)
         #expect(fixture.session.isImporting)
@@ -155,8 +157,6 @@ struct VaultBackTests {
             fixture.session.leaveRefused = false
             fixture.session.path = start
             fixture.session.path = []
-            // As `VaultStack` does once the empty stack was shown.
-            fixture.session.pathChanged()
             try fixture.expectKept("popped to My Vaults from \(start.count) screen(s)")
         }
     }

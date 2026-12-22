@@ -68,6 +68,10 @@ final class VaultSession {
     var confirmingLock = false
     /// The alert that says why the vault cannot be left is up.
     var leaveRefused = false
+    /// Names the navigation stack on screen. A refused pop changes it, so SwiftUI builds a new stack from `path`: the old
+    /// one is still in the pop, where UIKit drops the update that would push the vault again (iOS 26.5: "the navigation
+    /// stack will not be updated") and the screen would stay on My Vaults for good (review of #275).
+    private(set) var stackID = 0
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -130,8 +134,10 @@ final class VaultSession {
     private func left() {
         // The back button and its swipe are blocked before this; the back button's long-press menu on an entry can
         // still pop past the vault.
-        // It comes back in `pathChanged`, once the stack has followed.
-        if blocksLeaving { return }
+        if refusedForUnsavedChanges() {
+            stackID += 1
+            return
+        }
         biometricRead?.cancel()
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil

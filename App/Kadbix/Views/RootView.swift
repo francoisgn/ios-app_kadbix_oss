@@ -65,6 +65,7 @@ struct VaultStack: View {
                     }
                 }
         }
+        .id(session.stackID)
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
         .alert("Changes Not Saved", isPresented: $session.leaveRefused) {
             Button("OK", role: .cancel) {}
@@ -72,7 +73,6 @@ struct VaultStack: View {
             Text("You can leave this vault once its changes are saved to the file. To drop them instead, tap Lock: it asks first.")
         }
         .onChange(of: session.unlock.phase) { session.unlockChanged() }
-        .onChange(of: session.path) { session.pathChanged() }
     }
 }
 

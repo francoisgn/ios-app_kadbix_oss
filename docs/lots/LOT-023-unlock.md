@@ -61,12 +61,14 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   another vault (a row, "Open Vault", "Locate…"), and removing the unlocked vault from the list, since nothing would
   then show that it is open.
 - "Open Vault" on the unlocked vault's own file (same path) shows it again without a password, like its row. "Locate…"
-  always reopens, and a file elsewhere with the same name is another vault.
+  always reopens, and a file elsewhere with the same name is another vault. The row and "Open Vault" show the vault
+  in memory, even if its file was replaced on disk since: detecting a file changed elsewhere is LOT-041.
 - With unsaved changes the vault cannot be left: the back button is greyed, and a tap on it or its edge swipe shows an
   alert. Every other route that would replace or lock the vault is refused with the same alert
   (`VaultSession.refusedForUnsavedChanges`); none is normally reachable then.
-- If something still pops to My Vaults, the vault comes back once the stack has followed (`VaultSession.pathChanged`,
-  called by `VaultStack`): put back within the pop itself, SwiftUI sees no change and stays on My Vaults.
+- If something still pops to My Vaults, the vault comes back in a new navigation stack built from the path
+  (`VaultSession.stackID`): the old one is still in its pop, and on iOS 26.5 UIKit drops an update made then, which left
+  the screen on My Vaults for good. The only cost is My Vaults' scroll position.
 - One session, so one unlocked vault, **per window**: two iPad windows can each have a vault unlocked, and one does not
   show the other's as unlocked (to decide: #278).
 
@@ -141,7 +143,8 @@ the device-lock notification, the cover above an open sheet, and the 30 s lock o
 
 `VaultBackTests`, `VaultBackFileTests` and `VaultBackScreenTests` (#253): leaving, reopening, Lock from both places, every refused route, the
 locks that still apply, the unlocked row always listed; on the app's own stack, the system's back
-button hidden and restored with the unsaved state, the greyed one, and a vault popped by UIKit coming back. The swipes were checked with real gestures on the simulators (PR #275).
+button hidden and restored with the unsaved state, the greyed one, and a vault popped by UIKit coming back
+(iOS 26.5 and 27.3). `VaultRowWordsTests`: "Unlocked" read in the rendered row. The swipes were checked with real gestures on the simulators (PR #275).
 
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the

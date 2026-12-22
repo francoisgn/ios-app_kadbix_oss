@@ -30,13 +30,6 @@ extension VaultSession {
         return true
     }
 
-    /// The stack shows `path` now (`VaultStack` calls this once SwiftUI has handled the change). A vault with unsaved
-    /// changes that was popped comes back here, with the reason, not in the pop itself: SwiftUI would then see the same
-    /// path as before and stay on My Vaults (review of #275).
-    func pathChanged() {
-        if path.isEmpty { _ = refusedForUnsavedChanges() }
-    }
-
     /// The file is the one of the vault that is unlocked now. A false "no" only asks for the password again.
     func isUnlockedFile(_ url: URL) -> Bool {
         guard isOpened, let open = unlock.fileURL else { return false }

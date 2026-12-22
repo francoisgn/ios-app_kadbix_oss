@@ -66,4 +66,33 @@ struct VaultBackFileTests {
         #expect(session.unlock.phase == .locked, "row B is being pointed at this file: it opens as usual")
         #expect(session.row == fixture.vaultB.id)
     }
+
+    @Test("Open Vault on the unlocked vault's path shows the vault in memory, even after the file was replaced on disk")
+    func pickedAfterReplacement() async throws {
+        let fixture = try await VaultBackFixture()
+        let session = fixture.session
+        session.path = []
+        session.openNew()
+        session.picked(try fixture.sandbox.file("A.kdbx", bytes: 200))
+        #expect(fixture.isOpened, "same as its row; a file changed elsewhere is LOT-041")
+        #expect(session.path == [.vault])
+    }
+
+    @Test("A refused pop drops nothing: an editor stays open, and a vault without a row stays unlocked with its edits")
+    func refusedPopKeepsAll() async throws {
+        let fixture = try await VaultBackFixture()
+        let session = fixture.session
+        try fixture.edit()
+        session.newEntry(in: try EntryEditorTests.outline(session.unlock).id)
+        try #require(session.editor != nil)
+        session.path = []
+        #expect(session.editor != nil)
+        try fixture.expectKept("with an editor open")
+        session.leaveRefused = false
+        // Removed from the list itself: the session's own Remove refuses.
+        session.vaults.remove(fixture.vaultA.id)
+        try #require(session.unlockedRow == nil)
+        session.path = []
+        try fixture.expectKept("without a row")
+    }
 }

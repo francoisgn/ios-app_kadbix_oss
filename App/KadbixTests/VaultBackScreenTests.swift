@@ -40,6 +40,9 @@ struct VaultBackScreenTests {
             depth == 2 && navigation?.topViewController?.navigationItem.hidesBackButton == hidden
         }
 
+        /// An alert is really presented over the stack.
+        var showsAlert: Bool { host.presentedViewController is UIAlertController }
+
         /// The app's button in the place of the system's back button.
         var greyedBack: UIBarButtonItem? {
             navigation?.topViewController?.navigationItem.leadingItemGroups.flatMap(\.barButtonItems).first
@@ -88,21 +91,24 @@ struct VaultBackScreenTests {
             session.path.append(.entry(UUID()))
             #expect(try await Self.reaches { screen.depth == 3 }, "an entry is on screen")
         }
-        screen.navigation?.popToRootViewController(animated: animated)
-        #expect(try await Self.reaches { session.leaveRefused }, "the user is told")
-        #expect(try await Self.reaches { screen.depth == 2 && screen.greyedBack != nil }, "depth \(screen.depth)")
-        try fixture.expectKept("popped by UIKit")
-        if !animated {
-            // Seen on iOS 27.3: after a pop without animation, which no gesture or button makes, the system's back
-            // button can show beside the greyed one. Harmless: going back with it is refused too, and then it is hidden.
+        // Twice: the stack that came back refuses like the first one.
+        for round in 1...2 {
+            screen.navigation?.popToRootViewController(animated: animated)
+            #expect(try await Self.reaches { session.leaveRefused }, "the user is told, pop \(round)")
+            #expect(
+                try await Self.reaches { screen.showsVault(hidingBack: true) && screen.greyedBack != nil },
+                "only the greyed back button, pop \(round): depth \(screen.depth), path \(session.path)")
+            try fixture.expectKept("popped by UIKit")
+            #expect(try await Self.reaches { screen.showsAlert }, "the alert is up, pop \(round)")
+            // As its OK button does. UIKit ignores a pop under an alert, as it does a finger.
             session.leaveRefused = false
-            screen.navigation?.popViewController(animated: true)
-            #expect(try await Self.reaches { session.leaveRefused }, "refused again")
+            #expect(try await Self.reaches { !screen.showsAlert }, "dismissed, pop \(round)")
         }
-        #expect(try await Self.reaches { screen.showsVault(hidingBack: true) }, "only the greyed back button")
-        try fixture.expectKept("still there")
+        // An animation that ends late changes nothing.
+        try await Task.sleep(for: .seconds(1))
+        #expect(screen.showsVault(hidingBack: true), "depth \(screen.depth)")
+        #expect(session.path == [.vault] && session.unlock.hasUnsavedChanges, "still there")
         // Not stuck: Lock still asks and locks, back works again, and a row opens.
-        session.leaveRefused = false
         session.discardAndLock()
         #expect(try await Self.reaches { screen.showsVault(hidingBack: false) }, "locked, on its unlock screen")
         screen.navigation?.popToRootViewController(animated: false)
