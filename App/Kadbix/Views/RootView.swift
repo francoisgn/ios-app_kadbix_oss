@@ -27,6 +27,7 @@ struct RootView: View {
                     }
                 }
         }
+        .modifier(SaveFailureAlert(model: session.unlock))
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
         .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { session.picked(url) }
@@ -70,7 +71,7 @@ struct EntryScreen: View {
         EntryDetailView(detail: detail, edit: edit)
             .safeAreaInset(edge: .bottom) {
                 // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
-                if detail != nil && !editable {
+                if detail != nil && !session.unlock.hasOwnIdentifier(id) {
                     Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
                         .font(.footnote).foregroundStyle(.secondary)
                         .padding()
@@ -106,9 +107,20 @@ struct VaultScreen: View {
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
                     }
+                    // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
+                    // says "save" without also saying "download" or "import".
+                    if model.hasUnsavedChanges {
+                        ToolbarItem(placement: .primaryAction) {
+                            if model.isSaving {
+                                ProgressView().accessibilityLabel(Text("Saving…"))
+                            } else {
+                                Button("Save", action: session.startSave).keyboardShortcut("s")
+                            }
+                        }
+                    }
                     ToolbarItem(placement: .primaryAction) {
                         Button("Lock", systemImage: KadbixSymbol.lock.name) {
-                            // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
+                            // Unsaved edits are lost on lock: asked first, never silently.
                             if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
                         }
                         .confirmationDialog(
@@ -117,8 +129,10 @@ struct VaultScreen: View {
                             Button("Discard Changes and Lock", role: .destructive) { model.lock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
-                            Text("This version cannot save changes to the file yet.")
+                            Text("They are not in the file. To keep them, choose Keep Editing, then Save.")
                         }
+                        // The question would not be true during a save. Auto-lock and the device lock still lock.
+                        .disabled(model.isSaving)
                     }
                 }
             }
@@ -144,10 +158,16 @@ struct VaultScreen: View {
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(
-                outline: outline, hasUnsavedChanges: model.hasUnsavedChanges,
+                outline: outline, unsaved: unsaved,
                 newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
-                isEditable: { model.isEditable($0) })
+                isEditable: { model.hasOwnIdentifier($0) })
         }
+    }
+
+    private var unsaved: UnsavedChanges? {
+        guard model.hasUnsavedChanges else { return nil }
+        return UnsavedChanges(
+            isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved, stop: model.stopSaving)
     }
 }
 

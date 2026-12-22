@@ -69,6 +69,7 @@ final class VaultSession {
     init(vaults: VaultsModel, unlock: UnlockModel) {
         self.vaults = vaults
         self.unlock = unlock
+        unlock.locate = { [weak self] in await self?.currentFile() }
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.

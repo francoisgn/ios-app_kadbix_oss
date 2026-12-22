@@ -5,7 +5,8 @@ import SwiftUI
 /// or edits it (LOT-040); edits not saved to the file are said on top of the list.
 struct DatabaseOutlineView: View {
     let outline: DatabaseOutline
-    var hasUnsavedChanges = false
+    /// The edits not in the file yet, if any.
+    var unsaved: UnsavedChanges?
     /// "New Entry" in a group (by its UUID).
     var newEntry: (UUID) -> Void = { _ in }
     /// "Edit Group".
@@ -15,21 +16,7 @@ struct DatabaseOutlineView: View {
 
     var body: some View {
         List {
-            if hasUnsavedChanges {
-                // Honest about part 2: the edit is in memory only until LOT-041 (#40) saves it.
-                Section {
-                    Label {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Not Saved").font(.headline)
-                            Text("Your changes stay only until this vault locks. This version cannot save them to the file yet.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                    } icon: {
-                        Image(systemName: KadbixSymbol.unsaved.name)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
+            if let unsaved { UnsavedChangesSection(changes: unsaved) }
             // The vault's own recycle bin gets a section of its own: a small gap sets it apart from the list (owner
             // feedback F7, #129). A bin inside a sub-group stays inline.
             Section {
@@ -50,7 +37,9 @@ struct DatabaseOutlineView: View {
         }
     }
 
-    private var actions: GroupActions { GroupActions(newEntry: newEntry, editGroup: editGroup, isEditable: isEditable) }
+    private var actions: GroupActions {
+        GroupActions(newEntry: newEntry, editGroup: editGroup, isEditable: isEditable, isSaving: unsaved?.isSaving ?? false)
+    }
 }
 
 /// What a group's menu does.
@@ -58,6 +47,8 @@ private struct GroupActions {
     let newEntry: (UUID) -> Void
     let editGroup: (UUID) -> Void
     let isEditable: (UUID) -> Bool
+    /// The vault is being saved: no edit until it is done.
+    let isSaving: Bool
 }
 
 /// One group's rows, in the order `DatabaseOutline.rows` gives: subgroups (expandable), entries, the recycle bin.
@@ -81,7 +72,9 @@ private struct GroupRows: View {
                             if let actions {
                                 if actions.isEditable(child.id) {
                                     Button("New Entry", systemImage: KadbixSymbol.add.name) { actions.newEntry(child.id) }
+                                        .disabled(actions.isSaving)
                                     Button("Edit Group", systemImage: KadbixSymbol.edit.name) { actions.editGroup(child.id) }
+                                        .disabled(actions.isSaving)
                                 } else {
                                     // Said, not hidden: the user sees why this group has no edit (review of #211).
                                     Text("This group, or one above it, shares its identifier with another group: it cannot be edited here.")
