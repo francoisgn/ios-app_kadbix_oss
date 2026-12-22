@@ -128,7 +128,8 @@ struct CoordinatedVaultFileTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try sandbox.file("A.kdbx")
         let counter = ScopeCounter()
-        let file = CoordinatedVaultFile(url: url, presenter: nil, scope: counter.scope(), exclusion: SaveExclusion())
+        let (scope, exclusion) = (counter.scope(), SaveExclusion())
+        let file = CoordinatedVaultFile(url: url, presenter: nil, scope: scope, exclusion: exclusion)
         file.withExclusiveAccessForTest {}
         #expect(counter.started == [url])
         #expect(counter.stopped == [url])
@@ -143,7 +144,10 @@ struct CoordinatedVaultFileTests {
         // Nor does a failed access keep the next save out, on whatever thread it runs.
         let log = EventLog()
         refusing.remove()
-        DispatchQueue.global().async { file.withExclusiveAccessForTest { log.add("next save") } }
+        DispatchQueue.global().async {
+            CoordinatedVaultFile(url: url, presenter: nil, scope: scope, exclusion: exclusion)
+                .withExclusiveAccessForTest { log.add("next save") }
+        }
         #expect(await log.wait(for: "next save"))
         let refused = ScopeCounter()
         let container = try sandbox.file("B.kdbx")
