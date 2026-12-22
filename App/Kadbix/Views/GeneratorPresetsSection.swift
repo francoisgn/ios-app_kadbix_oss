@@ -42,6 +42,8 @@ struct GeneratorPresetsSection: View {
                     Text(verbatim: preset.shortName).font(.headline)
                     Text(verbatim: model.detail(of: preset)).font(.subheadline)
                 }
+                // A button centres wrapped lines: at accessibility sizes the number sat in the middle, above its unit.
+                .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 // Its room is kept when the preset is not the current one: a tap never moves the labels.
                 Image(systemName: KadbixSymbol.copied.name)
