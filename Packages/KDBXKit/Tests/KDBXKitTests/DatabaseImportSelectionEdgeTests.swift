@@ -100,6 +100,20 @@ struct DatabaseImportSelectionEdgeTests {
         #expect(result.entries.map(\.uuid) == [source.inA, source.inSub])
     }
 
+    @Test("An excluded group's icon with the same image does not replace the copied entry's own icon")
+    func excludedGroupSameImage() throws {
+        var source = try DatabaseImportTests.source()
+        let excluded = UUID()
+        // Before the entry's icon in `Meta/CustomIcons`, so mapped first if it were staged.
+        source.database.meta.customIcons.insert(CustomIcon(uuid: excluded, data: [9, 9, 9], name: "Excluded"), at: 0)
+        source.database.root.groups[0].customIconUUID = excluded
+        var target = try DatabaseImportTests.target()
+        try target.database.importEntries(
+            from: source.database, options: .init(destination: Self.dedicated, selection: [source.top]), now: Self.now)
+        #expect(target.database.entry(source.top)?.customIconUUID == source.ownIcon)
+        #expect(target.database.meta.customIcons.map(\.uuid) == [source.ownIcon])
+    }
+
     /// Who uses the source icon whose UUID the vault references without having it.
     enum IconUser: CaseIterable, Sendable {
         case excludedGroup, sourceRoot, mergedGroup, flattenedGroup, copiedEntry
