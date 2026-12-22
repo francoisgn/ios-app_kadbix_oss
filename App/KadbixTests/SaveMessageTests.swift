@@ -68,6 +68,19 @@ struct SaveMessageTests {
         #expect(try Self.french(title(.readBack(.unreadable(.unavailable)))).contains("non confirmé"))
     }
 
+    @Test("Saving again is only suggested where it can work", arguments: errors)
+    func whatToDo(error: VaultWriteError) {
+        let suggests = SaveMessage.consequence(error, lockedMeanwhile: false).key.contains("save again")
+        switch error {
+        case .conflict, .serialization(.kdbx3RequiresUpgrade), .serialization(.noSettings), .serialization(.versionNotWritable),
+             .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound):
+            #expect(!suggests, "\(error)")
+        default:
+            #expect(suggests, "\(error)")
+        }
+        #expect(!SaveMessage.consequence(error, lockedMeanwhile: true).key.contains("save again"))
+    }
+
     @Test("Text that said this version cannot save is gone, in both languages")
     func noStaleText() throws {
         for (key, entry) in try LocalizationTests.load().strings {

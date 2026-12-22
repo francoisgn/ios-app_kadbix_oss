@@ -69,8 +69,10 @@ enum SaveMessage {
     static func consequence(_ error: VaultWriteError, lockedMeanwhile: Bool) -> LocalizedStringResource {
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
         switch error {
-        // Saving again cannot work today: say what can (LOT-042 for the merge, #107 for KDBX 3.1).
-        case .conflict, .serialization(.kdbx3RequiresUpgrade), .serialization(.noSettings), .serialization(.versionNotWritable):
+        // Saving again would fail again: say what can be done (LOT-042 for the merge, #107 for KDBX 3.1).
+        case .conflict, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .serialization(.kdbx3RequiresUpgrade), .serialization(.noSettings),
+             .serialization(.versionNotWritable):
             return "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
         default:
             return "Your changes are still here and you can save again. They are lost if the vault locks first."
@@ -81,11 +83,14 @@ enum SaveMessage {
 /// The alert of a save that did not land. On the navigation stack: the user may have opened an entry meanwhile.
 struct SaveFailureAlert: ViewModifier {
     @Bindable var model: UnlockModel
+    /// The failure the alert shows, kept while it goes away: its title does not go blank under the user's eyes.
+    @State private var shown: UnlockModel.SaveFailure?
 
     func body(content: Content) -> some View {
         content
+            .onChange(of: model.saveFailure) { if let failure = model.saveFailure { shown = failure } }
             .alert(
-                model.saveFailure.map { Text(SaveMessage.title($0)) } ?? Text(verbatim: ""),
+                (model.saveFailure ?? shown).map { Text(SaveMessage.title($0)) } ?? Text(verbatim: ""),
                 isPresented: Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailure = nil } }),
                 presenting: model.saveFailure
             ) { _ in

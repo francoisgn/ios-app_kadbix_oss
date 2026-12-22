@@ -122,20 +122,16 @@ struct SaveFlowTests {
     @Test("A vault read from KDBX 3.1 is never saved in place: refused, said, the file and the edit untouched")
     func kdbx31() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let url = try VaultOpenTests.vault(sandbox)
-        let original = try Data(contentsOf: url)
-        let unlock = UnlockModel(
-            open: { url, credentials in
-                await UnlockModel.openFile(url, credentials: credentials).map { opened in
-                    var database = opened.database
-                    database.formatVersion = FormatVersion(major: 3, minor: 1)
-                    return OpenedVault(database: database, saving: opened.saving)
-                }
-            }, backups: sandbox.folder.appending(path: "Backups"))
+        let url = sandbox.folder.appending(path: "Old.kdbx")
+        let original = try DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx")
+        try original.write(to: url)
+        let unlock = UnlockModel(backups: sandbox.folder.appending(path: "Backups"))
         let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
         session.picked(url)
         unlock.password = try DatabaseOpenerTests.password()
         await VaultSessionTests.unlockAndWait(session)
+        #expect(unlock.database?.formatVersion == FormatVersion(major: 3, minor: 1))
+        #expect(!unlock.canBeSaved, "said before the save")
         var root = try #require(unlock.database?.root)
         root.name = "Edited"
         try unlock.update(root)
