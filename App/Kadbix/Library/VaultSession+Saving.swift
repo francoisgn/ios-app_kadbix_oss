@@ -8,20 +8,18 @@ extension VaultSession {
         VaultSession(vaults: VaultsModel(), unlock: UnlockModel(), journal: .app)
     }
 
-    /// A save that an earlier launch started, and whose end the user was never told (#286): said when the app is on screen,
-    /// one vault at a time. One that landed is no alert: its unlock screen says it (`UnlockModel.lateSave`).
+    /// What an earlier launch left to say of a save (#286), one alert after the other, the latest first; asked when the app
+    /// comes on screen, and when a vault opens, before a save of it can take the record's place. A save that landed is no
+    /// alert: its unlock screen says it (`UnlockModel.lateSave`).
     func tellSaveCutShort() {
-        // While the list is not known, a record cannot be given its vault's name: kept for the next launch.
-        guard unlock.saveFailure == nil, vaults.canSave, let journal = unlock.journal else { return }
+        // While the list is not known, a record cannot be given its vault's name: kept for later.
+        guard vaults.canSave, let journal = unlock.journal else { return }
         let records = vaults.library.records
         journal.keep(only: Set(records.map(\.id)))
-        for left in journal.leftovers() {
-            guard let problem = left.ending.problem,
-                  let record = records.first(where: { $0.id == left.row }) else { continue }
-            unlock.saveFailure = UnlockModel.SaveFailure(
-                problem: problem, vault: UnlockModel.fileName(URL(filePath: record.name)), row: left.row, lockedMeanwhile: true,
-                date: left.date)
-            return
+        let told = unlock.unreadFailures.filter { $0.open == nil }.compactMap(\.failure.row)
+        for left in journal.takeDisplaced() + journal.leftovers().filter({ !told.contains($0.row) }) {
+            guard let record = records.first(where: { $0.id == left.row }) else { continue }
+            unlock.tell(left, of: UnlockModel.fileName(URL(filePath: record.name)))
         }
     }
 
@@ -84,7 +82,7 @@ extension VaultSession {
 
     /// The row of the vault on screen: by its id, else by its file, since saving the list can give a row the id of an
     /// older saved one (`VaultsModel.merge`).
-    private var openRow: VaultRecord? {
+    var openRow: VaultRecord? {
         let records = vaults.library.records
         if let record = records.first(where: { $0.id == row }) { return record }
         return unlock.fileURL.flatMap(vaults.record)

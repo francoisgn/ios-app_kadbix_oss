@@ -22,8 +22,8 @@ enum SaveMessage {
         case .timeUp: "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written."
         case .interrupted:
             """
-            Kadbix was closed during the save, so it does not know how it ended. The file is whole: it holds your last changes, \
-            or the version before them.
+            Kadbix was closed during the save, so it does not know how it ended. The file should hold your last changes, or the \
+            version before them, but Kadbix could not check it.
             """
         case .leftUnsaved:
             "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them."
@@ -96,9 +96,17 @@ enum SaveMessage {
 
     /// The whole message: when, for a failure said at a later launch; why; what becomes of the changes.
     static func text(_ failure: UnlockModel.SaveFailure) -> String {
-        let said = [reason(failure.problem), consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile)]
+        let said = [reason(failure.problem), consequence(failure)]
         let date = failure.date.map { $0.formatted(date: .long, time: .shortened) }
         return ([date].compactMap(\.self) + said.map { String(localized: $0) }).joined(separator: "\n\n")
+    }
+
+    static func consequence(_ failure: UnlockModel.SaveFailure) -> LocalizedStringResource {
+        // Said at a later launch: the app was closed, and whether the vault had locked before is not known.
+        if failure.date != nil, failure.problem != .interrupted {
+            return "Kadbix was closed since: the changes are no longer in memory."
+        }
+        return consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile)
     }
 
     /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
@@ -128,21 +136,32 @@ extension VaultWriteError {
 
 /// The alert of a save that did not land. On the navigation stack: the user may have opened an entry meanwhile.
 struct SaveFailureAlert: ViewModifier {
-    @Bindable var model: UnlockModel
-    /// The failure the alert shows, kept while it goes away: its title does not go blank under the user's eyes.
-    @State private var shown: UnlockModel.SaveFailure?
+    let model: UnlockModel
+    /// The failure on screen. It stays there, and is the one that OK reads, when another one comes meanwhile.
+    @State private var presented: UnlockModel.UnreadFailure?
+    /// Kept while the alert goes away: its title does not go blank under the user's eyes.
+    @State private var shown: UnlockModel.UnreadFailure?
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: model.saveFailure) { if let failure = model.saveFailure { shown = failure } }
+            .onChange(of: model.unread, initial: true) { follow() }
+            // The next one, once this alert is gone.
+            .onChange(of: presented == nil) { if presented == nil { Task { follow() } } }
             .alert(
-                (model.saveFailure ?? shown).map { Text(SaveMessage.title($0)) } ?? Text(verbatim: ""),
-                isPresented: Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailureShown() } }),
-                presenting: model.saveFailure
-            ) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { failure in
-                Text(verbatim: SaveMessage.text(failure))
+                (presented ?? shown).map { Text(SaveMessage.title($0.failure)) } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { presented != nil }, set: { if !$0 { presented = nil } }),
+                presenting: presented
+            ) { unread in
+                Button("OK", role: .cancel) { model.saveFailureRead(unread.id) }
+            } message: { unread in
+                Text(verbatim: SaveMessage.text(unread.failure))
             }
+    }
+
+    /// One alert at a time: another failure waits until this one went away.
+    private func follow() {
+        guard let unread = model.unread, presented == nil || presented?.id == unread.id else { return presented = nil }
+        presented = unread
+        shown = unread
     }
 }

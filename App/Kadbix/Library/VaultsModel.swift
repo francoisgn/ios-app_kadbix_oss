@@ -92,7 +92,7 @@ final class VaultsModel {
         let before = Set(library.records.map(\.id))
         let id = library.recordOpen(file, at: date, row: row)
         // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
-        for gone in before.subtracting(library.records.map(\.id)) { forget(gone) }
+        for gone in before.subtracting(library.records.map(\.id)) { merged(gone, into: id) }
         reachability[id] = .available
         save()
         return id
@@ -194,6 +194,12 @@ final class VaultsModel {
         journal?.remove(id)
     }
 
+    /// The row `gone` is now the row `kept`: its password is asked for again, the record of its save follows.
+    private func merged(_ gone: VaultRecord.ID, into kept: VaultRecord.ID) {
+        biometricStore.delete(for: gone)
+        journal?.move(gone, to: kept)
+    }
+
     private func change(_ edit: (inout VaultLibrary) -> Void) {
         edit(&library)
         save()
@@ -204,11 +210,13 @@ final class VaultsModel {
     private func save() {
         if !canSave {
             guard case .library(let saved) = store.load() else { return }
-            let before = Set(library.records.map(\.id))
+            let before = library.records
             library = Self.merge(saved: saved, into: library)
             canSave = true
             // Rows whose id the saved list replaced: their items are keyed by an id that no longer exists.
-            for gone in before.subtracting(library.records.map(\.id)) { forget(gone) }
+            for gone in before where !library.records.contains(where: { $0.id == gone.id }) {
+                if let kept = library.records.first(where: { $0.key == gone.key }) { merged(gone.id, into: kept.id) }
+            }
         }
         try? store.save(library)
     }

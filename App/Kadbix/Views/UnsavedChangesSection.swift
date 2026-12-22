@@ -43,11 +43,18 @@ struct UnsavedChangesSection: View {
                 Button("Stop Saving", action: changes.stop).disabled(!changes.canStop)
             }
         }
-        .task(id: changes.isSaving) {
-            takesLong = false
-            guard changes.isSaving else { return }
+        .takesLong(changes.isSaving, $takesLong)
+    }
+}
+
+extension View {
+    /// `takesLong` is true once a save has run for 2 seconds.
+    func takesLong(_ isSaving: Bool, _ takesLong: Binding<Bool>) -> some View {
+        task(id: isSaving) {
+            takesLong.wrappedValue = false
+            guard isSaving else { return }
             try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { takesLong = true }
+            if !Task.isCancelled { takesLong.wrappedValue = true }
         }
     }
 }

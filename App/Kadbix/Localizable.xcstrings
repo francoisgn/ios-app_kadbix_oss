@@ -621,6 +621,16 @@
         }
       }
     },
+    "If you stop, these changes are lost: the vault is locked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous arrêtez, ces modifications sont perdues : le coffre est verrouillé."
+          }
+        }
+      }
+    },
     "In iCloud, downloads when opened": {
       "localizations": {
         "fr": {
@@ -671,12 +681,22 @@
         }
       }
     },
-    "Kadbix was closed during the save, so it does not know how it ended. The file is whole: it holds your last changes, or the version before them.": {
+    "Kadbix was closed during the save, so it does not know how it ended. The file should hold your last changes, or the version before them, but Kadbix could not check it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier est entier : il contient vos dernières modifications, ou la version d’avant."
+            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier devrait contenir vos dernières modifications, ou la version d’avant, mais Kadbix n’a pas pu le vérifier."
+          }
+        }
+      }
+    },
+    "Kadbix was closed since: the changes are no longer in memory.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé depuis : les modifications ne sont plus en mémoire."
           }
         }
       }

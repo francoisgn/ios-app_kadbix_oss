@@ -38,12 +38,17 @@ final class SaveJournal {
     private let folder: URL
     /// The rows with a record of this process.
     private var live: Set<VaultRecord.ID> = []
+    /// Rows that were merged into another one, or got an older identifier back: a save that started before still names them.
+    private var moved: [VaultRecord.ID: VaultRecord.ID] = [:]
+    /// Records of a merged row that found another one in their place, and are still to be said.
+    private var displaced: [Record] = []
 
     init(folder: URL) {
         self.folder = folder
     }
 
     func write(_ ending: Ending, for row: VaultRecord.ID, at date: Date = .now) {
+        let row = current(row)
         live.insert(row)
         // The folder is excluded, not the file: an atomic write makes a new file each time.
         var folder = folder
@@ -60,16 +65,50 @@ final class SaveJournal {
 
     /// The end of a save, unless its record went meanwhile (the row was removed).
     func update(_ ending: Ending, for row: VaultRecord.ID, at date: Date = .now) {
-        if live.contains(row) { write(ending, for: row, at: date) }
+        if live.contains(current(row)) { write(ending, for: row, at: date) }
     }
 
     func remove(_ row: VaultRecord.ID) {
+        let row = current(row)
         live.remove(row)
         try? FileManager.default.removeItem(at: file(row))
     }
 
     func ending(of row: VaultRecord.ID) -> Ending? {
-        FileManager.default.fileExists(atPath: file(row).path(percentEncoded: false)) ? read(row).ending : nil
+        exists(current(row)) ? read(current(row)).ending : nil
+    }
+
+    /// The identifier a row has now.
+    func current(_ row: VaultRecord.ID) -> VaultRecord.ID {
+        var row = row
+        while let next = moved[row] { row = next }
+        return row
+    }
+
+    /// `old` is now `new`: its record goes with it. When both have one, neither is dropped (`takeDisplaced`).
+    func move(_ old: VaultRecord.ID, to new: VaultRecord.ID) {
+        let (old, new) = (current(old), current(new))
+        guard old != new else { return }
+        moved[old] = new
+        guard exists(old) else { return }
+        let wasLive = live.remove(old) != nil
+        let keepsNew = live.contains(new) && !wasLive
+        if exists(new) {
+            let loser = read(keepsNew ? old : new)
+            displaced.append(Record(row: new, date: loser.date, ending: loser.ending))
+        }
+        if !keepsNew {
+            try? FileManager.default.removeItem(at: file(new))
+            try? FileManager.default.moveItem(at: file(old), to: file(new))
+            if wasLive { live.insert(new) }
+        }
+        try? FileManager.default.removeItem(at: file(old))
+    }
+
+    /// The records that lost their place to another one, once.
+    func takeDisplaced() -> [Record] {
+        defer { displaced = [] }
+        return displaced
     }
 
     /// The records an earlier process left, the latest first.
@@ -80,6 +119,10 @@ final class SaveJournal {
     /// Removes the records an earlier process left for rows that no longer exist.
     func keep(only known: Set<VaultRecord.ID>) {
         for row in rows().subtracting(live).subtracting(known) { remove(row) }
+    }
+
+    private func exists(_ row: VaultRecord.ID) -> Bool {
+        FileManager.default.fileExists(atPath: file(row).path(percentEncoded: false))
     }
 
     private func rows() -> Set<VaultRecord.ID> {
@@ -151,6 +194,9 @@ extension SaveJournal.Ending {
         case .failed: self = .failed
         }
     }
+
+    /// The file may hold neither version, or it is not known which one.
+    var leavesDoubt: Bool { self == .notConfirmed || self == .damaged }
 
     /// The problem that is told in the same words; nil for a save that landed.
     var problem: UnlockModel.SaveProblem? {

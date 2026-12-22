@@ -255,6 +255,7 @@ with the one that waits for the device lock (`BackgroundGrace`).
 | An earlier save failed, a conflict included | tried again: the file may be back. The protocol never overwrites; the new reason is said |
 | The last save left the file in doubt ("Not Confirmed", or neither version in the file) | tried again; a conflict may then be with our own write (#284), so the doubt is said again, with where the previous version is |
 | KDBX 3.1, or a file the engine does not write | refused by the engine, the file not read; said with that reason |
+| That save does not end (a provider that does not answer) | an unlock waits for it, so "Stop Saving" shows on the unlock screen after 2 s, with what it costs: "If you stop, these changes are lost". Same rule as in the open vault: possible until the replace, never during it. A stopped save writes nothing, whenever its thread comes back (`SaveControl`), and a later save waits for it (`SaveExclusion`): never two writers. A provider that hangs during the replace itself still keeps the vault closed |
 | No row in My Vaults | the row is made after the lock, off the main actor, 10 s at most; without it, no save (its backup would be out of reach), and that is said |
 | An editor with changes and no Done | not saved: nothing goes in the vault that the user did not confirm. Said on the unlock screen until the vault opens |
 
@@ -292,18 +293,26 @@ the end of a save started by the device lock must still be written, and nothing 
 | Moment | Record |
 |---|---|
 | A save starts | `underway`, before anything else of it; after a save that left the file in doubt, that ending: the file may not be whole |
-| It fails, or iOS stops it | the kind of failure, until the alert is closed |
+| It fails, or iOS stops it | the kind of failure, or the doubt that is still open about the file, until the alert is closed |
 | It lands | none if the open vault shows it; else `saved`, until the unlock screen has shown it |
 | The user stops it | none |
+| It lands or is stopped, and an earlier failure of the vault was not read | that failure |
 | The app leaves the screen with unsaved changes or an unfinished editor | `unsaved`, until it is back |
-| The row is removed or merged into another | none, and the end of a save under way writes none |
+| The row is removed | none, and the end of a save under way writes none |
+| The row is merged into another, or gets its older identifier back (`VaultsModel.merge`) | it follows the row, a save under way included; when both rows have one, both are said |
 
 When the app comes on screen, a record that an earlier process left is said by an alert, by the file's name and with its
-date, until it is closed; the latest vault first, another one the next time. `underway` says that the end is not known and
-that the file is whole, with the last changes or the version before them (atomic replace). `saved` is no alert: the unlock screen
+date, until it is closed; several vaults one after the other, the latest first. `underway` says that the end is not known, and
+that the file should hold the last changes or the version before them (atomic replace), which Kadbix could not check. `saved` is no alert: the unlock screen
 of the vault says it. A record that cannot be read, or of a later version, counts as `underway`; records
 of rows that are gone are removed. While the list of vaults cannot be read, nothing is said and nothing is removed.
-No record stops an open or a save. **Limits**: a vault without a row has no record until it gets one; a crash with the app
+No record stops an open or a save.
+
+**No failure is dropped before it was read** (`UnlockModel.unreadFailures`). Each one waits its turn, whatever other saves
+do, and OK reads the one that the alert shows, by its identifier. Only a save of the same edits can settle a failure: it
+lands, and the failure is no longer true; or it fails, and the newer reason takes its place, unless the older one is a doubt
+about the file, which lasts until a save lands or reads the previous version back. While such a save runs, the failure
+waits: the edits may still land. **Limits**: a vault without a row has no record until it gets one; a crash with the app
 on screen and no save under way leaves none; a full disk can keep a record from being written.
 
 **Left for later**: the list of backups with "Restore as a new vault" and "Delete".

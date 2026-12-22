@@ -125,9 +125,16 @@ struct SaveMessageTests {
         let cut = UnlockModel.SaveFailure(problem: .interrupted, vault: "V", lockedMeanwhile: true, date: .distantPast)
         #expect(SaveMessage.title(cut).key == "Save of “%@” Not Confirmed")
         let reason = SaveMessage.reason(.interrupted).key
-        #expect(reason.contains("does not know") && reason.contains("whole") && !reason.contains("othing was written"))
+        #expect(reason.contains("does not know") && reason.contains("could not check") && !reason.contains("is whole"))
+        #expect(!reason.contains("othing was written"))
         #expect(SaveMessage.consequence(.interrupted, lockedMeanwhile: true).key.contains("look for your last changes"))
         #expect(SaveMessage.text(cut).hasPrefix(Date.distantPast.formatted(date: .long, time: .shortened)))
+        // The app was closed: whether the vault locked before is not known.
+        for problem in [UnlockModel.SaveProblem.leftUnsaved, .timeUp, .write(.replace(.noSpace))] {
+            let later = SaveMessage.consequence(.init(problem: problem, vault: "V", lockedMeanwhile: true, date: .now))
+            #expect(later.key.contains("closed since") && !later.key.contains("locked"))
+            #expect(try Self.french(later) != "MISSING")
+        }
         var now = cut
         now.date = nil
         #expect(SaveMessage.text(now).hasPrefix(String(localized: SaveMessage.reason(.interrupted))))

@@ -168,7 +168,7 @@ struct SaveStateTests {
         let model = try await Self.opened(held)
         held.end(.failure(error))
         _ = await model.save(for: Self.row)
-        model.saveFailure = nil
+        model.saveFailureShown()
         #expect(model.nextSaveWouldFail == !error.canBeRetried)
         held.end(.success(Self.landed))
         _ = await model.save(for: Self.row)

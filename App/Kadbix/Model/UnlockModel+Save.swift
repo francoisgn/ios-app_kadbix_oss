@@ -50,6 +50,15 @@ extension UnlockModel {
         var date: Date?
     }
 
+    /// A failure that nobody has read yet.
+    struct UnreadFailure: Equatable, Identifiable, Sendable {
+        let id: UUID
+        /// The open whose edits it is about; nil: an earlier launch. Only a later save of the same edits can settle it.
+        let open: Int?
+        let date: Date
+        var failure: SaveFailure
+    }
+
     /// The end of a save that outlived the lock of its vault, for the unlock screen.
     enum LateSave: Equatable, Sendable { case saving, saved }
 
@@ -63,6 +72,9 @@ extension UnlockModel {
         var places: Set<String>
         /// The save before it left the file in a state that is not known, or damaged (`fileInDoubt`).
         let doubt: SaveJournal.Ending?
+        let control: SaveControl
+        /// It replaces the file: it can no longer be stopped.
+        var isReplacing = false
         let task: Task<SaveOutcome, Never>
     }
 
@@ -90,15 +102,12 @@ extension UnlockModel {
     func startSave(for vault: VaultRecord.ID?, addRow: @escaping AddRow = { nil }) -> Task<SaveOutcome, Never>? {
         guard let database, let saving, let url = fileURL, hasUnsavedChanges else { return nil }
         // A save that was stopped does not take the edits, even while it has yet to end.
-        guard !isSaving || saveControl?.isStopped == true else { return nil }
+        guard !isSaving || saves.last(where: { $0.open == opens })?.control.isStopped == true else { return nil }
         let (id, open) = (UUID(), opens)
         let control = SaveControl(onReplace: { [weak self] in
-            Task { @MainActor in self?.replaceStarted(open) }
+            Task { @MainActor in self?.replaceStarted(id) }
         })
         isSaving = true
-        canStopSaving = true
-        saveControl = control
-        saveFailure = nil
         leavingRow = nil
         // Before anything of the save: iOS may close the app at any moment of it.
         if let vault { journal?.write(fileInDoubt ?? .underway, for: vault) }
@@ -118,7 +127,8 @@ extension UnlockModel {
             }
             return ended(id, result?.1, stop: control.stopReason, at: result?.0 ?? url, title: title)
         }
-        saves.append(RunningSave(id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, task: task))
+        saves.append(RunningSave(
+            id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, control: control, task: task))
         return task
     }
 
@@ -130,16 +140,23 @@ extension UnlockModel {
         return added
     }
 
-    /// "Stop": ends the wait for a provider or another program, unless the file is already being replaced.
+    /// The save of the vault on screen, open or locked, has not started to replace the file: `stopSaving()` still ends it.
+    var canStopSaving: Bool {
+        guard let save = fileURL.flatMap(runningSave) else { return false }
+        return !save.isReplacing && !save.control.isStopped
+    }
+
+    /// "Stop": ends the wait for a provider or another program, unless the file is already being replaced. From then on that
+    /// save writes nothing to the file, whenever its thread comes back (`SaveControl`), so the vault may be opened again.
     func stopSaving() {
-        saveControl?.stop()
+        fileURL.flatMap(runningSave)?.control.stop()
     }
 
     /// The vault that open number `open` gave is still the open one.
     private func isOpen(_ open: Int) -> Bool { database != nil && opens == open }
 
-    private func replaceStarted(_ open: Int) {
-        if isOpen(open) { canStopSaving = false }
+    private func replaceStarted(_ id: UUID) {
+        if let index = saves.firstIndex(where: { $0.id == id }) { saves[index].isReplacing = true }
     }
 
     private func ended(
@@ -157,7 +174,7 @@ extension UnlockModel {
         switch result {
         case nil, .failure(.serialization(.cancelled)):
             guard stop == .timeUp else {
-                recordEnd(nil, of: save.vault)
+                recordWhatIsUnsaid(of: save.vault)
                 return .stopped
             }
             // Nobody asked for this one: said on return, or a locked vault would look as if the save had landed.
@@ -165,7 +182,9 @@ extension UnlockModel {
             return .timeUp
         case .success(let written):
             if isOpen { landed(written) } else if isOnScreen { lateSave = .saved }
-            recordEnd(.saved, of: save.vault, seen: isOpen && !isInBackground)
+            // These edits are in the file: a failure of an earlier try to save them is no longer true.
+            unreadFailures.removeAll { $0.open == save.open }
+            recordWhatIsUnsaid(of: save.vault, otherwise: isOpen && !isInBackground ? nil : .saved)
             return .saved(url)
         case .failure(let error):
             missed(.write(error), of: vault, save, isOpen: isOpen)
@@ -184,24 +203,31 @@ extension UnlockModel {
 
     /// The save did not land: said in an alert.
     private func missed(_ found: SaveProblem, of vault: String, _ save: RunningSave, isOpen: Bool) {
-        var problem = found
-        // After a file left in doubt, a conflict may be with our own write (#284). Once the vault is locked and its edits are
-        // gone, the last word is the doubt, and where the previous version is.
-        if !isOpen, case .write(.conflict) = found, let doubt = save.doubt?.problem { problem = doubt }
-        let ending = SaveJournal.Ending(problem)
-        recordEnd(ending, of: save.vault)
+        let ending = SaveJournal.Ending(found)
+        // A doubt about the file lasts until a save lands or reads the file back: a conflict after it may be with our own
+        // write (#284), and a try that did not reach the file settles nothing.
+        let doubt = ending.leavesDoubt ? ending : ending == .previousKept ? nil : save.doubt
+        let earlier = unreadFailures.firstIndex { $0.open == save.open }
         if isOpen {
-            if case .write(let error) = problem { nextSaveWouldFail = !error.canBeRetried }
-            fileInDoubt = [.notConfirmed, .damaged].contains(ending) ? ending : nil
+            if case .write(let error) = found { nextSaveWouldFail = !error.canBeRetried }
+            fileInDoubt = doubt
         }
-        saveFailure = SaveFailure(problem: problem, vault: vault, row: save.vault, lockedMeanwhile: !isOpen)
+        // The user hears how the try they made ended. The doubt, and where the previous version is, come first when the edits
+        // are gone, or when nobody has read of it.
+        let isUnread = earlier.map { SaveJournal.Ending(unreadFailures[$0].failure.problem) } == doubt
+        let problem = ending.leavesDoubt || (isOpen && !isUnread) ? found : doubt?.problem ?? found
+        let failure = SaveFailure(problem: problem, vault: vault, row: save.vault, lockedMeanwhile: !isOpen)
+        if let earlier {
+            unreadFailures[earlier].failure = failure
+        } else {
+            unreadFailures.append(UnreadFailure(id: UUID(), open: save.open, date: .now, failure: failure))
+        }
+        if let row = save.vault { journal?.update(doubt ?? ending, for: row) }
     }
 
     /// The open vault is no longer being saved, or is no longer open.
     func forgetSave() {
         isSaving = false
-        canStopSaving = false
-        saveControl = nil
     }
 
     // MARK: Where the file is (#279)
@@ -253,7 +279,7 @@ extension UnlockModel {
     func runningSave(of url: URL) -> RunningSave? {
         let place = Self.place(url)
         let row = rowOnScreen?()
-        return saves.first { ($0.vault != nil && $0.vault == row) || $0.places.contains(place) }
+        return saves.last { isSameRow($0.vault, row) || $0.places.contains(place) }
     }
 
     private static func place(_ url: URL) -> String {

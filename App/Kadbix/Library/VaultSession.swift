@@ -78,7 +78,7 @@ final class VaultSession {
         self.unlock = unlock
         vaults.journal = journal
         unlock.journal = journal
-        unlock.rowOnScreen = { [weak self] in self?.row }
+        unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
     }
 
@@ -239,6 +239,7 @@ final class VaultSession {
         guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
         handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
+        tellSaveCutShort()
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
         biometricsAfterUnlock()

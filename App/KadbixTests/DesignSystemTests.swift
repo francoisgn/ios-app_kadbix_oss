@@ -147,6 +147,10 @@ struct DesignSystemTests {
         #expect(try Self.count(#"Button\("Save", action: session\.startSave\)\.keyboardShortcut\("s"\)"#, in: root) == 1)
         let section = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnsavedChangesSection.swift"), encoding: .utf8)
         #expect(try Self.count(#"Button\("Stop Saving", action: changes\.stop\)\.disabled\(!changes\.canStop\)"#, in: section) == 1)
+        // The lock's save, from the unlock screen (#254).
+        let unlock = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
+        let stop = #"Button\("Stop Saving", action: model\.stopSaving\)[^}]*?\.disabled\(!model\.canStopSaving\)"#
+        #expect(try Self.count(stop, in: unlock) == 1)
     }
 
     @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")

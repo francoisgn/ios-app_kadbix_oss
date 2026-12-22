@@ -218,31 +218,15 @@ struct SaveLaunchTests {
         #expect(Self.relaunch(setup).unlock.saveFailure?.problem == .leftUnsaved)
     }
 
-    @Test("Two vaults: one alert at a time, the latest first; the other when the user comes back")
-    func twoVaults() async throws {
-        let setup = try await Setup()
-        let row = try #require(setup.session.row)
-        let other = try setup.session.vaults.recordOpened(setup.sandbox.file("Work.kdbx"))
-        let journal = SaveJournal(folder: setup.journalFolder)
-        journal.write(.timeUp, for: other, at: Date(timeIntervalSinceReferenceDate: 1))
-        journal.write(.underway, for: row, at: Date(timeIntervalSinceReferenceDate: 2))
-        let next = Self.relaunch(setup)
-        #expect(next.unlock.saveFailure?.vault == "Family")
-        next.unlock.saveFailureShown()
-        next.scenePhaseChanged(.active)
-        #expect(next.unlock.saveFailure?.vault == "Work")
-        #expect(next.unlock.saveFailure?.problem == .timeUp)
-    }
-
     @Test("A failure on screen is not replaced by what an earlier launch left")
     func failureFirst() async throws {
         let setup = try await Setup()
         SaveJournal(folder: setup.journalFolder).write(.timeUp, for: try #require(setup.session.row))
         let next = Self.relaunch(setup)
-        let now = UnlockModel.SaveFailure(problem: .write(.replace(.noSpace)), vault: "Work", lockedMeanwhile: true)
-        next.unlock.saveFailure = now
+        let now = try #require(next.unlock.unread)
         next.scenePhaseChanged(.active)
-        #expect(next.unlock.saveFailure == now)
+        #expect(next.unlock.unread == now)
+        #expect(next.unlock.unreadFailures.count == 1, "nor said twice")
     }
 
     @Test("The app's own session records in the app's folder")

@@ -71,15 +71,12 @@ final class UnlockModel {
     // Saving (`UnlockModel+Save.swift`, the only other file that sets these and the ones above).
     /// The open vault is being saved: it cannot be edited until the save ends.
     var isSaving = false
-    /// The save under way has not started to replace the file: `stopSaving()` still ends the wait.
-    var canStopSaving = false
-    /// Why the last save did not land; nil once read.
-    var saveFailure: SaveFailure?
+    /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
+    var unreadFailures: [UnreadFailure] = []
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
     var lateSave: LateSave?
-    @ObservationIgnored var saveControl: SaveControl?
     /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
     @ObservationIgnored var journal: SaveJournal?
     /// The row recorded when the app left the screen; nil once it is back, or once a save has the record.
@@ -91,7 +88,7 @@ final class UnlockModel {
     /// The vault locked by itself while an editor held changes that were not confirmed: said until it opens again.
     var draftLost = false
     /// The saves under way. One can outlive a lock: an unlock of its vault waits for it.
-    @ObservationIgnored var saves: [RunningSave] = []
+    var saves: [RunningSave] = []
     /// The row of the vault on screen, from the session; nil: a new file.
     @ObservationIgnored var rowOnScreen: (@MainActor () -> VaultRecord.ID?)?
     /// Where the open vault's file is now (the session resolves the row's bookmark again); nil: not known.
@@ -262,10 +259,7 @@ final class UnlockModel {
         nextSaveWouldFail = false
         fileInDoubt = nil
         editing = nil
-        if saveFailure?.lockedMeanwhile == false, let fileURL {
-            saveFailure?.lockedMeanwhile = true
-            saveFailure?.vault = Self.fileName(fileURL)
-        }
+        if let fileURL { editsAreGone(from: fileURL) }
         database = nil
         saving = nil
         stopPresenting()
