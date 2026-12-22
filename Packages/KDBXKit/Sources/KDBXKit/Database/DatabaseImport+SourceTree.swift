@@ -28,7 +28,9 @@ struct ImportSourceTree {
     /// Every source entry outside the recycle bin, in document order, before the `only` and `selection` filters.
     var sourceEntries: [Entry] = []
     /// The UUIDs of `selection` found as a group or an entry outside the recycle bin.
-    var selected = Set<UUID>()
+    private var selected = Set<UUID>()
+    /// Those of `selected` found more than once there: a repeated UUID (G4), or one a group and an entry share (G27).
+    private var ambiguous = Set<UUID>()
     /// Nodes that hold, or have below them, an entry to import, and without `only` the groups a selection chose with
     /// their subtrees; all of them without a filter.
     private var kept: [Bool] = []
@@ -44,14 +46,14 @@ struct ImportSourceTree {
                 continue
             }
             let chosen = inChosen || selection?.contains(group.uuid) == true
-            if selection?.contains(group.uuid) == true { selected.insert(group.uuid) }
+            if selection?.contains(group.uuid) == true { found(group.uuid) }
             var own = group
             own.entries = []
             own.groups = []
             sourceEntries += group.entries
             var entries = group.entries
             if let selection {
-                selected.formUnion(entries.lazy.map(\.uuid).filter(selection.contains))
+                for entry in entries where selection.contains(entry.uuid) { found(entry.uuid) }
                 if !chosen { entries = entries.filter { selection.contains($0.uuid) } }
             }
             if let only { entries = entries.filter { only.contains($0.uuid) } }
@@ -75,13 +77,22 @@ struct ImportSourceTree {
         let inChosen: Bool
     }
 
-    /// Refuses an empty selection, or one naming a UUID found nowhere outside the source's recycle bin.
+    /// Records an object the selection names.
+    private mutating func found(_ uuid: UUID) {
+        if !selected.insert(uuid).inserted { ambiguous.insert(uuid) }
+    }
+
+    /// Refuses an empty selection, or one with a UUID that names no object, or several, outside the source's recycle bin.
     func check(_ selection: Set<UUID>?) throws(DatabaseImportError) {
         guard let selection else { return }
         guard !selection.isEmpty else { throw .emptySelection }
         let unknown = selection.subtracting(selected)
         guard unknown.isEmpty else { throw .unknownSelection(unknown.sorted { $0.uuidString < $1.uuidString }) }
+        guard ambiguous.isEmpty else { throw .ambiguousSelection(ambiguous.sorted { $0.uuidString < $1.uuidString }) }
     }
+
+    /// The nodes to import, in document order; the others hold no entry.
+    var keptNodes: [Int] { nodes.indices.filter { kept[$0] } }
 
     /// The kept child nodes of a node, in document order.
     func children(of node: Int) -> [Int] {

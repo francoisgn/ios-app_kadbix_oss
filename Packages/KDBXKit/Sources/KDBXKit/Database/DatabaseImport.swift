@@ -63,6 +63,9 @@ public enum DatabaseImportError: Error, Sendable, Equatable {
     /// `ImportOptions.selection` holds these UUIDs (sorted by `uuidString`), which name no group or entry of the source
     /// outside its recycle bin (#159).
     case unknownSelection([UUID])
+    /// `ImportOptions.selection` holds these UUIDs (sorted by `uuidString`), each naming more than one group or entry of
+    /// the source outside its recycle bin (a malformed file, G4, G27): which one was chosen cannot be told (#261).
+    case ambiguousSelection([UUID])
     /// `ImportOptions.selection` is empty: nothing chosen, nothing imported (#159).
     case emptySelection
 }
