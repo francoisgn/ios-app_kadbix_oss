@@ -25,7 +25,10 @@ struct PrivacyManifestTests {
     @Test("No tracking, no tracking domain, no collected data (docs/DECISIONS.md product.price)")
     func noTrackingNoCollection() throws {
         let manifest = try manifest()
-        #expect(manifest["NSPrivacyTracking"] as? Bool == false)
+        // The type too: `as? Bool` also accepts `<integer>0</integer>`, and Apple asks for a Boolean.
+        let tracking = try #require(manifest["NSPrivacyTracking"])
+        #expect(CFGetTypeID(tracking as CFTypeRef) == CFBooleanGetTypeID())
+        #expect(tracking as? Bool == false)
         #expect(try #require(manifest["NSPrivacyTrackingDomains"] as? [Any]).isEmpty)
         #expect(try #require(manifest["NSPrivacyCollectedDataTypes"] as? [Any]).isEmpty)
     }
