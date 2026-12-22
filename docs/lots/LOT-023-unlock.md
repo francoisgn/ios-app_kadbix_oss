@@ -136,8 +136,8 @@ the password delay set to 61 s. By hand (simulator): snapshot after leaving the 
 the device-lock notification, the cover above an open sheet, and the 30 s lock of a vault with Face ID / Touch ID turned on (60 s without).
 
 `VaultBackTests` and `VaultBackScreenTests` (#253): leaving, reopening, Lock from both places, every refused route, the
-locks that still apply, the unlocked row always listed; on the real `VaultScreen`, the back button and swipes following
-the unsaved state.
+locks that still apply, the unlocked row always listed; on the real `VaultScreen`, the system's back button
+hidden and restored with the unsaved state. The swipes were checked with real gestures on the simulators (PR #275).
 
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
