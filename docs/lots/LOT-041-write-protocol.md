@@ -115,6 +115,9 @@ they are. No screen calls the save yet (part 3).
   coordinator's own error → `.access(…)`. It blocks its thread: built and used on a Dispatch queue, never in a plain
   `Task`: a thread of Swift's cooperative pool must not block. Seen once: a test run with blocking tests on that pool
   hung (the cause was not isolated; the review did not reproduce it with coordination alone).
+- **A file that is not a KDBX file is refused on its first 12 bytes** (`VaultFileSnapshot(opening:)`, the engine's
+  `FileSignature`), inside the coordinated read and before the full read: the picker accepts any file, and the bytes are
+  no longer mapped.
 - **`SaveExclusion`: one save at a time in the app.** NSFileCoordinator.h (iOS 27 SDK) exempts from waiting "different
   instances instantiated with the same NSFilePresenter", and every save takes the open vault's. Seen before the fix: of two
   interleaved saves, one returned a success, the other put the previous bytes back, and the file was the original.

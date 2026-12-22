@@ -276,10 +276,11 @@ final class UnlockModel {
             }
         }
         let snapshot: VaultFileSnapshot
-        switch await read(url, { url in Result { () throws(VaultStorageError) in try VaultFileSnapshot(coordinated: url) } }) {
+        switch await read(url, { url in Result { () throws(DatabaseOpenError) in try VaultFileSnapshot(opening: url) } }) {
         case .success(.success(let read)): snapshot = read
+        case .success(.failure(let error)): return .failure(error)
         case .failure(.cancelled): return .failure(.cancelled)
-        case .success(.failure), .failure(.access): return .failure(.unreadable)
+        case .failure(.access): return .failure(.unreadable)
         }
         return Result { () throws(DatabaseOpenError) in
             let options = DatabaseOpener.options()

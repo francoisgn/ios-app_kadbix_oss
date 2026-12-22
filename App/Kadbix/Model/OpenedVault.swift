@@ -26,3 +26,28 @@ struct VaultSaveContext: Sendable {
             shouldCancel: openOptions.shouldCancel)
     }
 }
+
+extension VaultFileSnapshot {
+    /// The vault at `url`, the URL a file coordinator handed in, as the open reads it: the picker accepts any file, so
+    /// one that is not a KDBX file is refused on its preamble, before its content is loaded into memory.
+    init(opening url: URL) throws(DatabaseOpenError) {
+        let preamble: Data
+        do {
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            preamble = try handle.read(upToCount: FileSignature.byteCount) ?? Data()
+        } catch {
+            throw .unreadable
+        }
+        do throws(FileSignatureError) {
+            _ = try FileSignature(bytes: preamble)
+        } catch {
+            throw DatabaseOpenError(OuterHeaderError.signature(error))
+        }
+        do throws(VaultStorageError) {
+            try self.init(coordinated: url)
+        } catch {
+            throw .unreadable
+        }
+    }
+}
