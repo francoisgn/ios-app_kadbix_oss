@@ -236,12 +236,6 @@ final class UnlockModel {
         }
     }
 
-    /// The vault screen's title (#114): the open database's title, else the chosen file's name.
-    var title: String {
-        if case .opened(let outline) = phase { return outline.title(fileURL: fileURL) }
-        return fileURL?.deletingPathExtension().lastPathComponent ?? ""
-    }
-
     /// Forgets the opened database and stops an open in progress.
     func lock() {
         openTask?.cancel()
@@ -252,7 +246,10 @@ final class UnlockModel {
         if isSaving { lateSave = .saving }
         forgetSave()
         nextSaveWouldFail = false
-        saveFailure?.lockedMeanwhile = true
+        if saveFailure?.lockedMeanwhile == false, let fileURL {
+            saveFailure?.lockedMeanwhile = true
+            saveFailure?.vault = Self.fileName(fileURL)
+        }
         database = nil
         saving = nil
         stopPresenting()

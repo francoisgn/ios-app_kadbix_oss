@@ -199,7 +199,7 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 | It landed | unlock screen: "Your changes were saved.", until the vault opens or another one is chosen |
 | iOS ended the background time first | alert: "Could Not Save", not enough time in the background, nothing was written, the changes are no longer in memory |
 | It failed | alert: the reason, and the changes are no longer in memory |
-| iOS ended the app itself | nothing is said: no trace of the save is kept. The file is whole, old or new (atomic replace) |
+| iOS ended the app itself | nothing is said: no trace of the save is kept. The file is whole, old or new (atomic replace). The alert of the row above is lost the same way: #286, before the beta |
 
   An alert shows on any screen. The two lines are on the unlock screen only: from My Vaults, a save that lands says nothing.
 

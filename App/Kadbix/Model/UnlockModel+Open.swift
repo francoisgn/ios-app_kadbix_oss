@@ -43,4 +43,13 @@ extension UnlockModel {
             return .failure(error)
         }
     }
+
+    /// The vault screen's title (#114): the open database's title, else the chosen file's name.
+    var title: String {
+        if case .opened(let outline) = phase { return outline.title(fileURL: fileURL) }
+        return fileURL.map(Self.fileName) ?? ""
+    }
+
+    /// What a vault is called while it is locked.
+    static func fileName(_ url: URL) -> String { url.deletingPathExtension().lastPathComponent }
 }

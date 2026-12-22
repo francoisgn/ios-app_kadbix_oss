@@ -31,8 +31,9 @@ extension UnlockModel {
     /// A save that did not land, for the alert.
     struct SaveFailure: Equatable, Sendable {
         let problem: SaveProblem
-        /// The vault's title when the save started: another vault may be on screen when it ends.
-        let vault: String
+        /// The vault's title when the save started: another vault may be on screen when it ends. Its file's name once it
+        /// is locked: the database's own name is part of what is encrypted.
+        var vault: String
         /// The vault locked since: its edits are gone from memory.
         var lockedMeanwhile: Bool
     }
@@ -112,11 +113,12 @@ extension UnlockModel {
         let isOpen = isOpen(open)
         if isOpen { forgetSave() }
         if isOnScreen { lateSave = nil }
+        let vault = isOpen ? title : Self.fileName(url)
         switch result {
         case nil, .failure(.serialization(.cancelled)):
             guard stop == .timeUp else { return .stopped }
             // Nobody asked for this one: said on return, or a locked vault would look as if the save had landed.
-            saveFailure = SaveFailure(problem: .timeUp, vault: title, lockedMeanwhile: !isOpen)
+            saveFailure = SaveFailure(problem: .timeUp, vault: vault, lockedMeanwhile: !isOpen)
             return .timeUp
         case .success(let written):
             if isOpen {
@@ -130,7 +132,7 @@ extension UnlockModel {
             return .saved(url)
         case .failure(let error):
             if isOpen { nextSaveWouldFail = !error.canBeRetried }
-            saveFailure = SaveFailure(problem: .write(error), vault: title, lockedMeanwhile: !isOpen)
+            saveFailure = SaveFailure(problem: .write(error), vault: vault, lockedMeanwhile: !isOpen)
             return .failed(error)
         }
     }

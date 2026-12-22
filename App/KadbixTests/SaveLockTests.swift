@@ -9,6 +9,9 @@ import Testing
 @MainActor
 @Suite("Save and lock", .timeLimit(.minutes(2)))
 struct SaveLockTests {
+    /// What a locked vault is called: its file's name. The database's own name is part of what is encrypted.
+    static let fileName = SaveStateTests.file.deletingPathExtension().lastPathComponent
+
     @Test("Locked during a save: the vault locks at once, the save goes on to its end and changes nothing on screen")
     func lockedDuringSave() async throws {
         let held = SaveStateTests.HeldSave()
@@ -29,14 +32,29 @@ struct SaveLockTests {
     func lockedDuringFailedSave() async throws {
         let held = SaveStateTests.HeldSave()
         let model = try await SaveStateTests.opened(held)
-        let title = model.title
+        #expect(model.title != Self.fileName, "the database has a name of its own")
         let save = Task { await model.save(for: SaveStateTests.row) }
         await held.started()
         model.lock()
         held.end(.failure(.replace(.noSpace)))
         #expect(await save.value == .failed(.replace(.noSpace)))
-        #expect(model.saveFailure == .init(problem: .write(.replace(.noSpace)), vault: title, lockedMeanwhile: true))
+        #expect(model.saveFailure == .init(problem: .write(.replace(.noSpace)), vault: Self.fileName, lockedMeanwhile: true))
         #expect(!model.hasUnsavedChanges)
+    }
+
+    @Test("A failure said about a vault keeps that vault's name when another one, opened since, locks")
+    func failureKeepsItsVault() async throws {
+        let held = SaveStateTests.HeldSave()
+        let model = try await SaveStateTests.opened(held)
+        let save = Task { await model.save(for: SaveStateTests.row) }
+        await held.started()
+        model.choose(URL(filePath: "/tmp/kadbix-save-lock-other.kdbx"))
+        model.unlock()
+        await model.openTask?.value
+        held.end(.failure(.replace(.noSpace)))
+        _ = await save.value
+        model.lock()
+        #expect(model.saveFailure == .init(problem: .write(.replace(.noSpace)), vault: Self.fileName, lockedMeanwhile: true))
     }
 
     @Test("Unlocked again while its save still runs: the open waits for it, so it reads what was saved; Lock ends the wait")
@@ -72,6 +90,7 @@ struct SaveLockTests {
         var expire: (@MainActor @Sendable () -> Void)?
         let model = try await SaveStateTests.opened(held, keepRunning: { expire = $0; return {} })
         let title = model.title
+        #expect(title != Self.fileName, "the database has a name of its own")
         let save = Task { await model.save(for: SaveStateTests.row) }
         await held.started()
         let timeIsUp = try #require(expire)
@@ -79,7 +98,8 @@ struct SaveLockTests {
         timeIsUp()
         if moment == .expiryThenLock { model.lock() }
         #expect(await save.value == .timeUp)
-        #expect(model.saveFailure == .init(problem: .timeUp, vault: title, lockedMeanwhile: moment != .expiryOnly))
+        #expect(model.saveFailure == .init(
+            problem: .timeUp, vault: moment == .expiryOnly ? title : Self.fileName, lockedMeanwhile: moment != .expiryOnly))
         #expect(model.hasUnsavedChanges == (moment == .expiryOnly))
         #expect(model.lateSave == nil)
     }

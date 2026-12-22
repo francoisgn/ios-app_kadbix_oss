@@ -136,6 +136,7 @@ struct SaveStateTests {
         held.end(.success(Self.landed))
         #expect(await first.value == .saved(Self.file))
         #expect(model.hasUnsavedChanges, "the first vault's save is not the second's")
+        #expect(model.lateSave == nil, "the second vault's unlock screen would say it was saved")
         let second = Task { await model.save(for: UUID()) }
         await held.started(2)
         #expect(held.requests.last?.url == other)
