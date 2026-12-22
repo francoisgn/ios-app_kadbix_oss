@@ -14,6 +14,41 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var session = session
+        VaultStack(session: session)
+            // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
+            .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
+                if case .success(let url) = result { session.picked(url) }
+            }
+            .task { await session.vaults.checkAll() }
+            // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
+            .onChange(of: scenePhase) {
+                session.scenePhaseChanged(scenePhase)
+                #if os(iOS)
+                cover.update(scenePhase)
+                grace.apply(GraceRule.action(for: scenePhase, hasOpenVault: session.hasOpenVault))
+                #endif
+            }
+            #if os(iOS)
+            .background {
+                WindowSceneReader {
+                    cover.scene = $0
+                    // The scene may be found after the phase changed: apply the current phase now.
+                    cover.update(scenePhase)
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+                session.deviceLocked()
+                grace.end()
+            }
+            #endif
+    }
+}
+
+/// "My Vaults" and the vault's screens on it, with what follows the session's state; the tests host it as the app does.
+struct VaultStack: View {
+    @Bindable var session: VaultSession
+
+    var body: some View {
         NavigationStack(path: $session.path) {
             MyVaultsView(
                 vaults: session.vaults,
@@ -36,33 +71,8 @@ struct RootView: View {
         } message: {
             Text("You can leave this vault once its changes are saved to the file. To drop them instead, tap Lock: it asks first.")
         }
-        // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-        .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
-            if case .success(let url) = result { session.picked(url) }
-        }
         .onChange(of: session.unlock.phase) { session.unlockChanged() }
-        .task { await session.vaults.checkAll() }
-        // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
-        .onChange(of: scenePhase) {
-            session.scenePhaseChanged(scenePhase)
-            #if os(iOS)
-            cover.update(scenePhase)
-            grace.apply(GraceRule.action(for: scenePhase, hasOpenVault: session.hasOpenVault))
-            #endif
-        }
-        #if os(iOS)
-        .background {
-            WindowSceneReader {
-                cover.scene = $0
-                // The scene may be found after the phase changed: apply the current phase now.
-                cover.update(scenePhase)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
-            session.deviceLocked()
-            grace.end()
-        }
-        #endif
+        .onChange(of: session.path) { session.pathChanged() }
     }
 }
 

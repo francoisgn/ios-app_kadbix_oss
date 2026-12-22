@@ -7,20 +7,42 @@ import UIKit
 #endif
 @testable import Kadbix
 
-/// The vault screen's side of docs/DECISIONS.md `ui.vault_back` (#253), on the real `VaultScreen` in a navigation stack:
-/// the system's back button while everything is saved, the greyed one otherwise. SwiftUI keeps its bridged recognizers out
-/// of the views' lists, so the swipes themselves were checked with real gestures (UI test, PR #275), not here.
+/// The vault screen's side of docs/DECISIONS.md `ui.vault_back` (#253), on the app's own `VaultStack`:
+/// the system's back button while everything is saved, the greyed one otherwise, and no way past it. The swipes themselves
+/// were checked with real gestures (UI test, PR #275), not here.
 @MainActor
 @Suite("Back on the vault screen (ui.vault_back)", .timeLimit(.minutes(1)))
 struct VaultBackScreenTests {
     #if os(iOS)
-    struct Host: View {
-        @Bindable var session: VaultSession
+    /// The app's own stack (`VaultStack`), in a window of its own.
+    @MainActor
+    final class Screen {
+        let window: UIWindow
+        let host: UIHostingController<VaultStack>
 
-        var body: some View {
-            NavigationStack(path: $session.path) {
-                Text(verbatim: "root").navigationDestination(for: VaultSession.Route.self) { _ in VaultScreen(session: session) }
-            }
+        init(_ session: VaultSession) throws {
+            let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+            window = UIWindow(windowScene: scene)
+            host = UIHostingController(rootView: VaultStack(session: session))
+            window.rootViewController = host
+            window.isHidden = false
+        }
+
+        func close() { window.isHidden = true }
+
+        var navigation: UINavigationController? { VaultBackScreenTests.navigation(host) }
+
+        /// How many screens UIKit really shows: 1 is My Vaults alone.
+        var depth: Int { navigation?.viewControllers.count ?? 0 }
+
+        /// The vault screen is on top of the stack, with the system's back button hidden or not.
+        func showsVault(hidingBack hidden: Bool) -> Bool {
+            depth == 2 && navigation?.topViewController?.navigationItem.hidesBackButton == hidden
+        }
+
+        /// The app's button in the place of the system's back button.
+        var greyedBack: UIBarButtonItem? {
+            navigation?.topViewController?.navigationItem.leadingItemGroups.flatMap(\.barButtonItems).first
         }
     }
 
@@ -42,34 +64,83 @@ struct VaultBackScreenTests {
     @Test("The system's back button while saved, hidden (its swipes with it) while unsaved, back again once locked")
     func backFollowsUnsavedChanges() async throws {
         let fixture = try await VaultBackFixture()
-        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        let window = UIWindow(windowScene: scene)
-        let host = UIHostingController(rootView: Host(session: fixture.session))
-        window.rootViewController = host
-        window.isHidden = false
-        defer { window.isHidden = true }
-        /// The vault screen is on top of the stack, with the system's back button hidden or not.
-        func showsVault(hidingBack hidden: Bool) -> Bool {
-            guard let navigation = Self.navigation(host), navigation.viewControllers.count == 2 else { return false }
-            return navigation.topViewController?.navigationItem.hidesBackButton == hidden
-        }
-        #expect(try await Self.reaches { showsVault(hidingBack: false) }, "saved")
+        let screen = try Screen(fixture.session)
+        defer { screen.close() }
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: false) }, "saved")
         try fixture.edit()
-        #expect(try await Self.reaches { showsVault(hidingBack: true) }, "unsaved")
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: true) }, "unsaved")
         fixture.session.discardAndLock()
-        #expect(try await Self.reaches { showsVault(hidingBack: false) }, "locked")
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: false) }, "locked")
+    }
+
+    @Test("Popped to My Vaults with unsaved changes, by anything: the vault is really on screen again, with the reason", arguments: [
+        (fromEntry: false, animated: false), (fromEntry: false, animated: true), (fromEntry: true, animated: false),
+        (fromEntry: true, animated: true)
+    ])
+    func refusedPopComesBack(fromEntry: Bool, animated: Bool) async throws {
+        let fixture = try await VaultBackFixture()
+        let session = fixture.session
+        let screen = try Screen(session)
+        defer { screen.close() }
+        try fixture.edit()
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: true) }, "unsaved")
+        if fromEntry {
+            session.path.append(.entry(UUID()))
+            #expect(try await Self.reaches { screen.depth == 3 }, "an entry is on screen")
+        }
+        screen.navigation?.popToRootViewController(animated: animated)
+        #expect(try await Self.reaches { session.leaveRefused }, "the user is told")
+        #expect(try await Self.reaches { screen.depth == 2 && screen.greyedBack != nil }, "depth \(screen.depth)")
+        try fixture.expectKept("popped by UIKit")
+        if !animated {
+            // Seen on iOS 27.3: after a pop without animation, which no gesture or button makes, the system's back
+            // button can show beside the greyed one. Harmless: going back with it is refused too, and then it is hidden.
+            session.leaveRefused = false
+            screen.navigation?.popViewController(animated: true)
+            #expect(try await Self.reaches { session.leaveRefused }, "refused again")
+        }
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: true) }, "only the greyed back button")
+        try fixture.expectKept("still there")
+        // Not stuck: Lock still asks and locks, back works again, and a row opens.
+        session.leaveRefused = false
+        session.discardAndLock()
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: false) }, "locked, on its unlock screen")
+        screen.navigation?.popToRootViewController(animated: false)
+        #expect(try await Self.reaches { screen.depth == 1 && session.path.isEmpty }, "back on My Vaults")
+        await session.open(fixture.vaultB)
+        #expect(try await Self.reaches { screen.depth == 2 }, "another row opens")
+    }
+
+    @Test("The greyed back button, as UIKit shows it: the back symbol in a faint tint, enabled, and a tap says why")
+    func greyedBackButton() async throws {
+        let fixture = try await VaultBackFixture()
+        let screen = try Screen(fixture.session)
+        defer { screen.close() }
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: false) }, "saved")
+        #expect(screen.greyedBack == nil, "saved: the system's own button only")
+        try fixture.edit()
+        #expect(try await Self.reaches { screen.showsVault(hidingBack: true) && screen.greyedBack != nil }, "unsaved")
+        let button = try #require(screen.greyedBack)
+        #expect(button.image?.description.contains(KadbixSymbol.back.name) == true)
+        // Seen on iOS 27.3: a foreground style leaves the symbol black, only the tint greys it.
+        var alpha: CGFloat = 1
+        let tint = try #require(button.tintColor).resolvedColor(with: screen.window.traitCollection)
+        #expect(tint.getWhite(nil, alpha: &alpha) && alpha < 0.5, "greyed: \(tint)")
+        #expect(button.isEnabled, "a disabled button could not say why")
+        #expect(UIApplication.shared.sendAction(try #require(button.action), to: button.target, from: button, for: nil))
+        #expect(try await Self.reaches { fixture.session.leaveRefused }, "a tap shows the alert")
+        #expect(screen.depth == 2)
     }
     #endif
 
-    @Test("The greyed back button looks disabled, answers a tap, and VoiceOver reads why")
-    func greyedBack() throws {
+    @Test("VoiceOver reads why back is unavailable, and the edge swipe says it too")
+    func backExplains() throws {
+        // From the source: UIKit's bar button has no label unless an accessibility client runs, and SwiftUI keeps its
+        // gesture recognizers out of the views' lists.
         let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
-        // On a toolbar button only the tint greys the symbol, and an accessibility value is dropped (seen on iOS 27.3).
-        let button = #"Button\("Back", systemImage: KadbixSymbol\.back\.name, action: session\.refuseLeaving\)\s*"#
-            + #"\.tint\(\.primary\.opacity\(0\.3\)\)\s*(?://[^\n]*\s*)*"#
-            + #"\.accessibilityLabel\(Text\("Back, unavailable: changes not saved"\)\)"#
-        #expect(try DesignSystemTests.count(button, in: text) == 1)
+        let label = #"\.accessibilityLabel\(Text\("Back, unavailable: changes not saved"\)\)"#
+        #expect(try DesignSystemTests.count(label, in: text) == 1)
         let swipe = #"\.gesture\(BlockedBackSwipe\(isEnabled: session\.blocksLeaving, attempted: session\.refuseLeaving\)\)"#
-        #expect(try DesignSystemTests.count(swipe, in: text) == 1, "the edge swipe says why too")
+        #expect(try DesignSystemTests.count(swipe, in: text) == 1)
     }
 }

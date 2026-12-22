@@ -121,7 +121,7 @@ final class VaultSession {
         // In the lock itself, not only through the view's onChange (review of #125).
         popEntries()
         unlock.lock()
-        // Locked from My Vaults: no vault is on screen any more.
+        // Locked from My Vaults: no vault is on screen any more, and `row` names the one that is.
         if path.isEmpty { row = nil }
     }
 
@@ -130,7 +130,8 @@ final class VaultSession {
     private func left() {
         // The back button and its swipe are blocked before this; the back button's long-press menu on an entry can
         // still pop past the vault.
-        if refusedForUnsavedChanges() { return }
+        // It comes back in `pathChanged`, once the stack has followed.
+        if blocksLeaving { return }
         biometricRead?.cancel()
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil
@@ -171,6 +172,11 @@ final class VaultSession {
         generation += 1
         let located = locating
         locating = nil
+        // "Open Vault" on the unlocked vault's own file: back to it, as from its row. "Locate…" always reopens.
+        if located == nil, isUnlockedFile(url) {
+            path = [.vault]
+            return
+        }
         if refusedForUnsavedChanges() { return }
         row = located
         unlock.choose(url)
@@ -213,6 +219,8 @@ final class VaultSession {
             return
         }
         if refusedForUnsavedChanges() { return }
+        // Known to be out of reach. Not asked of the unlocked vault above: it is in memory.
+        if case .unreachable = vaults.reachability[record.id] { return locate(record) }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }

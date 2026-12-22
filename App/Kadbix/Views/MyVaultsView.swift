@@ -119,8 +119,7 @@ struct MyVaultsView: View {
 
     private func openButton(_ record: VaultRecord, isUnlocked: Bool) -> some View {
         Button {
-            // The unlocked vault is in memory: its file out of reach does not keep it from coming back.
-            if !isUnlocked, case .unreachable = vaults.reachability[record.id] { locate(record) } else { open(record) }
+            open(record)
         } label: {
             VaultRow(
                 record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id),

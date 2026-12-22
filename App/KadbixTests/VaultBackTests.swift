@@ -77,6 +77,13 @@ struct VaultBackTests {
         #expect(fixture.session.path == [.vault])
         #expect(fixture.isOpened)
         #expect(!fixture.session.isImporting, "not \"Locate…\"")
+        // The other row, out of reach and locked, does go to "Locate…".
+        try FileManager.default.removeItem(at: fixture.sandbox.file("B.kdbx"))
+        await fixture.session.vaults.check(fixture.vaultB.id)
+        fixture.session.path = []
+        await fixture.session.open(fixture.vaultB)
+        #expect(fixture.session.isImporting)
+        #expect(fixture.isOpened, "nothing picked yet")
     }
 
     @Test("Back from the unlock screen, or while it opens, forgets the vault: nothing opens behind My Vaults")
@@ -114,6 +121,7 @@ struct VaultBackTests {
         #expect(session.unlock.phase == .locked)
         #expect(session.unlockedRow == nil)
         #expect(session.path.isEmpty, "locked from the list: the list stays")
+        #expect(session.row == nil, "no vault is on screen or unlocked")
         await session.open(fixture.vaultA)
         #expect(session.unlock.phase == .locked, "the password is asked again")
         await VaultSessionTests.unlockAndWait(session)
@@ -147,6 +155,8 @@ struct VaultBackTests {
             fixture.session.leaveRefused = false
             fixture.session.path = start
             fixture.session.path = []
+            // As `VaultStack` does once the empty stack was shown.
+            fixture.session.pathChanged()
             try fixture.expectKept("popped to My Vaults from \(start.count) screen(s)")
         }
     }

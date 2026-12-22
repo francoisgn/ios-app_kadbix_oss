@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 #if os(iOS)
 import UIKit
+import Vision
 #endif
 @testable import Kadbix
 
@@ -51,6 +52,13 @@ struct VaultRowColourTests {
     /// the row's text is drawn (polled, no fixed wait; given up after 10 s so a broken row fails on the control, not
     /// on the suite's time limit), then counts.
     static func render(_ vaults: VaultsModel, unlocked: VaultRecord.ID? = nil, dark: Bool) async throws -> Counts {
+        try await image(vaults, unlocked: unlocked, dark: dark).counts
+    }
+
+    /// The same, with the image counted.
+    static func image(
+        _ vaults: VaultsModel, unlocked: VaultRecord.ID?, dark: Bool
+    ) async throws -> (counts: Counts, image: UIImage) {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
@@ -60,6 +68,7 @@ struct VaultRowColourTests {
         window.isHidden = false
         defer { window.isHidden = true }
         var counts = Counts()
+        var last = UIImage()
         let deadline = ContinuousClock.now.advanced(by: .seconds(10))
         while ContinuousClock.now < deadline {
             var snapshotted = false
@@ -68,11 +77,36 @@ struct VaultRowColourTests {
             }
             if snapshotted {
                 counts = try count(in: image, dark: dark)
+                last = image
                 if counts.drawn { break }
             }
             try await Task.sleep(for: .milliseconds(50))
         }
-        return counts
+        return (counts, last)
+    }
+
+    /// The text a reader sees in an image (Vision, on the CPU: a CI machine may have nothing else).
+    static func text(in image: UIImage) throws -> String {
+        let request = VNRecognizeTextRequest()
+        for (stage, devices) in try request.supportedComputeStageDevices {
+            let cpu = devices.first { if case .cpu = $0 { true } else { false } }
+            if let cpu { request.setComputeDevice(cpu, for: stage) }
+        }
+        try VNImageRequestHandler(cgImage: try #require(image.cgImage)).perform([request])
+        return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }.joined(separator: "\n")
+    }
+
+    @Test("The unlocked vault's row says so in words, and only it (#253)")
+    func unlockedInWords() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let vaults = VaultsModelTests.patient(sandbox.store)
+        let id = try vaults.recordOpened(sandbox.file("Personal.kdbx"))
+        let word = String(localized: "Unlocked")
+        let unlocked = try Self.text(in: await Self.image(vaults, unlocked: id, dark: false).image)
+        #expect(unlocked.contains("Personal"), "positive control: the text is read")
+        #expect(unlocked.contains(word), "\(unlocked)")
+        let locked = try Self.text(in: await Self.image(vaults, unlocked: nil, dark: false).image)
+        #expect(locked.contains("Personal") && !locked.contains(word), "\(locked)")
     }
 
     @Test("A vault row renders its texts without the yellow tint", arguments: [
