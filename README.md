@@ -155,6 +155,7 @@ xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
 App/                — the iOS app: Kadbix (SwiftUI), AutoFill, Config, KadbixTests; open App/Kadbix.xcodeproj
 Packages/           — KDBXKit, the UI-free engine (format, crypto, model); builds and tests on Linux
 docs/               — architecture, ADRs, specs, research, lots plan (LOTS.md), CI and release notes, diagrams
+design/             — App Store screenshot layout kept as data (appstore/kadbix-nuit.json); the renderer is not here
 scripts/            — local-check.sh (what CI runs on Linux) and xcresult helpers, with their tests
 tooling/            — offline Excalidraw diagram export
 ruff.toml           — Ruff rules for the Python fixture generators
