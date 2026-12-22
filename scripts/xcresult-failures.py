@@ -6,7 +6,7 @@ Usage: xcresult-failures.py JSON_FILE [--summary-file PATH]
              messages carry `File.swift:line:`) or of `... get test-results summary --path <bundle>` (fallback).
   --summary-file  Markdown is appended there (default: $GITHUB_STEP_SUMMARY when set).
 Exit codes: 0 failures reported; 3 no failing test found in the JSON (the caller may try the other shape);
-2 unreadable JSON or usage error (argparse).
+2 unreadable or too deeply nested JSON, or usage error (argparse).
 
 JSON shapes (Xcode 16+, no official published format): see scripts/tests/fixtures/README.md for the sources.
 Unknown fields and node types are ignored, so a newer Xcode adding nodes degrades to less context, not a crash.
@@ -36,52 +36,71 @@ def _children(node):
     return [k for k in kids if isinstance(k, dict)] if isinstance(kids, list) else []
 
 
-def _messages(node, context):
-    """(context, message) for each Failure Message below a test case node."""
+def _text(node, key):
+    """The string under `key`, else "": a list, object or number is never a node type, a name or a message."""
+    value = node.get(key)
+    return value if isinstance(value, str) else ""
+
+
+def _messages(case):
+    """(context, message) for each Failure Message below a test case node, in document order."""
     found = []
-    for child in _children(node):
-        kind, name = child.get("nodeType"), str(child.get("name", ""))
-        if kind == "Failure Message":
-            found.append((", ".join(context), name))
-        elif kind in CONTEXT_NODES:
-            below = _messages(child, context + [name])
-            if not below and child.get("result") == "Failed":
+    # Both walks use an explicit stack: the depth of the input must not be the depth of the Python stack.
+    # An entry with `before` set closes a failed device or argument once everything below it has been read.
+    stack = [(kid, (), None) for kid in reversed(_children(case))]
+    while stack:
+        node, context, before = stack.pop()
+        if before is not None:
+            if len(found) == before:
                 # A failed device or argument with no message of its own (crash on one destination only)
-                below = [(", ".join(context + [name]), NO_MESSAGE)]
-            found.extend(below)
-        else:
-            found.extend(_messages(child, context))
+                found.append((", ".join(context), NO_MESSAGE))
+            continue
+        kind, name = _text(node, "nodeType"), _text(node, "name")
+        if kind == "Failure Message":
+            found.append((", ".join(context), name or NO_MESSAGE))
+            continue
+        if kind in CONTEXT_NODES:
+            if name:
+                context += (name,)
+            if _text(node, "result") == "Failed":
+                stack.append((node, context, len(found)))
+        stack.extend((kid, context, None) for kid in reversed(_children(node)))
     return found
 
 
-def _walk(node, path, out):
-    kind, name = node.get("nodeType"), str(node.get("name", ""))
-    if kind == "Test Case":
-        if node.get("result") == "Failed":
-            test = "/".join(path + [name])
-            msgs = _messages(node, [])
-            out.extend(Failure(test, ctx, msg) for ctx, msg in msgs or [("", NO_MESSAGE)])
-        return
-    for child in _children(node):
-        _walk(child, path + [name] if kind in PATH_NODES else path, out)
+def _walk(nodes):
+    """The failures of the test cases found under `nodes`, in document order."""
+    out = []
+    stack = [(node, ()) for node in reversed(nodes) if isinstance(node, dict)]
+    while stack:
+        node, path = stack.pop()
+        kind, name = _text(node, "nodeType"), _text(node, "name")
+        if kind == "Test Case":
+            if _text(node, "result") == "Failed":
+                test = "/".join(path + (name or "?",))
+                out.extend(Failure(test, ctx, msg) for ctx, msg in _messages(node) or [("", NO_MESSAGE)])
+            continue
+        if kind in PATH_NODES and name:
+            path += (name,)
+        stack.extend((kid, path) for kid in reversed(_children(node)))
+    return out
 
 
 def failures(data):
     """Failures from either JSON shape; [] when there is none or the shape is unknown."""
     if not isinstance(data, dict):
         return []
-    out = []
     if isinstance(data.get("testNodes"), list):
-        for node in data["testNodes"]:
-            if isinstance(node, dict):
-                _walk(node, [], out)
-    elif isinstance(data.get("testFailures"), list):
+        return _walk(data["testNodes"])
+    out = []
+    if isinstance(data.get("testFailures"), list):
         for f in data["testFailures"]:
             if not isinstance(f, dict):
                 continue
-            test = str(f.get("testIdentifierString") or f.get("testName", "?"))
-            target = f.get("targetName")
-            out.append(Failure(f"{target}/{test}" if target else test, "", str(f.get("failureText", ""))))
+            test = _text(f, "testIdentifierString") or _text(f, "testName") or "?"
+            target = _text(f, "targetName")
+            message = _text(f, "failureText") or NO_MESSAGE
+            out.append(Failure(f"{target}/{test}" if target else test, "", message))
     return out
 
 
@@ -104,9 +123,15 @@ def _neutral(line):
     return line.replace("##[", "# #[")
 
 
+def _clean(text):
+    """One line-ending convention (a bare \r is a line break for the runner and for CommonMark) and only encodable
+    text (JSON can carry a lone surrogate, which print refuses)."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return text.encode("utf-8", "replace").decode("utf-8")
+
+
 def report(found, summary_file):
-    # One line-ending convention: a bare \r is a line break for the runner and for CommonMark
-    found = [Failure(f.test, f.context, f.message.replace("\r\n", "\n").replace("\r", "\n")) for f in found]
+    found = [Failure(_clean(f.test), _clean(f.context), _clean(f.message)) for f in found]
     for i, f in enumerate(found):
         # Continuation lines get a marker: a message line starting with `::` must not become a workflow command
         print(_neutral(f"FAILED {_label(f)}: {f.message}".replace("\n", "\n    | ")))
@@ -120,7 +145,7 @@ def report(found, summary_file):
         plural = "s" if len(found) != 1 else ""
         with open(summary_file, "a", encoding="utf-8") as out:
             out.write(f"### App tests: {len(found)} failure{plural}\n\n{fence}text\n{text}\n{fence}\n\n"
-                      "The result bundle is attached to this run as the `AppTests-xcresult` artifact.\n")
+                      "The result bundle, if its upload succeeds, is in this run's artifacts as `AppTests-xcresult`.\n")
 
 
 def main(argv=None):
@@ -128,10 +153,13 @@ def main(argv=None):
     parser.add_argument("json_file")
     parser.add_argument("--summary-file", default=os.environ.get("GITHUB_STEP_SUMMARY") or None)
     args = parser.parse_args(argv)
+    # A runner locale that cannot encode a test name must not turn the report into a traceback
+    if hasattr(sys.stdout, "reconfigure"):  # absent on a redirected in-memory stream
+        sys.stdout.reconfigure(errors="replace")
     try:
         with open(args.json_file, encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         print(f"xcresult-failures: cannot read {args.json_file}: {error}")
         return 2
     found = failures(data)
