@@ -78,7 +78,7 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 | **Your files** | Opens `.kdbx` on iCloud Drive, Dropbox, OneDrive, Google Drive, Nextcloud… through the Files app. No account, no server. |
 | **Standard** | KDBX 4.1 and 4.0 read and write, 3.1 read (decryption in LOT-018, XML model in LOT-010) and upgraded to a 4.x copy, never in place, from the [official specification](docs/specs/README.md); works with KeePass, KeePassXC and the others. |
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
-| **Native** | Swift 6 and SwiftUI with Liquid Glass; iPhone, iPad windows and iPhone Duo folded or open. |
+| **Native** | Swift 6 and SwiftUI with Liquid Glass, on iPhone and iPad; layouts for iPad windows and iPhone Duo folded or open are planned ([#33](https://github.com/francoisgn/ios-app_kadbix_oss/issues/33)). |
 | **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults or from the entry editor; a copy stays on the device and expires. |
 | **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), the level named next to the generator's length ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
 | **Safe saves** | The rule for saving, not in the app yet: every save is verified before it replaces your file (engine part merged, [#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208)); conflicts are merged, never overwritten (planned, [#25](https://github.com/francoisgn/ios-app_kadbix_oss/issues/25) and [#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)). |
@@ -91,16 +91,16 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 
 | Part | Role |
 |---|---|
-| SwiftUI app | unlock, browse, search, edit, settings; uses `KDBXKit` and the storage layer |
+| SwiftUI app | unlock, browse, edit (in memory until saving lands, [#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), settings; search in review ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); uses `KDBXKit` and the storage layer |
 | AutoFill extension | planned: will fill passwords and one-time codes (M4), then passkeys (M6, LOT-050), from the same storage and engine code; today it cancels every request |
-| Storage layer | reads and writes the vault through the Files app providers (bookmarks, coordination), merges conflicts |
+| Storage layer | reads the vault through the Files app providers (bookmarks, coordination); planned: writing it ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)) and merging conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) |
 | `KDBXKit` (Swift package) | format, crypto and model; implements the official specs, uses Apple frameworks on device |
 
 Dependencies point inward: app → storage → `KDBXKit`.
 
 ## Progress
 
-**Where we are (2026-12-22): 🔴 the TestFlight beta cannot start yet, because the app cannot save to the file.** The beta is the
+**Where we are (2026-12-22): 🔴 the TestFlight beta cannot start yet: first of all, the app cannot save to the file.** The beta is the
 MVP: open, read, edit and save a vault, without AutoFill (owner decisions on #8:
 [MVP](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874102919), [AutoFill later](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874167712)).
 
@@ -110,10 +110,8 @@ MVP: open, read, edit and save a vault, without AutoFill (owner decisions on #8:
 | 🟠 In memory only | Create and edit entries and groups ([#211](https://github.com/francoisgn/ios-app_kadbix_oss/pull/211)): the changes are lost when the vault locks |
 | 🟠 Engine only, no screen yet | Verified write with backups ([#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208)); import from another KDBX file ([#241](https://github.com/francoisgn/ios-app_kadbix_oss/pull/241), [#260](https://github.com/francoisgn/ios-app_kadbix_oss/pull/260)) |
 | 🟠 In review | Search ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); one-time codes, engine part ([#152](https://github.com/francoisgn/ios-app_kadbix_oss/pull/152)) |
-| 🔴 Blocks the beta | Saving to the file: LOT-041 parts 2 and 3 ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), then the Save button and auto-lock that saves first ([#254](https://github.com/francoisgn/ios-app_kadbix_oss/issues/254)); the back arrow drops unsaved edits without asking ([#253](https://github.com/francoisgn/ios-app_kadbix_oss/issues/253)); round-trip check with KeePass and KeePassXC, a release blocker ([#24](https://github.com/francoisgn/ios-app_kadbix_oss/issues/24)); first TestFlight build not out yet ([#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184)) |
-
-The owner's order for the beta also includes the two PRs in review, then the rest of M3 ([#33](https://github.com/francoisgn/ios-app_kadbix_oss/issues/33), [#34](https://github.com/francoisgn/ios-app_kadbix_oss/issues/34), [#35](https://github.com/francoisgn/ios-app_kadbix_oss/issues/35)), then conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) and
-the new-vault wizard ([#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42)).
+| 🔴 Before the beta, first | Saving to the file: LOT-041 parts 2 and 3 ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), then the Save button and auto-lock that saves first ([#254](https://github.com/francoisgn/ios-app_kadbix_oss/issues/254)); the back arrow drops unsaved edits without asking ([#253](https://github.com/francoisgn/ios-app_kadbix_oss/issues/253)); round-trip check with KeePass and KeePassXC, a release blocker ([#24](https://github.com/francoisgn/ios-app_kadbix_oss/issues/24)); first TestFlight build not out yet ([#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184)) |
+| 🔴 Before the beta, then | Also on the owner's [critical path](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874102919): the two PRs in review; adaptive layouts ([#33](https://github.com/francoisgn/ios-app_kadbix_oss/issues/33)); one-time codes and attachments on the entry screen ([#34](https://github.com/francoisgn/ios-app_kadbix_oss/issues/34)); accessibility and localisation pass ([#35](https://github.com/francoisgn/ios-app_kadbix_oss/issues/35)); conflict detection and merge ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41), needs [#25](https://github.com/francoisgn/ios-app_kadbix_oss/issues/25)); new-vault wizard ([#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42)) |
 
 <!-- harness:begin progress -->
 | Lot | State | Done | Lots | Issue / PR |
