@@ -16,15 +16,32 @@ extension VaultSession {
     /// that the list could not record gets another try, and is not saved without: its backup would be out of reach.
     @discardableResult
     func save() async -> UnlockModel.SaveOutcome {
-        guard unlock.hasUnsavedChanges, let url = unlock.fileURL else { return .nothingToSave }
-        guard let id = openRow?.id ?? (try? vaults.recordOpened(url)) else {
-            return unlock.refuseSave(.backup(.failed("not in My Vaults")))
+        guard unlock.hasUnsavedChanges else { return .nothingToSave }
+        guard let task = saveTask() else { return .alreadySaving }
+        return await task.value
+    }
+
+    /// The vault locks by itself: the delay, or the device (docs/DECISIONS.md `security.autolock_unsaved`). Unsaved changes
+    /// are saved, and the vault locks at once: the save has what it needs once started, and nothing waits for it. How it
+    /// ended is said on the locked screen. A save that failed before is tried again: the file may be back.
+    func lockByItself() {
+        lockSave = saveTask()
+        lockOpenVault()
+    }
+
+    /// Starts to save the open vault, then takes note of the new file. Nil: nothing to save, or a save under way does it.
+    private func saveTask() -> Task<UnlockModel.SaveOutcome, Never>? {
+        guard let url = unlock.fileURL else { return nil }
+        let row = openRow?.id
+        let vaults = vaults
+        guard let save = unlock.startSave(for: row, addRow: { await vaults.add(url) }) else { return nil }
+        return Task {
+            let outcome = await save.value
+            // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
+            // would not be followed. Not an open: the row keeps the date of the last one.
+            if case .saved(let url) = outcome, let row = row ?? vaults.record(of: url)?.id { await vaults.recordSaved(url, row: row) }
+            return outcome
         }
-        let outcome = await unlock.save(for: id)
-        // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
-        // would not be followed. Not an open: the row keeps the date of the last one.
-        if case .saved(let url) = outcome { await vaults.recordSaved(url, row: id) }
-        return outcome
     }
 
     /// Where the file of the vault on screen is now, from its row's bookmark; nil: not known.
@@ -38,7 +55,6 @@ extension VaultSession {
     private var openRow: VaultRecord? {
         let records = vaults.library.records
         if let record = records.first(where: { $0.id == row }) { return record }
-        let key = unlock.fileURL?.standardizedFileURL.path(percentEncoded: false)
-        return records.first { $0.key == key }
+        return unlock.fileURL.flatMap(vaults.record)
     }
 }

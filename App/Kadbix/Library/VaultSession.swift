@@ -67,6 +67,9 @@ final class VaultSession {
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
 
+    /// The save started by the last lock that was not the user's, if it had something to save (tests await it).
+    @ObservationIgnored var lockSave: Task<UnlockModel.SaveOutcome, Never>?
+
     /// What VoiceOver is told (tests listen).
     @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
@@ -83,7 +86,7 @@ final class VaultSession {
         if phase == .background, autoLock.leftAt == nil {
             autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
         }
-        if autoLock.handle(phase, at: now) { lockOpenVault() }
+        if autoLock.handle(phase, at: now) { lockByItself() }
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
         case .background: unlock.enteredBackground()
@@ -103,7 +106,7 @@ final class VaultSession {
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
     func deviceLocked() {
-        lockOpenVault()
+        lockByItself()
     }
 
     /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
@@ -116,7 +119,7 @@ final class VaultSession {
 
     /// Locks whatever state the unlock screen is in: an open vault closes, an open in progress is cancelled, and a
     /// typed password that was never submitted is cleared too (review round 1).
-    private func lockOpenVault() {
+    func lockOpenVault() {
         // An offer still up when the vault locks (auto-lock, device lock) drops its password: nothing is stored
         // (review of #121, S1). It is asked again after the next unlock.
         biometricOffer = nil
@@ -211,42 +214,8 @@ final class VaultSession {
         }
     }
 
-    // MARK: Editors (LOT-040 part 2)
-
-    /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
-    func newEntry(in group: UUID) {
-        guard let draft = unlock.newEntryDraft(in: group) else { return }
-        editor = .newEntry(EntryEditorModel(draft: draft, unlock: unlock))
-    }
-
-    /// "Edit Group".
-    func editGroup(_ id: UUID) {
-        guard let group = unlock.group(id) else { return }
-        editor = .group(GroupEditorModel(group: group, unlock: unlock))
-    }
-
-    /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
-    /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
-    func canEditEntry(_ id: UUID) -> Bool {
-        unlock.isEditable(id)
-    }
-
-    /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
-    func entryEditor(_ id: UUID) -> EntryEditorModel? {
-        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
-    }
-
-    /// The detail of an entry of the open vault; nil when locked or not found.
-    /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
-    /// detail must still show (and copy) the edited values. Read over the whole tree (`firstEntry`), as the outline
-    /// lists it: also an entry below a group whose UUID repeats (review of #211).
-    func entryDetail(_ id: UUID) -> EntryDetail? {
-        _ = unlock.revision
-        guard case .opened = unlock.phase, let entry = unlock.database?.firstEntry(id) else { return nil }
-        return EntryDetail(entry)
-    }
-
-    private var isOpened: Bool {
+    /// Whether a vault is unlocked.
+    var isOpened: Bool {
         if case .opened = unlock.phase { return true }
         return false
     }

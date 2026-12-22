@@ -72,6 +72,19 @@ final class VaultsModel {
         record(file, at: current.lastOpened ?? .now, row: row)
     }
 
+    /// The row of a file, by where it is.
+    func record(of url: URL) -> VaultRecord? {
+        let key = url.standardizedFileURL.path(percentEncoded: false)
+        return library.records.first { $0.key == key }
+    }
+
+    /// Gives a file that could not be listed when it opened its row, for a save. Off the main actor and within
+    /// `VaultProbe.timeout`, as `recordSaved`; nil: it still cannot be listed.
+    func add(_ url: URL) async -> VaultRecord.ID? {
+        let file = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { try? VaultProbe.vaultFile(for: url) }
+        return file.map { record($0, at: .now, row: nil) }
+    }
+
     @discardableResult
     private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
