@@ -113,7 +113,8 @@ they are. No screen calls the save yet (part 3).
   elsewhere when it fails (`NSFileOriginalItemLocationKey`), against the contract: not used, #280. In a provider's folder
   the mode means nothing to other users; the tags do. The
   coordinator's own error → `.access(…)`. It blocks its thread: built and used on a Dispatch queue, never in a plain
-  `Task`. Seen in the tests: with every thread of Swift's cooperative pool waiting for a file, coordination itself stopped.
+  `Task`: a thread of Swift's cooperative pool must not block. Seen once: a test run with blocking tests on that pool
+  hung (the cause was not isolated; the review did not reproduce it with coordination alone).
 - **`SaveExclusion`: one save at a time in the app.** NSFileCoordinator.h (iOS 27 SDK) exempts from waiting "different
   instances instantiated with the same NSFilePresenter", and every save takes the open vault's. Seen before the fix: of two
   interleaved saves, one returned a success, the other put the previous bytes back, and the file was the original.

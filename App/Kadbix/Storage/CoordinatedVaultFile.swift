@@ -6,7 +6,7 @@ import KDBXKit
 /// part 2): one save at a time in the app (`SaveExclusion`), and one coordinated write, with the security scope held,
 /// around the comparison, the backup, the replace and the read-back. It blocks its thread while it waits for the file:
 /// build it and use it on a Dispatch queue, as `CoordinatedRead` does, never on the main actor nor in a plain task (a
-/// blocked cooperative pool stops the app). Not to be confused with the app's `VaultFile`, a row's description.
+/// thread of Swift's cooperative pool must not block). Not to be confused with the app's `VaultFile`, a row's description.
 final class CoordinatedVaultFile: KDBXKit.VaultFile {
     /// Another program with the file open is asked to save its changes first, so that the comparison sees them as a
     /// conflict. Not `.forReplacing`, which tells it that the file is being deleted, and which NSFileCoordinator.h rules
