@@ -18,7 +18,7 @@ struct BiometricEdgeCaseTests {
         session.acceptBiometricOffer()
         let id = try #require(session.vaults.library.records.first?.id)
         try store.save("old", for: id)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value
         await session.unlock.openTask?.value
@@ -37,7 +37,7 @@ struct BiometricEdgeCaseTests {
         await BiometricUnlockTests.unlock(session, with: "right")
         session.acceptBiometricOffer()
         let id = try #require(session.vaults.library.records.first?.id)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value
         await session.unlock.openTask?.value
@@ -92,14 +92,14 @@ struct BiometricEdgeCaseTests {
         await BiometricUnlockTests.unlock(session, with: "right")
         session.acceptBiometricOffer()
         let rowB = try #require(session.vaults.library.records.first { $0.name == "X.kdbx" })
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.openNew()
         session.picked(fileY)
         await BiometricUnlockTests.unlock(session, with: "right")
         session.declineBiometricOffer()
         let rowA = try #require(session.vaults.library.records.first { $0.name == "Y.kdbx" })
         // "Locate…" row A onto file X: row B merges into row A.
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.locate(rowA)
         session.picked(fileX)
         await BiometricUnlockTests.unlock(session, with: "right")
@@ -120,7 +120,7 @@ struct BiometricEdgeCaseTests {
         let rowB = try #require(session.vaults.library.records.first)
         let rowA = try session.vaults.recordOpened(sandbox.file("Y.kdbx"))
         #expect(session.vaults.library.records.first { $0.id == rowA }?.biometrics == nil)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.locate(try #require(session.vaults.library.records.first { $0.id == rowA }))
         session.picked(fileX)
         await BiometricUnlockTests.unlock(session, with: "right")
@@ -153,7 +153,7 @@ struct BiometricEdgeCaseTests {
         await BiometricUnlockTests.unlock(session, with: "right")
         session.acceptBiometricOffer()
         gatedBookmark.value = session.vaults.library.records.first?.keyFileBookmark
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         // Face ID answered at once (fake store); the key file is still resolving: nothing may run yet.
         try await Task.sleep(for: .milliseconds(200))
@@ -186,7 +186,7 @@ struct BiometricEdgeCaseTests {
         session.picked(try sandbox.file("A.kdbx"))
         await BiometricUnlockTests.unlock(session, with: "right")
         session.acceptBiometricOffer()
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         store.nextReadFailure = .unavailable
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value
@@ -202,7 +202,7 @@ struct BiometricEdgeCaseTests {
         session.picked(try sandbox.file("A.kdbx"))
         await BiometricUnlockTests.unlock(session, with: "right")
         session.acceptBiometricOffer()
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         store.kind = nil
         await session.open(try #require(session.vaults.library.records.first))
         #expect(session.unlock.biometryKind == nil)
@@ -219,7 +219,7 @@ struct BiometricEdgeCaseTests {
         session.unlock.password = "right"
         await VaultSessionTests.unlockAndWait(session)
         session.acceptBiometricOffer()
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         let pending = session.biometricRead
         await BiometricUnlockTests.unlock(session, with: "right")

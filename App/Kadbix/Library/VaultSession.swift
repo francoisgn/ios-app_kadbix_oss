@@ -4,7 +4,8 @@ import Observation
 import SwiftUI
 
 /// The app's navigation between "My Vaults" and a vault (docs/DECISIONS.md ui.home), kept out of the views so it is
-/// tested: which row an open updates (reopen, "Locate…"), the picker, and locking when the user leaves a vault.
+/// tested: which row an open updates (reopen, "Locate…"), the picker, and what leaving a vault does: it stays unlocked
+/// on its row until Lock, auto-lock or another vault (docs/DECISIONS.md ui.vault_back).
 @MainActor
 @Observable
 final class VaultSession {
@@ -17,7 +18,7 @@ final class VaultSession {
     let vaults: VaultsModel
     let unlock: UnlockModel
     var path: [Route] = [] {
-        didSet { if path.isEmpty { leave() } }
+        didSet { if path.isEmpty { left() } }
     }
     var isImporting = false
     /// What the file picker is choosing.
@@ -63,6 +64,11 @@ final class VaultSession {
         }
     }
 
+    /// "Lock and discard your changes?" is up.
+    var confirmingLock = false
+    /// The alert that says why the vault cannot be left is up.
+    var leaveRefused = false
+
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
 
@@ -104,15 +110,33 @@ final class VaultSession {
 
     /// Locks whatever state the unlock screen is in: an open vault closes, an open in progress is cancelled, and a
     /// typed password that was never submitted is cleared too (review round 1).
-    private func lockOpenVault() {
+    func lockOpenVault() {
         // An offer still up when the vault locks (auto-lock, device lock) drops its password: nothing is stored
         // (review of #121, S1). It is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
         biometricRead?.cancel()
+        confirmingLock = false
+        leaveRefused = false
         // In the lock itself, not only through the view's onChange (review of #125).
         popEntries()
         unlock.lock()
+        // Locked from My Vaults: no vault is on screen any more.
+        if path.isEmpty { row = nil }
+    }
+
+    /// My Vaults is on screen again. An unlocked vault stays unlocked on its row; one that is locked, still opening, or
+    /// that the list cannot show is locked and forgotten.
+    private func left() {
+        // The back button and its swipe are blocked before this; the back button's long-press menu on an entry can
+        // still pop past the vault.
+        if refusedForUnsavedChanges() { return }
+        biometricRead?.cancel()
+        // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
+        biometricOffer = nil
+        offeredPassword = nil
+        editor = nil
+        if unlockedRow == nil { lockOpenVault() }
     }
 
     /// "Open Vault": pick a new file.
@@ -145,8 +169,10 @@ final class VaultSession {
             return
         }
         generation += 1
-        row = locating
+        let located = locating
         locating = nil
+        if refusedForUnsavedChanges() { return }
+        row = located
         unlock.choose(url)
         path = [.vault]
         // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
@@ -176,16 +202,24 @@ final class VaultSession {
         }
     }
 
-    /// A row was tapped: reopen it from its bookmark, or locate it when the bookmark no longer resolves.
+    /// A row was tapped: back to the vault if it is the unlocked one, else reopen it from its bookmark, or locate it when
+    /// the bookmark no longer resolves. Choosing another vault locks the unlocked one (`UnlockModel.choose`).
     func open(_ record: VaultRecord) async {
         generation += 1
         let mine = generation
         locating = nil
+        if record.id == unlockedRow {
+            path = [.vault]
+            return
+        }
+        if refusedForUnsavedChanges() { return }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }
         switch resolution {
         case .url(let url):
+            // Again: an edit may have come while the bookmark resolved.
+            if refusedForUnsavedChanges() { return }
             row = record.id
             unlock.choose(url)
             path = [.vault]
@@ -199,42 +233,8 @@ final class VaultSession {
         }
     }
 
-    // MARK: Editors (LOT-040 part 2)
-
-    /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
-    func newEntry(in group: UUID) {
-        guard let draft = unlock.newEntryDraft(in: group) else { return }
-        editor = .newEntry(EntryEditorModel(draft: draft, unlock: unlock))
-    }
-
-    /// "Edit Group".
-    func editGroup(_ id: UUID) {
-        guard let group = unlock.group(id) else { return }
-        editor = .group(GroupEditorModel(group: group, unlock: unlock))
-    }
-
-    /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
-    /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
-    func canEditEntry(_ id: UUID) -> Bool {
-        unlock.isEditable(id)
-    }
-
-    /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
-    func entryEditor(_ id: UUID) -> EntryEditorModel? {
-        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
-    }
-
-    /// The detail of an entry of the open vault; nil when locked or not found.
-    /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
-    /// detail must still show (and copy) the edited values. Read over the whole tree (`firstEntry`), as the outline
-    /// lists it: also an entry below a group whose UUID repeats (review of #211).
-    func entryDetail(_ id: UUID) -> EntryDetail? {
-        _ = unlock.revision
-        guard case .opened = unlock.phase, let entry = unlock.database?.firstEntry(id) else { return nil }
-        return EntryDetail(entry)
-    }
-
-    private var isOpened: Bool {
+    /// Whether a vault is unlocked.
+    var isOpened: Bool {
         if case .opened = unlock.phase { return true }
         return false
     }
@@ -341,16 +341,5 @@ final class VaultSession {
         vaults.declineBiometrics(for: offer.row)
         biometricOffer = nil
         offeredPassword = nil
-    }
-
-    /// Leaving a vault locks it: the unlocked state must not outlive its screen.
-    private func leave() {
-        biometricRead?.cancel()
-        // An unanswered offer stores nothing (the password is dropped); it is asked again next time.
-        biometricOffer = nil
-        offeredPassword = nil
-        editor = nil
-        unlock.lock()
-        row = nil
     }
 }

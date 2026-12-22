@@ -121,6 +121,16 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
     "Binary value, not shown. Clear it to type a new value.": {
       "localizations": {
         "fr": {
@@ -177,6 +187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifié ailleurs"
+          }
+        }
+      }
+    },
+    "Changes Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
           }
         }
       }
@@ -1521,6 +1541,16 @@
         }
       }
     },
+    "Unavailable: changes not saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indisponible : modifications non enregistrées"
+          }
+        }
+      }
+    },
     "Underscore (_)": {
       "localizations": {
         "fr": {
@@ -1567,6 +1597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouiller avec %@"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillé"
           }
         }
       }
@@ -1727,6 +1767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file. To drop them instead, tap Lock: it asks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
           }
         }
       }

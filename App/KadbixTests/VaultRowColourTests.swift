@@ -50,13 +50,13 @@ struct VaultRowColourTests {
     /// Renders My Vaults in a window of its own (never the app's shared window, which another test could swap), until
     /// the row's text is drawn (polled, no fixed wait; given up after 10 s so a broken row fails on the control, not
     /// on the suite's time limit), then counts.
-    static func render(_ vaults: VaultsModel, dark: Bool) async throws -> Counts {
+    static func render(_ vaults: VaultsModel, unlocked: VaultRecord.ID? = nil, dark: Bool) async throws -> Counts {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.rootViewController = UIHostingController(rootView: MyVaultsView(
-            vaults: vaults, open: { _ in }, openNew: {}, locate: { _ in }))
+            vaults: vaults, unlocked: unlocked, open: { _ in }, openNew: {}, locate: { _ in }, lock: {}, remove: { _ in }))
         window.isHidden = false
         defer { window.isHidden = true }
         var counts = Counts()
@@ -90,6 +90,16 @@ struct VaultRowColourTests {
             await vaults.check(id)
         }
         let counts = try await Self.render(vaults, dark: dark)
+        #expect(counts.drawn, "positive control: the row was drawn")
+        #expect(counts.yellow == 0)
+    }
+
+    @Test("The unlocked row, its Lock button included, renders without the yellow tint (#253)", arguments: [false, true])
+    func noYellowUnlocked(dark: Bool) async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let vaults = VaultsModelTests.patient(sandbox.store)
+        let id = try vaults.recordOpened(sandbox.file("Personal.kdbx"))
+        let counts = try await Self.render(vaults, unlocked: id, dark: dark)
         #expect(counts.drawn, "positive control: the row was drawn")
         #expect(counts.yellow == 0)
     }

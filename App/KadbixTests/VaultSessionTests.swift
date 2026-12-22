@@ -3,8 +3,8 @@ import Foundation
 import Testing
 @testable import Kadbix
 
-/// Navigation rules between "My Vaults" and a vault: which row an open updates, a cancelled "Locate…" is inert,
-/// leaving a vault locks it.
+/// Navigation rules between "My Vaults" and a vault: which row an open updates, a cancelled "Locate…" is inert.
+/// Leaving a vault, unlocked or not: `VaultBackTests`.
 @MainActor
 @Suite("Vault session (navigation)", .timeLimit(.minutes(1)))
 struct VaultSessionTests {
@@ -18,6 +18,12 @@ struct VaultSessionTests {
         session.unlock.unlock()
         await session.unlock.openTask?.value
         session.unlockChanged()
+    }
+
+    /// Lock, then back: leaving alone keeps an open vault unlocked (docs/DECISIONS.md ui.vault_back).
+    static func lockAndLeave(_ session: VaultSession) {
+        session.requestLock()
+        session.path = []
     }
 
     @Test("Locate… then cancel, then open another vault: the first one is untouched")
@@ -50,21 +56,6 @@ struct VaultSessionTests {
         #expect(session.vaults.library.records.first?.id == old.id)
         #expect(session.vaults.library.records.first?.name == "Moved.kdbx")
         #expect(session.vaults.library.pinned.map(\.id) == [old.id])
-    }
-
-    @Test("Leaving a vault locks it and forgets which row it was")
-    func leavingLocks() async throws {
-        let sandbox = try VaultsModelTests.Sandbox()
-        let session = try Self.session(sandbox)
-        try session.vaults.recordOpened(sandbox.file("A.kdbx"))
-        let vaultA = try #require(session.vaults.library.records.first)
-        await session.open(vaultA)
-        await Self.unlockAndWait(session)
-        guard case .opened = session.unlock.phase else { Issue.record("not opened"); return }
-        #expect(session.row == vaultA.id)
-        session.path = []
-        #expect(session.unlock.phase == .locked)
-        #expect(session.row == nil)
     }
 
     @Test("Locate… then cancel, then Open Vault and pick a new file: the first row is untouched, the file is added")

@@ -2,14 +2,21 @@
 import SwiftUI
 
 /// "My Vaults" / « Mes coffres », the home screen (docs/DECISIONS.md ui.home): pinned vaults on top, the others by the
-/// chosen sort, each with its place, dates, size and state; open, check, pin, hide, remove.
+/// chosen sort, each with its place, dates, size and state; open, check, pin, hide, remove. The vault left unlocked says
+/// so on its row, with a Lock button (docs/DECISIONS.md ui.vault_back).
 /// Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct MyVaultsView: View {
     @Bindable var vaults: VaultsModel
+    /// The row of the vault that is unlocked now, if any.
+    let unlocked: VaultRecord.ID?
     /// Opens a vault (row tap) and starts a new one (the primary action).
     let open: (VaultRecord) -> Void
     let openNew: () -> Void
     let locate: (VaultRecord) -> Void
+    /// Locks the unlocked vault.
+    let lock: () -> Void
+    /// Removes a vault from the list; the session does it, as the unlocked one locks with its row.
+    let remove: (VaultRecord.ID) -> Void
 
     @State private var generator: GeneratorModel?
     @State private var showsSettings = false
@@ -17,23 +24,25 @@ struct MyVaultsView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
     var body: some View {
+        let pinned = vaults.library.pinned(keeping: unlocked)
+        let others = vaults.library.others(keeping: unlocked)
         List {
-            if !vaults.library.pinned.isEmpty {
+            if !pinned.isEmpty {
                 Section("Pinned") {
-                    ForEach(vaults.library.pinned) { row($0) }
-                        .onMove { vaults.movePinned(from: $0, to: $1) }
+                    ForEach(pinned) { row($0) }
+                        .onMove { vaults.movePinned(from: $0, to: $1, keeping: unlocked) }
                 }
             }
-            if !vaults.library.others.isEmpty {
-                Section(vaults.library.pinned.isEmpty ? "Vaults" : "Other Vaults") {
-                    ForEach(vaults.library.others) { row($0) }
+            if !others.isEmpty {
+                Section(pinned.isEmpty ? "Vaults" : "Other Vaults") {
+                    ForEach(others) { row($0) }
                 }
             }
         }
         .refreshable { await vaults.checkAll() }
         .onAppear { vaults.refreshBiometry() }
         .overlay {
-            if vaults.library.pinned.isEmpty && vaults.library.others.isEmpty {
+            if pinned.isEmpty && others.isEmpty {
                 ContentUnavailableView {
                     // The app's logo, not a generic key symbol (owner feedback, #116).
                     Label {
@@ -75,32 +84,50 @@ struct MyVaultsView: View {
         }
     }
 
-    private func row(_ record: VaultRecord) -> some View {
-        Button {
-            if case .unreachable = vaults.reachability[record.id] { locate(record) } else { open(record) }
-        } label: {
-            VaultRow(record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id))
+    @ViewBuilder private func row(_ record: VaultRecord) -> some View {
+        let isUnlocked = record.id == unlocked
+        VStack(alignment: .leading) {
+            openButton(record, isUnlocked: isUnlocked)
+            if isUnlocked {
+                // On a line of its own: its whole title fits in every language and at every text size. Plain text colour:
+                // the yellow tint is never text on a light background (brand.colors).
+                Button("Lock", systemImage: KadbixSymbol.lock.name, action: lock)
+                    .buttonStyle(.bordered)
+                    .foregroundStyle(.primary)
+            }
         }
-        // The default style in a List: the whole cell responds, margins included (#109; a plain button only hits
-        // what its label draws). The text colour goes on the button, not on its label, where the tint would win
-        // (brand.colors: never yellow text on a light background; review round 2).
-        .foregroundStyle(.primary)
         .swipeActions(edge: .leading) {
             pinButton(record)
         }
         .swipeActions(edge: .trailing) {
-            Button("Remove", systemImage: KadbixSymbol.remove.name, role: .destructive) { vaults.remove(record.id) }
+            Button("Remove", systemImage: KadbixSymbol.remove.name, role: .destructive) { remove(record.id) }
             hideButton(record)
         }
         .contextMenu {
+            if isUnlocked { Button("Lock", systemImage: KadbixSymbol.lock.name, action: lock) }
             Button("Check", systemImage: KadbixSymbol.check.name) { Task { await vaults.check(record.id) } }
             pinButton(record)
             hideButton(record)
             Button("Locate…", systemImage: KadbixSymbol.locate.name) { locate(record) }
             biometricsButton(record)
             Divider()
-            Button("Remove from List", systemImage: KadbixSymbol.remove.name, role: .destructive) { vaults.remove(record.id) }
+            Button("Remove from List", systemImage: KadbixSymbol.remove.name, role: .destructive) { remove(record.id) }
         }
+    }
+
+    private func openButton(_ record: VaultRecord, isUnlocked: Bool) -> some View {
+        Button {
+            // The unlocked vault is in memory: its file out of reach does not keep it from coming back.
+            if !isUnlocked, case .unreachable = vaults.reachability[record.id] { locate(record) } else { open(record) }
+        } label: {
+            VaultRow(
+                record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id),
+                isUnlocked: isUnlocked)
+        }
+        // The default style in a List: the whole cell responds, margins included (#109; a plain button only hits
+        // what its label draws). The text colour goes on the button, not on its label, where the tint would win
+        // (brand.colors: never yellow text on a light background; review round 2).
+        .foregroundStyle(.primary)
     }
 
     @ViewBuilder private func pinButton(_ record: VaultRecord) -> some View {
@@ -150,6 +177,7 @@ struct VaultRow: View {
     let record: VaultRecord
     let state: VaultReachability?
     let checking: Bool
+    var isUnlocked = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -204,6 +232,10 @@ struct VaultRow: View {
     }
 
     @ViewBuilder private var details: some View {
+        if isUnlocked {
+            // In words, with a symbol: read by VoiceOver with the row, and never colour alone.
+            Label("Unlocked", systemImage: KadbixSymbol.unlocked.name).font(.subheadline.weight(.semibold))
+        }
         if let location = record.location {
             Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         }

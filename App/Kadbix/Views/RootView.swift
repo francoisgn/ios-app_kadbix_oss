@@ -17,15 +17,24 @@ struct RootView: View {
         NavigationStack(path: $session.path) {
             MyVaultsView(
                 vaults: session.vaults,
+                unlocked: session.unlockedRow,
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
-                locate: session.locate)
+                locate: session.locate,
+                lock: session.requestLock,
+                remove: session.remove)
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
                     case .entry(let id): EntryScreen(session: session, id: id)
                     }
                 }
+        }
+        // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
+        .alert("Changes Not Saved", isPresented: $session.leaveRefused) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("You can leave this vault once its changes are saved to the file. To drop them instead, tap Lock: it asks first.")
         }
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
         .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
@@ -79,11 +88,33 @@ struct EntryScreen: View {
     }
 }
 
-/// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form.
+#if os(iOS)
+/// Says why back is blocked when its edge swipe is tried. It moves nothing: hiding the back button already turns the
+/// system's swipe off. The edge follows the reading direction.
+private struct BlockedBackSwipe: UIGestureRecognizerRepresentable {
+    let isEnabled: Bool
+    let attempted: () -> Void
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func makeUIGestureRecognizer(context: Context) -> UIScreenEdgePanGestureRecognizer {
+        UIScreenEdgePanGestureRecognizer()
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIScreenEdgePanGestureRecognizer, context: Context) {
+        recognizer.edges = layoutDirection == .rightToLeft ? .right : .left
+        recognizer.isEnabled = isEnabled
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIScreenEdgePanGestureRecognizer, context: Context) {
+        if recognizer.state == .began { attempted() }
+    }
+}
+#endif
+
+/// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form, back leaves it unlocked.
 struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
-    @State private var confirmingLock = false
 
     var body: some View {
         content
@@ -99,7 +130,20 @@ struct VaultScreen: View {
                 Text("The password stays on this device, behind \(offer.kind.name). You can turn this off in My Vaults.")
             }
             .navigationTitle(model.title)
+            // Unsaved changes: the system's back button, and its swipe with it, give way to a greyed one that says why
+            // (docs/DECISIONS.md ui.vault_back). A disabled system button could not answer a tap.
+            .navigationBarBackButtonHidden(session.blocksLeaving)
+            #if os(iOS)
+            .gesture(BlockedBackSwipe(isEnabled: session.blocksLeaving, attempted: session.refuseLeaving))
+            #endif
             .toolbar {
+                if session.blocksLeaving {
+                    ToolbarItem(placement: .navigation) {
+                        Button("Back", systemImage: KadbixSymbol.back.name, action: session.refuseLeaving)
+                            .foregroundStyle(.tertiary)
+                            .accessibilityValue(Text("Unavailable: changes not saved"))
+                    }
+                }
                 if case .opened(let outline) = model.phase {
                     ToolbarItem(placement: .primaryAction) {
                         // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
@@ -107,14 +151,13 @@ struct VaultScreen: View {
                             .disabled(!model.isEditable(outline.id))
                     }
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Lock", systemImage: KadbixSymbol.lock.name) {
-                            // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
-                            if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
-                        }
+                        // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
+                        Button("Lock", systemImage: KadbixSymbol.lock.name, action: session.requestLock)
                         .confirmationDialog(
-                            Text("Lock and discard your changes?"), isPresented: $confirmingLock, titleVisibility: .visible
+                            Text("Lock and discard your changes?"), isPresented: $session.confirmingLock,
+                            titleVisibility: .visible
                         ) {
-                            Button("Discard Changes and Lock", role: .destructive) { model.lock() }
+                            Button("Discard Changes and Lock", role: .destructive) { session.discardAndLock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
                             Text("This version cannot save changes to the file yet.")
