@@ -131,6 +131,16 @@
         }
       }
     },
+    "Back, unavailable: changes not saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour, indisponible : modifications non enregistrées"
+          }
+        }
+      }
+    },
     "Binary value, not shown. Clear it to type a new value.": {
       "localizations": {
         "fr": {
@@ -1537,16 +1547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "URL"
-          }
-        }
-      }
-    },
-    "Unavailable: changes not saved": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indisponible : modifications non enregistrées"
           }
         }
       }

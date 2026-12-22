@@ -128,8 +128,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   once (`opens`), so an edit does not re-record the vault as opened.
 - **Not saved, said** (until part 3): the vault's list opens with a "Not Saved" section ("Your changes stay only
   until this vault locks. This version cannot save them to the file yet."). Lock with unsaved edits asks first
-  ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault and auto-lock still drop them without asking:
-  part 3 saves them.
+  ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault is refused while there are any (#253, `ui.vault_back`).
+  Auto-lock and the device lock still drop them without asking: #254 saves them first.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
   - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the
     detail's place in the same screen, with Cancel and Done and no Back button, as in Apple Contacts and Passwords;

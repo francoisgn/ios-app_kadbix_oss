@@ -94,6 +94,8 @@ struct MyVaultsView: View {
                 Button("Lock", systemImage: KadbixSymbol.lock.name, action: lock)
                     .buttonStyle(.bordered)
                     .foregroundStyle(.primary)
+                    .labelStyle(.titleAndIcon)
+                    .controlSize(.large)
             }
         }
         .swipeActions(edge: .leading) {
@@ -234,7 +236,11 @@ struct VaultRow: View {
     @ViewBuilder private var details: some View {
         if isUnlocked {
             // In words, with a symbol: read by VoiceOver with the row, and never colour alone.
-            Label("Unlocked", systemImage: KadbixSymbol.unlocked.name).font(.subheadline.weight(.semibold))
+            HStack(spacing: 4) {
+                Image(systemName: KadbixSymbol.unlocked.name).accessibilityHidden(true)
+                Text("Unlocked")
+            }
+            .font(.subheadline.weight(.semibold))
         }
         if let location = record.location {
             Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)

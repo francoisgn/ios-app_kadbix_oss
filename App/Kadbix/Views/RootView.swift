@@ -90,7 +90,7 @@ struct EntryScreen: View {
 
 #if os(iOS)
 /// Says why back is blocked when its edge swipe is tried. It moves nothing: hiding the back button already turns the
-/// system's swipe off. The edge follows the reading direction.
+/// system's swipes off, from the edge and (iOS 26) from the content. The edge follows the reading direction.
 private struct BlockedBackSwipe: UIGestureRecognizerRepresentable {
     let isEnabled: Bool
     let attempted: () -> Void
@@ -106,7 +106,7 @@ private struct BlockedBackSwipe: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIScreenEdgePanGestureRecognizer, context: Context) {
-        if recognizer.state == .began { attempted() }
+        if isEnabled, recognizer.state == .began { attempted() }
     }
 }
 #endif
@@ -140,8 +140,9 @@ struct VaultScreen: View {
                 if session.blocksLeaving {
                     ToolbarItem(placement: .navigation) {
                         Button("Back", systemImage: KadbixSymbol.back.name, action: session.refuseLeaving)
-                            .foregroundStyle(.tertiary)
-                            .accessibilityValue(Text("Unavailable: changes not saved"))
+                            .tint(.primary.opacity(0.3))
+                            // Read by VoiceOver in place of "Back" (a toolbar button drops an accessibility value).
+                            .accessibilityLabel(Text("Back, unavailable: changes not saved"))
                     }
                 }
                 if case .opened(let outline) = model.phase {
