@@ -39,6 +39,10 @@ struct GroupEditorView: View {
             }
         }
         .navigationTitle(model.isTopGroup ? "Top group" : "Edit Group")
+        #if os(iOS)
+        // The French titles do not fit as large ones at the largest text sizes.
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
             save: { model.save() }, close: { model.closed(); close() })

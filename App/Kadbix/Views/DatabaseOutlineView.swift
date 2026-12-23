@@ -93,7 +93,7 @@ private struct GroupRows: View {
     /// True inside the group the vault names as its bin, on or off.
     var isRestorable = false
     let actions: GroupActions
-    /// The system draws a swipe's title in white, on a pale grey without a tint: this grey gives 7:1 in light and in dark.
+    /// The system draws a swipe's title in white, on a pale grey without a tint: with this one it draws 5.3:1, light and dark.
     static let swipeTint = Color(white: 0.35)
 
     var body: some View {
