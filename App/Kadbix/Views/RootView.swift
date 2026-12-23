@@ -19,7 +19,8 @@ struct RootView: View {
                 vaults: session.vaults,
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
-                locate: session.locate)
+                locate: session.locate,
+                holdsLaunchWindows: session.unlock.unread != nil)
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
