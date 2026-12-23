@@ -193,7 +193,7 @@ struct AutoLockSaveTests {
         #expect(setup.unlock.saveFailure == nil)
         #expect(setup.unlock.lateSave == .saving)
         await setup.held.started(2)
-        #expect(try #require(setup.held.requests.last).database.root.name == "Edited")
+        #expect(try #require(setup.held.requests.dropFirst().first).database.root.name == "Edited")
         // The first one still waits in the played provider: two ends.
         setup.held.end(.success(SaveStateTests.landed))
         setup.held.end(.success(SaveStateTests.landed))

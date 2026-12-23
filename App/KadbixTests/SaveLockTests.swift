@@ -122,7 +122,7 @@ struct SaveLockTests {
         held.end(.failure(.access(.failed("stopped"))))
         let replaced = Task { await model.save(for: SaveStateTests.row) }
         await held.started(2)
-        #expect(try #require(held.controls.last).beginReplace())
+        #expect(try #require(held.controls.dropFirst().first).beginReplace())
         expire?()
         held.end(.success(SaveStateTests.landed))
         #expect(await replaced.value == .saved(SaveStateTests.file))

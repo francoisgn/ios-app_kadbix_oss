@@ -44,7 +44,7 @@ struct HeardFailureTests {
         // Refused at once, without the played provider that the first save still waits for.
         let refused = Task { await setup.session.save() }
         await setup.held.started(2)
-        try #require(setup.held.controls.last).stop(.timeUp)
+        try #require(setup.held.controls.dropFirst().first).stop(.timeUp)
         #expect(await refused.value == .timeUp)
         setup.unlock.saveFailureShown()
         setup.held.controls[0].stop(.timeUp)
