@@ -262,6 +262,8 @@ final class VaultSession {
         guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
         handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
+        // Recording saves the list, which can give the row an older id (`openRow`).
+        if row != nil { row = openRow?.id }
         tellSaveCutShort()
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
@@ -286,7 +288,7 @@ final class VaultSession {
     /// Reads the vault's password behind biometrics and unlocks with it. Cancelled: the password field stays. Gone
     /// (re-enrolled, passcode removed): the vault is asked about again after its next unlock, and the screen says so.
     func unlockWithBiometrics(reason: String = String(localized: "Unlock this vault")) {
-        guard let row, unlock.biometryKind != nil, unlock.phase != .opening else { return }
+        guard let row = openRow?.id, unlock.biometryKind != nil, unlock.phase != .opening else { return }
         let vaults = vaults
         let unlock = unlock
         let vault = unlock.fileURL
@@ -339,7 +341,7 @@ final class VaultSession {
     /// "Use Face ID": the password goes behind biometrics.
     func acceptBiometricOffer() {
         guard let offer = biometricOffer, let password = offeredPassword else { return }
-        _ = vaults.enableBiometrics(password, for: offer.row)
+        _ = vaults.enableBiometrics(password, for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
     }
@@ -347,7 +349,7 @@ final class VaultSession {
     /// "Not Now": nothing stored; the user can opt in later from My Vaults.
     func declineBiometricOffer() {
         guard let offer = biometricOffer else { return }
-        vaults.declineBiometrics(for: offer.row)
+        vaults.declineBiometrics(for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
     }
