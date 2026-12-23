@@ -108,8 +108,8 @@ not random ones.
 ## What follows for Kadbix (proposals; owner decisions on #135, #136)
 
 - Generated passwords are not memorised; for those ANSSI writes « supérieure à 20 caractères par exemple ». The
-  generator's default (20 characters, all groups, about 131 bits) sits on that boundary: whether to raise it is the
-  owner's call.
+  generator's default is above that: 21 characters, all groups, about 137 bits, **decided 2026-12-23 (owner, #136)**
+  (docs/DECISIONS.md `generator.default_length`); it was 20 characters, about 131 bits.
 - Strength labels: **decided 2026-12-09 (owner, #135)**: Kadbix's levels start at the bit figures of ANSSI's table 3
   (fair ≈ 65, strong ≈ 85, very strong ≥ 100; docs/DESIGN.md), replacing the earlier 40 / 60 / 80. This is Kadbix's
   reading: the table describes context sensitivity levels for passwords that are mainly (« surtout ») memorised, not
