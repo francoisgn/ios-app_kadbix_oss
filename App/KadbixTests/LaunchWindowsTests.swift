@@ -75,6 +75,15 @@ struct LaunchWindowsTests {
         #expect(windows.next(for: UUID()) == nil)
     }
 
+    @Test("A message about a save comes first (#287): nothing is shown meanwhile, and nothing is lost")
+    func held() {
+        let windows = LaunchWindows(version: "1.0", hasNotes: true, usedBefore: false, defaults: defaults)
+        #expect(windows.next(for: id, isHeld: true) == nil)
+        #expect(windows.next(for: id) == .whatsNew)
+        #expect(windows.next(for: id, isHeld: true) == nil)
+        #expect(windows.next(for: id) == .languages)
+    }
+
     @Test("Traces of an earlier use: a list of vaults, or a stored choice; none on a new install")
     func traces() throws {
         let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
@@ -90,11 +99,13 @@ struct LaunchWindowsTests {
         try FileManager.default.removeItem(at: folder)
     }
 
-    @Test("The windows open from My Vaults, never from the vault's screens")
+    @Test("The windows open from My Vaults, never from the vault's screens, and wait for what must be said of a save")
     func homeOnly() throws {
         for (name, text) in try DesignSystemTests.sources() where name.contains("/Views/") {
-            let uses = try DesignSystemTests.count(#"\.modifier\(LaunchWindowsPresentation\(\)\)"#, in: text)
+            let uses = try DesignSystemTests.count(#"\.modifier\(LaunchWindowsPresentation\(isHeld: holdsLaunchWindows\)\)"#, in: text)
             #expect(uses == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
+            let holds = try DesignSystemTests.count(#"holdsLaunchWindows: session\.unlock\.unread != nil"#, in: text)
+            #expect(holds == (name.hasSuffix("/RootView.swift") ? 1 : 0), "\(name)")
         }
     }
 }

@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 /// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var session = VaultSession(vaults: VaultsModel(), unlock: UnlockModel())
+    @State private var session = VaultSession.app()
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
@@ -19,7 +19,8 @@ struct RootView: View {
                 vaults: session.vaults,
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
-                locate: session.locate)
+                locate: session.locate,
+                holdsLaunchWindows: session.unlock.unread != nil)
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
@@ -123,9 +124,9 @@ struct VaultScreen: View {
                             // Unsaved edits are lost on lock: asked first, never silently.
                             if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
                         }
-                        // Not a confirmation dialog: at the largest text sizes UIKit lays its popover out for ever and the app
-                        // crashes (iOS 27.3, #295). An alert scrolls.
-                        .alert(Text("Lock and discard your changes?"), isPresented: $confirmingLock) {
+                        // Not a confirmation dialog: its popover hides Keep Editing, and at the largest text sizes UIKit lays it
+                        // out for ever and the app crashes (iOS 27.3). An alert scrolls.
+                        .alert(Text("Lock and discard your unsaved changes?"), isPresented: $confirmingLock) {
                             Button("Discard Changes and Lock", role: .destructive) { model.lock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {

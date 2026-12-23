@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+
+/// The entries and groups of the open vault, for its screens and editors (LOT-040 part 2).
+extension VaultSession {
+    /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
+    func newEntry(in group: UUID) {
+        guard let draft = unlock.newEntryDraft(in: group) else { return }
+        editor = .newEntry(EntryEditorModel(draft: draft, unlock: unlock))
+    }
+
+    /// "Edit Group".
+    func editGroup(_ id: UUID) {
+        guard let group = unlock.group(id) else { return }
+        editor = .group(GroupEditorModel(group: group, unlock: unlock))
+    }
+
+    /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
+    /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
+    func canEditEntry(_ id: UUID) -> Bool {
+        unlock.isEditable(id)
+    }
+
+    /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
+    func entryEditor(_ id: UUID) -> EntryEditorModel? {
+        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
+    }
+
+    /// The detail of an entry of the open vault; nil when locked or not found.
+    /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
+    /// detail must still show (and copy) the edited values. Read over the whole tree (`firstEntry`), as the outline
+    /// lists it: also an entry below a group whose UUID repeats (review of #211).
+    func entryDetail(_ id: UUID) -> EntryDetail? {
+        _ = unlock.revision
+        guard case .opened = unlock.phase, let entry = unlock.database?.firstEntry(id) else { return nil }
+        return EntryDetail(entry)
+    }
+}

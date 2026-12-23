@@ -3,22 +3,29 @@ import SwiftUI
 
 /// Opens What's New, then Languages, over My Vaults at launch (#302, #303; the rule: `LaunchWindows`). The app always
 /// starts on My Vaults with no vault open, so nothing covers an unlock screen or a vault, and the app-switcher cover is
-/// a window above every sheet.
+/// a window above every sheet. What must be said of a save (`SaveFailureAlert`, #286) comes first.
 struct LaunchWindowsPresentation: ViewModifier {
+    let isHeld: Bool
     @State private var id = UUID()
-    @State private var started = false
+    @State private var wasHeld = false
     @State private var current: LaunchWindow?
 
     func body(content: Content) -> some View {
         content
-            .onAppear {
-                guard !started else { return }
-                started = true
-                current = LaunchWindows.shared.next(for: id)
+            // Ends when My Vaults leaves the screen, so a vault opened meanwhile is never covered.
+            .task(id: isHeld) {
+                guard !isHeld else { return wasHeld = true }
+                // SwiftUI drops a sheet asked for while the alert still goes away.
+                if wasHeld { try? await Task.sleep(for: SaveFailureAlert.pause) }
+                if !Task.isCancelled, current == nil { show() }
             }
             .sheet(
-                item: $current, onDismiss: { current = LaunchWindows.shared.next(for: id) },
+                item: $current, onDismiss: show,
                 content: { LaunchWindowView(window: $0) })
+    }
+
+    private func show() {
+        current = LaunchWindows.shared.next(for: id, isHeld: isHeld)
     }
 }
 

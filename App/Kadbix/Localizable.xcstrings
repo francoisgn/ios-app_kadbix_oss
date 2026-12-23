@@ -273,6 +273,40 @@
         }
       }
     },
+    "An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كان أحد الإدخالات أو إحدى المجموعات قيد التعديل عند قفل الخزنة. لم يتم الاحتفاظ بما لم تؤكده بالضغط على \"تم\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se estaba editando una entrada o un grupo cuando se bloqueó la bóveda. Lo que no habías confirmado con OK no se ha conservado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée ou un groupe était en cours de modification quand le coffre s’est verrouillé. Ce que vous n’aviez pas validé avec OK n’a pas été gardé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट लॉक होते समय किसी एंट्री या समूह को संपादित किया जा रहा था। जिस बदलाव की आपने “पूर्ण” से पुष्टि नहीं की थी, वह नहीं रखा गया।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码库锁定时，有条目或群组正在编辑。未点“完成”确认的内容没有保留。"
+          }
+        }
+      }
+    },
     "An expired entry stays in the vault; it is only marked as expired.": {
       "localizations": {
         "ar": {
@@ -677,6 +711,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "更改已保存"
+          }
+        }
+      }
+    },
+    "Changes to “%@” Not Saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُحفظ تغييرات \"⁨%@⁩\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios de “%@” sin guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications de « %@ » non enregistrées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” के बदलाव सहेजे नहीं गए"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”的更改未保存"
           }
         }
       }
@@ -2313,6 +2381,40 @@
         }
       }
     },
+    "If you stop, these changes are lost: the vault is locked.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا أوقفت الحفظ، فستفقد هذه التغييرات: الخزنة مقفلة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si detienes el guardado, estos cambios se pierden: la bóveda está bloqueada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous arrêtez, ces modifications sont perdues : le coffre est verrouillé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगर आप सहेजना रोकते हैं, तो ये बदलाव खो जाएँगे: वॉल्ट लॉक है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果停止，这些更改将丢失：密码库已锁定。"
+          }
+        }
+      }
+    },
     "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": {
       "localizations": {
         "ar": {
@@ -2513,6 +2615,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kadbix 可以读取此密码库的格式，但不能写入：你的更改只保留到密码库锁定为止。"
+          }
+        }
+      }
+    },
+    "Kadbix was closed during the save, so it does not know how it ended. The file should hold your last changes, or the version before them, but Kadbix could not check it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُغلق Kadbix أثناء الحفظ، لذلك لا يعرف كيف انتهى. من المفترض أن يحتوي الملف على آخر تغييراتك أو على النسخة التي قبلها، لكن تعذر على Kadbix التحقق من ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix se cerró durante el guardado, así que no sabe cómo terminó. El archivo debería contener tus últimos cambios o la versión anterior, pero Kadbix no ha podido comprobarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier devrait contenir vos dernières modifications, ou la version d’avant, mais Kadbix n’a pas pu le vérifier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजने के दौरान Kadbix बंद हो गया, इसलिए उसे नहीं पता कि नतीजा क्या रहा। फ़ाइल में आपके आख़िरी बदलाव या उनसे पहले का संस्करण होना चाहिए, लेकिन Kadbix इसकी जाँच नहीं कर सका।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix 在保存过程中被关闭，因此不知道保存结果。文件中应该是你的最新更改或更改前的版本，但 Kadbix 无法核实。"
+          }
+        }
+      }
+    },
+    "Kadbix was closed since: the changes are no longer in memory.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُغلق Kadbix منذ ذلك الحين: لم تعد التغييرات في الذاكرة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix se ha cerrado desde entonces: los cambios ya no están en la memoria."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé depuis : les modifications ne sont plus en mémoire."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तब से Kadbix बंद हो चुका है: बदलाव अब मेमोरी में नहीं हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix 之后被关闭过：这些更改已不在内存中。"
+          }
+        }
+      }
+    },
+    "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُغلق Kadbix وهو في الخلفية قبل حفظ هذه التغييرات. الملف لا يحتوي عليها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix se cerró mientras estaba en segundo plano, antes de guardar estos cambios. El archivo no los contiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé alors qu’il était en arrière-plan, avant l’enregistrement de ces modifications. Le fichier ne les contient pas."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ये बदलाव सहेजे जाने से पहले, बैकग्राउंड में रहते हुए Kadbix बंद हो गया। फ़ाइल में ये बदलाव नहीं हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix 在后台时被关闭，当时这些更改尚未保存。文件中没有这些更改。"
           }
         }
       }
@@ -2891,36 +3095,36 @@
         }
       }
     },
-    "Lock and discard your changes?": {
+    "Lock and discard your unsaved changes?": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هل تريد القفل وتجاهل تغييراتك؟"
+            "value": "هل تريد القفل وتجاهل التغييرات غير المحفوظة؟"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Bloquear y descartar los cambios?"
+            "value": "¿Bloquear y descartar los cambios sin guardar?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verrouiller et abandonner vos modifications ?"
+            "value": "Verrouiller et abandonner vos modifications non enregistrées ?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "बदलाव ख़ारिज करके लॉक करें?"
+            "value": "बिना सहेजे बदलाव ख़ारिज करके लॉक करें?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要锁定并放弃更改吗？"
+            "value": "要锁定并放弃未保存的更改吗？"
           }
         }
       }
@@ -5169,36 +5373,36 @@
         }
       }
     },
-    "Tap Save to write your changes to the file. They are lost if the vault locks first.": {
+    "Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app or when the vault locks by itself.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "اضغط على \"حفظ\" لكتابة تغييراتك في الملف. ستُفقد إذا قُفلت الخزنة قبل ذلك."
+            "value": "اضغط على \"حفظ\" لكتابة تغييراتك في الملف. يحاول Kadbix أيضًا حفظها عند مغادرتك التطبيق أو عندما تُقفل الخزنة تلقائيًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca Guardar para escribir los cambios en el archivo. Si la bóveda se bloquea antes, se pierden."
+            "value": "Toca Guardar para escribir los cambios en el archivo. Kadbix también intenta guardarlos cuando sales de la app o cuando la bóveda se bloquea sola."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Kadbix essaie aussi de les enregistrer quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "बदलावों को फ़ाइल में लिखने के लिए “सहेजें” पर टैप करें। अगर उससे पहले वॉल्ट लॉक हो गया, तो वे खो जाएँगे।"
+            "value": "बदलावों को फ़ाइल में लिखने के लिए “सहेजें” पर टैप करें। जब आप ऐप से बाहर जाते हैं या वॉल्ट अपने-आप लॉक होता है, तब भी Kadbix उन्हें सहेजने की कोशिश करता है।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "轻点“保存”将更改写入文件。如果密码库先锁定，更改将丢失。"
+            "value": "轻点“保存”将更改写入文件。你离开 App 或密码库自动锁定时，Kadbix 也会尝试保存。"
           }
         }
       }
@@ -5471,6 +5675,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法访问或写入文件（%@）。未写入任何内容。"
+          }
+        }
+      }
+    },
+    "The file could not be reached or written. Nothing was written.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر الوصول إلى الملف أو الكتابة فيه. لم تتم كتابة أي شيء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido acceder al archivo o escribir en él. No se ha escrito nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit. Rien n’a été écrit."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल तक पहुँचा या उसमें लिखा नहीं जा सका। कुछ भी नहीं लिखा गया।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法访问或写入文件。未写入任何内容。"
           }
         }
       }
@@ -6121,70 +6359,70 @@
         }
       }
     },
-    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand.": {
+    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand. What Kadbix already saved, also when you left the app, stays in the file.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه التغييرات ليست في الملف، ولا يمكن الحفظ الآن. للاحتفاظ بما يهمك، اختر \"متابعة التعديل\" وانسخه يدويًا."
+            "value": "هذه التغييرات ليست في الملف، ولا يمكن الحفظ الآن. للاحتفاظ بما يهمك، اختر \"متابعة التعديل\" وانسخه يدويًا. ما سبق أن حفظه Kadbix، بما في ذلك عند مغادرتك التطبيق، يبقى في الملف."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No están en el archivo, y ahora mismo no se puede guardar. Para conservar lo importante, elige Seguir editando y cópialo a mano."
+            "value": "No están en el archivo, y ahora mismo no se puede guardar. Para conservar lo importante, elige Seguir editando y cópialo a mano. Lo que Kadbix ya guardó, también al salir de la app, permanece en el archivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main."
+            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ये फ़ाइल में नहीं हैं, और अभी सहेजना संभव नहीं है। ज़रूरी चीज़ें रखने के लिए “संपादन जारी रखें” चुनें और उन्हें हाथ से कॉपी करें।"
+            "value": "ये फ़ाइल में नहीं हैं, और अभी सहेजना संभव नहीं है। ज़रूरी चीज़ें रखने के लिए “संपादन जारी रखें” चुनें और उन्हें हाथ से कॉपी करें। Kadbix जो पहले ही सहेज चुका है, ऐप से बाहर जाते समय सहेजा गया भी, वह फ़ाइल में बना रहेगा।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这些更改不在文件中，而且目前无法保存。要保留重要内容，请选取“继续编辑”并手动抄录。"
+            "value": "这些更改不在文件中，而且目前无法保存。要保留重要内容，请选取“继续编辑”并手动抄录。Kadbix 已保存的内容（包括你离开 App 时保存的）仍保留在文件中。"
           }
         }
       }
     },
-    "They are not in the file. To keep them, choose Keep Editing, then Save.": {
+    "They are not in the file. To keep them, choose Keep Editing, then Save. What Kadbix already saved, also when you left the app, stays in the file.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه التغييرات ليست في الملف. للاحتفاظ بها، اختر \"متابعة التعديل\" ثم \"حفظ\"."
+            "value": "هذه التغييرات ليست في الملف. للاحتفاظ بها، اختر \"متابعة التعديل\" ثم \"حفظ\". ما سبق أن حفظه Kadbix، بما في ذلك عند مغادرتك التطبيق، يبقى في الملف."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No están en el archivo. Para conservarlos, elige Seguir editando y luego Guardar."
+            "value": "No están en el archivo. Para conservarlos, elige Seguir editando y luego Guardar. Lo que Kadbix ya guardó, también al salir de la app, permanece en el archivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer."
+            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ये फ़ाइल में नहीं हैं। इन्हें रखने के लिए “संपादन जारी रखें” चुनें, फिर “सहेजें”।"
+            "value": "ये फ़ाइल में नहीं हैं। इन्हें रखने के लिए “संपादन जारी रखें” चुनें, फिर “सहेजें”। Kadbix जो पहले ही सहेज चुका है, ऐप से बाहर जाते समय सहेजा गया भी, वह फ़ाइल में बना रहेगा।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这些更改不在文件中。要保留它们，请选取“继续编辑”，然后选取“保存”。"
+            "value": "这些更改不在文件中。要保留它们，请选取“继续编辑”，然后选取“保存”。Kadbix 已保存的内容（包括你离开 App 时保存的）仍保留在文件中。"
           }
         }
       }
@@ -6967,6 +7205,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已取消解锁。"
+          }
+        }
+      }
+    },
+    "Unlock the vault and look for your last changes. If they are missing, make them again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "افتح قفل الخزنة وابحث عن آخر تغييراتك. إذا كانت مفقودة، فأجرِها مجددًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquea la bóveda y busca tus últimos cambios. Si faltan, vuelve a hacerlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez le coffre et cherchez vos dernières modifications. Si elles manquent, refaites-les."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट अनलॉक करें और देखें कि आपके आख़िरी बदलाव मौजूद हैं या नहीं। अगर नहीं हैं, तो उन्हें फिर से करें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请解锁密码库并查看你最近的更改。如果更改缺失，请重新进行更改。"
           }
         }
       }
@@ -7821,36 +8093,36 @@
         }
       }
     },
-    "Your changes are still here and you can save again. They are lost if the vault locks first.": {
+    "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "لا تزال تغييراتك هنا ويمكنك الحفظ مجددًا. ستُفقد إذا قُفلت الخزنة قبل ذلك."
+            "value": "لا تزال تغييراتك هنا ويمكنك الحفظ مجددًا. يحاول Kadbix ذلك أيضًا عند مغادرتك التطبيق أو عندما تُقفل الخزنة تلقائيًا."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus cambios siguen aquí y puedes volver a guardar. Si la bóveda se bloquea antes, se pierden."
+            "value": "Tus cambios siguen aquí y puedes volver a guardar. Kadbix también lo intenta cuando sales de la app o cuando la bóveda se bloquea sola."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Kadbix essaie aussi quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "आपके बदलाव अब भी यहाँ हैं और आप फिर से सहेज सकते हैं। अगर उससे पहले वॉल्ट लॉक हो गया, तो वे खो जाएँगे।"
+            "value": "आपके बदलाव अब भी यहाँ हैं और आप फिर से सहेज सकते हैं। जब आप ऐप से बाहर जाते हैं या वॉल्ट अपने-आप लॉक होता है, तब भी Kadbix कोशिश करता है।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的更改仍在这里，可以再次保存。如果密码库先锁定，更改将丢失。"
+            "value": "你的更改仍在这里，可以再次保存。你离开 App 或密码库自动锁定时，Kadbix 也会尝试保存。"
           }
         }
       }

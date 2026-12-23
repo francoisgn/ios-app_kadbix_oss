@@ -39,7 +39,7 @@ struct GroupEditorView: View {
         .navigationTitle("Edit Group")
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
-            save: { model.save() }, close: close)
+            save: { model.save() }, close: { model.closed(); close() })
     }
 
     /// Under a field holding a character the file cannot store (#212): the text says it, the colour only adds to it.

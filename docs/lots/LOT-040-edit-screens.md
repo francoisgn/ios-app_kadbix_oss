@@ -127,8 +127,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   `hasUnsavedChanges`. Reopening an open vault is refused, so it never drops the edits. The session handles each open
   once (`opens`), so an edit does not re-record the vault as opened.
 - **Not saved, said**: the vault's list opens with a "Not Saved" section, and the toolbar has Save (LOT-041 part 3).
-  Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault (#253) and
-  auto-lock (#254) still drop them without asking.
+  Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault still
+  drops them without asking (#253). Leaving the app, and a vault that locks by itself, save them (LOT-041); an editor
+  whose Done was not tapped is not saved, and the unlock screen says so.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
   - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the
     detail's place in the same screen, with Cancel and Done and no Back button, as in Apple Contacts and Passwords;

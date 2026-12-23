@@ -39,7 +39,9 @@ final class LaunchWindows {
     }
 
     /// The next window for this app window, recorded as shown; nil when there is none left.
-    func next(for window: UUID) -> LaunchWindow? {
+    /// `isHeld`: something more important is on screen, so nothing is shown nor recorded.
+    func next(for window: UUID, isHeld: Bool = false) -> LaunchWindow? {
+        guard !isHeld else { return nil }
         if owner == nil { owner = window }
         guard owner == window else { return nil }
         let seen = defaults.object(forKey: Self.seenVersionKey)

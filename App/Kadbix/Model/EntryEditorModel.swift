@@ -24,7 +24,7 @@ enum EditorNotice: Equatable, Sendable {
 /// what Done and Cancel do. Applies to the open vault in memory (`UnlockModel.apply`); saving to the file is LOT-041.
 @MainActor
 @Observable
-final class EntryEditorModel {
+final class EntryEditorModel: UnfinishedEdit {
     /// The draft the form edits. Its issues and whether it changed are worked out once per change, not per read: a
     /// render reads them many times (review of #211).
     var draft: EntryDraft {
@@ -53,13 +53,14 @@ final class EntryEditorModel {
 
     /// Why the last Done did not save; nil once read.
     var notice: EditorNotice?
-    private let unlock: UnlockModel
+    let unlock: UnlockModel
 
     init(draft: EntryDraft, unlock: UnlockModel) {
         self.draft = draft
         self.unlock = unlock
         tagsText = Self.tagsText(draft.tags)
         refresh()
+        unlock.editing = self
     }
 
     private func refresh() {
@@ -164,6 +165,7 @@ final class EntryEditorModel {
         guard canSave else { return false }
         do throws(EntryDraftError) {
             try unlock.apply(draft, now: now)
+            closed()
             return true
         } catch {
             switch error {
