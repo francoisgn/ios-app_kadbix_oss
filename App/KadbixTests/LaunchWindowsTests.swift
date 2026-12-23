@@ -102,11 +102,15 @@ struct LaunchWindowsTests {
     @Test("The windows open from My Vaults, never from the vault's screens, and wait for what must be said of a save")
     func homeOnly() throws {
         for (name, text) in try DesignSystemTests.sources() where name.contains("/Views/") {
-            let modifier = #"\.modifier\(LaunchWindowsPresentation\(windows: launchWindows, isHeld: holdsLaunchWindows\)\)"#
+            let modifier = #"\.modifier\(LaunchWindowsPresentation\(windows: launchWindows, isHeld: isBusy\)\)"#
             let uses = try DesignSystemTests.count(modifier, in: text)
             #expect(uses == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
-            let holds = try DesignSystemTests.count(#"holdsLaunchWindows: session\.unlock\.unread != nil"#, in: text)
+            let holds = try DesignSystemTests.count(#"holdsLaunchWindows: session\.holdsLaunchWindows,"#, in: text)
             #expect(holds == (name.hasSuffix("/RootView.swift") ? 1 : 0), "\(name)")
+            // Settings and the generator, sheets of My Vaults: the launch window would take their place (review of #312, F2).
+            let condition = #"isBusy: Bool \{ holdsLaunchWindows \|\| showsSettings \|\| generator != nil \}"#
+            let busy = try DesignSystemTests.count(condition, in: text)
+            #expect(busy == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
         }
     }
 }

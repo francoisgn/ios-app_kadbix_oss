@@ -23,6 +23,10 @@ final class VaultSession {
         didSet { if path.isEmpty { leave() } }
     }
     var isImporting = false
+    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening a vault.
+    var holdsLaunchWindows: Bool { unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty }
+    /// The rows being opened: their bookmarks still resolve, and My Vaults is on screen until then.
+    private var opening = 0
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
@@ -209,6 +213,8 @@ final class VaultSession {
         generation += 1
         let mine = generation
         locating = nil
+        opening += 1
+        defer { opening -= 1 }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }

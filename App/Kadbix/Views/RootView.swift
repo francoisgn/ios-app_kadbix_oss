@@ -27,7 +27,7 @@ struct RootView: View {
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
                 locate: session.locate,
-                holdsLaunchWindows: session.unlock.unread != nil,
+                holdsLaunchWindows: session.holdsLaunchWindows,
                 launchWindows: launchWindows)
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {

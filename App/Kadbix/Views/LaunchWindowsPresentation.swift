@@ -14,8 +14,8 @@ struct LaunchWindowsPresentation: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // Ends when My Vaults leaves the screen, so a vault opened meanwhile is never covered.
-            .onChange(of: isHeld) { if isHeld { wasHeld = true } }
+            .onChange(of: isHeld, initial: true) { if isHeld { wasHeld = true } }
+            // Ends when My Vaults leaves the screen too, so a vault opened meanwhile is never covered.
             .task(id: scenePhase == .active && !isHeld) {
                 guard scenePhase == .active, !isHeld else { return }
                 // What an earlier launch left to say is read once the scene is active (`tellSaveCutShort`): it then holds this.

@@ -10,12 +10,14 @@ struct MyVaultsView: View {
     let open: (VaultRecord) -> Void
     let openNew: () -> Void
     let locate: (VaultRecord) -> Void
-    /// The launch windows wait: a message about a save is on screen, or about to be.
+    /// The launch windows wait (`VaultSession.holdsLaunchWindows`).
     var holdsLaunchWindows = false
     var launchWindows = LaunchWindows.shared
 
     @State private var generator: GeneratorModel?
     @State private var showsSettings = false
+    /// Its own sheets too: a launch window asked for then takes their place under the user's eyes.
+    private var isBusy: Bool { holdsLaunchWindows || showsSettings || generator != nil }
     /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
@@ -53,7 +55,7 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
-        .modifier(LaunchWindowsPresentation(windows: launchWindows, isHeld: holdsLaunchWindows))
+        .modifier(LaunchWindowsPresentation(windows: launchWindows, isHeld: isBusy))
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {

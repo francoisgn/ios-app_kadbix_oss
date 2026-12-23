@@ -112,4 +112,39 @@ struct LaunchOrderTests {
         #expect(await launch.reaches(.sheet))
         #expect(launch.recorded == [true, true], "Languages")
     }
+
+    @Test("A vault that is slow to open is never covered: What's New waits until My Vaults is back")
+    func slowVault() async throws {
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        let launch = try Launch(resolver: { bookmark in
+            for await _ in gate { break }
+            return await VaultProbeTests.patientResolve(bookmark)
+        })
+        defer { launch.window.isHidden = true }
+        let opening = Task { await launch.session.open(launch.record) }
+        await Task.yield()
+        launch.stage.phase = .active
+        #expect(await launch.staysFree(for: .seconds(2)), "over a vault that opens")
+        open.yield()
+        await opening.value
+        #expect(launch.session.path == [.vault])
+        #expect(await launch.staysFree(for: .seconds(2)), "over the unlock screen")
+        #expect(launch.recorded == [false, false], "nothing lost")
+        launch.session.path = []
+        #expect(await launch.reaches(.sheet))
+        #expect(launch.recorded == [true, false])
+    }
+
+    @Test("The file picker holds the launch windows too, and so does a vault on screen")
+    func picking() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel())
+        #expect(!session.holdsLaunchWindows)
+        session.openNew()
+        #expect(session.holdsLaunchWindows)
+        session.isImporting = false
+        #expect(!session.holdsLaunchWindows)
+        session.path = [.vault]
+        #expect(session.holdsLaunchWindows, "a vault on screen")
+    }
 }
