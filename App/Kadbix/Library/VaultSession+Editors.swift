@@ -34,7 +34,10 @@ extension VaultSession {
 
     /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
     func entryEditor(_ id: UUID) -> EntryEditorModel? {
-        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
+        guard let draft = unlock.entryDraft(id) else { return nil }
+        let editor = EntryEditorModel(draft: draft, unlock: unlock)
+        editor.tell = { [weak places] in places?.notice = $0 }
+        return editor
     }
 
     /// The detail of an entry of the open vault; nil when locked or not found.

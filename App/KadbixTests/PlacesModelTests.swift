@@ -68,7 +68,7 @@ struct PlacesModelTests {
     func restoreToOriginal() async throws {
         let fixture = try await Self.fixture()
         fixture.places.restore(.entry(fixture.known))
-        #expect(fixture.places.notice == .restored(name: "Known", group: "B", isOriginal: true))
+        #expect(fixture.places.notice == .restored(name: "Known", group: "B", fallback: nil))
         #expect(fixture.parent(.entry(fixture.known)) == fixture.groupB)
         #expect(fixture.unlock.hasUnsavedChanges)
         let outline = try EntryEditorTests.outline(fixture.unlock)
@@ -82,9 +82,24 @@ struct PlacesModelTests {
         for (object, name) in [(DatabaseObject.entry(fixture.lost), "Lost"), (.entry(fixture.older), "Older"),
                                (.group(fixture.old), "Old")] {
             fixture.places.restore(object)
-            #expect(fixture.places.notice == .restored(name: name, group: "Root", isOriginal: false))
+            #expect(fixture.places.notice == .restored(name: name, group: "Root", fallback: .missing))
             #expect(fixture.parent(object) == fixture.root)
         }
+    }
+
+    @Test("Its group's identifier repeats: the top group, as Move refuses that group, and the item can still move (review of #298)")
+    func restoreBesideRepeated() async throws {
+        let fixture = try await Self.fixture { database in
+            var twin = Group(name: "B twin")
+            twin.uuid = database.root.groups[0].groups[0].uuid
+            database.root.groups.append(twin)
+        }
+        fixture.places.restore(.entry(fixture.known))
+        #expect(fixture.places.notice == .restored(name: "Known", group: "Root", fallback: .repeatedUUID))
+        #expect(fixture.parent(.entry(fixture.known)) == fixture.root)
+        #expect(fixture.session.canEditEntry(fixture.known))
+        fixture.places.startMove(.entry(fixture.known))
+        #expect(fixture.places.picker != nil)
     }
 
     @Test("What is not in the bin, or not there, is not restored, and that is said; nothing is marked as not saved")
@@ -227,7 +242,7 @@ extension PlacesModelTests {
         fixture.places.startMove(.entry(fixture.top))
         let picker = try #require(fixture.places.picker)
         let row = try Self.row(fixture.groupB, picker)
-        fixture.places.notice = .restored(name: "Known", group: "B", isOriginal: true)
+        fixture.places.notice = .restored(name: "Known", group: "B", fallback: nil)
         if byItself { fixture.session.deviceLocked() } else { fixture.session.path = [] }
         #expect(fixture.places.picker == nil)
         #expect(fixture.places.notice == nil)
@@ -272,7 +287,7 @@ extension PlacesModelTests {
         }
         fixture.places.restore(.entry(nameless.uuid))
         let untitled = String(localized: "Untitled")
-        #expect(fixture.places.notice == .restored(name: untitled, group: untitled, isOriginal: false))
+        #expect(fixture.places.notice == .restored(name: untitled, group: untitled, fallback: .missing))
     }
 
     // MARK: Top group
@@ -326,18 +341,41 @@ extension PlacesModelTests {
         #expect(added.field("Title")?.value.text == "Typed")
     }
 
-    @Test("An entry deleted while it was edited: restored, then the edit is applied")
-    func restoreFromEditor() async throws {
+    @Test("An entry deleted while it was edited: restored, the edit applied, and where it went is said (review of #298)",
+          arguments: [false, true])
+    func restoreFromEditor(groupIsGone: Bool) async throws {
         let fixture = try await Self.fixture()
-        let editor = EntryEditorModel(draft: try #require(fixture.unlock.entryDraft(fixture.inA)), unlock: fixture.unlock)
+        let editor = try #require(fixture.session.entryEditor(fixture.inA))
         editor.draft.title.text = "Edited"
         var database = try #require(fixture.unlock.database)
         try database.deleteEntry(fixture.inA, recycleBinName: "Bin", now: KDBXTimestamp(.now))
+        if groupIsGone { database.root.groups.removeAll { $0.uuid == fixture.groupA } }
         fixture.unlock.commit(database)
         #expect(!editor.save())
         #expect(editor.notice == .inRecycleBin)
         #expect(editor.leaveRecycleBin())
-        #expect(fixture.parent(.entry(fixture.inA)) == fixture.groupA)
+        #expect(fixture.parent(.entry(fixture.inA)) == (groupIsGone ? fixture.root : fixture.groupA))
         #expect(fixture.unlock.database?.entry(fixture.inA)?.field("Title")?.value.text == "Edited")
+        #expect(fixture.places.notice
+            == .restored(name: "In A", group: groupIsGone ? "Root" : "A", fallback: groupIsGone ? .missing : nil))
+    }
+
+    @Test("The entry changed too while it was in the bin: the editor says that first, then where the entry went")
+    func restoreFromStaleEditor() async throws {
+        let fixture = try await Self.fixture()
+        let editor = try #require(fixture.session.entryEditor(fixture.inA))
+        editor.draft.title.text = "Edited"
+        var database = try #require(fixture.unlock.database)
+        var other = try #require(database.entry(fixture.inA))
+        other.fields[0].value = .plain("Elsewhere")
+        try database.update(other, now: KDBXTimestamp(.now))
+        try database.deleteEntry(fixture.inA, recycleBinName: "Bin", now: KDBXTimestamp(.now))
+        fixture.unlock.commit(database)
+        #expect(!editor.save())
+        #expect(!editor.leaveRecycleBin())
+        #expect(editor.notice == .changedElsewhere)
+        #expect(fixture.places.notice == nil, "one alert at a time")
+        editor.notice = nil
+        #expect(fixture.places.notice == .restored(name: "Elsewhere", group: "A", fallback: nil))
     }
 }

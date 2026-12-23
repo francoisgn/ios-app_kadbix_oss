@@ -2131,6 +2131,16 @@
         }
       }
     },
+    "Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        }
+      }
+    },
     "Top group": {
       "localizations": {
         "fr": {
@@ -2421,22 +2431,42 @@
         }
       }
     },
-    "“%@” is back in its original group, “%@”.": {
+    "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » se trouve de nouveau dans son groupe d’origine, « %@ »."
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant est dans la corbeille."
           }
         }
       }
     },
-    "“%@” is now in the top group, “%@”: its original group is not known, no longer exists or is in the recycle bin.": {
+    "“%@” is now in the top group, “%@”: the group it was in before is not known or no longer exists.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : son groupe d’origine n’est pas connu, n’existe plus ou se trouve dans la corbeille."
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant n’est pas connu ou n’existe plus."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before shares its identifier with another group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant partage son identifiant avec un autre groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in “%@”.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans « %@ »."
           }
         }
       }

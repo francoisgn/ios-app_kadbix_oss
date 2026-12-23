@@ -26,6 +26,9 @@ struct EditorChrome: ViewModifier {
     /// The notice the alert shows, kept while the alert goes away: its title does not change under the user's eyes
     /// when `notice` is cleared (review of #211).
     @State private var shown: EditorNotice?
+    /// The way out was chosen; it starts once the alert is gone. Started from the alert's button, a new notice would be taken
+    /// for the one just read, cleared with it and never shown (review of #298).
+    @State private var recovering = false
 
     func body(content: Content) -> some View {
         content
@@ -58,7 +61,7 @@ struct EditorChrome: ViewModifier {
                 if presented == .inRecycleBin, let recovery {
                     Button(recovery.title) {
                         notice = nil
-                        if recovery.action() { close() }
+                        recovering = true
                     }
                     Button("Keep Editing", role: .cancel) { notice = nil }
                 } else {
@@ -69,6 +72,13 @@ struct EditorChrome: ViewModifier {
                 }
             } message: { presented in
                 Text(Self.message(presented))
+            }
+            .task(id: recovering) {
+                guard recovering, let recovery else { return }
+                await AlertsOnScreen.gone()
+                guard !Task.isCancelled else { return }
+                recovering = false
+                if recovery.action() { close() }
             }
     }
 

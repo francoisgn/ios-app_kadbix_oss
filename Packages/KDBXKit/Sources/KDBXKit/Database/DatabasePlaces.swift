@@ -34,7 +34,9 @@ public struct MoveDestination: Identifiable, Equatable, Sendable {
 
     /// Its position in the list: a file may repeat a UUID.
     public let id: Int
+    /// The group's UUID.
     public let group: UUID
+    /// The group's name, as stored; it can be empty.
     public let name: String
     /// How many groups are above it; 0 for the top group.
     public let depth: Int
@@ -66,7 +68,13 @@ extension Database {
 
     /// Whether the object is inside the recycle bin, so that it can be restored. The bin itself is not.
     public func canRestore(_ object: DatabaseObject) -> Bool {
-        parent(of: object).map { isInRecycleBin(group: $0) } ?? false
+        let index = TreeIndex(root)
+        let parent: [Int]? = switch object {
+        case .entry(let uuid): index.entryLocation(uuid)?.group
+        case .group(let uuid): index.groupPath(uuid).flatMap { $0.isEmpty ? nil : $0.dropLast() }
+        }
+        guard let parent, let bin = binUUID(index), let binPath = index.groupPath(bin) else { return false }
+        return parent.starts(with: binPath)
     }
 
     /// Throws what keeps the object where it is, whatever the destination: it is not in the tree, it is the root, or it is
@@ -80,6 +88,15 @@ extension Database {
             if uuid == root.uuid { throw .rootGroup }
             if uuid == recycleBinGroup { throw .recycleBin }
         }
+    }
+
+    /// What keeps the group from taking an object, moved or restored; nil: nothing. The one rule for both.
+    public func destinationProblem(_ uuid: UUID?) -> DestinationProblem? {
+        guard let uuid else { return .missing }
+        // First: the index skips what is below the second group with one UUID, and would call it missing.
+        if uneditableUUIDs.contains(uuid) { return .repeatedUUID }
+        guard group(uuid) != nil else { return .missing }
+        return isInRecycleBin(group: uuid) ? .inRecycleBin : nil
     }
 
     /// Every group as a place for `object` (nil: a new entry), in document order, the root first; the recycle bin and what
@@ -127,20 +144,26 @@ extension Database {
         return true
     }
 
-    /// Restores the object from the recycle bin (`restoreEntry`, `restoreGroup`). Returns where it went.
+    /// Restores the object from the recycle bin (`restoreEntry`, `restoreGroup`). Returns where it went. A previous parent whose
+    /// UUID repeats is no place to restore to, as it is none to move to: the root then, by a move. Refused (`uuidInUse`) when
+    /// the root's own UUID repeats.
     @discardableResult
     public mutating func restore(_ object: DatabaseObject, now: KDBXTimestamp) throws(DatabaseEditError) -> RestoredPlace {
-        let previous: UUID?
-        switch object {
-        case .entry(let uuid):
-            previous = entry(uuid)?.previousParentGroup
-            try restoreEntry(uuid, now: now)
-        case .group(let uuid):
-            previous = group(uuid)?.previousParentGroup
-            try restoreGroup(uuid, now: now)
+        let previous: UUID? = switch object {
+        case .entry(let uuid): entry(uuid)?.previousParentGroup
+        case .group(let uuid): group(uuid)?.previousParentGroup
         }
-        let place = parent(of: object) ?? root.uuid
-        return RestoredPlace(group: place, isPrevious: place == previous)
+        let problem = destinationProblem(previous)
+        if canRestore(object), problem != nil, destinationProblem(root.uuid) != nil { throw .uuidInUse(root.uuid) }
+        if canRestore(object), problem == .repeatedUUID {
+            try move(object, to: root.uuid, now: now)
+        } else {
+            switch object {
+            case .entry(let uuid): try restoreEntry(uuid, now: now)
+            case .group(let uuid): try restoreGroup(uuid, now: now)
+            }
+        }
+        return RestoredPlace(group: parent(of: object) ?? root.uuid, fallback: problem)
     }
 }
 
@@ -153,10 +176,21 @@ private struct PendingDestination {
     let isInside: Bool
 }
 
+/// Why a group cannot take an object, whichever object it is.
+public enum DestinationProblem: Equatable, Sendable {
+    /// No group with this UUID in the tree, or none is named.
+    case missing
+    /// It is the recycle bin or inside it.
+    case inRecycleBin
+    /// More than one group has its UUID, or a group above it does: the object could land in another one, and could then not be
+    /// told apart by an editor (`uneditableUUIDs`).
+    case repeatedUUID
+}
+
 /// Where a restored object went.
 public struct RestoredPlace: Equatable, Sendable {
+    /// The UUID of the group that now holds it.
     public let group: UUID
-    /// The group it was deleted from (`PreviousParentGroup`); false: that one is not known, gone or in the bin, and the
-    /// object is in the root (`Database.restoreEntry`).
-    public let isPrevious: Bool
+    /// Nil: the group is the object's `PreviousParentGroup`. Otherwise it is the root, and this is what was wrong with the other.
+    public let fallback: DestinationProblem?
 }

@@ -38,7 +38,7 @@ struct GroupEditorView: View {
                 Text("Separate tags with commas.")
             }
         }
-        .navigationTitle(model.isTopGroup ? "Top group" : "Edit Group")
+        .navigationTitle(model.isTopGroup ? "Top Group" : "Edit Group")
         #if os(iOS)
         // The French titles do not fit as large ones at the largest text sizes.
         .navigationBarTitleDisplayMode(.inline)

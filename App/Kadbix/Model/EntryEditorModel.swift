@@ -52,9 +52,15 @@ final class EntryEditorModel: UnfinishedEdit {
     }
 
     /// Why the last Done did not save; nil once read.
-    var notice: EditorNotice?
+    var notice: EditorNotice? {
+        didSet { sayPlace() }
+    }
     /// "Choose Another Group…", while its picker is up.
     var groupPicker: GroupPickerModel?
+    /// Says where "Restore the Entry" put it, on the vault's screens: the editor closes. From the session.
+    @ObservationIgnored var tell: @MainActor (PlaceNotice) -> Void = { _ in }
+    /// Where "Restore the Entry" put it, until it is said.
+    @ObservationIgnored private var restored: PlaceNotice?
     let unlock: UnlockModel
 
     init(draft: EntryDraft, unlock: UnlockModel) {
@@ -195,23 +201,34 @@ final class EntryEditorModel: UnfinishedEdit {
     /// The way out of `.inRecycleBin`: an entry is restored, then Done is done again; for a new entry the user picks another
     /// group. Returns true when the editor closes.
     func leaveRecycleBin(now: Date = .now) -> Bool {
+        // Answered: a notice from here on is a new one.
+        notice = nil
         switch draft.target {
         case .existing(let uuid):
             do throws(PlaceRefusal) {
-                try unlock.restore(.entry(uuid), now: now)
+                restored = try PlaceNotice(restoring: .entry(uuid), in: unlock, now: now)
             } catch {
                 notice = error == .gone ? .gone : .notSaved
                 return false
             }
+            defer { sayPlace() }
             return save(now: now)
         case .new:
             groupPicker = GroupPickerModel(name: nil, object: nil, unlock: unlock) { [weak self] group throws(PlaceRefusal) in
-                guard let self, unlock.database?.group(group.group) != nil else { throw .destinationGone }
+                guard let self, let database = unlock.database else { throw .gone }
                 guard !unlock.isSaving else { throw .saving }
+                if let problem = database.destinationProblem(group.group) { throw PlaceRefusal(problem) }
                 draft.setGroup(group.group)
             }
             return false
         }
+    }
+
+    /// After the editor's own notice, never with it: one alert at a time.
+    private func sayPlace() {
+        guard notice == nil, let place = restored else { return }
+        restored = nil
+        tell(place)
     }
 
     static func tagsText(_ tags: [String]) -> String {

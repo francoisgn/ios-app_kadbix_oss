@@ -5,9 +5,18 @@ import Observation
 
 /// What the user is told after a restore, or when a move or a restore did not happen (#213).
 enum PlaceNotice: Equatable, Sendable {
-    /// Restored: the item's name and its group's. `isOriginal`: the group it was deleted from; otherwise the top group.
-    case restored(name: String, group: String, isOriginal: Bool)
+    /// Restored: the item's name and its group's. `fallback`: why that is the top group and not the group the file names
+    /// (`RestoredPlace`); nil: it is that group.
+    case restored(name: String, group: String, fallback: DestinationProblem?)
     case refused(PlaceRefusal)
+
+    /// Restores the object in the open vault, and says where it went: whatever screen asks, the place is told.
+    @MainActor
+    init(restoring object: DatabaseObject, in unlock: UnlockModel, now: Date = .now) throws(PlaceRefusal) {
+        let name = unlock.name(of: object)
+        let place = try unlock.restore(object, now: now)
+        self = .restored(name: name, group: unlock.name(of: .group(place.group)), fallback: place.fallback)
+    }
 }
 
 /// Restore and Move of the open vault's screens (#213): the group picker while it is up, and what to say. The session holds
@@ -41,10 +50,8 @@ final class PlacesModel {
 
     /// "Restore". The place is always said: it may not be the one the user expects.
     func restore(_ object: DatabaseObject) {
-        let name = unlock.name(of: object)
         do throws(PlaceRefusal) {
-            let place = try unlock.restore(object)
-            notice = .restored(name: name, group: unlock.name(of: .group(place.group)), isOriginal: place.isPrevious)
+            notice = try PlaceNotice(restoring: object, in: unlock)
         } catch {
             notice = .refused(error)
         }

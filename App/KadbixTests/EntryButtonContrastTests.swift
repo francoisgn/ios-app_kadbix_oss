@@ -108,6 +108,15 @@ struct EntryButtonContrastTests {
                  "Edit Top Group, in the list's header: the card style (#213)"),
             Rule(#"func groupMenu\([\s\S]*?Button\("New Entry""#, 1, "New Entry: a context-menu item"),
             Rule(#"func groupMenu\([\s\S]*?Button\("Edit Group""#, 1, "Edit Group: a context-menu item")
+        ]),
+        ("GroupPickerView.swift", [
+            Rule(#"label: \{\s*name\(destination\)\s*\}\s*(//[^\n]*\n\s*)*\.foregroundStyle\(model\.isSaving \? \.secondary : \.primary\)"#,
+                 1, "a group's row: the label colour, dimmed during a save"),
+            Rule(#"ToolbarItem\(placement: \.cancellationAction\) \{\s*Button\("Cancel"\)"#, 1, "Cancel: a toolbar button"),
+            Rule(#"\) \{ refusal in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the refusal's alert"),
+            Rule(#"\) \{ _ in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the notice's alert"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Restore""#, 1, "Restore: a menu and swipe item only"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Move…""#, 1, "Move: a menu and swipe item only")
         ])
     ]
 

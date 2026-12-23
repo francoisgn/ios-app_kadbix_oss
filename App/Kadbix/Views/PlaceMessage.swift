@@ -13,10 +13,15 @@ enum PlaceMessage {
 
     static func text(_ notice: PlaceNotice) -> LocalizedStringResource {
         switch notice {
-        case .restored(let name, let group, true):
-            "“\(name)” is back in its original group, “\(group)”."
-        case .restored(let name, let group, false):
-            "“\(name)” is now in the top group, “\(group)”: its original group is not known, no longer exists or is in the recycle bin."
+        // Not "its original group": an item restored out of a deleted group goes where it was before that one.
+        case .restored(let name, let group, nil):
+            "“\(name)” is now in “\(group)”."
+        case .restored(let name, let group, .missing?):
+            "“\(name)” is now in the top group, “\(group)”: the group it was in before is not known or no longer exists."
+        case .restored(let name, let group, .inRecycleBin?):
+            "“\(name)” is now in the top group, “\(group)”: the group it was in before is in the recycle bin."
+        case .restored(let name, let group, .repeatedUUID?):
+            "“\(name)” is now in the top group, “\(group)”: the group it was in before shares its identifier with another group."
         case .refused(let refusal):
             reason(refusal)
         }

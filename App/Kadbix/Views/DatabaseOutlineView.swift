@@ -21,6 +21,8 @@ struct DatabaseOutlineView: View {
     var isEditable: (UUID) -> Bool = { _ in true }
 
     var body: some View {
+        // Once per render: it looks for the bin in the whole tree (0.9 ms for 5 000 entries on a Mac).
+        let actions = actions
         List {
             if let unsaved { UnsavedChangesSection(changes: unsaved) }
             // The vault's own recycle bin gets a section of its own: a small gap sets it apart from the list (owner
