@@ -92,7 +92,7 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 | Part | Role |
 |---|---|
 | SwiftUI app | unlock, browse, edit (in memory until saving lands, [#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), settings; search in review ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); uses `KDBXKit` and the storage layer |
-| AutoFill extension | planned: will fill passwords and one-time codes (M4), then passkeys (M6, LOT-050), from the same storage and engine code; today it cancels every request |
+| AutoFill extension | planned: will fill passwords and one-time codes (M4), then passkeys (M6, LOT-050), from the same storage and engine code; until then a placeholder, built but left out of the app |
 | Storage layer | reads the vault through the Files app providers (bookmarks, security-scoped access, file coordination); the coordinated write and the backup folder exist, no screen calls them yet ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)); planned: merging conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) |
 | `KDBXKit` (Swift package) | format, crypto and model; implements the official specs, uses Apple frameworks on device |
 
