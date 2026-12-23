@@ -21,7 +21,8 @@ struct SaveLockTests {
         model.lock()
         #expect(model.phase == .locked)
         #expect(model.database == nil && model.saving == nil)
-        #expect(!model.isSaving && !model.canStopSaving)
+        #expect(!model.isSaving)
+        #expect(model.canStopSaving, "from the unlock screen (review of #287)")
         held.end(.success(SaveStateTests.landed))
         #expect(await save.value == .saved(SaveStateTests.file))
         #expect(model.phase == .locked)
@@ -38,7 +39,8 @@ struct SaveLockTests {
         model.lock()
         held.end(.failure(.replace(.noSpace)))
         #expect(await save.value == .failed(.replace(.noSpace)))
-        #expect(model.saveFailure == .init(problem: .write(.replace(.noSpace)), vault: Self.fileName, lockedMeanwhile: true))
+        #expect(model.saveFailure == .init(
+            problem: .write(.replace(.noSpace)), vault: Self.fileName, row: SaveStateTests.row, lockedMeanwhile: true))
         #expect(!model.hasUnsavedChanges)
     }
 
@@ -54,7 +56,8 @@ struct SaveLockTests {
         held.end(.failure(.replace(.noSpace)))
         _ = await save.value
         model.lock()
-        #expect(model.saveFailure == .init(problem: .write(.replace(.noSpace)), vault: Self.fileName, lockedMeanwhile: true))
+        #expect(model.saveFailure == .init(
+            problem: .write(.replace(.noSpace)), vault: Self.fileName, row: SaveStateTests.row, lockedMeanwhile: true))
     }
 
     @Test("Unlocked again while its save still runs: the open waits for it, so it reads what was saved; Lock ends the wait")
@@ -99,7 +102,8 @@ struct SaveLockTests {
         if moment == .expiryThenLock { model.lock() }
         #expect(await save.value == .timeUp)
         #expect(model.saveFailure == .init(
-            problem: .timeUp, vault: moment == .expiryOnly ? title : Self.fileName, lockedMeanwhile: moment != .expiryOnly))
+            problem: .timeUp, vault: moment == .expiryOnly ? title : Self.fileName, row: SaveStateTests.row,
+            lockedMeanwhile: moment != .expiryOnly))
         #expect(model.hasUnsavedChanges == (moment == .expiryOnly))
         #expect(model.lateSave == nil)
     }
