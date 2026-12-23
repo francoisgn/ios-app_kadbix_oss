@@ -65,23 +65,32 @@ final class UnlockModel {
     var fileChangedElsewhere = false
     /// Presents the open vault's file while the app is not in the background; the save hands it to `CoordinatedVaultFile`.
     @ObservationIgnored private(set) var presenter: VaultPresenter?
-    @ObservationIgnored private var isInBackground = false
+    @ObservationIgnored private(set) var isInBackground = false
     /// Edits applied to `database` and not in the file yet. They are lost when the vault locks, and the screens say so.
     var hasUnsavedChanges = false
     // Saving (`UnlockModel+Save.swift`, the only other file that sets these and the ones above).
     /// The open vault is being saved: it cannot be edited until the save ends.
     var isSaving = false
-    /// The save under way has not started to replace the file: `stopSaving()` still ends the wait.
-    var canStopSaving = false
-    /// Why the last save did not land; nil once read.
-    var saveFailure: SaveFailure?
+    /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
+    var unreadFailures: [UnreadFailure] = []
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
     var lateSave: LateSave?
-    @ObservationIgnored var saveControl: SaveControl?
+    /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
+    @ObservationIgnored var journal: SaveJournal?
+    /// The row recorded when the app left the screen; nil once it is back, or once a save has the record.
+    @ObservationIgnored var leavingRow: VaultRecord.ID?
+    /// The last save of the open vault left its file in a state that is not known, or damaged: what is recorded then.
+    @ObservationIgnored var fileInDoubt: SaveJournal.Ending?
+    /// Why the open vault's changes are not saved, as the user has read it: a save on leaving the app does not say it again.
+    @ObservationIgnored var heardEndings: Set<SaveJournal.Ending> = []
+    /// The editor on screen, if any: a lock drops what was typed there.
+    @ObservationIgnored weak var editing: (any UnfinishedEdit)?
+    /// The vault locked by itself while an editor held changes that were not confirmed: said until it opens again.
+    var draftLost = false
     /// The saves under way. One can outlive a lock: an unlock of its vault waits for it.
-    @ObservationIgnored var saves: [RunningSave] = []
+    var saves: [RunningSave] = []
     /// The row of the vault on screen, from the session; nil: a new file.
     @ObservationIgnored var rowOnScreen: (@MainActor () -> VaultRecord.ID?)?
     /// Where the open vault's file is now (the session resolves the row's bookmark again); nil: not known.
@@ -135,7 +144,10 @@ final class UnlockModel {
         heldRememberedKeyFile = nil
         biometryKind = nil
         biometricNotice = nil
-        lateSave = runningSave(of: url) == nil ? nil : .saving
+        draftLost = false
+        // Landed and not said yet, in this launch or an earlier one.
+        let landed = rowOnScreen?().flatMap { journal?.ending(of: $0) } == .saved
+        lateSave = runningSave(of: url) != nil ? .saving : landed ? .saved : nil
         phase = .locked
     }
 
@@ -222,6 +234,8 @@ final class UnlockModel {
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
                 lateSave = nil
+                forgetLanding()
+                draftLost = false
                 mayHaveMoved = true
                 opens += 1
                 present(url)
@@ -246,10 +260,10 @@ final class UnlockModel {
         if isSaving { lateSave = .saving }
         forgetSave()
         nextSaveWouldFail = false
-        if saveFailure?.lockedMeanwhile == false, let fileURL {
-            saveFailure?.lockedMeanwhile = true
-            saveFailure?.vault = Self.fileName(fileURL)
-        }
+        fileInDoubt = nil
+        heardEndings = []
+        editing = nil
+        if let fileURL { editsAreGone(from: fileURL) }
         database = nil
         saving = nil
         stopPresenting()
@@ -291,46 +305,17 @@ final class UnlockModel {
     /// `becameActive` is not heard: the next save compares the content.
     func enteredBackground() {
         isInBackground = true
+        recordLeaving()
         presenter?.stop()
     }
 
     func becameActive() {
         isInBackground = false
+        recordReturn()
         presenter?.start()
     }
 
     // MARK: Edits (LOT-040 part 2)
-
-    /// Whether the object with this UUID can be edited: the vault is open, the UUID names one object of its kind, and no
-    /// group above it has a repeated UUID. Nothing is while the vault is being saved.
-    func isEditable(_ id: UUID) -> Bool {
-        !isSaving && hasOwnIdentifier(id)
-    }
-
-    /// `isEditable` whatever the save does: what a screen explains when it is false.
-    func hasOwnIdentifier(_ id: UUID) -> Bool {
-        database != nil && !uneditableUUIDs.contains(id)
-    }
-
-    /// A draft of an entry of the open vault; nil when locked, when the entry is not there ("Entry Not Available"),
-    /// or when it is not editable (`isEditable`).
-    func entryDraft(_ id: UUID) -> EntryDraft? {
-        guard isEditable(id) else { return nil }
-        return database.flatMap { EntryDraft(editing: id, in: $0) }
-    }
-
-    /// A blank draft of a new entry in the group `parent` (EntryDraft: default user name, the vault's protection); nil
-    /// when the group is not editable (the entry could land in another group with that UUID, or nowhere).
-    func newEntryDraft(in parent: UUID) -> EntryDraft? {
-        guard isEditable(parent) else { return nil }
-        return database.map { EntryDraft(newEntryIn: parent, of: $0) }
-    }
-
-    /// A group of the open vault, as stored, for its editor; nil when it is not editable.
-    func group(_ id: UUID) -> Group? {
-        guard isEditable(id) else { return nil }
-        return database?.group(id)
-    }
 
     /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
     /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote: never

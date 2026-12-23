@@ -8,6 +8,11 @@ struct UnlockView: View {
     let chooseKeyFile: () -> Void
     /// Reads the password behind Face ID / Touch ID (shown when the vault has biometric unlock).
     var unlockWithBiometrics: () -> Void = {}
+    @Environment(\.scenePhase) private var scenePhase
+    /// The save of the locked vault takes long: "Stop Saving" shows, or a provider that does not answer would keep the vault
+    /// closed. A stop loses the changes here, so it comes later than in the open vault: not for a slow key derivation, but
+    /// after the time in which a provider is said not to answer.
+    @State private var takesLong = false
     @FocusState private var passwordFocused: Bool
 
     var body: some View {
@@ -51,9 +56,30 @@ struct UnlockView: View {
                 // The vault locked while it was being saved; a save that did not land is an alert (SaveFailureAlert).
                 Section {
                     switch save {
-                    case .saving: Text("Your changes are still being saved.").font(.footnote)
+                    case .saving:
+                        Text("Your changes are still being saved.").font(.footnote)
+                        if takesLong {
+                            // Plain text colour: the yellow tint is never text on a light background (brand.colors).
+                            Button("Stop Saving", action: model.stopSaving).foregroundStyle(.primary)
+                                .disabled(!model.canStopSaving)
+                        }
                     case .saved: Text("Your changes were saved.").font(.footnote)
                     }
+                } footer: {
+                    if save == .saving && takesLong {
+                        Text("If you stop, these changes are lost: the vault is locked.")
+                    }
+                }
+                .takesLong(save == .saving, after: VaultProbe.timeout, $takesLong)
+                // Said once somebody can read it: not behind the cover.
+                .onChange(of: scenePhase == .active && save == .saved, initial: true) { _, isRead in
+                    if isRead { model.lateSaveShown() }
+                }
+            }
+            if model.draftLost {
+                Section {
+                    Text("An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.")
+                        .font(.footnote)
                 }
             }
             Section {

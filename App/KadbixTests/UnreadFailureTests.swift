@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+import Testing
+@testable import Kadbix
+
+/// #254, #286: a failure that nobody has read is said, whatever other saves do meanwhile (review round 1 of #287).
+@MainActor
+@Suite("Unread failures", .timeLimit(.minutes(2)))
+struct UnreadFailureTests {
+    typealias Setup = AutoLockSaveTests.Setup
+
+    /// "Family" locked by itself and its save failed while the app was away; "Work" is open with an edit.
+    static func familyFailedWorkOpen(_ setup: Setup) async throws -> VaultRecord.ID {
+        let family = try #require(setup.session.row)
+        setup.session.deviceLocked()
+        let save = try #require(setup.session.lockSave)
+        await setup.held.started()
+        setup.session.picked(try setup.sandbox.file("Work.kdbx"))
+        await VaultSessionTests.unlockAndWait(setup.session)
+        // Edited once away: leaving would start a save of its own (`LeavingSaveTests`).
+        setup.session.scenePhaseChanged(.background)
+        try SaveStateTests.edit(setup.unlock, "Edited too")
+        setup.held.end(.failure(.replace(.noSpace)))
+        _ = await save.value
+        #expect(setup.unlock.saveFailure?.vault == "Family")
+        return family
+    }
+
+    enum Next: CaseIterable { case lockLands, lockFails, manualLands, manualFails, manualStops }
+
+    @Test("Another vault's save, by the lock or by the user, whatever its end: the first failure is still said, then the second",
+          arguments: Next.allCases)
+    func anotherVault(next: Next) async throws {
+        let setup = try await Setup()
+        let family = try await Self.familyFailedWorkOpen(setup)
+        let work = try #require(setup.session.row)
+        let save: Task<UnlockModel.SaveOutcome, Never>
+        switch next {
+        case .lockLands, .lockFails:
+            setup.session.deviceLocked()
+            save = try #require(setup.session.lockSave)
+        default:
+            save = Task { await setup.session.save() }
+        }
+        await setup.held.started(2)
+        #expect(setup.unlock.saveFailure?.row == family, "while the second save runs")
+        switch next {
+        case .lockLands, .manualLands: setup.held.end(.success(SaveStateTests.landed))
+        case .lockFails, .manualFails: setup.held.end(.failure(.replace(.notPermitted)))
+        case .manualStops: setup.unlock.stopSaving()
+        }
+        _ = await save.value
+        setup.session.scenePhaseChanged(.active)
+        #expect(setup.unlock.saveFailure?.row == family)
+        let journal = try #require(setup.unlock.journal)
+        #expect(journal.ending(of: family) == .noSpace)
+        setup.unlock.saveFailureRead(try #require(setup.unlock.unread).id)
+        #expect(journal.ending(of: family) == nil)
+        if next == .lockFails || next == .manualFails {
+            #expect(setup.unlock.saveFailure?.row == work)
+            #expect(journal.ending(of: work) == .notPermitted, "not read yet")
+        } else {
+            #expect(setup.unlock.saveFailure == nil)
+        }
+    }
+
+    @Test("The same vault opened again and saved: the changes lost before are still said, at the next launch too")
+    func sameVaultOpenedAgain() async throws {
+        let setup = try await Setup()
+        setup.held.end(.failure(.replace(.noSpace)))
+        setup.session.deviceLocked()
+        _ = await setup.session.lockSave?.value
+        await VaultSessionTests.unlockAndWait(setup.session)
+        try SaveStateTests.edit(setup.unlock, "Other changes")
+        setup.held.end(.success(SaveStateTests.landed))
+        await setup.session.save()
+        #expect(!setup.unlock.hasUnsavedChanges)
+        #expect(setup.unlock.saveFailure?.problem == .write(.replace(.noSpace)))
+        #expect(setup.recorded == .noSpace)
+        setup.unlock.saveFailureRead(try #require(setup.unlock.unread).id)
+        #expect(setup.recorded == nil)
+    }
+
+    @Test("The same changes tried again: nothing is said during the try; saved, the failure is no longer true; stopped, it is")
+    func sameChangesTriedAgain() async throws {
+        for lands in [true, false] {
+            let setup = try await Setup()
+            setup.held.end(.failure(.replace(.noSpace)))
+            await setup.session.save()
+            setup.session.deviceLocked()
+            await setup.held.started(2)
+            #expect(setup.unlock.saveFailure == nil, "the changes are not lost yet")
+            if lands { setup.held.end(.success(SaveStateTests.landed)) } else { setup.unlock.stopSaving() }
+            _ = await setup.session.lockSave?.value
+            #expect(setup.unlock.saveFailure?.problem == (lands ? nil : .write(.replace(.noSpace))))
+            #expect(setup.unlock.saveFailure?.lockedMeanwhile == (lands ? nil : true))
+            #expect(setup.recorded == (lands ? .saved : .noSpace))
+        }
+    }
+
+    @Test("Several vaults left by an earlier launch: each one is said, the latest first, without waiting for another return")
+    func leftovers() async throws {
+        let setup = try await Setup()
+        let row = try #require(setup.session.row)
+        let other = try setup.session.vaults.recordOpened(setup.sandbox.file("Work.kdbx"))
+        let journal = SaveJournal(folder: setup.journalFolder)
+        journal.write(.timeUp, for: other, at: Date(timeIntervalSinceReferenceDate: 1))
+        journal.write(.underway, for: row, at: Date(timeIntervalSinceReferenceDate: 2))
+        let next = SaveLaunchTests.relaunch(setup)
+        next.scenePhaseChanged(.active)
+        for (vault, problem) in [("Family", UnlockModel.SaveProblem.interrupted), ("Work", .timeUp)] {
+            #expect(next.unlock.saveFailure?.vault == vault)
+            #expect(next.unlock.saveFailure?.problem == problem)
+            next.unlock.saveFailureRead(try #require(next.unlock.unread).id)
+        }
+        #expect(next.unlock.saveFailure == nil)
+        #expect(SaveLaunchTests.relaunch(setup).unlock.saveFailure == nil)
+    }
+
+    @Test("At launch, the record of a row that is gone leaves the disk")
+    func sweptAtLaunch() async throws {
+        let setup = try await Setup()
+        let gone = UUID()
+        SaveJournal(folder: setup.journalFolder).write(.underway, for: gone)
+        let next = SaveLaunchTests.relaunch(setup)
+        #expect(next.unlock.saveFailure == nil)
+        #expect(SaveJournal(folder: setup.journalFolder).ending(of: gone) == nil)
+    }
+}
+
+extension UnlockModel {
+    /// The alert on screen was read.
+    func saveFailureShown() {
+        if let unread { saveFailureRead(unread.id) }
+    }
+}

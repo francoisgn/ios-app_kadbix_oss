@@ -81,6 +81,16 @@
         }
       }
     },
+    "An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée ou un groupe était en cours de modification quand le coffre s’est verrouillé. Ce que vous n’aviez pas validé avec OK n’a pas été gardé."
+          }
+        }
+      }
+    },
     "An expired entry stays in the vault; it is only marked as expired.": {
       "localizations": {
         "fr": {
@@ -197,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifications enregistrées"
+          }
+        }
+      }
+    },
+    "Changes to “%@” Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications de « %@ » non enregistrées"
           }
         }
       }
@@ -671,6 +691,16 @@
         }
       }
     },
+    "If you stop, these changes are lost: the vault is locked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous arrêtez, ces modifications sont perdues : le coffre est verrouillé."
+          }
+        }
+      }
+    },
     "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": {
       "localizations": {
         "fr": {
@@ -727,6 +757,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kadbix lit le format de ce coffre mais ne l’écrit pas : vos modifications ne restent que jusqu’à son verrouillage."
+          }
+        }
+      }
+    },
+    "Kadbix was closed during the save, so it does not know how it ended. The file should hold your last changes, or the version before them, but Kadbix could not check it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier devrait contenir vos dernières modifications, ou la version d’avant, mais Kadbix n’a pas pu le vérifier."
+          }
+        }
+      }
+    },
+    "Kadbix was closed since: the changes are no longer in memory.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
+    "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé alors qu’il était en arrière-plan, avant l’enregistrement de ces modifications. Le fichier ne les contient pas."
           }
         }
       }
@@ -841,12 +901,12 @@
         }
       }
     },
-    "Lock and discard your changes?": {
+    "Lock and discard your unsaved changes?": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verrouiller et abandonner vos modifications ?"
+            "value": "Verrouiller et abandonner vos modifications non enregistrées ?"
           }
         }
       }
@@ -1501,12 +1561,12 @@
         }
       }
     },
-    "Tap Save to write your changes to the file. They are lost if the vault locks first.": {
+    "Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app or when the vault locks by itself.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Kadbix essaie aussi de les enregistrer quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
           }
         }
       }
@@ -1587,6 +1647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier n’a pas pu être atteint ou écrit (%@). Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file could not be reached or written. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit. Rien n’a été écrit."
           }
         }
       }
@@ -1781,22 +1851,22 @@
         }
       }
     },
-    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand.": {
+    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand. What Kadbix already saved, also when you left the app, stays in the file.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main."
+            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
           }
         }
       }
     },
-    "They are not in the file. To keep them, choose Keep Editing, then Save.": {
+    "They are not in the file. To keep them, choose Keep Editing, then Save. What Kadbix already saved, also when you left the app, stays in the file.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer."
+            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
           }
         }
       }
@@ -2017,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouillage annulé."
+          }
+        }
+      }
+    },
+    "Unlock the vault and look for your last changes. If they are missing, make them again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez le coffre et cherchez vos dernières modifications. Si elles manquent, refaites-les."
           }
         }
       }
@@ -2271,12 +2351,12 @@
         }
       }
     },
-    "Your changes are still here and you can save again. They are lost if the vault locks first.": {
+    "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Elles sont perdues si le coffre se verrouille avant."
+            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Kadbix essaie aussi quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
           }
         }
       }
