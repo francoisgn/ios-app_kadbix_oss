@@ -34,7 +34,8 @@ Do not edit these four languages in Xcode: the next `apply` would write the file
   Spanish always gets the plural (one is a string of its own, and lengths start above two), Chinese and Hindi do
   not need one here, and Arabic, which has six, writes « عدد الأحرف: 20 » ("number of characters: 20"), right for
   every number.
-- **Arabic**: the script isolates each value, so that a user name, a URL or a file name keeps its direction.
+- **Arabic**: the script isolates each value, so that a user name, a URL or a file name keeps its direction; a list of
+  characters such as « (A–Z) » is written between U+2066 and U+2069 in `ar.json`, invisible: keep them.
 
 ## Glossary
 

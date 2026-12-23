@@ -1332,7 +1332,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أرقام (0–9)"
+            "value": "أرقام ⁦(0–9)⁩"
           }
         },
         "es": {
@@ -1774,7 +1774,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "استبعاد الأحرف المتشابهة (0 O o 1 l I |)"
+            "value": "استبعاد الأحرف المتشابهة ⁦(0 O o 1 l I |)⁩"
           }
         },
         "es": {
@@ -2964,7 +2964,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أحرف صغيرة (a–z)"
+            "value": "أحرف صغيرة ⁦(a–z)⁩"
           }
         },
         "es": {
@@ -5106,7 +5106,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "رموز (!@#…)"
+            "value": "رموز ⁦(!@#…)⁩"
           }
         },
         "es": {
@@ -7146,7 +7146,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أحرف كبيرة (A–Z)"
+            "value": "أحرف كبيرة ⁦(A–Z)⁩"
           }
         },
         "es": {
