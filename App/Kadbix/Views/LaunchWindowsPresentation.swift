@@ -6,6 +6,7 @@ import SwiftUI
 /// a window above every sheet. What must be said of a save (`SaveFailureAlert`, #286) comes first.
 struct LaunchWindowsPresentation: ViewModifier {
     let isHeld: Bool
+    @Environment(\.scenePhase) private var scenePhase
     @State private var id = UUID()
     @State private var wasHeld = false
     @State private var current: LaunchWindow?
@@ -13,10 +14,12 @@ struct LaunchWindowsPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             // Ends when My Vaults leaves the screen, so a vault opened meanwhile is never covered.
-            .task(id: isHeld) {
-                guard !isHeld else { return wasHeld = true }
-                // SwiftUI drops a sheet asked for while the alert still goes away.
-                if wasHeld { try? await Task.sleep(for: SaveFailureAlert.pause) }
+            .onChange(of: isHeld) { if isHeld { wasHeld = true } }
+            .task(id: scenePhase == .active && !isHeld) {
+                guard scenePhase == .active, !isHeld else { return }
+                // What an earlier launch left to say is read once the scene is active (`tellSaveCutShort`): it then holds this.
+                // And SwiftUI drops a sheet asked for while an alert still goes away.
+                try? await Task.sleep(for: wasHeld ? SaveFailureAlert.pause : .milliseconds(100))
                 if !Task.isCancelled, current == nil { show() }
             }
             .sheet(
