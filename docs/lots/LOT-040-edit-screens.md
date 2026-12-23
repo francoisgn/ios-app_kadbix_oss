@@ -195,12 +195,29 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   (`moveEntry`, `moveGroup`).
   - The picker lists every group in document order (`Database.moveDestinations`). A group that cannot be chosen is
     shown with its reason: the current one, the moved group, what it holds, a repeated UUID.
-  - The recycle bin and what it holds are not listed: moving there is deleting, which the app does not offer yet.
+  - The recycle bin and what it holds are not listed: moving there is deleting (below).
   - The top group and the recycle bin do not move; a destination that is gone, and a move during a save, are refused.
     Each refusal has its text (`PlaceMessage`); nothing is written.
-- **Where they are** (#213): a row's menu and its swipe; on an entry's screen, visible toolbar buttons (no "…" menu, #193).
+- **Delete** (#299): "Delete" on any entry or group, and "Empty Recycle Bin" on the bin. The engine says what it would do
+  before it does it (`Database.deletion(of:)`: to the bin or for good, how many entries and groups), and does just that
+  (`Database.delete`), through LOT-014's edits.
+  - **To the bin** (the bin is on and does not hold the item yet): done at once, since Restore undoes it, and said, with how
+    much a group took along. A vault without a bin gets one, named in the user's language.
+  - **For good** (the item is in the bin, or the bin is off): asked first, in an alert with how much goes, and with why when
+    the bin is off. An answer is to what was asked: if that changed meanwhile, it is asked again.
+  - **Refused**, with its text, and nothing written: the top group; the bin (it is emptied); a group that holds the bin; an
+    item that is gone; a bin that is empty; anything during a save; an item whose UUID repeats; for good, what holds such an
+    item (a screen shows one object for both, so the user cannot have seen what goes); a delete to a bin whose UUID repeats
+    (the item could not come back).
+  - From the entry's own screen, the list comes back. An editor or a picker on something deleted meanwhile says so and
+    writes nothing.
+- **Where they are** (#213, #299): a row's menu and its swipe; on an entry's screen, visible toolbar buttons for Restore and
+  Move, and Delete Entry at the end of the list (no "…" menu, #193).
   The picker's sheet and the alerts are on the navigation stack, so they show over the list and over an entry.
-- **Edits like the others**: a restore or a move is in memory and marked as not saved, until Save (LOT-041). A lock closes
+- **Nothing of a vault is said once it is locked** (#300): the messages that name an entry or a group go through
+  `PlacesModel.say`, which drops them unless the vault they are about is still open. A message that waits (after an editor's
+  notice, after a question) keeps the number of its open, so it is not said over another vault either.
+- **Edits like the others**: a restore, a move or a delete is in memory and marked as not saved, until Save (LOT-041). A lock closes
   the picker; no draft is lost with it.
 - **Repeated UUIDs** (a file where two groups, or two entries, share a UUID; `Database.uneditableUUIDs`): such a
   group or entry, and every group and entry below such a group, is shown but read-only (no New Entry, no Edit Group,
@@ -328,6 +345,13 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - App: `PlacesModelTests` (from the session to the open vault, refusals, save, lock, a round trip through the file, the
   editor's way out of the bin), `PlaceMessageTests` (words in both languages, names as written).
 
+### Delete, empty the bin (#299), messages after a lock (#300)
+- Engine: `DatabaseDeletionTests` (to the bin, for good, the bin's contents, each with its count; refusals with the model
+  unchanged; repeated UUIDs; what is logged; a tree 4 096 levels deep).
+- App: `DeleteModelTests` (from the session to the open vault: done, asked, asked again, refused, during a save, across a
+  lock; the file read back after Save, a device lock and leaving), `PlacesLockTests`, `PlaceMessageTests`, and
+  `AlertOrderTests` (a second alert shows after the first, on a real window).
+
 ### Part 2 (app, Swift Testing; run on the Mac)
 - `EntryEditorTests`:
   - Done and Cancel enablement; a change set back;
@@ -363,7 +387,6 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 
 ## Pending
 - **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
-- **Deleting** an entry or a group in the app: no screen offers it (seen in #213).
 - **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in
   Unicode normal form (black-box, LOT-015 #24).
 - **New entry defaults KeePass sets**: the icon and auto-type are not set by the draft (the password is decided:

@@ -94,11 +94,13 @@ struct GroupPickerView: View {
     }
 }
 
-/// The group picker's sheet and what is said of a restore or a move, over whichever screen of the vault asked for it.
+/// The group picker's sheet, the question before a delete for good, and what is said of a restore, a move or a delete,
+/// over whichever screen of the vault asked for it.
 struct PlacesPresentation: ViewModifier {
     @Bindable var places: PlacesModel
     /// Kept while the alert goes away: its title does not change under the user's eyes.
     @State private var shown: PlaceNotice?
+    @State private var shownQuestion: DeletionQuestion?
 
     func body(content: Content) -> some View {
         content
@@ -108,45 +110,89 @@ struct PlacesPresentation: ViewModifier {
             .onChange(of: places.notice, initial: true) { if let notice = places.notice { shown = notice } }
             .alert(
                 Text(PlaceMessage.title(places.notice ?? shown ?? .refused(.other))),
-                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.notice = nil } }),
+                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.noticeRead() } }),
                 presenting: places.notice
             ) { _ in
-                Button("OK", role: .cancel) { places.notice = nil }
+                Button("OK", role: .cancel) { places.noticeRead() }
             } message: { notice in
                 // Verbatim: a title or a group's name is not Markdown.
                 Text(verbatim: String(localized: PlaceMessage.text(notice)))
             }
+            .onChange(of: places.question, initial: true) { if let question = places.question { shownQuestion = question } }
+            // Not a confirmation dialog: it crashed at the largest text size (#295). An alert scrolls.
+            .alert(
+                Text((places.question ?? shownQuestion).map(PlaceMessage.title) ?? "Delete for Good?"),
+                isPresented: Binding(get: { places.question != nil }, set: { if !$0 { places.question = nil } }),
+                presenting: places.question
+            ) { question in
+                Button(role: .destructive) { places.deleteForGood(question) } label: { Text(PlaceMessage.action(question)) }
+                Button("Cancel", role: .cancel) { places.question = nil }
+            } message: { question in
+                Text(verbatim: PlaceMessage.text(question))
+            }
     }
 }
 
-/// Restore and Move for one item of the vault.
+/// Restore, Move and Delete for one item of the vault.
 @MainActor
 struct PlaceActions {
     let places: PlacesModel
     let object: DatabaseObject
     /// Inside the recycle bin (`Database.canRestore`).
     let isRestorable: Bool
+    /// The item is the recycle bin, turned off and listed as any group: it is emptied, not deleted.
+    var isBin = false
 
     /// False when the item's identifier is not its own: the screens say why.
     var isOffered: Bool { places.unlock.hasOwnIdentifier(object.uuid) }
     var isSaving: Bool { places.unlock.isSaving }
     func restore() { places.restore(object) }
     func move() { places.startMove(object) }
+    func delete() { places.startDelete(.object(object)) }
 }
 
-/// "Restore" (in the bin only) and "Move…", for a row's menu and its swipe.
+/// "Restore" (in the bin only), "Move…" and "Delete", for a row's menu and its swipe.
 struct PlaceButtons: View {
     let actions: PlaceActions
+    var isSwipe = false
 
     var body: some View {
         if actions.isOffered {
             Group {
+                // The outer edge of a swipe is for deleting, as in Apple Mail; in a menu it comes last.
+                if isSwipe { delete }
                 if actions.isRestorable {
                     Button("Restore", systemImage: KadbixSymbol.restore.name, action: actions.restore)
                 }
                 Button("Move…", systemImage: KadbixSymbol.move.name, action: actions.move)
+                if !isSwipe { delete }
             }
+            .tint(isSwipe ? SwipeTint.action : nil)
             .disabled(actions.isSaving)
         }
+    }
+
+    @ViewBuilder private var delete: some View {
+        if actions.isBin {
+            EmptyBinButton(places: actions.places, isSwipe: isSwipe)
+        } else {
+            // No destructive role in a swipe: the list would take the row away at once, before the question is answered.
+            Button("Delete", systemImage: KadbixSymbol.delete.name, role: isSwipe ? nil : .destructive, action: actions.delete)
+                .tint(isSwipe ? SwipeTint.delete : nil)
+        }
+    }
+}
+
+/// "Empty Recycle Bin", for the bin's menu and its swipe.
+struct EmptyBinButton: View {
+    let places: PlacesModel
+    var isSwipe = false
+
+    var body: some View {
+        Button("Empty Recycle Bin", systemImage: KadbixSymbol.delete.name, role: isSwipe ? nil : .destructive) {
+            places.startDelete(.binContents)
+        }
+        .tint(isSwipe ? SwipeTint.delete : nil)
+        .disabled(places.unlock.isSaving)
     }
 }

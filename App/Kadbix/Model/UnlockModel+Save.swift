@@ -163,7 +163,7 @@ extension UnlockModel {
     }
 
     /// The vault that open number `open` gave is still the open one.
-    private func isOpen(_ open: Int) -> Bool { database != nil && opens == open }
+    func isOpen(_ open: Int) -> Bool { database != nil && opens == open }
 
     private func replaceStarted(_ id: UUID) {
         if let index = saves.firstIndex(where: { $0.id == id }) { saves[index].isReplacing = true }

@@ -2,7 +2,7 @@
 import Foundation
 import KDBXKit
 
-/// Why a move or a restore did not happen (#213); the vault is unchanged. Each one has its words in `PlaceMessage`.
+/// Why a move, a restore or a delete did not happen (#213, #299); the vault is unchanged. Each one has its words in `PlaceMessage`.
 enum PlaceRefusal: Error, Equatable, CaseIterable, Sendable {
     /// The vault is being saved: nothing changes until its file is written and checked.
     case saving
@@ -16,9 +16,16 @@ enum PlaceRefusal: Error, Equatable, CaseIterable, Sendable {
     case alreadyThere
     case topGroup
     case recycleBin
+    /// The recycle bin is in this group, and cannot go into itself.
+    case holdsBin
     case intoItself
     /// Its identifier is not its own: another object could move instead.
     case sharedIdentifier
+    /// It would go for good with an item whose identifier is not its own, which the user cannot have seen for what it is.
+    case holdsShared
+    /// Another group has the recycle bin's identifier.
+    case binShared
+    case binEmpty
     case notInBin
     case other
 
@@ -34,6 +41,19 @@ enum PlaceRefusal: Error, Equatable, CaseIterable, Sendable {
         // Only the root, when a restore has no other place left.
         case .uuidInUse: .destinationShared
         case .zeroUUID, .historyIndex: .other
+        }
+    }
+
+    /// What the engine would not delete.
+    init(_ refusal: DeletionRefusal) {
+        self = switch refusal {
+        case .missing: .gone
+        case .topGroup: .topGroup
+        case .recycleBin: .recycleBin
+        case .holdsRecycleBin: .holdsBin
+        case .repeatedUUID: .sharedIdentifier
+        case .repeatedUUIDInside: .holdsShared
+        case .repeatedBin: .binShared
         }
     }
 
@@ -56,7 +76,7 @@ enum PlaceRefusal: Error, Equatable, CaseIterable, Sendable {
     }
 }
 
-/// Moving and restoring in the open vault, in memory, as every edit (LOT-040): the engine's own operations.
+/// Moving, restoring and deleting in the open vault, in memory, as every edit (LOT-040): the engine's own operations.
 extension UnlockModel {
     /// Why the object cannot move, whatever the destination; nil: it can.
     func moveRefusal(_ object: DatabaseObject) -> PlaceRefusal? {
@@ -99,6 +119,34 @@ extension UnlockModel {
         }
         commit(copy)
         return place
+    }
+
+    /// What deleting the target would do now, and to how much (`Database.deletion`).
+    func deletion(of target: DeletionTarget) throws(PlaceRefusal) -> Deletion {
+        guard let database else { throw .gone }
+        guard !isSaving else { throw .saving }
+        let deletion: Deletion
+        do throws(DeletionRefusal) {
+            deletion = try database.deletion(of: target)
+        } catch {
+            throw PlaceRefusal(error)
+        }
+        if target == .binContents, deletion.entries == 0, deletion.groups == 0 { throw .binEmpty }
+        return deletion
+    }
+
+    /// Deletes the target, in memory: to the recycle bin, or for good. The caller asked first when it is for good.
+    @discardableResult
+    func delete(_ target: DeletionTarget, now: Date = .now) throws(PlaceRefusal) -> Deletion {
+        let deletion = try deletion(of: target)
+        guard var copy = database else { throw .gone }
+        do throws(DeletionRefusal) {
+            try copy.delete(target, recycleBinName: String(localized: "Recycle Bin"), now: KDBXTimestamp(now))
+        } catch {
+            throw PlaceRefusal(error)
+        }
+        commit(copy)
+        return deletion
     }
 
     /// The name of an entry or a group of the open vault, as the screens show it.

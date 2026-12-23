@@ -20,10 +20,19 @@ extension VaultSession {
     func editTopGroup() {
         guard let root = unlock.database?.root.uuid else { return }
         guard unlock.hasOwnIdentifier(root) else {
-            places.notice = .refused(.sharedIdentifier)
+            places.say(.refused(.sharedIdentifier))
             return
         }
         editGroup(root)
+    }
+
+    /// Back to the list from the screen of an entry that was deleted, to the bin too, or that went for good with its group.
+    func leaveDeleted(_ target: DeletionTarget) {
+        let left = path.filter { route in
+            guard case .entry(let id) = route else { return true }
+            return target != .object(.entry(id)) && unlock.database?.firstEntry(id) != nil
+        }
+        if left != path { path = left }
     }
 
     /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
@@ -36,7 +45,8 @@ extension VaultSession {
     func entryEditor(_ id: UUID) -> EntryEditorModel? {
         guard let draft = unlock.entryDraft(id) else { return nil }
         let editor = EntryEditorModel(draft: draft, unlock: unlock)
-        editor.tell = { [weak places] in places?.notice = $0 }
+        // The editor may have to wait before it says it: by then the vault may be locked, or another one open.
+        editor.tell = { [weak places, open = unlock.opens] in places?.say($0, of: open) }
         return editor
     }
 

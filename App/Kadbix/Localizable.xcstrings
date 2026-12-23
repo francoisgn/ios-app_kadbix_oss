@@ -31,6 +31,46 @@
         }
       }
     },
+    "%@ entries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entrées"
+          }
+        }
+      }
+    },
+    "%@ groups": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groupes"
+          }
+        }
+      }
+    },
+    "1 entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entrée"
+          }
+        }
+      }
+    },
+    "1 group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 groupe"
+          }
+        }
+      }
+    },
     "A group cannot go into itself or into a group that it holds.": {
       "localizations": {
         "fr": {
@@ -401,6 +441,46 @@
         }
       }
     },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Delete Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’entrée"
+          }
+        }
+      }
+    },
+    "Delete for Good": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement"
+          }
+        }
+      }
+    },
+    "Delete for Good?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement ?"
+          }
+        }
+      }
+    },
     "Development build": {
       "localizations": {
         "fr": {
@@ -521,12 +601,32 @@
         }
       }
     },
+    "Empty Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffre vide"
+          }
+        }
+      }
+    },
+    "Empty the Recycle Bin?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille ?"
           }
         }
       }
@@ -547,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrée indisponible"
+          }
+        }
+      }
+    },
+    "Everything in it will be deleted for good: %@. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout son contenu sera supprimé définitivement : %@. Cette action est irréversible."
           }
         }
       }
@@ -741,6 +851,16 @@
         }
       }
     },
+    "It holds an item that shares its identifier with another item: Kadbix cannot tell them apart, so it does not delete it for good.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément à l’intérieur a le même identifiant qu’un autre élément : Kadbix ne peut pas les distinguer, donc rien n’est supprimé définitivement."
+          }
+        }
+      }
+    },
     "It is no longer in the vault, or its group is not. Nothing was changed.": {
       "localizations": {
         "fr": {
@@ -917,6 +1037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déplacer « %@ » vers :"
+          }
+        }
+      }
+    },
+    "Moved to the Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placé dans la corbeille"
           }
         }
       }
@@ -1227,6 +1357,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille"
+          }
+        }
+      }
+    },
+    "Recycle bin emptied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille vidée"
           }
         }
       }
@@ -1771,12 +1921,42 @@
         }
       }
     },
-    "The recycle bin cannot be moved.": {
+    "The recycle bin cannot be moved or deleted. You can empty it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La corbeille ne peut pas être déplacée."
+            "value": "La corbeille ne peut être ni déplacée ni supprimée. Vous pouvez la vider."
+          }
+        }
+      }
+    },
+    "The recycle bin is empty.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille est vide."
+          }
+        }
+      }
+    },
+    "The recycle bin of this vault is turned off.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille de ce coffre est désactivée."
+          }
+        }
+      }
+    },
+    "The recycle bin shares its identifier with another group: nothing can be deleted into it or from it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
           }
         }
       }
@@ -1831,12 +2011,12 @@
         }
       }
     },
-    "The top group holds the whole vault: it cannot be moved.": {
+    "The top group holds the whole vault: it cannot be moved or deleted.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le groupe principal contient tout le coffre : il ne peut pas être déplacé."
+            "value": "Le groupe principal contient tout le coffre : il ne peut être ni déplacé ni supprimé."
           }
         }
       }
@@ -1947,6 +2127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce fichier n’est pas un fichier clé valide, ou il est endommagé."
+          }
+        }
+      }
+    },
+    "This group holds the recycle bin: it cannot be deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe contient la corbeille : il ne peut pas être supprimé."
           }
         }
       }
@@ -2431,6 +2621,36 @@
         }
       }
     },
+    "“%@” is an empty group. It will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » est vide. Il sera supprimé définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin with what it holds: %@. You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans la corbeille avec son contenu : %@. Vous pouvez restaurer ce groupe depuis la corbeille."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin. You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans la corbeille. Vous pouvez restaurer cet élément depuis la corbeille."
+          }
+        }
+      }
+    },
     "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
       "localizations": {
         "fr": {
@@ -2467,6 +2687,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "« %@ » se trouve maintenant dans « %@ »."
+          }
+        }
+      }
+    },
+    "“%@” was deleted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » : suppression effectuée"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted for good with what it holds: %@. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » sera supprimé définitivement avec son contenu : %@. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” will be deleted for good, with its history and its attached files. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée « %@ » sera supprimée définitivement, avec son historique et ses fichiers joints. Cette action est irréversible."
           }
         }
       }

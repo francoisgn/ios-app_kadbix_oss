@@ -2,11 +2,12 @@
 import Foundation
 import KDBXKit
 
-/// What is said of a restore and of a move (#213). Names are data: show these texts with `Text(verbatim:)`.
+/// What is said of a restore, of a move and of a delete (#213, #299). Names are data: show these texts with `Text(verbatim:)`.
 enum PlaceMessage {
     static func title(_ notice: PlaceNotice) -> LocalizedStringResource {
         switch notice {
         case .restored: "Restored"
+        case .recycled: "Moved to the Recycle Bin"
         case .refused: "Nothing Was Changed"
         }
     }
@@ -22,22 +23,31 @@ enum PlaceMessage {
             "“\(name)” is now in the top group, “\(group)”: the group it was in before is in the recycle bin."
         case .restored(let name, let group, .repeatedUUID?):
             "“\(name)” is now in the top group, “\(group)”: the group it was in before shares its identifier with another group."
+        case .recycled(let name, 0, 0):
+            "“\(name)” is now in the recycle bin. You can restore it from there."
+        case .recycled(let name, let entries, let groups):
+            """
+            “\(name)” is now in the recycle bin with what it holds: \(count(entries: entries, groups: groups)). \
+            You can restore it from there.
+            """
         case .refused(let refusal):
             reason(refusal)
         }
     }
 
     static func reason(_ refusal: PlaceRefusal) -> LocalizedStringResource {
-        if let text = destinationReason(refusal) { return text }
+        if let text = destinationReason(refusal) ?? deletionReason(refusal) { return text }
         return switch refusal {
         case .saving: "The vault is being saved. Try again once it is done."
         case .gone: "This item is no longer in the vault."
-        case .topGroup: "The top group holds the whole vault: it cannot be moved."
-        case .recycleBin: "The recycle bin cannot be moved."
+        case .topGroup: "The top group holds the whole vault: it cannot be moved or deleted."
+        case .recycleBin: "The recycle bin cannot be moved or deleted. You can empty it."
         case .intoItself: "A group cannot go into itself or into a group that it holds."
         case .sharedIdentifier: "This item, or a group above it, shares its identifier with another item: it cannot be changed here."
         case .notInBin: "This item is not in the recycle bin."
-        case .destinationGone, .destinationInBin, .destinationShared, .alreadyThere, .other: "The change could not be applied."
+        case .destinationGone, .destinationInBin, .destinationShared, .alreadyThere, .holdsBin, .holdsShared, .binShared, .binEmpty,
+             .other:
+            "The change could not be applied."
         }
     }
 
