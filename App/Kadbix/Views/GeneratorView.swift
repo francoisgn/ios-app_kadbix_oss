@@ -181,7 +181,7 @@ struct GeneratorView: View {
             ) { model.lengthSummary($0, spoken: true) }
         } footer: {
             if let length = model.veryStrongLength?.formatted() {
-                Text("Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
+                Text("Levels at ANSSI's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
             }
         }
         Section {

@@ -47,6 +47,31 @@ struct GeneratorModelTests {
         #expect(!stored.contains(value), "no generated value in the stored options")
     }
 
+    @Test("A first opening makes 21 characters; a remembered 20, the default until then, stays 20 (#136)")
+    func defaultLength() throws {
+        #expect(GeneratorModel(defaults: try Self.defaults()).generated.value.count == 21)
+        // What the version before stored as soon as any option changed: its default length with the rest.
+        let defaults = try Self.defaults()
+        defaults.set("random", forKey: "generator.mode")
+        defaults.set(20, forKey: "generator.random.length")
+        for group in ["uppercase", "lowercase", "digits"] { defaults.set(true, forKey: "generator.random.\(group)") }
+        defaults.set(false, forKey: "generator.random.symbols")
+        let model = GeneratorModel(defaults: defaults)
+        #expect(model.random == RandomPasswordOptions(length: 20, uppercase: true, lowercase: true, digits: true))
+        #expect(model.generated.value.count == 20)
+        #expect(defaults.integer(forKey: "generator.random.length") == 20)
+    }
+
+    @Test("No flag in the generator, in any language (docs/DECISIONS.md generator.no_flag)")
+    func noFlag() throws {
+        func hasFlag(_ text: String) -> Bool { text.unicodeScalars.contains { (0x1F1E6...0x1F1FF).contains($0.value) } }
+        #expect(hasFlag("🇫🇷"))
+        for file in ["Kadbix/Views/GeneratorView.swift", "Kadbix/Views/GeneratorPresetsSection.swift",
+                     "Kadbix/Views/RecommendationsView.swift", "Kadbix/Localizable.xcstrings"] {
+            #expect(!hasFlag(try GeneratorDesignTests.source(file)), "\(file)")
+        }
+    }
+
     @Test("The last character group cannot be switched off")
     func lastGroupStays() throws {
         let model = GeneratorModel(defaults: try Self.defaults())
@@ -70,7 +95,7 @@ struct GeneratorModelTests {
         #expect(GeneratorView.shown(String(repeating: "w", count: 128), phase: .inactive) == mask)
     }
 
-    @Test("Strength follows the options: 4 lower-case letters are weak, 20 characters of every group very strong")
+    @Test("Strength follows the options: 4 lower-case letters are weak, 21 characters of every group very strong")
     func strength() throws {
         let model = GeneratorModel(defaults: try Self.defaults())
         #expect(model.generated.strength == .veryStrong)

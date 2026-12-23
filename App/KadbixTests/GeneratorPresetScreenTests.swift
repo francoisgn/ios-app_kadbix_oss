@@ -55,9 +55,10 @@ struct GeneratorPresetScreenTests {
         model.presets.filter(model.isMarked).map(\.id)
     }
 
-    @Test("A first opening marks nothing, though the default options equal WPA2's and LAPS's (review of #294, N1)")
+    @Test("A first opening marks nothing, though the default options equal ANSSI's and LAPS's (review of #294, N1)")
     func nothingMarkedAtFirst() throws {
         let model = try Self.model()
+        #expect(model.random == GeneratorPreset.all.first?.random, "ANSSI's options, without a tap on it")
         #expect(Self.marked(model).isEmpty)
         model.mode = .passphrase
         #expect(Self.marked(model).isEmpty)
