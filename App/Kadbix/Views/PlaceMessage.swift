@@ -27,7 +27,7 @@ enum PlaceMessage {
             "“\(name)” is now in the recycle bin. You can restore it from there."
         case .recycled(let name, let entries, let groups):
             """
-            “\(name)” is now in the recycle bin with what it holds: \(count(entries: entries, groups: groups)). \
+            “\(name)” is now in the recycle bin with what it holds (\(count(entries: entries, groups: groups))). \
             You can restore it from there.
             """
         case .refused(let refusal):
@@ -41,7 +41,7 @@ enum PlaceMessage {
         case .saving: "The vault is being saved. Try again once it is done."
         case .gone: "This item is no longer in the vault."
         case .topGroup: "The top group holds the whole vault: it cannot be moved or deleted."
-        case .recycleBin: "The recycle bin cannot be moved or deleted. You can empty it."
+        case .recycleBin: "The recycle bin cannot be moved or deleted."
         case .intoItself: "A group cannot go into itself or into a group that it holds."
         case .sharedIdentifier: "This item, or a group above it, shares its identifier with another item: it cannot be changed here."
         case .notInBin: "This item is not in the recycle bin."

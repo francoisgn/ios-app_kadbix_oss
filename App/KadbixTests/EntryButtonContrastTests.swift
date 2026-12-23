@@ -122,8 +122,8 @@ struct EntryButtonContrastTests {
             Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Delete", systemImage"#, 1, "Delete: a menu and swipe item only (#299)"),
             Rule(#"struct EmptyBinButton: View[\s\S]*?Button\("Empty Recycle Bin""#, 1, "Empty Recycle Bin: a menu and swipe item only"),
             Rule(#"\) \{ question in\s*Button\(role: \.destructive\)[^\n]*\n\s*Button\("Cancel", role: \.cancel\)"#, 1,
-                 "Delete for Good and Cancel: the question's alert"),
-            Rule(#"Button\(role: \.destructive\) \{ places\.deleteForGood"#, 1, "Delete for Good, counted with the line above")
+                 "Delete and Cancel: the question's alert"),
+            Rule(#"Button\(role: \.destructive\) \{ places\.deleteForGood"#, 1, "Delete, counted with the line above")
         ])
     ]
 

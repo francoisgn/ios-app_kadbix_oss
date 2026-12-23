@@ -461,16 +461,6 @@
         }
       }
     },
-    "Delete for Good": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer définitivement"
-          }
-        }
-      }
-    },
     "Delete for Good?": {
       "localizations": {
         "fr": {
@@ -647,16 +637,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrée indisponible"
-          }
-        }
-      }
-    },
-    "Everything in it will be deleted for good: %@. This cannot be undone.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout son contenu sera supprimé définitivement : %@. Cette action est irréversible."
           }
         }
       }
@@ -1921,12 +1901,12 @@
         }
       }
     },
-    "The recycle bin cannot be moved or deleted. You can empty it.": {
+    "The recycle bin cannot be moved or deleted.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La corbeille ne peut être ni déplacée ni supprimée. Vous pouvez la vider."
+            "value": "La corbeille ne peut être ni déplacée ni supprimée."
           }
         }
       }
@@ -2551,6 +2531,16 @@
         }
       }
     },
+    "What it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son contenu (%@) sera supprimé définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
     "Words": {
       "localizations": {
         "fr": {
@@ -2621,6 +2611,16 @@
         }
       }
     },
+    "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » et son contenu (%@) seront supprimés définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
     "“%@” is an empty group. It will be deleted for good. This cannot be undone.": {
       "localizations": {
         "fr": {
@@ -2631,12 +2631,12 @@
         }
       }
     },
-    "“%@” is now in the recycle bin with what it holds: %@. You can restore it from there.": {
+    "“%@” is now in the recycle bin with what it holds (%@). You can restore it from there.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » se trouve maintenant dans la corbeille avec son contenu : %@. Vous pouvez restaurer ce groupe depuis la corbeille."
+            "value": "« %@ » est maintenant dans la corbeille avec son contenu (%@). Vous pouvez restaurer ce groupe."
           }
         }
       }
@@ -2646,7 +2646,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » se trouve maintenant dans la corbeille. Vous pouvez restaurer cet élément depuis la corbeille."
+            "value": "« %@ » est maintenant dans la corbeille. Vous pouvez restaurer cet élément."
           }
         }
       }
@@ -2697,16 +2697,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "« %@ » : suppression effectuée"
-          }
-        }
-      }
-    },
-    "“%@” will be deleted for good with what it holds: %@. This cannot be undone.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le groupe « %@ » sera supprimé définitivement avec son contenu : %@. Cette action est irréversible."
           }
         }
       }

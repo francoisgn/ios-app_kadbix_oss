@@ -24,15 +24,15 @@ extension PlaceMessage {
         question.target == .binContents ? "Empty the Recycle Bin?" : "Delete for Good?"
     }
 
-    /// The button that does it.
+    /// The button that does it. Short: at the largest text sizes the buttons leave little room for the message.
     static func action(_ question: DeletionQuestion) -> LocalizedStringResource {
-        question.target == .binContents ? "Empty Recycle Bin" : "Delete for Good"
+        question.target == .binContents ? "Empty Recycle Bin" : "Delete"
     }
 
     /// What is lost, how much of it, and why it does not go to the recycle bin when the user could expect it to.
     static func text(_ question: DeletionQuestion) -> String {
         let why: LocalizedStringResource? = question.deletion.isInBin ? nil : binIsOff
-        return [why, loss(question)].compactMap(\.self).map { String(localized: $0) }.joined(separator: " ")
+        return [loss(question), why].compactMap(\.self).map { String(localized: $0) }.joined(separator: " ")
     }
 
     static let binIsOff: LocalizedStringResource = "The recycle bin of this vault is turned off."
@@ -42,13 +42,13 @@ extension PlaceMessage {
         let content = count(entries: deletion.entries, groups: deletion.groups)
         return switch question.target {
         case .binContents:
-            "Everything in it will be deleted for good: \(content). This cannot be undone."
+            "What it holds (\(content)) will be deleted for good. This cannot be undone."
         case .object(.entry):
             "“\(name)” will be deleted for good, with its history and its attached files. This cannot be undone."
         case .object(.group) where deletion.entries == 0 && deletion.groups == 0:
             "“\(name)” is an empty group. It will be deleted for good. This cannot be undone."
         case .object(.group):
-            "“\(name)” will be deleted for good with what it holds: \(content). This cannot be undone."
+            "“\(name)” and what it holds (\(content)) will be deleted for good. This cannot be undone."
         }
     }
 
