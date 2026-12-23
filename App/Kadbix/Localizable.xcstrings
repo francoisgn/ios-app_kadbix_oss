@@ -2415,36 +2415,36 @@
         }
       }
     },
-    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": {
+    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then closes: open it again to use it in that language.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "في الإعدادات، انتقل إلى التطبيقات › Kadbix › اللغة واختر ⁨%@⁩. سيُعاد بعدها تشغيل Kadbix بتلك اللغة."
+            "value": "في الإعدادات، انتقل إلى التطبيقات › Kadbix › اللغة واختر ⁨%@⁩. سيُغلق Kadbix بعد ذلك: افتحه مجددًا لاستخدامه بتلك اللغة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En Ajustes, ve a Apps › Kadbix › Idioma y elige %@. Kadbix se reiniciará en ese idioma."
+            "value": "En Ajustes, ve a Apps › Kadbix › Idioma y elige %@. Kadbix se cerrará: vuelve a abrir la app para usarla en ese idioma."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans Réglages, allez dans Apps › Kadbix › Langue et choisissez %@. Kadbix redémarre ensuite dans cette langue."
+            "value": "Dans Réglages, allez dans Apps › Kadbix › Langue et choisissez %@. Kadbix se ferme alors : rouvrez-le pour l’utiliser dans cette langue."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सेटिंग में ऐप्स › Kadbix › भाषा पर जाएँ और %@ चुनें। इसके बाद Kadbix उसी भाषा में फिर से शुरू होगा।"
+            "value": "सेटिंग में ऐप्स › Kadbix › भाषा पर जाएँ और %@ चुनें। इसके बाद Kadbix बंद हो जाएगा: उसे उस भाषा में इस्तेमाल करने के लिए फिर से खोलें।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会以该语言重新启动。"
+            "value": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会关闭：再次打开即可使用该语言。"
           }
         }
       }

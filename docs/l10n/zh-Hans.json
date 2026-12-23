@@ -103,7 +103,7 @@
     "Hyphen (-)": "连字符 (-)",
     "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by email.": "如果有读起来不对的地方，或者你想添加一种语言，欢迎通过 GitHub 或电子邮件提供帮助。",
     "If you stop, these changes are lost: the vault is locked.": "如果停止，这些更改将丢失：密码库已锁定。",
-    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会以该语言重新启动。",
+    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then closes: open it again to use it in that language.": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会关闭：再次打开即可使用该语言。",
     "In iCloud, downloads when opened": "位于 iCloud，打开时下载",
     "In the Recycle Bin": "位于回收站",
     "In “%@”": "位于“%@”",

@@ -103,7 +103,7 @@
     "Hyphen (-)": "Guion (-)",
     "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by email.": "Si algo suena raro, o si quieres añadir un idioma, tu ayuda es bienvenida, en GitHub o por correo electrónico.",
     "If you stop, these changes are lost: the vault is locked.": "Si detienes el guardado, estos cambios se pierden: la bóveda está bloqueada.",
-    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": "En Ajustes, ve a Apps › Kadbix › Idioma y elige %@. Kadbix se reiniciará en ese idioma.",
+    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then closes: open it again to use it in that language.": "En Ajustes, ve a Apps › Kadbix › Idioma y elige %@. Kadbix se cerrará: vuelve a abrir la app para usarla en ese idioma.",
     "In iCloud, downloads when opened": "En iCloud, se descarga al abrirla",
     "In the Recycle Bin": "En la papelera",
     "In “%@”": "En “%@”",
