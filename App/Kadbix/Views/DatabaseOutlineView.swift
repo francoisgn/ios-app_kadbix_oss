@@ -144,9 +144,9 @@ private struct GroupRows: View {
 
     @ViewBuilder private func placeButtons(_ object: DatabaseObject, isSwipe: Bool = false) -> some View {
         if let places = actions.places {
-            let isBin = actions.recycleBin.map { object == .group($0) } ?? false
             PlaceButtons(
-                actions: PlaceActions(places: places, object: object, isRestorable: isRestorable, isBin: isBin), isSwipe: isSwipe)
+                actions: PlaceActions(places: places, object: object, isRestorable: isRestorable, recycleBin: actions.recycleBin),
+                isSwipe: isSwipe)
         }
     }
 }

@@ -186,11 +186,13 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   top group. An alert says where it went and, for the top group, what was wrong with the other: not known or gone, in the
   bin, or a repeated UUID.
   - A group whose UUID repeats (or one below it) takes nothing, restored or moved: the item would be read-only there and
-    could not leave. One rule for both, `Database.destinationProblem` (review of #298).
+    could not leave. One rule for both, `Database.destinationProblem` (review of #298), which `Database.move` checks itself
+    (#300).
   - The alert does not say "original group": an entry restored out of a deleted group goes to the group it was in before
     that one, the only one the file records for it.
   - "Restore the Entry" in the editor says the place too, once the editor's own notice is read.
   - A bin that is turned off (G23) is listed as any group; what it holds can still be restored.
+    That group itself has "Empty Recycle Bin", and no Move or Delete (#300).
 - **Move** (#213): "Move…" on any entry or group, in the bin or not, opens a group picker; a tap on a group moves
   (`moveEntry`, `moveGroup`).
   - The picker lists every group in document order (`Database.moveDestinations`). A group that cannot be chosen is

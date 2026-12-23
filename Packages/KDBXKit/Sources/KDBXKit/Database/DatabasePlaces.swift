@@ -134,11 +134,17 @@ extension Database {
         return list
     }
 
-    /// Moves the object to the end of the group `parent`. Returns whether it moved: not when it was there already.
+    /// Moves the object to the end of the group `parent`. Returns whether it moved: not when it was there already. A group that
+    /// cannot take it (`destinationProblem`) is refused: into the bin, an object goes by `delete`.
     @discardableResult
     public mutating func move(_ object: DatabaseObject, to parent: UUID, now: KDBXTimestamp) throws(DatabaseEditError) -> Bool {
         try checkMovable(object)
         guard self.parent(of: object) != parent else { return false }
+        switch destinationProblem(parent) {
+        case nil: break
+        case .missing?: throw .unknownGroup(parent)
+        case let problem?: throw .destination(parent, problem)
+        }
         switch object {
         case .entry(let uuid): try moveEntry(uuid, to: parent, now: now)
         case .group(let uuid): try moveGroup(uuid, to: parent, now: now)

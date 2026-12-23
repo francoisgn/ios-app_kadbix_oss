@@ -140,12 +140,15 @@ struct PlaceActions {
     let object: DatabaseObject
     /// Inside the recycle bin (`Database.canRestore`).
     let isRestorable: Bool
-    /// The item is the recycle bin, turned off and listed as any group: it is emptied, not deleted.
-    var isBin = false
+    /// The group that is the recycle bin, on or off (`Database.recycleBinGroup`).
+    var recycleBin: UUID?
 
     /// False when the item's identifier is not its own: the screens say why.
     var isOffered: Bool { places.unlock.hasOwnIdentifier(object.uuid) }
     var isSaving: Bool { places.unlock.isSaving }
+    /// The item is the recycle bin, turned off and listed as any group: it is emptied, not deleted, and it does not move.
+    var isBin: Bool { recycleBin.map { object == .group($0) } ?? false }
+    var canMove: Bool { !isBin }
     func restore() { places.restore(object) }
     func move() { places.startMove(object) }
     func delete() { places.startDelete(.object(object)) }
@@ -164,7 +167,9 @@ struct PlaceButtons: View {
                 if actions.isRestorable {
                     Button("Restore", systemImage: KadbixSymbol.restore.name, action: actions.restore)
                 }
-                Button("Move…", systemImage: KadbixSymbol.move.name, action: actions.move)
+                if actions.canMove {
+                    Button("Move…", systemImage: KadbixSymbol.move.name, action: actions.move)
+                }
                 if !isSwipe { delete }
             }
             .tint(isSwipe ? SwipeTint.action : nil)
@@ -175,6 +180,8 @@ struct PlaceButtons: View {
     @ViewBuilder private var delete: some View {
         if actions.isBin {
             EmptyBinButton(places: actions.places, isSwipe: isSwipe)
+            // Why it has neither Move nor Delete, as in the menu of a bin that is on.
+            if !isSwipe { Text(PlaceMessage.reason(.recycleBin)) }
         } else {
             // No destructive role in a swipe: the list would take the row away at once, before the question is answered.
             Button("Delete", systemImage: KadbixSymbol.delete.name, role: isSwipe ? nil : .destructive, action: actions.delete)

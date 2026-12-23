@@ -1511,16 +1511,6 @@
         }
       }
     },
-    "Shares its identifier with another group": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Partage son identifiant avec un autre groupe"
-          }
-        }
-      }
-    },
     "Show": {
       "localizations": {
         "fr": {
@@ -1931,12 +1921,12 @@
         }
       }
     },
-    "The recycle bin shares its identifier with another group: nothing can be deleted into it or from it.": {
+    "The recycle bin, or a group above it, shares its identifier with another group: nothing can be deleted into it or from it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La corbeille a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
+            "value": "La corbeille, ou un groupe au-dessus d’elle, a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
           }
         }
       }
@@ -2117,6 +2107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce groupe contient la corbeille : il ne peut pas être supprimé."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe"
           }
         }
       }
@@ -2671,12 +2671,12 @@
         }
       }
     },
-    "“%@” is now in the top group, “%@”: the group it was in before shares its identifier with another group.": {
+    "“%@” is now in the top group, “%@”: the group it was in before, or a group above it, shares its identifier with another group.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant partage son identifiant avec un autre groupe."
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe."
           }
         }
       }

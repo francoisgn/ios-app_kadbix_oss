@@ -78,6 +78,14 @@ struct PlaceMessageTests {
         #expect(PlaceMessage.title(Self.questions[6]).key != PlaceMessage.title(Self.questions[0]).key)
     }
 
+    @Test("The identifier that repeats may be the one of a group above: every text about a group says so (#300, point 7)",
+          arguments: [PlaceMessage.text(.restored(name: "a", group: "b", fallback: .repeatedUUID)), PlaceMessage.caption(.repeatedUUID),
+                      PlaceMessage.reason(.destinationShared), PlaceMessage.reason(.binShared)])
+    func groupAbove(text: LocalizedStringResource) throws {
+        #expect(text.key.contains("above it"), "\(text.key)")
+        #expect(try SaveMessageTests.french(text).contains("au-dessus"), "\(text.key)")
+    }
+
     @Test("What went to the bin is named, counted, and said to be restorable")
     func recycled() {
         let entry = PlaceMessage.text(.recycled(name: "Item", entries: 0, groups: 0))

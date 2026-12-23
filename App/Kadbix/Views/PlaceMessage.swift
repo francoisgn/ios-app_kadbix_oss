@@ -22,7 +22,10 @@ enum PlaceMessage {
         case .restored(let name, let group, .inRecycleBin?):
             "“\(name)” is now in the top group, “\(group)”: the group it was in before is in the recycle bin."
         case .restored(let name, let group, .repeatedUUID?):
-            "“\(name)” is now in the top group, “\(group)”: the group it was in before shares its identifier with another group."
+            """
+            “\(name)” is now in the top group, “\(group)”: the group it was in before, or a group above it, shares its identifier \
+            with another group.
+            """
         case .recycled(let name, 0, 0):
             "“\(name)” is now in the recycle bin. You can restore it from there."
         case .recycled(let name, let entries, let groups):
@@ -68,7 +71,7 @@ enum PlaceMessage {
         case .current: "Current group"
         case .itself: "The group being moved"
         case .insideItself: "Inside the group being moved"
-        case .repeatedUUID: "Shares its identifier with another group"
+        case .repeatedUUID: "This group, or one above it, shares its identifier with another group"
         }
     }
 

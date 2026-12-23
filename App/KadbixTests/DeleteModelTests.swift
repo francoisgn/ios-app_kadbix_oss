@@ -109,6 +109,18 @@ struct DeleteModelTests {
         #expect(fixture.places.question?.deletion.entries == 2)
     }
 
+    @Test("The bin turned off, listed as any group: emptied, not moved nor deleted; what it holds has every button (#300, point 6)")
+    func binTurnedOff() async throws {
+        let fixture = try await Places.fixture(binIsOff: true)
+        func actions(_ object: DatabaseObject) -> PlaceActions {
+            PlaceActions(places: fixture.places, object: object, isRestorable: false, recycleBin: fixture.bin)
+        }
+        #expect(actions(.group(fixture.bin)).isBin && !actions(.group(fixture.bin)).canMove)
+        for object in [DatabaseObject.group(fixture.old), .entry(fixture.known), .group(fixture.groupA)] {
+            #expect(!actions(object).isBin && actions(object).canMove)
+        }
+    }
+
     // MARK: Refused
 
     @Test("The top group, the bin, a group that holds it, an item that is gone: said, and the vault is unchanged", arguments: [false, true])

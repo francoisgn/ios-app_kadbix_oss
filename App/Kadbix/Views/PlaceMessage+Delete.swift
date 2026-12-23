@@ -14,7 +14,11 @@ extension PlaceMessage {
             It holds an item that shares its identifier with another item: Kadbix cannot tell them apart, so it does not delete \
             it for good.
             """
-        case .binShared: "The recycle bin shares its identifier with another group: nothing can be deleted into it or from it."
+        case .binShared:
+            """
+            The recycle bin, or a group above it, shares its identifier with another group: nothing can be deleted into it or \
+            from it.
+            """
         case .binEmpty: "The recycle bin is empty."
         default: nil
         }

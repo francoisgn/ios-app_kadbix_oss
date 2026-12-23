@@ -38,6 +38,7 @@ enum PlaceRefusal: Error, Equatable, CaseIterable, Sendable {
         case .recycleBin: .recycleBin
         case .intoOwnSubtree: .intoItself
         case .notInRecycleBin: .notInBin
+        case .destination(_, let problem): PlaceRefusal(problem)
         // Only the root, when a restore has no other place left.
         case .uuidInUse: .destinationShared
         case .zeroUUID, .historyIndex: .other
@@ -94,7 +95,6 @@ extension UnlockModel {
     func move(_ object: DatabaseObject, to group: UUID, now: Date = .now) throws(PlaceRefusal) {
         if let refusal = moveRefusal(object) { throw refusal }
         guard var copy = database else { throw .gone }
-        if let problem = copy.destinationProblem(group) { throw PlaceRefusal(problem) }
         let moved: Bool
         do throws(DatabaseEditError) {
             moved = try copy.move(object, to: group, now: KDBXTimestamp(now))

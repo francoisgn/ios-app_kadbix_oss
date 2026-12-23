@@ -143,6 +143,25 @@ struct DatabasePlacesTests {
         }
     }
 
+    @Test("The bin, a group in it, a group whose UUID repeats or below one take nothing by a move, whoever calls it (#300, point 8)")
+    func moveChecksDestination() throws {
+        var fixture = Fixture()
+        var twin = Group(uuid: fixture.tree.groupB, name: "B twin")
+        let below = Group(name: "Below the twin")
+        twin.groups = [below]
+        fixture.tree.database.root.groups.append(twin)
+        let before = ModelDump.text(fixture.tree.database)
+        let object = DatabaseObject.entry(fixture.tree.rootEntry)
+        for (target, problem) in [(fixture.bin, DestinationProblem.inRecycleBin), (fixture.old, .inRecycleBin),
+                                  (fixture.tree.groupB, .repeatedUUID), (below.uuid, .repeatedUUID)] {
+            #expect(throws: DatabaseEditError.destination(target, problem)) {
+                try fixture.tree.database.move(object, to: target, now: Self.now)
+            }
+        }
+        #expect(try !fixture.tree.database.move(.entry(fixture.gone), to: fixture.bin, now: Self.now), "there already: nothing to refuse")
+        #expect(ModelDump.text(fixture.tree.database) == before)
+    }
+
     @Test("Restoring says where it went: the group it was deleted from, also when that is the root")
     func restoreToPrevious() throws {
         var tree = Base.tree()
