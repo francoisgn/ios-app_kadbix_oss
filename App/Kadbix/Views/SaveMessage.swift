@@ -155,6 +155,16 @@ struct AlertsOnScreen {
     private var alerts: [UIAlertController] = []
     #endif
 
+    /// Returns once no alert is on screen, the one whose button was just tapped included: SwiftUI drops an alert that is asked
+    /// for before that. After two seconds it returns anyway: another alert may be up for good.
+    static func gone() async {
+        #if os(iOS)
+        for _ in 0..<40 where !now().alerts.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        #endif
+    }
+
     static func now() -> AlertsOnScreen {
         var found = AlertsOnScreen()
         #if os(iOS)
