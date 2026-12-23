@@ -21,7 +21,8 @@ struct UnopenedLinkAlert: ViewModifier {
             Button("Close", role: .cancel) {}
         } message: { link in
             switch link {
-            case .link(let address): Text(verbatim: address)
+            // Breaks after "@" or "/" first (zero-width space): elsewhere the line would end with a hyphen that is not in it.
+            case .link(let address): Text(verbatim: address.replacing(/[@\/]/) { "\($0.output)\u{200B}" })
             case .settings: Text("Open the Settings app, find Kadbix in the list of apps, then tap Language.")
             }
         }

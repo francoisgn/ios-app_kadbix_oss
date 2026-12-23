@@ -56,7 +56,7 @@ struct AppLanguage: Identifiable, Equatable, Sendable {
     }
 
     static var callForHelp: String {
-        String(localized: "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by e-mail.")
+        String(localized: "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by email.")
     }
 
     static func all(

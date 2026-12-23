@@ -621,12 +621,12 @@
         }
       }
     },
-    "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by e-mail.": {
+    "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by email.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si une phrase sonne faux, ou si vous voulez ajouter une langue, votre aide est la bienvenue, sur GitHub ou par e-mail."
+            "value": "Si une phrase sonne faux, ou si vous voulez ajouter une langue, votre aide est la bienvenue, sur GitHub ou par e‑mail."
           }
         }
       }

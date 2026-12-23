@@ -61,6 +61,9 @@ struct SettingsView: View {
                     // Shown too, for a device without a mail app; a long press copies it.
                     Text(verbatim: Contact.address)
                         .foregroundStyle(.secondary)
+                        // On one line: a wrapped address gets a hyphen that is not in it.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.3)
                         .textSelection(.enabled)
                 }
                 Section("About") {
