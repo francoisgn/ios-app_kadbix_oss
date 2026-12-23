@@ -466,7 +466,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer définitivement ?"
+            "value": "Supprimer définitivement ?"
           }
         }
       }
@@ -616,7 +616,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vider la corbeille ?"
+            "value": "Vider la corbeille ?"
           }
         }
       }
