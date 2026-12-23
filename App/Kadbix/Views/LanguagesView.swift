@@ -39,7 +39,7 @@ struct LanguagesView: View {
             presenting: chosen
         ) { language in
             if !language.isCurrent {
-                Button("Open Settings", action: openSettings)
+                Button("Open Settings") { openSettings(for: language) }
             }
             Button("Help on GitHub") { open(AppLinks.contribute, or: .link(AppLinks.contribute.absoluteString)) }
             Button("Write to the Developer") { open(Contact.mail(version: version), or: .link(Contact.address)) }
@@ -50,11 +50,11 @@ struct LanguagesView: View {
         .modifier(UnopenedLinkAlert(link: $unopened))
     }
 
-    private func openSettings() {
+    private func openSettings(for language: AppLanguage) {
         #if os(iOS)
         // "The URL string you use to deep link to your app's custom settings in the Settings app" (UIKit).
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-        open(url, or: .settings)
+        open(url, or: .settings(steps: language.switchSteps))
         #endif
     }
 

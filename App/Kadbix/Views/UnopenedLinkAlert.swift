@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
 
-/// What could not be opened: a link or an address to copy (no mail app, no browser), or the app's page in Settings.
+/// What could not be opened: a link or an address to copy (no mail app, no browser), or Settings, with the way there.
 enum UnopenedLink: Equatable {
     case link(String)
-    case settings
+    case settings(steps: String)
 }
 
 /// Says that a link did not open and gives the address instead, so that a tap never does nothing (#303, #304).
@@ -23,7 +23,7 @@ struct UnopenedLinkAlert: ViewModifier {
             switch link {
             // Breaks after "@" or "/" first (zero-width space): elsewhere the line would end with a hyphen that is not in it.
             case .link(let address): Text(verbatim: address.replacing(/[@\/]/) { "\($0.output)\u{200B}" })
-            case .settings: Text("Open the Settings app, find Kadbix in the list of apps, then tap Language.")
+            case .settings(let steps): Text(verbatim: steps)
             }
         }
     }

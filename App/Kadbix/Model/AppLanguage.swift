@@ -51,8 +51,10 @@ struct AppLanguage: Identifiable, Equatable, Sendable {
         ((isCurrent ? [] : [switchSteps]) + [credit.text, Self.callForHelp]).joined(separator: "\n\n")
     }
 
+    /// The whole way: the system may open Settings on its first page rather than on the app's (seen on the simulators of
+    /// iOS 26.5 and 27.3; Apple documents "display your app's custom settings, if it has any").
     var switchSteps: String {
-        String(localized: "To switch, open Settings, tap Language, then choose \(name). Kadbix restarts in that language.")
+        String(localized: "In Settings, go to Apps › Kadbix › Language and choose \(name). Kadbix then restarts in that language.")
     }
 
     static var callForHelp: String {

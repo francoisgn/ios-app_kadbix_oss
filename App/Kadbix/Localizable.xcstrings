@@ -671,6 +671,16 @@
         }
       }
     },
+    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans Réglages, allez dans Apps › Kadbix › Langue et choisissez %@. Kadbix redémarre ensuite dans cette langue."
+          }
+        }
+      }
+    },
     "In iCloud, downloads when opened": {
       "localizations": {
         "fr": {
@@ -1087,16 +1097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrez une base KeePass (.kdbx) depuis Fichiers. Elle apparaîtra ici la prochaine fois."
-          }
-        }
-      }
-    },
-    "Open the Settings app, find Kadbix in the list of apps, then tap Language.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrez l’app Réglages, cherchez Kadbix dans la liste des apps, puis touchez Langue."
           }
         }
       }
@@ -1967,16 +1967,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titre"
-          }
-        }
-      }
-    },
-    "To switch, open Settings, tap Language, then choose %@. Kadbix restarts in that language.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pour changer, ouvrez Réglages, touchez Langue, puis choisissez %@. Kadbix redémarre dans cette langue."
           }
         }
       }
