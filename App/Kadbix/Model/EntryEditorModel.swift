@@ -11,13 +11,13 @@ enum EditorNotice: Equatable, Sendable {
     /// The entry or group, or the group a new entry goes to, is no longer in the vault: the editor closes.
     case gone
     /// The entry was moved to the recycle bin, or the group a new entry goes to is in it (KDBX-NOTES G23): nothing
-    /// written, never retried; the editor closes.
+    /// written. The editor offers the way out (`leaveRecycleBin`) and stays, with what was typed (#213).
     case inRecycleBin
     /// Any other refusal: nothing was changed and the editor stays open.
     case notSaved
 
     /// The editor closes once the user has read it.
-    var closesEditor: Bool { self == .gone || self == .inRecycleBin }
+    var closesEditor: Bool { self == .gone }
 }
 
 /// The state of the entry editor (LOT-040 part 2): an `EntryDraft` the form binds to, which buttons are enabled, and
@@ -53,6 +53,8 @@ final class EntryEditorModel: UnfinishedEdit {
 
     /// Why the last Done did not save; nil once read.
     var notice: EditorNotice?
+    /// "Choose Another Group…", while its picker is up.
+    var groupPicker: GroupPickerModel?
     let unlock: UnlockModel
 
     init(draft: EntryDraft, unlock: UnlockModel) {
@@ -185,6 +187,28 @@ final class EntryEditorModel: UnfinishedEdit {
                 notice = .inRecycleBin
             case .edit, .invalid:
                 notice = .notSaved
+            }
+            return false
+        }
+    }
+
+    /// The way out of `.inRecycleBin`: an entry is restored, then Done is done again; for a new entry the user picks another
+    /// group. Returns true when the editor closes.
+    func leaveRecycleBin(now: Date = .now) -> Bool {
+        switch draft.target {
+        case .existing(let uuid):
+            do throws(PlaceRefusal) {
+                try unlock.restore(.entry(uuid), now: now)
+            } catch {
+                notice = error == .gone ? .gone : .notSaved
+                return false
+            }
+            return save(now: now)
+        case .new:
+            groupPicker = GroupPickerModel(name: nil, object: nil, unlock: unlock) { [weak self] group throws(PlaceRefusal) in
+                guard let self, unlock.database?.group(group.group) != nil else { throw .destinationGone }
+                guard !unlock.isSaving else { throw .saving }
+                draft.setGroup(group.group)
             }
             return false
         }

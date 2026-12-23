@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
 import SwiftUI
 
+/// What the "In the Recycle Bin" alert offers.
+struct EditorRecovery {
+    let title: LocalizedStringKey
+    /// True when the editor may close.
+    let action: () -> Bool
+}
+
 /// What the entry and group editors share (LOT-040, docs/DECISIONS.md `entry.edit_entry_point`): Cancel and Done in
 /// the navigation bar, as in Apple Contacts and Passwords; Done enabled only when the editor can save; Cancel with
 /// changes asks first (a confirmation dialog); an editor in a sheet is not swiped away with changes; a refused Done
@@ -12,6 +19,8 @@ struct EditorChrome: ViewModifier {
     /// Done: true when the editor may close.
     let save: () -> Bool
     let close: () -> Void
+    /// The way out of `.inRecycleBin` (#213).
+    var recovery: EditorRecovery?
 
     @State private var confirmingCancel = false
     /// The notice the alert shows, kept while the alert goes away: its title does not change under the user's eyes
@@ -46,9 +55,17 @@ struct EditorChrome: ViewModifier {
                 isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }),
                 presenting: notice
             ) { presented in
-                Button("OK") {
-                    notice = nil
-                    if presented.closesEditor { close() }
+                if presented == .inRecycleBin, let recovery {
+                    Button(recovery.title) {
+                        notice = nil
+                        if recovery.action() { close() }
+                    }
+                    Button("Keep Editing", role: .cancel) { notice = nil }
+                } else {
+                    Button("OK") {
+                        notice = nil
+                        if presented.closesEditor { close() }
+                    }
                 }
             } message: { presented in
                 Text(Self.message(presented))
@@ -78,8 +95,9 @@ extension View {
     /// Cancel and Done for an editor (`EditorChrome`).
     func editorChrome(
         canSave: Bool, confirmsCancel: Bool, notice: Binding<EditorNotice?>, save: @escaping () -> Bool,
-        close: @escaping () -> Void
+        recovery: EditorRecovery? = nil, close: @escaping () -> Void
     ) -> some View {
-        modifier(EditorChrome(canSave: canSave, confirmsCancel: confirmsCancel, notice: notice, save: save, close: close))
+        modifier(EditorChrome(
+            canSave: canSave, confirmsCancel: confirmsCancel, notice: notice, save: save, close: close, recovery: recovery))
     }
 }

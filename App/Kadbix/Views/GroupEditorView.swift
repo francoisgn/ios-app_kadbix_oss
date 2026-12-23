@@ -15,6 +15,8 @@ struct GroupEditorView: View {
                 issue(.name)
             } header: {
                 Text("Name")
+            } footer: {
+                if model.isTopGroup { Text("The top group holds every other group. Its name is not the title of the vault.") }
             }
             Section {
                 TextField("Notes", text: $model.notes, axis: .vertical)
@@ -36,7 +38,7 @@ struct GroupEditorView: View {
                 Text("Separate tags with commas.")
             }
         }
-        .navigationTitle("Edit Group")
+        .navigationTitle(model.isTopGroup ? "Top group" : "Edit Group")
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
             save: { model.save() }, close: { model.closed(); close() })
