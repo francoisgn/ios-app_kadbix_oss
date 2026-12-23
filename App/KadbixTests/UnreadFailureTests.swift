@@ -170,6 +170,44 @@ struct UnreadFailureTests {
         #expect(await Self.alert(in: window, titled: nil) == nil)
     }
 
+    /// A screen that already shows something else: an editor's sheet.
+    struct Busy: View {
+        let model: UnlockModel
+        @State var showsSheet = true
+        let close: AsyncStream<Void>
+
+        var body: some View {
+            Color.clear
+                .sheet(isPresented: $showsSheet) { Color.clear }
+                .modifier(SaveFailureAlert(model: model))
+                .task {
+                    for await _ in close { showsSheet = false }
+                }
+        }
+    }
+
+    @Test("Something else is on screen when the failure comes, an editor's sheet: said over it, or as soon as it closes")
+    func alertAfterASheet() async throws {
+        let setup = try await Setup()
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let (close, closing) = AsyncStream<Void>.makeStream()
+        window.rootViewController = UIHostingController(rootView: Busy(model: setup.unlock, close: close))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        for _ in 0..<500 where window.rootViewController?.presentedViewController == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(window.rootViewController?.presentedViewController != nil, "the sheet")
+        setup.held.end(.failure(.replace(.noSpace)))
+        await setup.session.save()
+        try await Task.sleep(for: .seconds(2))
+        closing.yield()
+        #expect(await Self.alert(in: window, titled: setup.unlock.title) != nil)
+        setup.unlock.saveFailureShown()
+        #expect(await Self.alert(in: window, titled: nil) == nil)
+    }
+
     @Test("OK reads the failure that the alert shows, by its own identifier (source scan)")
     func okReadsWhatIsShown() throws {
         let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/SaveMessage.swift"), encoding: .utf8)

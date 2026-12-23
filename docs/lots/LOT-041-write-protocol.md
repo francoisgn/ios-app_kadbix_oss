@@ -257,7 +257,8 @@ vault stays open. Back in the app, "Not Saved" and Save are gone if it landed; w
 | No row in My Vaults | the save asks for one; when there is none, said once as any failure |
 | An editor with changes and no Done | not saved; it is still there on return |
 
-A save on leaving cannot be undone by Lock: "Lock and discard your unsaved changes?" drops what came after the last save, and
+A save on leaving cannot be undone by Lock: "Lock and discard your unsaved changes?" (an alert: the popover of a
+confirmation dialog hid "Keep Editing", and made the app crash at the largest text size) drops what came after the last save, and
 its message says so. The previous versions are in the backups (no screen yet, #40).
 
 **Background time and a slow key derivation**: the same as for the save of the lock. The derivation runs before the file is
@@ -331,7 +332,9 @@ of the vault says it. A record that cannot be read, or of a later version, count
 of rows that are gone are removed. While the list of vaults cannot be read, nothing is said and nothing is removed.
 No record stops an open or a save.
 
-**No failure is dropped before it was read** (`UnlockModel.unreadFailures`). Each one waits its turn, whatever other saves
+**No failure is dropped before it was read** (`UnlockModel.unreadFailures`, `SaveFailureAlert`). The alert is checked on
+screen: UIKit refuses one over an editor's sheet or another question, and SwiftUI does not say so; it is then asked for
+again until it shows. Each one waits its turn, whatever other saves
 do, and OK reads the one that the alert shows, by its identifier. Only a save of the same edits can settle a failure: it
 lands, and the failure is no longer true; or it fails, and the newer reason takes its place, unless the older one is a doubt
 about the file, which lasts until a save lands or reads the previous version back. While such a save runs, the failure

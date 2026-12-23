@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 import KDBXKit
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// What the user is told when a save does not land: what is known, where the previous version is, and what becomes of
 /// the changes (docs/lots/LOT-041-write-protocol.md, part 3).
@@ -143,6 +146,25 @@ extension VaultWriteError {
     }
 }
 
+#if os(iOS)
+/// Whether an alert is really on screen. UIKit refuses one over a screen that already shows something else (an editor's
+/// sheet, a question), and SwiftUI does not say so: a failure would be taken for shown.
+@MainActor
+enum AlertOnScreen {
+    static func shows(_ title: String) -> Bool {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.contains { window in
+            var next = window.rootViewController?.presentedViewController
+            while let shown = next {
+                if let alert = shown as? UIAlertController, alert.title == title { return true }
+                next = shown.presentedViewController
+            }
+            return false
+        }
+    }
+}
+#endif
+
 /// The alert of a save that did not land. On the navigation stack: the user may have opened an entry meanwhile.
 struct SaveFailureAlert: ViewModifier {
     let model: UnlockModel
@@ -164,6 +186,14 @@ struct SaveFailureAlert: ViewModifier {
                 try? await Task.sleep(for: Self.pause)
                 if !Task.isCancelled { isFree = true; follow() }
             }
+            #if os(iOS)
+            // Asked for, and refused: asked again each second, until what is in the way has gone.
+            .task(id: presented?.id) {
+                guard let failure = presented?.failure else { return }
+                try? await Task.sleep(for: Self.pause)
+                if !Task.isCancelled, !AlertOnScreen.shows(String(localized: SaveMessage.title(failure))) { presented = nil }
+            }
+            #endif
             .alert(
                 (presented ?? shown).map { Text(SaveMessage.title($0.failure)) } ?? Text(verbatim: ""),
                 isPresented: Binding(get: { presented != nil }, set: { if !$0 { presented = nil } }),
