@@ -1,0 +1,85 @@
+// SPDX-License-Identifier: MPL-2.0
+// The KeePass 2.62 side of the round-trip gate (LOT-015, gate.py keepass). NOT RUN YET: written on a Mac without Mono,
+// to be compiled and corrected by the Linux session that runs it (docs/lots/LOT-015-round-trip.md, Pending).
+//
+// Our own code (MPL-2.0) that calls the public API of KeePassLib in the official KeePass.exe as a black box (ADR 0002
+// §1, ADR 0007), like ../keepass-2.62/generate.cs.txt, whose calls it reuses: KeePass opens, edits and writes the files.
+// No KeePass source read or decompiled. `Delete`, the recycle bin and the entry editor belong to KeePass's windows,
+// not to KeePassLib: what is done here is what a plugin can do.
+//
+// Build: mcs -out:exchange.exe -r:KeePass.exe -r:System.Drawing.dll exchange.cs
+// Usage: mono exchange.exe export FILE OUT.xml KEY...      KeePass opens FILE and writes its plain XML export
+//        mono exchange.exe edit FILE TITLE KEY...          KeePass edits the entry TITLE and saves FILE in place
+//   KEY: password:TEXT (may be empty) and keyfile:PATH, one or both.
+using System;
+using System.IO;
+using System.Text;
+
+using KeePassLib;
+using KeePassLib.Keys;
+using KeePassLib.Security;
+using KeePassLib.Serialization;
+
+static class Exchange
+{
+	static int Main(string[] args)
+	{
+		try
+		{
+			if (args.Length < 4) { Console.Error.WriteLine("usage: export FILE OUT KEY... | edit FILE TITLE KEY..."); return 2; }
+			CompositeKey key = new CompositeKey();
+			for (int i = 3; i < args.Length; ++i)
+			{
+				if (args[i].StartsWith("password:")) key.AddUserKey(new KcpPassword(args[i].Substring(9)));
+				else if (args[i].StartsWith("keyfile:")) key.AddUserKey(new KcpKeyFile(args[i].Substring(8)));
+				else throw new ArgumentException(args[i]);
+			}
+			PwDatabase db = new PwDatabase();
+			db.Open(IOConnectionInfo.FromPath(args[1]), key, null);
+			if (args[0] == "export")
+			{
+				using (FileStream fs = new FileStream(args[2], FileMode.Create, FileAccess.Write))
+				{
+					new KdbxFile(db).Save(fs, null, KdbxFormat.PlainXml, null);
+				}
+			}
+			else if (args[0] == "edit") Edit(db, args[2]);
+			else throw new ArgumentException(args[0]);
+			db.Close();
+			return 0;
+		}
+		catch (Exception e)
+		{
+			Console.Error.WriteLine("error: " + e);
+			return 1;
+		}
+	}
+
+	/// The same edits as gate.py's with keepassxc-cli, as far as KeePassLib has them: a group and an entry added; the
+	/// entry `title` gets a new user name and password, after a history item (CreateBackup), and an attachment.
+	static void Edit(PwDatabase db, string title)
+	{
+		PwGroup group = new PwGroup(true, true, "XC group", PwIcon.Folder);
+		db.RootGroup.AddGroup(group, true);
+		PwEntry added = new PwEntry(true, true);
+		added.Strings.Set(PwDefs.TitleField, new ProtectedString(false, "XC entry"));
+		added.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, "xc user"));
+		added.Strings.Set(PwDefs.PasswordField, new ProtectedString(true, "xc pass é"));
+		added.Strings.Set(PwDefs.UrlField, new ProtectedString(false, "https://xc.invalid"));
+		added.Strings.Set(PwDefs.NotesField, new ProtectedString(false, "xc notes é"));
+		group.AddEntry(added, true);
+
+		PwEntry target = null;
+		foreach (PwEntry entry in db.RootGroup.GetEntries(true))
+			if (entry.Strings.ReadSafe(PwDefs.TitleField) == title) target = entry;
+		if (target == null) throw new InvalidOperationException("no entry " + title);
+		target.CreateBackup(db);
+		target.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, "xc renamed user"));
+		target.Strings.Set(PwDefs.PasswordField, new ProtectedString(true, "changed in xc ü"));
+		byte[] content = new byte[256];
+		for (int i = 0; i < 256; ++i) content[i] = (byte)(255 - i);
+		target.Binaries.Set("from xc.bin", new ProtectedBinary(false, content));
+		target.Touch(true);
+		db.Save(null);
+	}
+}

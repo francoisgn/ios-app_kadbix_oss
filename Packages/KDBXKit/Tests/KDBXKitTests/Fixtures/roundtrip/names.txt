@@ -1,0 +1,10 @@
+kdbx40-argon2d-aes-pw
+kdbx41-argon2d-chacha20-pwkeyx
+kdbx41-argon2id-aes-keyx
+kdbx40-argon2id-chacha20-pwraw
+kdbx41-aeskdf-aes-emptykeyx
+kdbx40-aeskdf-chacha20-pw
+minimal-pw
+unknown-pw
+edge-pw
+upgrade31-pw
