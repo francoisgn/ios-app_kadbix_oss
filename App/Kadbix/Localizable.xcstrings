@@ -51,12 +51,12 @@
         }
       }
     },
-    "20 characters, from a warning about shorter passphrases, not a length the standard recommends. It allows 8 to 63.": {
+    "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée par la norme. Elle en autorise de 8 à 63."
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée. Les quatre groupes sont le choix de Kadbix."
           }
         }
       }
@@ -71,12 +71,12 @@
         }
       }
     },
-    "ANSSI 🇫🇷": {
+    "ANSSI (France)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ANSSI 🇫🇷"
+            "value": "ANSSI (France)"
           }
         }
       }
@@ -141,16 +141,6 @@
         }
       }
     },
-    "At least 12 characters for a password, at least 4 words and 15 characters for a passphrase.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au moins 12 caractères pour un mot de passe, au moins 4 mots et 15 caractères pour une phrase de passe."
-          }
-        }
-      }
-    },
     "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
       "localizations": {
         "fr": {
@@ -211,12 +201,12 @@
         }
       }
     },
-    "Canadian Centre for Cyber Security": {
+    "CCCS (Canada)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Centre canadien pour la cybersécurité"
+            "value": "CCCS (Canada)"
           }
         }
       }
@@ -377,6 +367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Champs personnalisés"
+          }
+        }
+      }
+    },
+    "Date shown by the source: %@; read: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date affichée par la source : %@ ; lue : %@"
           }
         }
       }
@@ -591,12 +591,12 @@
         }
       }
     },
-    "For a password nobody has to remember, more than 20 characters: 21, from every group.": {
+    "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21, de tous les groupes."
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21. Les quatre groupes sont le choix de Kadbix."
           }
         }
       }
@@ -741,6 +741,16 @@
         }
       }
     },
+    "LAPS (Microsoft Windows)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        }
+      }
+    },
     "Last Modified": {
       "localizations": {
         "fr": {
@@ -817,16 +827,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minuscules (a–z)"
-          }
-        }
-      }
-    },
-    "Microsoft Windows LAPS": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microsoft Windows LAPS"
           }
         }
       }
@@ -1047,6 +1047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvert %@"
+          }
+        }
+      }
+    },
+    "Opening text, before the first heading": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte d’ouverture, avant le premier intertitre"
           }
         }
       }
@@ -1341,16 +1351,6 @@
         }
       }
     },
-    "Source dated %@, read %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Date de la source : %@ ; lue : %@"
-          }
-        }
-      }
-    },
     "Space": {
       "localizations": {
         "fr": {
@@ -1431,6 +1431,16 @@
         }
       }
     },
+    "The Canadian Centre for Cyber Security recommends at least 12 characters, or 4 words and 15 characters in a passphrase.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Centre canadien pour la cybersécurité recommande au moins 12 caractères, ou une phrase de passe d’au moins 4 mots et 15 caractères."
+          }
+        }
+      }
+    },
     "The change could not be applied. Nothing was changed.": {
       "localizations": {
         "fr": {
@@ -1507,6 +1517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
+          }
+        }
+      }
+    },
+    "The strength meter follows ANSSI’s scale: a preset from another source can read Weak.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’indicateur de force suit l’échelle de l’ANSSI : un préréglage tiré d’une autre source peut y être noté Faible."
           }
         }
       }
@@ -1871,22 +1891,22 @@
         }
       }
     },
+    "WPA2 (Wi-Fi)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        }
+      }
+    },
     "Weak": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Faible"
-          }
-        }
-      }
-    },
-    "Wi-Fi WPA2": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wi-Fi WPA2"
           }
         }
       }

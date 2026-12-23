@@ -12,11 +12,12 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
 
     /// The official document a preset follows.
     public struct Source: Sendable, Equatable {
-        /// The document's own title, in its own language.
+        /// The document's own title as it shows it, in its own language.
         public let title: String
         /// The official address.
         public let url: String
-        /// The document's date, an ISO 8601 day (2021-10-08) or month (2005-05), and the day it was read.
+        /// The date a reader sees on the document, never its hidden metadata: an ISO 8601 day (2021-10-08) or month
+        /// (2005-05); then the day it was read.
         public let updated: String
         public let read: String
         /// The licence the document is reused under, when it states one.
@@ -30,8 +31,8 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
     /// A sentence of the source, word for word.
     public struct Quote: Sendable, Equatable {
         public let text: String
-        /// Where it stands in the source: section, setting, page.
-        public let section: String
+        /// The heading above it in the source (with the page of a paged document); nil before the first heading.
+        public let section: String?
     }
 
     public let id: Kind
@@ -47,8 +48,9 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
     /// Every preset offered, ANSSI first.
     public static let all = [anssi, nist, cccs, windowsLAPS, wpa2]
 
-    /// Every character group: what ANSSI's table 3 and LAPS's complexity 4 describe and the Canadian centre calls more
-    /// complex; NIST asks for no mix and WPA2 allows all, so there it is Kadbix's choice. At least one character of each, as always.
+    /// Every character group: LAPS's complexity 4, and what the Canadian centre calls more complex. ANSSI gives only a
+    /// length for a password not memorised, NIST asks for no mix and WPA2 allows all: there it is Kadbix's choice. At
+    /// least one character of each, as always.
     private static func everyGroup(length: Int) -> RandomPasswordOptions {
         var options = RandomPasswordOptions.standard
         options.length = length
@@ -70,13 +72,13 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
                 section: "ANSSI-PG-078 v2.0, §4.2, p. 28"),
             Quote(
                 text: "minuscules, majuscules, chiffres et certains caractères spéciaux",
-                section: "ANSSI-PG-078 v2.0, table 3, p. 28")
+                section: "ANSSI-PG-078 v2.0, §4.2, p. 28")
         ])
 
     private static let nist = GeneratorPreset(
         id: .nist, shortName: "NIST", random: everyGroup(length: 15), passphrase: nil,
         source: Source(
-            title: "SP 800-63B-4", url: "https://pages.nist.gov/800-63-4/sp800-63b.html",
+            title: "NIST Special Publication 800-63B", url: "https://pages.nist.gov/800-63-4/sp800-63b.html",
             updated: "2025-08-26", read: "2026-12-09", licence: nil, language: "en"),
         quotes: [
             Quote(
@@ -96,7 +98,7 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
             url: "https://www.cyber.gc.ca/en/guidance/best-practices-passphrases-and-passwords-itsap30032",
             updated: "2024-02-19", read: "2026-12-09", licence: nil, language: "en"),
         quotes: [
-            Quote(text: "For passwords, we recommend that you use a minimum of 12 characters.", section: "Introduction"),
+            Quote(text: "For passwords, we recommend that you use a minimum of 12 characters.", section: nil),
             Quote(
                 text: "A password made up of lowercase and uppercase letters, as well as numbers and special characters, is more "
                     + "complex than a password containing only lowercase letters.",
@@ -109,15 +111,15 @@ public struct GeneratorPreset: Sendable, Equatable, Identifiable {
     private static let windowsLAPS = GeneratorPreset(
         id: .windowsLAPS, shortName: "LAPS", random: everyGroup(length: 14), passphrase: PassphraseOptions(wordCount: 6),
         source: Source(
-            title: "Configure Policy Settings for Windows LAPS",
+            title: "Configure policy settings for Windows LAPS",
             url: "https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-policy-settings",
-            updated: "2026-07-06", read: "2026-12-09", licence: nil, language: "en"),
+            updated: "2025-07-01", read: "2026-12-09", licence: nil, language: "en"),
         quotes: [
             Quote(text: "If not specified, this setting defaults to 14 characters.", section: "PasswordLength"),
             Quote(
                 text: "We recommend that you always configure this setting to 4 (or a higher value if supported).",
                 section: "PasswordComplexity"),
-            Quote(text: "Large letters + small letters + numbers + special characters", section: "PasswordComplexity, 4"),
+            Quote(text: "Large letters + small letters + numbers + special characters", section: "PasswordComplexity"),
             Quote(text: "If not specified, this setting defaults to 6 words.", section: "PassphraseLength")
         ])
 

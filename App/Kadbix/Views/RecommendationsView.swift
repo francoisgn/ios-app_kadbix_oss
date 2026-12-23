@@ -11,6 +11,7 @@ struct RecommendationsView: View {
             Section {
                 Text("Each preset sets the generator from a published text, quoted here word for word.")
                 Text("None of these organizations has reviewed or endorsed Kadbix.")
+                Text("The strength meter follows ANSSI’s scale: a preset from another source can read Weak.")
             }
             ForEach(GeneratorPreset.all) { preset in
                 Section {
@@ -18,7 +19,14 @@ struct RecommendationsView: View {
                     ForEach(preset.quotes, id: \.text) { quote in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(preset.source.quoted(quote.text)).italic()
-                            Text(verbatim: quote.section).font(.footnote).foregroundStyle(.secondary)
+                            Group {
+                                if let section = quote.section {
+                                    Text(verbatim: section)
+                                } else {
+                                    Text("Opening text, before the first heading")
+                                }
+                            }
+                            .font(.footnote).foregroundStyle(.secondary)
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -54,7 +62,7 @@ struct RecommendationsView: View {
                 Text("Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.").font(.footnote)
             }
             if let updated = GeneratorPreset.day(source.updated), let read = GeneratorPreset.day(source.read) {
-                Text("Source dated \(updated), read \(read)").font(.footnote).foregroundStyle(.secondary)
+                Text("Date shown by the source: \(updated); read: \(read)").font(.footnote).foregroundStyle(.secondary)
             }
             if let licence = source.licence {
                 Text(verbatim: licence).font(.footnote).foregroundStyle(.secondary)
@@ -64,25 +72,27 @@ struct RecommendationsView: View {
 }
 
 extension GeneratorPreset {
-    /// The organisation or product behind the preset, in full.
+    /// The button's acronym, then whose it is: the same form for every preset.
     var name: LocalizedStringResource {
         switch id {
-        case .anssi: "ANSSI 🇫🇷"
+        case .anssi: "ANSSI (France)"
         case .nist: "NIST (United States)"
-        case .cccs: "Canadian Centre for Cyber Security"
-        case .windowsLAPS: "Microsoft Windows LAPS"
-        case .wpa2: "Wi-Fi WPA2"
+        case .cccs: "CCCS (Canada)"
+        case .windowsLAPS: "LAPS (Microsoft Windows)"
+        case .wpa2: "WPA2 (Wi-Fi)"
         }
     }
 
     /// What the preset takes from the text, and what is Kadbix's own choice.
     var summary: LocalizedStringResource {
         switch id {
-        case .anssi: "For a password nobody has to remember, more than 20 characters: 21, from every group."
+        case .anssi: "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice."
         case .nist: "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice."
-        case .cccs: "At least 12 characters for a password, at least 4 words and 15 characters for a passphrase."
+        case .cccs:
+            "The Canadian Centre for Cyber Security recommends at least 12 characters, or 4 words and 15 characters in a passphrase."
         case .windowsLAPS: "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list."
-        case .wpa2: "20 characters, from a warning about shorter passphrases, not a length the standard recommends. It allows 8 to 63."
+        case .wpa2:
+            "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice."
         }
     }
 

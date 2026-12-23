@@ -113,7 +113,6 @@ struct GeneratorPresetTests {
             #expect(!preset.quotes.isEmpty, "\(preset.id)")
             for quote in preset.quotes {
                 #expect(research.contains(quote.text), "\(preset.id): \(quote.text)")
-                #expect(!quote.section.isEmpty)
             }
             let source = preset.source
             #expect(research.contains(source.url), "\(source.url)")
@@ -122,6 +121,46 @@ struct GeneratorPresetTests {
             let url = try #require(URL(string: source.url))
             #expect(url.scheme == "https")
         }
+    }
+
+    /// What the app shows about a source, as the source itself shows it (documents of 2026-12-23): its exact title, the
+    /// date a reader sees on it, its licence, and the heading above each quote (nil: before the first heading).
+    struct Facts: Sendable, CustomTestStringConvertible {
+        let id: GeneratorPreset.Kind
+        let title: String
+        let updated: String
+        var licence: String?
+        let sections: [String?]
+        var testDescription: String { "\(id)" }
+    }
+
+    @Test("Title, displayed date, licence and section of each quote are the source's own, and recorded in the research file", arguments: [
+        Facts(
+            id: .anssi, title: "Recommandations relatives à l'authentification multifacteur et aux mots de passe",
+            updated: "2021-10-08", licence: "Licence Ouverte v2.0",
+            sections: ["ANSSI-PG-078 v2.0, §4.2, p. 28", "ANSSI-PG-078 v2.0, §4.2, p. 28"]),
+        Facts(
+            id: .nist, title: "NIST Special Publication 800-63B", updated: "2025-08-26",
+            sections: ["Password Verifiers", "Password Verifiers"]),
+        Facts(
+            id: .cccs, title: "Best practices for passphrases and passwords (ITSAP.30.032)", updated: "2024-02-19",
+            sections: [nil, "Create complex passwords", "Use passphrases"]),
+        // « Last updated on » 2025-07-01 is what the page shows; its hidden `updated_at` says 2026-07-06 (review of #294).
+        Facts(
+            id: .windowsLAPS, title: "Configure policy settings for Windows LAPS", updated: "2025-07-01",
+            sections: ["PasswordLength", "PasswordComplexity", "PasswordComplexity", "PassphraseLength"]),
+        Facts(
+            id: .wpa2, title: "802.11i Authentication and Key Management (AKM) White Paper", updated: "2005-05",
+            sections: ["IEEE 802.11i, CWNP p. 8", "IEEE 802.11i, CWNP p. 9", "IEEE 802.11i, CWNP p. 9"])
+    ])
+    func sourceFacts(facts: Facts) throws {
+        let preset = try Self.preset(facts.id)
+        #expect(preset.source.title == facts.title)
+        #expect(preset.source.updated == facts.updated)
+        #expect(preset.source.licence == facts.licence)
+        #expect(preset.quotes.map(\.section) == facts.sections)
+        let row = "| \(preset.shortName) | \(facts.title) | \(facts.updated) | \(facts.licence ?? "none stated") |"
+        #expect(try Self.research().split(separator: "\n").filter { $0.hasPrefix(row) }.count == 1, "\(row)")
     }
 
     @Test("The options equal the values recorded for each preset in the research file")

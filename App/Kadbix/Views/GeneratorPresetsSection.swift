@@ -33,7 +33,7 @@ struct GeneratorPresetsSection: View {
     }
 
     private func button(_ preset: GeneratorPreset) -> some View {
-        let isCurrent = model.matches(preset)
+        let isMarked = model.isMarked(preset)
         return Button {
             model.apply(preset)
         } label: {
@@ -45,9 +45,9 @@ struct GeneratorPresetsSection: View {
                 // A button centres wrapped lines: at accessibility sizes the number sat in the middle, above its unit.
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                // Its room is kept when the preset is not the current one: a tap never moves the labels.
-                Image(systemName: KadbixSymbol.copied.name)
-                    .opacity(isCurrent ? 1 : 0)
+                // Its room is kept when the preset is not marked: a tap never moves the labels.
+                Image(systemName: KadbixSymbol.chosenPreset.name)
+                    .opacity(isMarked ? 1 : 0)
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
@@ -55,7 +55,7 @@ struct GeneratorPresetsSection: View {
         // Bordered, in the primary text colour, like Regenerate and Copy (docs/DESIGN.md).
         .buttonStyle(.bordered)
         .foregroundStyle(.primary)
-        .accessibilityLabel(Text(verbatim: "\(String(localized: preset.name)), \(model.detail(of: preset))"))
-        .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        .accessibilityLabel(Text(verbatim: model.spokenLabel(of: preset)))
+        .accessibilityAddTraits(isMarked ? .isSelected : [])
     }
 }
