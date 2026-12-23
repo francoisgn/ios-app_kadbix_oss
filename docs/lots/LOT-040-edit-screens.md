@@ -216,7 +216,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **Where they are** (#213, #299): a row's menu and its swipe; on an entry's screen, visible toolbar buttons for Restore and
   Move, and Delete Entry at the end of the list (no "…" menu, #193).
   The picker's sheet and the alerts are on the navigation stack, so they show over the list and over an entry.
-- **Nothing of a vault is said once it is locked, or left unlocked for My Vaults** (#300, `ui.vault_back`): the messages that
+- **Nothing of a vault is asked, done or said once it is locked, or left unlocked for My Vaults** (#300, `ui.vault_back`):
+  Restore, Move and Delete do nothing while it is not on screen. The messages that
   name an entry or a group go through `PlacesModel.say`, which drops them unless the vault they are about is still open and was
   not left. What waits (after an editor's notice, after a question), and the answer to a question, keep the visit they are
   about, so they do not reach another vault, nor the same one shown again.

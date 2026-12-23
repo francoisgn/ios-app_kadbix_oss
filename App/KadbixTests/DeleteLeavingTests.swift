@@ -52,6 +52,20 @@ extension DeleteModelTests {
         #expect(fixture.places.notice == nil && fixture.places.question == nil)
     }
 
+    @Test("Behind My Vaults nothing moves, is restored, deleted or asked; a picker kept from before moves nothing (review of #316)")
+    func actsBehindMyVaults() async throws {
+        let fixture = try await Places.fixture()
+        fixture.places.startMove(.entry(fixture.top))
+        let picker = try #require(fixture.places.picker), row = try Places.row(fixture.groupB, picker)
+        try await Self.leave(fixture, then: .stays)
+        for object in [DatabaseObject.entry(fixture.inA), .entry(fixture.known)] { fixture.places.startDelete(.object(object)) }
+        fixture.places.restore(.entry(fixture.lost))
+        fixture.places.startMove(.entry(fixture.top))
+        #expect(fixture.places.picker == nil && fixture.places.question == nil)
+        fixture.session.path = [.vault]
+        #expect(!picker.choose(row) && !fixture.unlock.hasUnsavedChanges)
+    }
+
     @Test("What an editor still had to say is not said once its vault was left (#300, point 1)", arguments: Then.allCases)
     func restoredThenLeft(then: Then) async throws {
         let fixture = try await Places.fixture()

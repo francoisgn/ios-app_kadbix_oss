@@ -84,9 +84,11 @@ final class PlacesModel {
 
     /// "Move…": the group picker, or why the object stays.
     func startMove(_ object: DatabaseObject) {
+        guard isShown() else { return }
         if let refusal = unlock.moveRefusal(object) { return say(.refused(refusal)) }
-        picker = GroupPickerModel(name: unlock.name(of: object), object: object, unlock: unlock) { [weak self] group throws(PlaceRefusal) in
-            guard let self else { throw .gone }
+        let name = unlock.name(of: object)
+        picker = GroupPickerModel(name: name, object: object, unlock: unlock) { [weak self, visit] group throws(PlaceRefusal) in
+            guard let self, isCurrent(visit) else { throw .gone }
             try unlock.move(object, to: group.group)
             announce(String(localized: PlaceMessage.moved(to: UnlockModel.shownName(group.name))))
         }
@@ -94,6 +96,7 @@ final class PlacesModel {
 
     /// "Restore". The place is always said: it may not be the one the user expects.
     func restore(_ object: DatabaseObject) {
+        guard isShown() else { return }
         do throws(PlaceRefusal) {
             say(try PlaceNotice(restoring: object, in: unlock))
         } catch {
@@ -103,6 +106,7 @@ final class PlacesModel {
 
     /// "Delete" and "Empty Recycle Bin": done at once when it goes to the bin, and said; asked first when it is for good.
     func startDelete(_ target: DeletionTarget) {
+        guard isShown() else { return }
         do throws(PlaceRefusal) {
             let deletion = try unlock.deletion(of: target)
             let name = if case .object(let object) = target { unlock.name(of: object) } else { "" }
