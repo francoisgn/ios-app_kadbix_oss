@@ -116,14 +116,6 @@ extension EntryDraft {
         return value.isProtected || DatabaseXMLWriter.canWrite(value.text) ? [] : [.unwritableCharacter(ref)]
     }
 
-    /// Whether the group (nil: none) is the recycle bin or inside it (LOT-014, KDBX-NOTES G23 and G24).
-    static func isInRecycleBin(group uuid: UUID?, of database: Database) -> Bool {
-        let index = TreeIndex(database.root)
-        guard let uuid, let bin = database.binUUID(index), let binPath = index.groupPath(bin),
-              let path = index.groupPath(uuid) else { return false }
-        return path.starts(with: binPath)
-    }
-
     /// Tags as `Entry.tagList` stores them (split, trimmed, empty items and canonical repeats dropped), as a set of
     /// UTF-8 byte strings: both sides of a comparison go through the same normalisation.
     static func tagSet(_ tags: [String]) -> Set<[UInt8]> {
