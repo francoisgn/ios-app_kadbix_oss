@@ -11,7 +11,8 @@ struct RecommendationsView: View {
             Section {
                 Text("Each preset sets the generator from a published text, quoted here word for word.")
                 Text("None of these organizations has reviewed or endorsed Kadbix.")
-                Text("The strength meter follows ANSSI’s scale: a preset from another source can read Weak.")
+                Text("The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.")
+                Text("A preset can read Weak even if its source recommends it.")
             }
             ForEach(GeneratorPreset.all) { preset in
                 Section {
@@ -89,7 +90,7 @@ extension GeneratorPreset {
         case .anssi: "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice."
         case .nist: "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice."
         case .cccs:
-            "The Canadian Centre for Cyber Security recommends at least 12 characters, or 4 words and 15 characters in a passphrase."
+            "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters."
         case .windowsLAPS: "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list."
         case .wpa2:
             "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice."

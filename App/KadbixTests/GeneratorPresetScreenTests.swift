@@ -149,7 +149,7 @@ struct GeneratorPresetScreenTests {
         let page = try GeneratorDesignTests.source("Kadbix/Views/RecommendationsView.swift")
         #expect(try GeneratorDesignTests.count(#"ForEach\(GeneratorPreset\.all\)"#, in: page) == 1)
         #expect(try GeneratorDesignTests.count("None of these organizations has reviewed or endorsed Kadbix", in: page) == 1)
-        #expect(try GeneratorDesignTests.count("The strength meter follows ANSSI’s scale", in: page) == 1, "N2")
+        #expect(try GeneratorDesignTests.count("The strength levels are Kadbix’s own", in: page) == 1, "not ANSSI's scale")
         let secondary = #"if source\.isSecondary \{\s*Text\("Secondary source: "#
         #expect(try GeneratorDesignTests.count(secondary, in: page) == 1, "WPA2's source is marked as secondary")
         let buttons = try GeneratorDesignTests.source("Kadbix/Views/GeneratorPresetsSection.swift")

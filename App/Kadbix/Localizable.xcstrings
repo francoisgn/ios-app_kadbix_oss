@@ -61,6 +61,16 @@
         }
       }
     },
+    "A preset can read Weak even if its source recommends it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un préréglage peut être noté Faible même si sa source le recommande."
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
@@ -1431,7 +1441,7 @@
         }
       }
     },
-    "The Canadian Centre for Cyber Security recommends at least 12 characters, or 4 words and 15 characters in a passphrase.": {
+    "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters.": {
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -1521,12 +1531,12 @@
         }
       }
     },
-    "The strength meter follows ANSSI’s scale: a preset from another source can read Weak.": {
+    "The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’indicateur de force suit l’échelle de l’ANSSI : un préréglage tiré d’une autre source peut y être noté Faible."
+            "value": "Les niveaux de force sont ceux de Kadbix. Ils commencent à 65, 85 et 100 bits, des chiffres repris du guide de l’ANSSI."
           }
         }
       }
