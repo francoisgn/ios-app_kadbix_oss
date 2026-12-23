@@ -28,9 +28,9 @@ final class UnlockModel {
     }
 
     /// Reads and opens a file with credentials; runs off the main actor. Injected so tests can drive the phases.
-    typealias Opener = @Sendable (URL, Credentials) async -> Result<Database, DatabaseOpenError>
+    typealias Opener = @Sendable (URL, Credentials) async -> Result<OpenedVault, DatabaseOpenError>
 
-    private(set) var fileURL: URL?
+    var fileURL: URL?
     /// The key file chosen for this vault (LOT-023 part 2), kept when the vault locks.
     private(set) var keyFileURL: URL?
     /// The key file remembered for this vault could not be found: the screen asks for it again.
@@ -57,9 +57,52 @@ final class UnlockModel {
     /// The open database (LOT-040): the editors change it in memory; nil unless a vault is open. `phase` carries its
     /// outline, rebuilt after each edit.
     private(set) var database: Database?
-    /// Edits applied to `database` since it opened and not written to the file: saving is LOT-041 (#40). They are
-    /// lost when the vault locks, and the screens say so (docs/lots/LOT-040-edit-screens.md, part 3).
-    private(set) var hasUnsavedChanges = false
+    /// What saving the open vault needs, its key included (LOT-041); nil unless a vault is open, dropped on lock. Kept
+    /// out of observation: no screen reads it.
+    @ObservationIgnored var saving: VaultSaveContext?
+    /// Another program wrote, moved or deleted the open vault's file (a hint: `VaultPresenter`); for the save
+    /// screens and the merge (LOT-041 part 3, LOT-042). A save compares the content whatever this says.
+    var fileChangedElsewhere = false
+    /// Presents the open vault's file while the app is not in the background; the save hands it to `CoordinatedVaultFile`.
+    @ObservationIgnored private(set) var presenter: VaultPresenter?
+    @ObservationIgnored private(set) var isInBackground = false
+    /// Edits applied to `database` and not in the file yet. They are lost when the vault locks, and the screens say so.
+    var hasUnsavedChanges = false
+    // Saving (`UnlockModel+Save.swift`, the only other file that sets these and the ones above).
+    /// The open vault is being saved: it cannot be edited until the save ends.
+    var isSaving = false
+    /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
+    var unreadFailures: [UnreadFailure] = []
+    /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
+    var nextSaveWouldFail = false
+    /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
+    var lateSave: LateSave?
+    /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
+    @ObservationIgnored var journal: SaveJournal?
+    /// The row recorded when the app left the screen; nil once it is back, or once a save has the record.
+    @ObservationIgnored var leavingRow: VaultRecord.ID?
+    /// The last save of the open vault left its file in a state that is not known, or damaged: what is recorded then.
+    @ObservationIgnored var fileInDoubt: SaveJournal.Ending?
+    /// Why the open vault's changes are not saved, as the user has read it: a save on leaving the app does not say it again.
+    @ObservationIgnored var heardEndings: Set<SaveJournal.Ending> = []
+    /// The editor on screen, if any: a lock drops what was typed there.
+    @ObservationIgnored weak var editing: (any UnfinishedEdit)?
+    /// The vault locked by itself while an editor held changes that were not confirmed: said until it opens again.
+    var draftLost = false
+    /// The saves under way. One can outlive a lock: an unlock of its vault waits for it.
+    var saves: [RunningSave] = []
+    /// The row of the vault on screen, from the session; nil: a new file.
+    @ObservationIgnored var rowOnScreen: (@MainActor () -> VaultRecord.ID?)?
+    /// Where the open vault's file is now (the session resolves the row's bookmark again); nil: not known.
+    @ObservationIgnored var locate: (@MainActor () async -> URL?)?
+    /// The chosen file was opened here once: it may have been moved since (#279).
+    @ObservationIgnored var mayHaveMoved = false
+    typealias Saver = @Sendable (VaultSaveRequest, SaveControl) async -> Result<VaultFingerprint, VaultWriteError>
+    /// Keeps the app running in the background for a save, and returns what ends that; `expired`: time is up.
+    typealias KeepRunning = @MainActor (_ expired: @escaping @MainActor @Sendable () -> Void) -> @MainActor () -> Void
+    let write: Saver
+    let backups: URL
+    let keepRunning: KeepRunning
     /// Counts successful opens: an edit changes `phase` too, and the session handles each open once.
     private(set) var opens = 0
     /// Bumped by every edit. An edit that keeps every title gives an outline equal to the last one (rows compare by
@@ -75,20 +118,36 @@ final class UnlockModel {
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
 
-    init(open: @escaping Opener = UnlockModel.openFile) {
+    init(
+        open: @escaping Opener = UnlockModel.openFile, save: @escaping Saver = VaultSaveQueue.run,
+        backups: URL = VaultBackupFolder.root, keepRunning: @escaping KeepRunning = UnlockModel.backgroundTask
+    ) {
         self.open = open
+        write = save
+        self.backups = backups
+        self.keepRunning = keepRunning
+    }
+
+    isolated deinit {
+        // The system keeps a registered presenter alive.
+        presenter?.stop()
     }
 
     /// The file the user picked in the Files app (ADR 0004: storage through the Files app, any provider).
     func choose(_ url: URL, keyFile: URL? = nil) {
         lock()
         fileURL = url
+        mayHaveMoved = false
         keyFileURL = keyFile
         rememberedKeyFileMissing = false
         keyFileSetByUser = false
         heldRememberedKeyFile = nil
         biometryKind = nil
         biometricNotice = nil
+        draftLost = false
+        // Landed and not said yet, in this launch or an earlier one.
+        let landed = rowOnScreen?().flatMap { journal?.ending(of: $0) } == .saved
+        lateSave = runningSave(of: url) != nil ? .saving : landed ? .saved : nil
         phase = .locked
     }
 
@@ -151,26 +210,35 @@ final class UnlockModel {
     func unlock() {
         // Not while open either: reopening would drop the edits in memory (review of #211).
         guard let url = fileURL, phase != .opening, database == nil else { return }
+        let chosen = url
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
         phase = .opening
         let open = open
         openTask = Task {
+            guard let url = await readyToOpen(chosen) else { return }
             // The engine polls `Task.isCancelled` of the task it runs on: cancelling this one cancels that one.
             let work = Task.detached(priority: .userInitiated) { await open(url, credentials) }
             let result = await withTaskCancellationHandler { await work.value } onCancel: { work.cancel() }
             // A lock (or another file) came first: the late result must not replace that state.
             guard !Task.isCancelled else { return }
             switch result {
-            case .success(let database):
+            case .success(let opened):
+                let database = opened.database
                 // Only a password that opened the vault may be offered for biometric unlock.
                 biometricCandidate = credentials.password.isEmpty ? nil : credentials.password
                 rememberedKeyFileMissing = false
                 heldRememberedKeyFile = nil
                 self.database = database
+                saving = opened.saving
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
+                lateSave = nil
+                forgetLanding()
+                draftLost = false
+                mayHaveMoved = true
                 opens += 1
+                present(url)
                 phase = .opened(DatabaseOutline(database: database))
             case .failure(let error):
                 phase = .failed(error)
@@ -182,20 +250,24 @@ final class UnlockModel {
         }
     }
 
-    /// The vault screen's title (#114): the open database's title, else the chosen file's name.
-    var title: String {
-        if case .opened(let outline) = phase { return outline.title(fileURL: fileURL) }
-        return fileURL?.deletingPathExtension().lastPathComponent ?? ""
-    }
-
     /// Forgets the opened database and stops an open in progress.
     func lock() {
         openTask?.cancel()
         openTask = nil
         password = ""
         biometricCandidate = nil
-        // Unsaved edits go with the database (saving is LOT-041, #40): the vault screen says so before the user locks.
+        // Unsaved edits go with the database: the vault screen says so before the user locks. A save under way goes on.
+        if isSaving { lateSave = .saving }
+        forgetSave()
+        nextSaveWouldFail = false
+        fileInDoubt = nil
+        heardEndings = []
+        editing = nil
+        if let fileURL { editsAreGone(from: fileURL) }
         database = nil
+        saving = nil
+        stopPresenting()
+        fileChangedElsewhere = false
         uneditableUUIDs = []
         hasUnsavedChanges = false
         phase = fileURL == nil ? .noFile : .locked
@@ -206,64 +278,51 @@ final class UnlockModel {
         }
     }
 
-    /// The app's opener: security-scoped read of the file (fileImporter, ADR 0004), then `DatabaseOpener`.
-    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<Database, DatabaseOpenError> {
-        var keyFile: KeyFile?
-        if let keyURL = credentials.keyFile {
-            let scoped = keyURL.startAccessingSecurityScopedResource()
-            defer { if scoped { keyURL.stopAccessingSecurityScopedResource() } }
-            do {
-                keyFile = try KeyFile(contentsOf: keyURL)
-            } catch {
-                return .failure(DatabaseOpenError(keyFile: error))
-            }
+    // MARK: Presenting the file (LOT-041 part 2)
+
+    /// Presents the vault that just opened, or once the app is active again when it opened in the background.
+    func present(_ url: URL) {
+        let open = opens
+        presenter = VaultPresenter(url: url) { [weak self] in
+            Task { @MainActor in self?.fileChanged(since: open) }
         }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let data: Data
-        do {
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
-        } catch {
-            return .failure(.unreadable)
-        }
-        return Result { () throws(DatabaseOpenError) in
-            try DatabaseOpener.openDatabase(
-                data, password: credentials.password, keyFile: keyFile, options: DatabaseOpener.options())
-        }
+        if !isInBackground { presenter?.start() }
+    }
+
+    func stopPresenting() {
+        presenter?.stop()
+        presenter = nil
+    }
+
+    /// A late notice about a vault locked since is dropped, the same file opened again included.
+    private func fileChanged(since open: Int) {
+        guard database != nil, opens == open else { return }
+        fileChangedElsewhere = true
+    }
+
+    /// The app left the foreground: a presenter still registered once it is suspended makes every other program that
+    /// wants the file wait for it, and the system may end the app (docs/research/PLATFORM.md §4). What changes until
+    /// `becameActive` is not heard: the next save compares the content.
+    func enteredBackground() {
+        isInBackground = true
+        recordLeaving()
+        presenter?.stop()
+    }
+
+    func becameActive() {
+        isInBackground = false
+        recordReturn()
+        presenter?.start()
     }
 
     // MARK: Edits (LOT-040 part 2)
 
-    /// Whether the object with this UUID can be edited: the vault is open, the UUID names one object of its kind, and no
-    /// group above it has a repeated UUID.
-    func isEditable(_ id: UUID) -> Bool {
-        database != nil && !uneditableUUIDs.contains(id)
-    }
-
-    /// A draft of an entry of the open vault; nil when locked, when the entry is not there ("Entry Not Available"),
-    /// or when it is not editable (`isEditable`).
-    func entryDraft(_ id: UUID) -> EntryDraft? {
-        guard isEditable(id) else { return nil }
-        return database.flatMap { EntryDraft(editing: id, in: $0) }
-    }
-
-    /// A blank draft of a new entry in the group `parent` (EntryDraft: default user name, the vault's protection); nil
-    /// when the group is not editable (the entry could land in another group with that UUID, or nowhere).
-    func newEntryDraft(in parent: UUID) -> EntryDraft? {
-        guard isEditable(parent) else { return nil }
-        return database.map { EntryDraft(newEntryIn: parent, of: $0) }
-    }
-
-    /// A group of the open vault, as stored, for its editor; nil when it is not editable.
-    func group(_ id: UUID) -> Group? {
-        guard isEditable(id) else { return nil }
-        return database?.group(id)
-    }
-
     /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
-    /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote.
+    /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote: never
+    /// while the vault is being saved (the editors' Done is disabled then).
     @discardableResult
     func apply(_ draft: EntryDraft, now: Date = .now) throws(EntryDraftError) -> Bool {
+        guard !isSaving else { return false }
         guard var copy = database else {
             switch draft.target {
             case .existing(let uuid): throw .edit(.unknownEntry(uuid))
@@ -275,15 +334,19 @@ final class UnlockModel {
         return true
     }
 
-    /// Replaces a group's own fields (name, notes, tags) through LOT-014 `update(_:now:)`, in memory, not saved.
-    func update(_ group: Group, now: Date = .now) throws(DatabaseEditError) {
+    /// Replaces a group's own fields (name, notes, tags) through LOT-014 `update(_:now:)`, in memory, not saved. As
+    /// `apply`, it writes nothing and returns false while the vault is being saved.
+    @discardableResult
+    func update(_ group: Group, now: Date = .now) throws(DatabaseEditError) -> Bool {
+        guard !isSaving else { return false }
         guard var copy = database else { throw .unknownGroup(group.uuid) }
         try copy.update(group, now: KDBXTimestamp(now))
         commit(copy)
+        return true
     }
 
     /// An edit was applied: the outline shows it and the vault is marked as not saved.
-    private func commit(_ database: Database) {
+    func commit(_ database: Database) {
         self.database = database
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true

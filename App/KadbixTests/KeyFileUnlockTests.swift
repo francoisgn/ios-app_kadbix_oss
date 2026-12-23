@@ -152,7 +152,7 @@ struct KeyFileUnlockTests {
         let model = UnlockModel { _, credentials in
             seen.record(credentials.password)
             keys.record(credentials.keyFile)
-            return credentials.keyFile == nil ? .failure(.wrongPassword) : .success(database)
+            return credentials.keyFile == nil ? .failure(.wrongPassword) : .success(.inMemory(database))
         }
         model.choose(UnlockModelTests.file)
         model.unlock()

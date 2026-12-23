@@ -10,7 +10,7 @@ import Testing
 @Suite("Entry editor, edge cases", .timeLimit(.minutes(1)))
 struct EntryEditorEdgeTests {
     static func opened(_ database: Database) async -> UnlockModel {
-        let unlock = UnlockModel { _, _ in .success(database) }
+        let unlock = UnlockModel { _, _ in .success(.inMemory(database)) }
         unlock.choose(URL(filePath: "/x/vault.kdbx"))
         unlock.unlock()
         await unlock.openTask?.value
@@ -65,7 +65,7 @@ struct EntryEditorEdgeTests {
         #expect(!editor.canSave)
     }
 
-    @Test("A new entry in the recycle bin is refused with its notice, which closes the editor; nothing is added")
+    @Test("A new entry in the recycle bin is refused with its notice; the editor stays, nothing is added")
     func newEntryInBin() async throws {
         let folder = "keepassxc-2.7.10/"
         let data = try DatabaseOpenerTests.fixture(folder + "kdbx-recyclebin.kdbx")
@@ -77,7 +77,7 @@ struct EntryEditorEdgeTests {
         editor.draft.title.text = "In the bin"
         #expect(!editor.save())
         #expect(editor.notice == .inRecycleBin)
-        #expect(editor.notice?.closesEditor == true)
+        #expect(editor.notice?.closesEditor == false, "what was typed is kept (#213)")
         #expect(try EntryEditorTests.outline(unlock).recycleBin?.entries.count == bin.entries.count)
         #expect(!unlock.hasUnsavedChanges)
     }

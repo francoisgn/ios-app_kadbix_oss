@@ -194,7 +194,7 @@ struct VaultBackTests {
             for await _ in gate { break }
             return .url(slowFile)
         })
-        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(database) })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         try vaults.recordOpened(slowFile)

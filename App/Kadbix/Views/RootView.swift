@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 import UniformTypeIdentifiers
 
 /// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var session = VaultSession(vaults: VaultsModel(), unlock: UnlockModel())
+    @State private var session = VaultSession.app()
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
@@ -66,6 +67,9 @@ struct VaultStack: View {
                 }
         }
         .id(session.stackID)
+        // Outside the stack's identity, all of them: a stack that is built again drops nothing that waits to be said.
+        .modifier(SaveFailureAlert(model: session.unlock))
+        .modifier(PlacesPresentation(places: session.places))
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
         .alert("Changes Not Saved", isPresented: $session.leaveRefused) {
             Button("OK", role: .cancel) {}
@@ -86,10 +90,12 @@ struct EntryScreen: View {
         let detail = session.entryDetail(id)
         let editable = session.canEditEntry(id)
         let edit: (() -> EntryEditorModel?)? = editable ? { session.entryEditor(id) } : nil
-        EntryDetailView(detail: detail, edit: edit)
+        let object = DatabaseObject.entry(id)
+        let isRestorable = session.unlock.database?.canRestore(object) == true
+        EntryDetailView(detail: detail, edit: edit, place: PlaceActions(places: session.places, object: object, isRestorable: isRestorable))
             .safeAreaInset(edge: .bottom) {
                 // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
-                if detail != nil && !editable {
+                if detail != nil && !session.unlock.hasOwnIdentifier(id) {
                     Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
                         .font(.footnote).foregroundStyle(.secondary)
                         .padding()
@@ -161,18 +167,30 @@ struct VaultScreen: View {
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
                     }
+                    // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
+                    // says "save" without also saying "download" or "import".
+                    if model.hasUnsavedChanges {
+                        ToolbarItem(placement: .primaryAction) {
+                            if model.isSaving {
+                                ProgressView().accessibilityLabel(Text("Saving…"))
+                            } else {
+                                Button("Save", action: session.startSave).keyboardShortcut("s")
+                            }
+                        }
+                    }
                     ToolbarItem(placement: .primaryAction) {
-                        // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
+                        // Unsaved edits are lost on lock: asked first, never silently.
                         Button("Lock", systemImage: KadbixSymbol.lock.name, action: session.requestLock)
-                        .confirmationDialog(
-                            Text("Lock and discard your changes?"), isPresented: $session.confirmingLock,
-                            titleVisibility: .visible
-                        ) {
+                        // Not a confirmation dialog: its popover hides Keep Editing, and at the largest text sizes UIKit lays it
+                        // out for ever and the app crashes (iOS 27.3). An alert scrolls.
+                        .alert(Text("Lock and discard your unsaved changes?"), isPresented: $session.confirmingLock) {
                             Button("Discard Changes and Lock", role: .destructive) { session.discardAndLock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
-                            Text("This version cannot save changes to the file yet.")
+                            Text(SaveMessage.beforeLock(saveCanWork: model.canBeSaved && !model.nextSaveWouldFail))
                         }
+                        // The question would not be true during a save. Auto-lock and the device lock still lock.
+                        .disabled(model.isSaving)
                     }
                 }
             }
@@ -198,10 +216,18 @@ struct VaultScreen: View {
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(
-                outline: outline, hasUnsavedChanges: model.hasUnsavedChanges,
+                outline: outline, unsaved: unsaved, places: session.places,
                 newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
-                isEditable: { model.isEditable($0) })
+                editTopGroup: session.editTopGroup,
+                isEditable: { model.hasOwnIdentifier($0) })
         }
+    }
+
+    private var unsaved: UnsavedChanges? {
+        guard model.hasUnsavedChanges else { return nil }
+        return UnsavedChanges(
+            isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved,
+            nextSaveWouldFail: model.nextSaveWouldFail, stop: model.stopSaving)
     }
 }
 

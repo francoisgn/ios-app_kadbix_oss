@@ -16,6 +16,8 @@ final class VaultsModel {
     private let resolver: @Sendable (Data) async -> VaultProbe.Resolution
     /// Where vault passwords are kept behind biometrics (LOT-023 part 3).
     let biometricStore: any BiometricStore
+    /// The records of saves, which go with their rows (`SaveJournal`); from the session.
+    @ObservationIgnored var journal: SaveJournal?
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -59,11 +61,38 @@ final class VaultsModel {
     /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
     @discardableResult
     func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
-        let file = try VaultProbe.vaultFile(for: url)
+        record(try VaultProbe.vaultFile(for: url), at: date, row: row)
+    }
+
+    /// Refreshes a row after a save put a new file in place of the old one. The bookmark is made off the main actor and
+    /// within `VaultProbe.timeout` (a provider can be slow to answer); without an answer the row keeps the one it has.
+    func recordSaved(_ url: URL, row: VaultRecord.ID) async {
+        guard let bookmark = library.records.first(where: { $0.id == row })?.bookmark else { return }
+        let file = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { try? VaultProbe.vaultFile(for: url) }
+        // Removed, reopened or re-pointed by "Locate…" meanwhile: the row knows better.
+        guard let file, let current = library.records.first(where: { $0.id == row }), current.bookmark == bookmark else { return }
+        record(file, at: current.lastOpened ?? .now, row: row)
+    }
+
+    /// The row of a file, by where it is.
+    func record(of url: URL) -> VaultRecord? {
+        let key = url.standardizedFileURL.path(percentEncoded: false)
+        return library.records.first { $0.key == key }
+    }
+
+    /// Gives a file that could not be listed when it opened its row, for a save. Off the main actor and within
+    /// `VaultProbe.timeout`, as `recordSaved`; nil: it still cannot be listed.
+    func add(_ url: URL) async -> VaultRecord.ID? {
+        let file = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { try? VaultProbe.vaultFile(for: url) }
+        return file.map { record($0, at: .now, row: nil) }
+    }
+
+    @discardableResult
+    private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
         let id = library.recordOpen(file, at: date, row: row)
         // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
-        for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
+        for gone in before.subtracting(library.records.map(\.id)) { merged(gone, into: id) }
         reachability[id] = .available
         save()
         return id
@@ -156,10 +185,21 @@ final class VaultsModel {
     func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
 
     func remove(_ id: VaultRecord.ID) {
-        // Its password leaves the Keychain with it.
-        biometricStore.delete(for: id)
+        forget(id)
         change { $0.remove(id) }
         reachability[id] = nil
+    }
+
+    /// What is kept elsewhere under a row's id goes with the row: its password in the Keychain, the record of its save.
+    private func forget(_ id: VaultRecord.ID) {
+        biometricStore.delete(for: id)
+        journal?.remove(id)
+    }
+
+    /// The row `gone` is now the row `kept`: its password is asked for again, the record of its save follows.
+    private func merged(_ gone: VaultRecord.ID, into kept: VaultRecord.ID) {
+        biometricStore.delete(for: gone)
+        journal?.move(gone, to: kept)
     }
 
     private func change(_ edit: (inout VaultLibrary) -> Void) {
@@ -172,11 +212,13 @@ final class VaultsModel {
     private func save() {
         if !canSave {
             guard case .library(let saved) = store.load() else { return }
-            let before = Set(library.records.map(\.id))
+            let before = library.records
             library = Self.merge(saved: saved, into: library)
             canSave = true
             // Rows whose id the saved list replaced: their items are keyed by an id that no longer exists.
-            for gone in before.subtracting(library.records.map(\.id)) { biometricStore.delete(for: gone) }
+            for gone in before where !library.records.contains(where: { $0.id == gone.id }) {
+                if let kept = library.records.first(where: { $0.key == gone.key }) { merged(gone.id, into: kept.id) }
+            }
         }
         try? store.save(library)
     }

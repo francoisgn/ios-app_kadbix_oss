@@ -67,6 +67,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case add
     /// Edit a group (LOT-040).
     case edit
+    /// Take an entry or a group out of the recycle bin (#213).
+    case restore
+    /// Move an entry or a group to another group (#213).
+    case move
     /// The open vault has edits that are not saved to its file (LOT-040).
     case unsaved
     /// The app's settings (#198).
@@ -134,6 +138,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .recycleBin: "xmark.bin"
         case .add: "plus"
         case .edit: "pencil"
+        case .restore: "arrow.uturn.backward"
+        case .move: "folder"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
         }

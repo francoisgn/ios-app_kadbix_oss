@@ -40,7 +40,7 @@ struct ReviewRound3Tests {
         }
         let opened = database
         let sandbox = try VaultsModelTests.Sandbox()
-        let unlock = UnlockModel { _, _ in .success(opened) }
+        let unlock = UnlockModel { _, _ in .success(.inMemory(opened)) }
         let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)

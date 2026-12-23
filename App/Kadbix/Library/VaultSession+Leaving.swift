@@ -3,15 +3,36 @@ import Foundation
 
 /// Leaving and locking the open vault (docs/DECISIONS.md ui.vault_back, #253).
 extension VaultSession {
-    /// The row of the vault that is unlocked now, on screen or left open behind My Vaults; nil when none is. By its id,
-    /// else by its file: saving the list can give a row the id of an older saved one (`VaultsModel.merge`).
-    var unlockedRow: VaultRecord.ID? {
-        guard isOpened else { return nil }
-        let records = vaults.library.records
-        if let row, records.contains(where: { $0.id == row }) { return row }
-        let key = unlock.fileURL?.standardizedFileURL.path(percentEncoded: false)
-        return records.first { $0.key == key }?.id
+    /// Whether a vault is unlocked.
+    var isOpened: Bool {
+        if case .opened = unlock.phase { return true }
+        return false
     }
+
+    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
+    var hasOpenVault: Bool {
+        switch unlock.phase {
+        case .opened, .opening: true
+        case .noFile, .locked, .failed: false
+        }
+    }
+
+    /// The device locked (protected data about to become unavailable): the vault locks at once.
+    func deviceLocked() {
+        lockByItself()
+    }
+
+    /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
+    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
+    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
+    /// the shorter delay, never a longer one.
+    var canReopenWithBiometrics: Bool {
+        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
+        return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
+    }
+
+    /// The row of the vault that is unlocked now, on screen or left open behind My Vaults; nil when none is.
+    var unlockedRow: VaultRecord.ID? { isOpened ? openRow?.id : nil }
 
     /// The vault on screen cannot be left: it holds edits its file does not have.
     var blocksLeaving: Bool { unlock.hasUnsavedChanges }

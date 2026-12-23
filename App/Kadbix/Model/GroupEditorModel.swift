@@ -10,7 +10,7 @@ import Observation
 /// UTF-8 bytes, as the entry draft compares it: a change of Unicode normal form is a change (review of #211).
 @MainActor
 @Observable
-final class GroupEditorModel {
+final class GroupEditorModel: UnfinishedEdit {
     var name: String
     var notes: String
     /// Comma-separated, as in the entry editor.
@@ -19,14 +19,18 @@ final class GroupEditorModel {
     var notice: EditorNotice?
     /// The group as the editor opened it (or last reloaded it).
     private var stored: Group
-    private let unlock: UnlockModel
+    let unlock: UnlockModel
+    /// The vault's top group: its name is not the vault's title, and the editor says so (#213).
+    let isTopGroup: Bool
 
     init(group: Group, unlock: UnlockModel) {
         stored = group
         self.unlock = unlock
+        isTopGroup = group.uuid == unlock.database?.root.uuid
         name = group.name
         notes = group.notes
         tagsText = EntryEditorModel.tagsText(group.tagList)
+        unlock.editing = self
     }
 
     /// The tags as typed against the stored ones, both as the group would store them (`Group.tagList` drops a repeat,
@@ -47,8 +51,8 @@ final class GroupEditorModel {
     /// The fields holding a character the file cannot store (#212): shown under each, and Done stays disabled.
     var unwritableFields: [GroupTextField] { edited(stored).unwritableFields }
 
-    /// Done is enabled when something changed and all of it can be written.
-    var canSave: Bool { hasChanges && unwritableFields.isEmpty }
+    /// Done is enabled when something changed and all of it can be written, not while the vault is being saved.
+    var canSave: Bool { hasChanges && unwritableFields.isEmpty && !unlock.isSaving }
 
     /// Cancel asks before throwing changes away.
     var confirmsCancel: Bool { hasChanges }
@@ -68,6 +72,7 @@ final class GroupEditorModel {
         }
         do throws(DatabaseEditError) {
             try unlock.update(edited(current), now: now)
+            closed()
             return true
         } catch {
             notice = error == .unknownGroup(stored.uuid) ? .gone : .notSaved

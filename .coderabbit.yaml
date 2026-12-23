@@ -30,7 +30,9 @@ reviews:
     - "!**/Package.resolved"
     - "!Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/**"   # synthetic binary databases (MANIFEST.md per folder)
   profile: assertive
-  high_level_summary: true
+  # Off: CodeRabbit writes this summary into the PR description after Ready. The `edited` event then starts a new
+  # Harness run that skips `security` and `docs`: both required checks go missing and the PR stays blocked (#288).
+  high_level_summary: false
   poem: false
   path_instructions:
     - path: "Packages/KDBXKit/Sources/**"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import Accessibility
 import Foundation
 import Observation
 import SwiftUI
@@ -17,6 +18,8 @@ final class VaultSession {
 
     let vaults: VaultsModel
     let unlock: UnlockModel
+    /// Restore and Move, for the vault's screens (#213).
+    let places: PlacesModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
@@ -50,21 +53,7 @@ final class VaultSession {
     /// The last open of `unlock` handled by `unlockChanged`: an edit changes the phase too, and is not a new open.
     private var handledOpens = 0
 
-    /// An editor shown as a sheet over the vault (LOT-040): a new entry, or a group. An entry's edit happens in its
-    /// detail screen instead (the Edit button, docs/DECISIONS.md `entry.edit_entry_point`).
-    enum Editor: Identifiable {
-        case newEntry(EntryEditorModel)
-        case group(GroupEditorModel)
-
-        var id: ObjectIdentifier {
-            switch self {
-            case .newEntry(let model): ObjectIdentifier(model)
-            case .group(let model): ObjectIdentifier(model)
-            }
-        }
-    }
-
-    /// "Lock and discard your changes?" is up.
+    /// "Lock and discard your unsaved changes?" is up.
     var confirmingLock = false
     /// The alert that says why the vault cannot be left is up.
     var leaveRefused = false
@@ -76,39 +65,42 @@ final class VaultSession {
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
 
-    init(vaults: VaultsModel, unlock: UnlockModel) {
+    /// The save started by the last lock that was not the user's, if it had something to save (tests await it).
+    @ObservationIgnored var lockSave: Task<UnlockModel.SaveOutcome, Never>?
+    /// The same for the last time the app left the screen.
+    @ObservationIgnored var leavingSave: Task<UnlockModel.SaveOutcome, Never>?
+
+    /// What VoiceOver is told (tests listen).
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+
+    init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil) {
         self.vaults = vaults
         self.unlock = unlock
+        places = PlacesModel(unlock: unlock)
+        vaults.journal = journal
+        unlock.journal = journal
+        unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
+        unlock.locate = { [weak self] in await self?.currentFile() }
+        places.announce = { [weak self] in self?.announce($0) }
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
     func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
         // The delay is chosen when the app leaves, from the vault open then (#32): only the first background counts.
-        if phase == .background, autoLock.leftAt == nil {
+        let isLeaving = phase == .background && autoLock.leftAt == nil
+        if isLeaving {
             autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
         }
-        if autoLock.handle(phase, at: now) { lockOpenVault() }
-    }
-
-    /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
-    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
-    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
-    /// the shorter delay, never a longer one.
-    private var canReopenWithBiometrics: Bool {
-        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
-        return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
-    }
-
-    /// The device locked (protected data about to become unavailable): the vault locks at once.
-    func deviceLocked() {
-        lockOpenVault()
-    }
-
-    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
-    var hasOpenVault: Bool {
-        switch unlock.phase {
-        case .opened, .opening: true
-        case .noFile, .locked, .failed: false
+        if autoLock.handle(phase, at: now) { lockByItself() }
+        // The open vault's file is presented only outside the background (LOT-041 part 2).
+        switch phase {
+        case .background:
+            unlock.enteredBackground()
+            if isLeaving { saveOnLeaving() }
+        case .active:
+            unlock.becameActive()
+            tellSaveCutShort()
+        default: break
         }
     }
 
@@ -247,15 +239,10 @@ final class VaultSession {
         }
     }
 
-    /// Whether a vault is unlocked.
-    var isOpened: Bool {
-        if case .opened = unlock.phase { return true }
-        return false
-    }
-
     /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
     private func popEntries() {
         editor = nil
+        places.close()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 
@@ -268,6 +255,7 @@ final class VaultSession {
         guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
         handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
+        tellSaveCutShort()
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
         biometricsAfterUnlock()
