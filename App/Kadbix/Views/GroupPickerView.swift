@@ -98,18 +98,19 @@ struct GroupPickerView: View {
 /// over whichever screen of the vault asked for it.
 struct PlacesPresentation: ViewModifier {
     @Bindable var places: PlacesModel
-    /// Kept while the alert goes away: its title does not change under the user's eyes.
-    @State private var shown: PlaceNotice?
-    @State private var shownQuestion: DeletionQuestion?
+    /// The titles, kept while the alert goes away: they do not change under the user's eyes. Not the message or the question
+    /// itself, which names an item and would outlive a lock here (review of #316).
+    @State private var noticeTitle: LocalizedStringResource?
+    @State private var questionTitle: LocalizedStringResource?
 
     func body(content: Content) -> some View {
         content
             .sheet(item: $places.picker) { picker in
                 NavigationStack { GroupPickerView(model: picker) { _ in places.picker = nil } }
             }
-            .onChange(of: places.notice, initial: true) { if let notice = places.notice { shown = notice } }
+            .onChange(of: places.notice, initial: true) { if let notice = places.notice { noticeTitle = PlaceMessage.title(notice) } }
             .alert(
-                Text(PlaceMessage.title(places.notice ?? shown ?? .refused(.other))),
+                Text(places.notice.map(PlaceMessage.title) ?? noticeTitle ?? PlaceMessage.title(.refused(.other))),
                 isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.noticeRead() } }),
                 presenting: places.notice
             ) { _ in
@@ -118,10 +119,12 @@ struct PlacesPresentation: ViewModifier {
                 // Verbatim: a title or a group's name is not Markdown.
                 Text(verbatim: String(localized: PlaceMessage.text(notice)))
             }
-            .onChange(of: places.question, initial: true) { if let question = places.question { shownQuestion = question } }
+            .onChange(of: places.question, initial: true) {
+                if let question = places.question { questionTitle = PlaceMessage.title(question) }
+            }
             // Not a confirmation dialog: it crashed at the largest text size (#295). An alert scrolls.
             .alert(
-                Text((places.question ?? shownQuestion).map(PlaceMessage.title) ?? "Delete for Good?"),
+                Text(places.question.map(PlaceMessage.title) ?? questionTitle ?? "Delete for Good?"),
                 isPresented: Binding(get: { places.question != nil }, set: { if !$0 { places.question = nil } }),
                 presenting: places.question
             ) { question in

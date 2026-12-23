@@ -162,6 +162,28 @@ struct PlaceMessageTests {
         #expect(outline.contains(#"Button("Edit Top Group", systemImage"#))
     }
 
+    /// What the views must hold, by file: the model's rules are tested where they are, and this is where the screen follows them.
+    static let screenRules: [EntryButtonContrastTests.Rule] = [
+        .init(#"if actions\.canMove \{\s*Button\("Move…""#, 1, "no Move on a bin that is off (#300, point 6)"),
+        .init(#"if actions\.isBin \{\s*EmptyBinButton\([\s\S]{0,300}?\} else \{[\s\S]{0,200}?Button\("Delete", systemImage"#, 1,
+              "the bin has Empty, not Delete"),
+        .init(#"PlaceActions\([^)]*recycleBin: actions\.recycleBin\)"#, 1, "the rows know which group is the bin"),
+        .init(#"recycleBin: places\?\.unlock\.database\?\.recycleBinGroup"#, 1, "the bin of the vault, on or off"),
+        .init(#"\.swipeActions\("#, 3, "a group's, an entry's and the bin's swipe"),
+        .init(#"\.swipeActions\(edge: \.trailing, allowsFullSwipe: false\)"#, 3, "a full swipe would delete: it does nothing"),
+        .init(#"@State[^\n]*(PlaceNotice|DeletionQuestion)"#, 0, "no name kept in the view: it would outlive a lock")
+    ]
+
+    @Test("The rows follow the rules of the bin, a full swipe deletes nothing, and no name stays in the view (review of #316)")
+    func screens() throws {
+        let text = try ["DatabaseOutlineView", "GroupPickerView"].map {
+            try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/\($0).swift"), encoding: .utf8)
+        }.joined()
+        for rule in Self.screenRules {
+            #expect(text.matches(of: try Regex(rule.pattern)).count == rule.count, "\(rule.why)")
+        }
+    }
+
     @Test("Names go to the screen verbatim, never as Markdown (source scan)")
     func verbatim() throws {
         let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/GroupPickerView.swift"), encoding: .utf8)
