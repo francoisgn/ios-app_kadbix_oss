@@ -21,7 +21,7 @@ struct AppLanguage: Identifiable, Equatable, Sendable {
             case .native: String(localized: "This is the developer’s native language.")
             case .fluent: String(localized: "The developer is not a native speaker of this language.")
             case .unread:
-                Self.fluent.text + " " + String(localized: "No native speaker has checked this translation yet.")
+                Self.fluent.text + "\n" + String(localized: "No native speaker has checked this translation yet.")
             }
         }
     }
