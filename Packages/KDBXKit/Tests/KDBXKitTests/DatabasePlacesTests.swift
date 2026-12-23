@@ -216,6 +216,39 @@ struct DatabasePlacesTests {
         }
     }
 
+    @Test("Not in the bin: not restored, even when the group it was in before shares its UUID (#300, point 2)")
+    func notInBinBesideRepeated() throws {
+        var fixture = Fixture()
+        fixture.tree.database.root.groups.append(Group(uuid: fixture.tree.groupB, name: "B twin"))
+        fixture.tree.database.root.entries[0].previousParentGroup = fixture.tree.groupB
+        let before = ModelDump.text(fixture.tree.database)
+        #expect(throws: DatabaseEditError.notInRecycleBin(fixture.tree.rootEntry)) {
+            try fixture.tree.database.restore(.entry(fixture.tree.rootEntry), now: Self.now)
+        }
+        // In A, so that a move to the root would show.
+        fixture.tree.database.root.groups[0].entries[0].previousParentGroup = fixture.tree.groupB
+        #expect(throws: DatabaseEditError.notInRecycleBin(fixture.tree.entryA)) {
+            try fixture.tree.database.restore(.entry(fixture.tree.entryA), now: Self.now)
+        }
+        #expect(fixture.tree.database.parent(of: .entry(fixture.tree.entryA)) == fixture.tree.groupA)
+        fixture.tree.database.root.groups[0].entries[0].previousParentGroup = nil
+        #expect(ModelDump.text(fixture.tree.database) == before)
+    }
+
+    @Test("The group it was in before has the UUID of two entries, and is not in the tree: missing, not repeated (#300, point 4)")
+    func previousGroupNamedAsRepeatedEntry() throws {
+        var fixture = Fixture()
+        let shared = UUID()
+        fixture.tree.database.root.entries += [Base.entry("one", uuid: shared), Base.entry("two", uuid: shared)]
+        #expect(fixture.tree.database.destinationProblem(shared) == .missing)
+        fixture.tree.database.root.groups[1].entries[0].previousParentGroup = shared
+        #expect(try fixture.tree.database.restore(.entry(fixture.gone), now: Self.now)
+            == RestoredPlace(group: fixture.tree.root, fallback: .missing))
+    }
+
+}
+
+extension DatabasePlacesTests {
     @Test("The root's UUID repeats: no place is left, the object stays in the bin")
     func restoreWithRepeatedRoot() throws {
         var fixture = Fixture()
