@@ -18,7 +18,10 @@ struct UnsavedChanges {
             return "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks."
         }
         if nextSaveWouldFail { return SaveMessage.copyByHand }
-        return "Tap Save to write your changes to the file. They are lost if the vault locks first."
+        return """
+        Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app \
+        or when the vault locks by itself.
+        """
     }
 }
 
@@ -43,11 +46,18 @@ struct UnsavedChangesSection: View {
                 Button("Stop Saving", action: changes.stop).disabled(!changes.canStop)
             }
         }
-        .task(id: changes.isSaving) {
-            takesLong = false
-            guard changes.isSaving else { return }
-            try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { takesLong = true }
+        .takesLong(changes.isSaving, after: .seconds(2), $takesLong)
+    }
+}
+
+extension View {
+    /// `takesLong` is true once a save has run for `delay`.
+    func takesLong(_ isSaving: Bool, after delay: Duration, _ takesLong: Binding<Bool>) -> some View {
+        task(id: isSaving) {
+            takesLong.wrappedValue = false
+            guard isSaving else { return }
+            try? await Task.sleep(for: delay)
+            if !Task.isCancelled { takesLong.wrappedValue = true }
         }
     }
 }

@@ -145,12 +145,18 @@ struct DesignSystemTests {
         let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name\)[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
         #expect(try Self.count(lock, in: root) == 1)
         // An alert, not a confirmation dialog: with this much text at the largest size, the dialog's popover made UIKit lay it
-        // out for ever, and the app crashed with the unsaved changes (iOS 27.3, #295).
-        #expect(try Self.count(#"\.alert\(Text\("Lock and discard your changes\?"\)"#, in: root) == 1)
+        // out for ever, and the app crashed with the unsaved changes (iOS 27.3). And the dialog hides "Keep Editing".
+        #expect(try Self.count(#"\.alert\(Text\("Lock and discard your unsaved changes\?"\)"#, in: root) == 1)
         #expect(try Self.count(#"confirmationDialog"#, in: root) == 0)
         #expect(try Self.count(#"Button\("Save", action: session\.startSave\)\.keyboardShortcut\("s"\)"#, in: root) == 1)
         let section = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnsavedChangesSection.swift"), encoding: .utf8)
         #expect(try Self.count(#"Button\("Stop Saving", action: changes\.stop\)\.disabled\(!changes\.canStop\)"#, in: section) == 1)
+        // The lock's save, from the unlock screen (#254).
+        let unlock = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
+        let stop = #"Button\("Stop Saving", action: model\.stopSaving\)[^}]*?\.disabled\(!model\.canStopSaving\)"#
+        #expect(try Self.count(stop, in: unlock) == 1)
+        // There a stop loses the changes: offered only after the time in which a storage service is said not to answer.
+        #expect(try Self.count(#"\.takesLong\(save == \.saving, after: VaultProbe\.timeout, \$takesLong\)"#, in: unlock) == 1)
     }
 
     @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")

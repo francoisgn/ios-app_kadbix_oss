@@ -110,7 +110,7 @@ struct SaveStateTests {
         let before = model.saving?.fingerprint
         held.end(.failure(error))
         #expect(await model.save(for: Self.row) == .failed(error))
-        #expect(model.saveFailure == .init(problem: .write(error), vault: model.title, lockedMeanwhile: false))
+        #expect(model.saveFailure == .init(problem: .write(error), vault: model.title, row: Self.row, lockedMeanwhile: false))
         #expect(model.hasUnsavedChanges && !model.isSaving)
         #expect(model.database?.root.name == "Edited")
         #expect(model.saving?.fingerprint == before)
@@ -168,7 +168,7 @@ struct SaveStateTests {
         let model = try await Self.opened(held)
         held.end(.failure(error))
         _ = await model.save(for: Self.row)
-        model.saveFailure = nil
+        model.saveFailureShown()
         #expect(model.nextSaveWouldFail == !error.canBeRetried)
         held.end(.success(Self.landed))
         _ = await model.save(for: Self.row)
