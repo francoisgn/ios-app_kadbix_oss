@@ -131,6 +131,7 @@ struct AutoLockSaveTests {
         #expect(log.events.isEmpty)
         setup.held.end(.success(SaveStateTests.landed))
         _ = await setup.running?.value
+        if isBack { #expect(await log.wait(for: String(localized: "Your changes were saved."))) }
         for _ in 0..<100 { await Task.yield() }
         #expect(log.events == (isBack ? [String(localized: "Your changes were saved.")] : []))
     }
@@ -185,14 +186,14 @@ struct AutoLockSaveTests {
         let stopped = Task { await setup.session.save() }
         await setup.held.started()
         // The stopped save has not told the model yet: same turn.
-        setup.held.controls[0].stop(reason)
+        try #require(setup.held.controls.first).stop(reason)
         setup.autoLock()
         let save = try #require(setup.session.lockSave)
         _ = await stopped.value
         #expect(setup.unlock.saveFailure == nil)
         #expect(setup.unlock.lateSave == .saving)
         await setup.held.started(2)
-        #expect(setup.held.requests[1].database.root.name == "Edited")
+        #expect(try #require(setup.held.requests.last).database.root.name == "Edited")
         // The first one still waits in the played provider: two ends.
         setup.held.end(.success(SaveStateTests.landed))
         setup.held.end(.success(SaveStateTests.landed))
