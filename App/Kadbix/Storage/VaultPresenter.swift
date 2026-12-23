@@ -28,6 +28,9 @@ final class VaultPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
     /// Set while presenting.
     private var presenting: Registration?
 
+    /// Registered with the system, between `start` and `stop`.
+    var isPresenting: Bool { lock.withLock { presenting != nil } }
+
     var presentedItemURL: URL? { lock.withLock { current } }
 
     /// `onChange`: another program changed, replaced, moved or deleted the file; called on the presenter's queue.

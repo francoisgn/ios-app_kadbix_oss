@@ -181,6 +181,16 @@
         }
       }
     },
+    "Changes saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications enregistrées"
+          }
+        }
+      }
+    },
     "Check": {
       "localizations": {
         "fr": {
@@ -317,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouverture impossible"
+          }
+        }
+      }
+    },
+    "Could Not Save “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’a pas pu être enregistré"
           }
         }
       }
@@ -671,6 +691,26 @@
         }
       }
     },
+    "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix lit le format de ce coffre mais ne l’écrit pas : vos modifications ne restent que jusqu’à son verrouillage."
+          }
+        }
+      }
+    },
+    "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix était en arrière-plan et iOS ne lui a pas laissé assez de temps pour enregistrer. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "Keep Editing": {
       "localizations": {
         "fr": {
@@ -927,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        }
+      }
+    },
+    "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. Kadbix cannot merge the two versions yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été écrasé : le fichier n’est plus la version que vous avez ouverte. Une autre app ou un autre appareil l’a peut-être modifié. Kadbix ne sait pas encore fusionner les deux versions."
           }
         }
       }
@@ -1211,6 +1261,36 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        }
+      }
+    },
+    "Save of “%@” Not Confirmed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement de « %@ » non confirmé"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement…"
+          }
+        }
+      }
+    },
     "Separate tags with commas.": {
       "localizations": {
         "fr": {
@@ -1341,6 +1421,16 @@
         }
       }
     },
+    "Stop Saving": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’enregistrement"
+          }
+        }
+      }
+    },
     "Stop Using %@": {
       "localizations": {
         "fr": {
@@ -1391,12 +1481,42 @@
         }
       }
     },
+    "Tap Save to write your changes to the file. They are lost if the vault locks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Elles sont perdues si le coffre se verrouille avant."
+          }
+        }
+      }
+    },
     "Tap a field to copy it. The copy stays on this device and is cleared after %@.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Touchez un champ pour le copier. La copie reste sur cet appareil et est effacée après %@."
+          }
+        }
+      }
+    },
+    "The backup of the previous version could not be kept, and Kadbix never saves without one. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde de la version précédente n’a pas pu être gardée, et Kadbix n’enregistre jamais sans elle. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The backup of the previous version did not read back correctly. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde de la version précédente ne s’est pas relue correctement. Rien n’a été écrit."
           }
         }
       }
@@ -1441,6 +1561,66 @@
         }
       }
     },
+    "The file could not be reached or written (%@). Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit (%@). Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file did not keep the changes: read back, it holds the previous version.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas gardé les modifications : relu, il contient la version précédente."
+          }
+        }
+      }
+    },
+    "The file does not hold what Kadbix wrote, and the previous version could not be put back. The previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete the app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier ne contient pas ce que Kadbix a écrit, et la version précédente n’a pas pu être remise. La version précédente est dans les sauvegardes de ce coffre, dans Kadbix sur cet appareil. Aucun écran ne les ouvre encore : ne supprimez pas l’app."
+          }
+        }
+      }
+    },
+    "The file is no longer where it was: moved, renamed or deleted. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’est plus où il était : déplacé, renommé ou supprimé. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est en lecture seule, ou son service de stockage ne laisse pas Kadbix l’utiliser. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file was replaced, but it could not be read back: Kadbix does not know whether your changes are in it. The previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete the app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a été remplacé, mais n’a pas pu être relu : Kadbix ne sait pas si vos modifications y sont. La version précédente est dans les sauvegardes de ce coffre, dans Kadbix sur cet appareil. Aucun écran ne les ouvre encore : ne supprimez pas l’app."
+          }
+        }
+      }
+    },
     "The key file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
@@ -1471,6 +1651,16 @@
         }
       }
     },
+    "The new file did not pass the check that Kadbix makes before it writes. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nouveau fichier n’a pas passé la vérification que Kadbix fait avant d’écrire. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "The password stays on this device, behind %@. You can turn this off in My Vaults.": {
       "localizations": {
         "fr": {
@@ -1487,6 +1677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le service de stockage n’a pas répondu"
+          }
+        }
+      }
+    },
+    "The storage service does not answer: you may be offline. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service de stockage ne répond pas : vous êtes peut-être hors ligne. Rien n’a été écrit."
           }
         }
       }
@@ -1511,12 +1711,72 @@
         }
       }
     },
+    "The vault can be read, not edited, until its file is written and checked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre se lit mais ne se modifie pas tant que son fichier n’est pas écrit et vérifié."
+          }
+        }
+      }
+    },
+    "The vault has locked since: the changes are no longer in memory.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre s’est verrouillé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
     "The vault is locked.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Le coffre est verrouillé."
+          }
+        }
+      }
+    },
+    "There is no space left on this device or in the storage service. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus de place sur cet appareil ou dans le service de stockage. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "There is no space left on this device to keep a backup of the previous version. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus de place sur cet appareil pour garder une sauvegarde de la version précédente. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main."
+          }
+        }
+      }
+    },
+    "They are not in the file. To keep them, choose Keep Editing, then Save.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer."
           }
         }
       }
@@ -1631,6 +1891,16 @@
         }
       }
     },
+    "This vault is in the older KDBX 3.1 format, which Kadbix reads but does not write. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre est à l’ancien format KDBX 3.1, que Kadbix lit mais n’écrit pas. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "This vault is larger than this device can open.": {
       "localizations": {
         "fr": {
@@ -1661,12 +1931,12 @@
         }
       }
     },
-    "This version cannot save changes to the file yet.": {
+    "This vault uses an encryption or a format version that Kadbix reads but does not write. Nothing was written.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette version ne peut pas encore enregistrer les modifications dans le fichier."
+            "value": "Ce coffre utilise un chiffrement ou une version du format que Kadbix lit mais n’écrit pas. Rien n’a été écrit."
           }
         }
       }
@@ -1981,12 +2251,42 @@
         }
       }
     },
-    "Your changes stay only until this vault locks. This version cannot save them to the file yet.": {
+    "Your changes are still being saved.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos modifications ne restent que jusqu’au verrouillage du coffre. Cette version ne peut pas encore les enregistrer dans le fichier."
+            "value": "Vos modifications sont encore en cours d’enregistrement."
+          }
+        }
+      }
+    },
+    "Your changes are still here and you can save again. They are lost if the vault locks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Elles sont perdues si le coffre se verrouille avant."
+          }
+        }
+      }
+    },
+    "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications restent ici jusqu’au verrouillage de ce coffre. Avant cela, copiez à la main ce que vous voulez garder."
+          }
+        }
+      }
+    },
+    "Your changes were saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications ont été enregistrées."
           }
         }
       }
