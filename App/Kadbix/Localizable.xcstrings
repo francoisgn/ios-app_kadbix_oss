@@ -2342,7 +2342,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“设置”中，前往“App”›“Kadbix”›“语言”，然后选取“%@”。Kadbix 随后会以该语言重新启动。"
+            "value": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会以该语言重新启动。"
           }
         }
       }

@@ -2,8 +2,8 @@
 
 | Language | File | State |
 |---|---|---|
-| French | `Localizable.xcstrings` | written by the owner's side, native |
-| English | `Localizable.xcstrings` (the keys) | written by the owner's side, C1-C2 |
+| French | `Localizable.xcstrings` | the owner vouches for it (native) |
+| English | `Localizable.xcstrings` (the keys) | the owner vouches for it (C1-C2) |
 | Spanish `es` | [es.json](es.json) | 🟠 **needs a native reader** |
 | Simplified Chinese `zh-Hans` | [zh-Hans.json](zh-Hans.json) | 🟠 **needs a native reader** |
 | Hindi `hi` | [hi.json](hi.json) | 🟠 **needs a native reader** |
@@ -11,7 +11,7 @@
 
 The four files were written by a language model (Claude Opus 5.6), then translated back into English by another one
 (Claude Sonnet) that had not seen the English; every warning about lost changes or a permanent deletion was compared one
-by one (#305). No native speaker has read them: the app says so when one of these languages is chosen
+by one, twice (#305). No native speaker has read them: the app says so when one of these languages is chosen
 (`AppLanguage.credit`). Once a native speaker has, change the state here and the credit there.
 
 ## Correct or add a language
