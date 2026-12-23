@@ -6,12 +6,18 @@ import UniformTypeIdentifiers
 /// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var session = VaultSession.app()
+    @State private var session: VaultSession
+    private let launchWindows: LaunchWindows
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
     @State private var grace = BackgroundGrace()
     #endif
+
+    init(session: VaultSession = .app(), launchWindows: LaunchWindows = .shared) {
+        _session = State(initialValue: session)
+        self.launchWindows = launchWindows
+    }
 
     var body: some View {
         @Bindable var session = session
@@ -21,7 +27,8 @@ struct RootView: View {
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
                 locate: session.locate,
-                holdsLaunchWindows: session.unlock.unread != nil)
+                holdsLaunchWindows: session.unlock.unread != nil,
+                launchWindows: launchWindows)
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
