@@ -72,6 +72,8 @@ extension UnlockModel {
         var places: Set<String>
         /// The save before it left the file in a state that is not known, or damaged (`fileInDoubt`).
         let doubt: SaveJournal.Ending?
+        /// Started because the app left the screen, not asked for.
+        let isQuiet: Bool
         let control: SaveControl
         /// It replaces the file: it can no longer be stopped.
         var isReplacing = false
@@ -98,8 +100,11 @@ extension UnlockModel {
 
     /// Starts to save the open vault: when this returns, the save has all it needs and its own background time, so the
     /// caller may lock in the same turn. `vault`: its row; without one, `addRow` is asked, and a vault that gets none is not
-    /// saved, since its backup would be out of reach. Nil: nothing to save, or a save under way already takes the edits.
-    func startSave(for vault: VaultRecord.ID?, addRow: @escaping AddRow = { nil }) -> Task<SaveOutcome, Never>? {
+    /// saved, since its backup would be out of reach. `quiet`: `RunningSave.isQuiet`. Nil: nothing to save, or a save under way already
+    /// takes the edits.
+    func startSave(
+        for vault: VaultRecord.ID?, quiet: Bool = false, addRow: @escaping AddRow = { nil }
+    ) -> Task<SaveOutcome, Never>? {
         guard let database, let saving, let url = fileURL, hasUnsavedChanges else { return nil }
         // A save that was stopped does not take the edits, even while it has yet to end.
         guard !isSaving || saves.last(where: { $0.open == opens })?.control.isStopped == true else { return nil }
@@ -128,7 +133,7 @@ extension UnlockModel {
             return ended(id, result?.1, stop: control.stopReason, at: result?.0 ?? url, title: title)
         }
         saves.append(RunningSave(
-            id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, control: control, task: task))
+            id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, isQuiet: quiet, control: control, task: task))
         return task
     }
 
@@ -144,6 +149,11 @@ extension UnlockModel {
     var canStopSaving: Bool {
         guard let save = fileURL.flatMap(runningSave) else { return false }
         return !save.isReplacing && !save.control.isStopped
+    }
+
+    /// The save of the vault on screen that leaving the app started, while it runs.
+    var quietSave: Task<SaveOutcome, Never>? {
+        fileURL.flatMap(runningSave).flatMap { $0.isQuiet ? $0.task : nil }
     }
 
     /// "Stop": ends the wait for a provider or another program, unless the file is already being replaced. From then on that
@@ -182,9 +192,7 @@ extension UnlockModel {
             return .timeUp
         case .success(let written):
             if isOpen { landed(written) } else if isOnScreen { lateSave = .saved }
-            // These edits are in the file: a failure of an earlier try to save them is no longer true.
-            unreadFailures.removeAll { $0.open == save.open }
-            recordWhatIsUnsaid(of: save.vault, otherwise: isOpen && !isInBackground ? nil : .saved)
+            recordLanding(of: save, isOpen: isOpen)
             return .saved(url)
         case .failure(let error):
             missed(.write(error), of: vault, save, isOpen: isOpen)
@@ -199,6 +207,17 @@ extension UnlockModel {
         fileChangedElsewhere = false
         nextSaveWouldFail = false
         fileInDoubt = nil
+        heardEndings = []
+    }
+
+    /// The record of a save that landed. Its edits are in the file: a failure of an earlier try to save them is no longer true.
+    private func recordLanding(of save: RunningSave, isOpen: Bool) {
+        unreadFailures.removeAll { $0.open == save.open }
+        guard isOpen else { return recordWhatIsUnsaid(of: save.vault, otherwise: .saved) }
+        guard isInBackground else { return recordWhatIsUnsaid(of: save.vault) }
+        // What is still being typed was not saved: closed now, that is what is lost.
+        recordWhatIsUnsaid(of: save.vault, otherwise: hasDraft ? .unsaved : .saved)
+        if hasDraft { leavingRow = save.vault }
     }
 
     /// The save did not land: said in an alert.
@@ -213,16 +232,22 @@ extension UnlockModel {
             fileInDoubt = doubt
         }
         // The user hears how the try they made ended. The doubt, and where the previous version is, come first when the edits
-        // are gone, or when nobody has read of it.
+        // are gone, when nobody has read of it, or when they made no try.
         let isUnread = earlier.map { SaveJournal.Ending(unreadFailures[$0].failure.problem) } == doubt
-        let problem = ending.leavesDoubt || (isOpen && !isUnread) ? found : doubt?.problem ?? found
+        let problem = ending.leavesDoubt || (isOpen && !isUnread && !save.isQuiet) ? found : doubt?.problem ?? found
+        if let row = save.vault { journal?.update(doubt ?? ending, for: row) }
+        if isOpen, save.isQuiet, earlier == nil, heardEndings.contains(SaveJournal.Ending(problem)) {
+            // The changes are still here, Not Saved shows them, and the user knows why: no alert at each return. The record
+            // stands until then, in case iOS closes the app.
+            if isInBackground { leavingRow = save.vault } else { recordWhatIsUnsaid(of: save.vault) }
+            return
+        }
         let failure = SaveFailure(problem: problem, vault: vault, row: save.vault, lockedMeanwhile: !isOpen)
         if let earlier {
             unreadFailures[earlier].failure = failure
         } else {
             unreadFailures.append(UnreadFailure(id: UUID(), open: save.open, date: .now, failure: failure))
         }
-        if let row = save.vault { journal?.update(doubt ?? ending, for: row) }
     }
 
     /// The open vault is no longer being saved, or is no longer open.

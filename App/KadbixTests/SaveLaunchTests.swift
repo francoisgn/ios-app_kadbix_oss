@@ -72,7 +72,7 @@ struct SaveLaunchTests {
         setup.held.end(.success(SaveStateTests.landed))
         setup.session.scenePhaseChanged(.background)
         setup.session.deviceLocked()
-        _ = await setup.session.lockSave?.value
+        _ = await setup.running?.value
         setup.unlock.lateSaveShown()
         #expect(setup.recorded == .saved, "in the background nobody sees the screen")
         let next = Self.relaunch(setup)
@@ -112,14 +112,19 @@ struct SaveLaunchTests {
 
     // MARK: Closed before any save (#254: the delay runs out while the app is suspended)
 
-    @Test("Closed in the background with unsaved changes: the next launch says so; back in time, nothing is left")
+    @Test("Closed in the background with changes that no save took: the next launch says so; back in time, nothing is left")
     func closedWithUnsavedChanges() async throws {
         let setup = try await Setup()
+        setup.unlock.lock()
+        await VaultSessionTests.unlockAndWait(setup.session)
+        let editor = GroupEditorModel(group: try #require(setup.unlock.database?.root), unlock: setup.unlock)
+        editor.name = "Typed"
         setup.session.scenePhaseChanged(.background, at: AutoLockSaveTests.clock)
         #expect(Self.relaunch(setup).unlock.saveFailure?.problem == .leftUnsaved)
         setup.session.scenePhaseChanged(.active, at: AutoLockSaveTests.clock)
         #expect(setup.recorded == nil)
-        #expect(setup.unlock.hasUnsavedChanges)
+        #expect(setup.unlock.hasDraft)
+        withExtendedLifetime(editor) {}
     }
 
     @Test("Back after the delay: the record is now the save's own")
@@ -130,7 +135,7 @@ struct SaveLaunchTests {
         setup.unlock.lateSaveShown()
         #expect(setup.recorded == .underway, "\"still being saved\" is not an end")
         setup.held.end(.success(SaveStateTests.landed))
-        _ = await setup.session.lockSave?.value
+        _ = await setup.running?.value
         #expect(setup.recorded == .saved)
         setup.unlock.lateSaveShown()
         #expect(setup.recorded == nil)
@@ -147,13 +152,18 @@ struct SaveLaunchTests {
         #expect(setup.recorded == .notConfirmed)
     }
 
-    @Test("In the background with an alert that was not read: the record keeps its reason, not only that changes are unsaved")
+    @Test("In the background with an entry being typed and an alert not read: the record keeps the alert's reason")
     func backgroundBeforeTheAlertIsRead() async throws {
         let setup = try await Setup()
         setup.held.end(.failure(.replace(.noSpace)))
-        await setup.session.save()
+        setup.session.deviceLocked()
+        _ = await setup.session.lockSave?.value
+        await VaultSessionTests.unlockAndWait(setup.session)
+        let editor = GroupEditorModel(group: try #require(setup.unlock.database?.root), unlock: setup.unlock)
+        editor.name = "Typed"
         setup.session.scenePhaseChanged(.background)
         #expect(setup.recorded == .noSpace)
+        withExtendedLifetime(editor) {}
     }
 
     @Test("The file was left in doubt, then the lock tries again: a conflict may be with our own write, so the doubt is what is said",
@@ -181,7 +191,7 @@ struct SaveLaunchTests {
         await setup.session.save()
         try SaveStateTests.edit(setup.unlock, "Later")
         setup.session.scenePhaseChanged(.background)
-        #expect(setup.recorded == .unsaved)
+        #expect(setup.recorded == .underway, "a save as any other")
     }
 
     @Test("Nothing unsaved in the background: nothing recorded")
@@ -215,7 +225,7 @@ struct SaveLaunchTests {
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
         #expect(Self.relaunch(setup).unlock.saveFailure == nil)
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
-        #expect(Self.relaunch(setup).unlock.saveFailure?.problem == .leftUnsaved)
+        #expect(Self.relaunch(setup).unlock.saveFailure?.problem == .interrupted)
     }
 
     @Test("A failure on screen is not replaced by what an earlier launch left")

@@ -124,7 +124,7 @@ struct VaultScreen: View {
                             if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
                         }
                         .confirmationDialog(
-                            Text("Lock and discard your changes?"), isPresented: $confirmingLock, titleVisibility: .visible
+                            Text("Lock and discard your unsaved changes?"), isPresented: $confirmingLock, titleVisibility: .visible
                         ) {
                             Button("Discard Changes and Lock", role: .destructive) { model.lock() }
                             Button("Keep Editing", role: .cancel) {}

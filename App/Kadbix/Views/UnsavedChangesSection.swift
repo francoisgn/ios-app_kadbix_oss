@@ -18,7 +18,10 @@ struct UnsavedChanges {
             return "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks."
         }
         if nextSaveWouldFail { return SaveMessage.copyByHand }
-        return "Tap Save to write your changes to the file. If the vault locks by itself first, Kadbix tries to save them."
+        return """
+        Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app \
+        or when the vault locks by itself.
+        """
     }
 }
 

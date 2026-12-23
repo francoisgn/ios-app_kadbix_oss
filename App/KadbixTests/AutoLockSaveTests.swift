@@ -39,6 +39,9 @@ struct AutoLockSaveTests {
             try SaveStateTests.edit(session.unlock, "Edited")
         }
 
+        /// The save that the lock started, or the one that leaving the app had started.
+        var running: Task<UnlockModel.SaveOutcome, Never>? { session.lockSave ?? session.leavingSave }
+
         func comeBack(after delay: Duration) {
             session.scenePhaseChanged(.background, at: AutoLockSaveTests.clock)
             session.scenePhaseChanged(.active, at: AutoLockSaveTests.clock.advanced(by: delay))
@@ -64,7 +67,7 @@ struct AutoLockSaveTests {
         // In the same turn: nothing waits for the save.
         #expect(unlock.phase == .locked)
         #expect(unlock.database == nil && unlock.saving == nil && !unlock.hasUnsavedChanges && !unlock.isSaving)
-        let save = try #require(setup.session.lockSave)
+        let save = try #require(setup.running)
         #expect(unlock.lateSave == .saving)
         await setup.held.started()
         let request = try #require(setup.held.requests.first)
@@ -78,19 +81,21 @@ struct AutoLockSaveTests {
         #expect(unlock.phase == .locked)
     }
 
-    @Test("Back within the delay: neither locked nor saved. Nothing unsaved: locked without a save")
+    @Test("Back within the delay: not locked. Nothing unsaved: locked without a save")
     func nothingToDo() async throws {
         let setup = try await Setup()
+        setup.held.end(.success(SaveStateTests.landed))
         setup.comeBack(after: .seconds(5))
-        #expect(setup.unlock.hasUnsavedChanges)
-        #expect(setup.session.lockSave == nil)
+        #expect(setup.session.isOpened && setup.session.lockSave == nil)
+        _ = await setup.session.leavingSave?.value
+        #expect(setup.session.isOpened)
         setup.unlock.lock()
         await VaultSessionTests.unlockAndWait(setup.session)
         setup.session.deviceLocked()
         #expect(setup.unlock.phase == .locked)
         #expect(setup.session.lockSave == nil)
         #expect(setup.unlock.lateSave == nil)
-        #expect(setup.held.requests.isEmpty)
+        #expect(setup.held.requests.count == 1, "the one of leaving the app")
     }
 
     @Test("Lock, chosen by the user, does not save: it asked, and the user said to discard")
@@ -125,7 +130,7 @@ struct AutoLockSaveTests {
         }
         #expect(log.events.isEmpty)
         setup.held.end(.success(SaveStateTests.landed))
-        _ = await setup.session.lockSave?.value
+        _ = await setup.running?.value
         for _ in 0..<100 { await Task.yield() }
         #expect(log.events == (isBack ? [String(localized: "Your changes were saved.")] : []))
     }

@@ -50,21 +50,29 @@ extension VaultSession {
         lockSave = saveTask()
         lockOpenVault()
         if hadDraft { unlock.draftLost = true }
-        guard let lockSave else { return }
+        // Its own save, or the one that leaving the app started and that still runs.
+        guard let save = lockSave ?? unlock.quietSave else { return }
         Task {
             // The unlock screen changes its line; VoiceOver hears it too, not from a phone that is put away.
-            if case .saved = await lockSave.value, !unlock.isInBackground {
+            if case .saved = await save.value, !unlock.isInBackground {
                 announce(String(localized: "Your changes were saved."))
             }
         }
     }
 
+    /// The app leaves the screen: unsaved changes are saved, and the vault stays open (docs/DECISIONS.md
+    /// `storage.save_on_leaving`). The lock that may follow finds this save running. Not tried for a file that Kadbix cannot
+    /// write in place (KDBX 3.1…): Not Saved says so all along.
+    func saveOnLeaving() {
+        leavingSave = unlock.canBeSaved ? saveTask(quiet: true) : nil
+    }
+
     /// Starts to save the open vault, then takes note of the new file. Nil: nothing to save, or a save under way does it.
-    private func saveTask() -> Task<UnlockModel.SaveOutcome, Never>? {
+    private func saveTask(quiet: Bool = false) -> Task<UnlockModel.SaveOutcome, Never>? {
         guard let url = unlock.fileURL else { return nil }
         let row = openRow?.id
         let vaults = vaults
-        guard let save = unlock.startSave(for: row, addRow: { await vaults.add(url) }) else { return nil }
+        guard let save = unlock.startSave(for: row, quiet: quiet, addRow: { await vaults.add(url) }) else { return nil }
         return Task {
             let outcome = await save.value
             // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move

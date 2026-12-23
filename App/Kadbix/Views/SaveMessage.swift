@@ -91,7 +91,10 @@ enum SaveMessage {
         }
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
         if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
-        return "Your changes are still here and you can save again. If the vault locks by itself first, Kadbix tries once more."
+        return """
+        Your changes are still here and you can save again. Kadbix also tries when you leave the app or \
+        when the vault locks by itself.
+        """
     }
 
     /// The whole message: when, for a failure said at a later launch; why; what becomes of the changes.
@@ -113,11 +116,17 @@ enum SaveMessage {
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
 
-    /// Under "Lock and discard your changes?".
+    /// Under "Lock and discard your unsaved changes?".
     static func beforeLock(saveCanWork: Bool) -> LocalizedStringResource {
         saveCanWork
-            ? "They are not in the file. To keep them, choose Keep Editing, then Save."
-            : "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand."
+            ? """
+            They are not in the file. To keep them, choose Keep Editing, then Save. What Kadbix already saved, \
+            also when you left the app, stays in the file.
+            """
+            : """
+            They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and \
+            copy it by hand. What Kadbix already saved, also when you left the app, stays in the file.
+            """
     }
 }
 
@@ -139,14 +148,22 @@ struct SaveFailureAlert: ViewModifier {
     let model: UnlockModel
     /// The failure on screen. It stays there, and is the one that OK reads, when another one comes meanwhile.
     @State private var presented: UnlockModel.UnreadFailure?
+    /// No alert is up, nor on its way out.
+    @State private var isFree = true
+    static let pause = Duration.seconds(1)
     /// Kept while the alert goes away: its title does not go blank under the user's eyes.
     @State private var shown: UnlockModel.UnreadFailure?
 
     func body(content: Content) -> some View {
         content
             .onChange(of: model.unread, initial: true) { follow() }
-            // The next one, once this alert is gone.
-            .onChange(of: presented == nil) { if presented == nil { Task { follow() } } }
+            // The next one, once this alert is gone: SwiftUI drops an alert that is asked for while the last one still goes
+            // away, and nothing would say so. No callback tells the end of that animation (under half a second).
+            .task(id: presented == nil) {
+                guard presented == nil else { return }
+                try? await Task.sleep(for: Self.pause)
+                if !Task.isCancelled { isFree = true; follow() }
+            }
             .alert(
                 (presented ?? shown).map { Text(SaveMessage.title($0.failure)) } ?? Text(verbatim: ""),
                 isPresented: Binding(get: { presented != nil }, set: { if !$0 { presented = nil } }),
@@ -161,6 +178,8 @@ struct SaveFailureAlert: ViewModifier {
     /// One alert at a time: another failure waits until this one went away.
     private func follow() {
         guard let unread = model.unread, presented == nil || presented?.id == unread.id else { return presented = nil }
+        guard isFree || presented != nil else { return }
+        isFree = false
         presented = unread
         shown = unread
     }

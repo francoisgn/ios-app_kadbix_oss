@@ -29,7 +29,7 @@ struct LockSaveEdgeTests {
         #expect(setup.recorded == .notConfirmed)
         setup.held.end(.failure(error))
         setup.session.deviceLocked()
-        _ = await setup.session.lockSave?.value
+        _ = await setup.running?.value
         #expect(setup.unlock.saveFailure.map { SaveJournal.Ending($0.problem) } == .notConfirmed)
         #expect(setup.recorded == .notConfirmed)
     }
@@ -55,7 +55,7 @@ struct LockSaveEdgeTests {
         await setup.session.save()
         setup.unlock.saveFailureShown()
         setup.session.scenePhaseChanged(.background)
-        #expect(setup.recorded == .unsaved)
+        #expect(setup.recorded == .underway, "a save as any other")
     }
 
     // MARK: A save of the lock that does not end
@@ -167,7 +167,7 @@ struct LockSaveEdgeTests {
         let merging = try await Merging()
         try merging.merge()
         merging.session.scenePhaseChanged(.background)
-        #expect(SaveLaunchTests.relaunch(merging.setup).unlock.saveFailure?.problem == .leftUnsaved)
+        #expect(SaveLaunchTests.relaunch(merging.setup).unlock.saveFailure?.problem == .interrupted)
     }
 
     @Test("The row gets its older identifier back during a save: the record follows, up to its end, and goes once it was read")

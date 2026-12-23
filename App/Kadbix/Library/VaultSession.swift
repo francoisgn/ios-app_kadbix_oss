@@ -69,6 +69,8 @@ final class VaultSession {
 
     /// The save started by the last lock that was not the user's, if it had something to save (tests await it).
     @ObservationIgnored var lockSave: Task<UnlockModel.SaveOutcome, Never>?
+    /// The same for the last time the app left the screen.
+    @ObservationIgnored var leavingSave: Task<UnlockModel.SaveOutcome, Never>?
 
     /// What VoiceOver is told (tests listen).
     @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
@@ -85,13 +87,16 @@ final class VaultSession {
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
     func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
         // The delay is chosen when the app leaves, from the vault open then (#32): only the first background counts.
-        if phase == .background, autoLock.leftAt == nil {
+        let isLeaving = phase == .background && autoLock.leftAt == nil
+        if isLeaving {
             autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
         }
         if autoLock.handle(phase, at: now) { lockByItself() }
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
-        case .background: unlock.enteredBackground()
+        case .background:
+            unlock.enteredBackground()
+            if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()
             tellSaveCutShort()

@@ -83,6 +83,8 @@ final class UnlockModel {
     @ObservationIgnored var leavingRow: VaultRecord.ID?
     /// The last save of the open vault left its file in a state that is not known, or damaged: what is recorded then.
     @ObservationIgnored var fileInDoubt: SaveJournal.Ending?
+    /// Why the open vault's changes are not saved, as the user has read it: a save on leaving the app does not say it again.
+    @ObservationIgnored var heardEndings: Set<SaveJournal.Ending> = []
     /// The editor on screen, if any: a lock drops what was typed there.
     @ObservationIgnored weak var editing: (any UnfinishedEdit)?
     /// The vault locked by itself while an editor held changes that were not confirmed: said until it opens again.
@@ -258,6 +260,7 @@ final class UnlockModel {
         forgetSave()
         nextSaveWouldFail = false
         fileInDoubt = nil
+        heardEndings = []
         editing = nil
         if let fileURL { editsAreGone(from: fileURL) }
         database = nil

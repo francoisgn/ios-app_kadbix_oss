@@ -181,7 +181,7 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
   only with unsaved changes, ⌘S on a keyboard. A word and not a symbol: SF Symbols has none for "save", and the nearest
   one (`square.and.arrow.down`) is the one proposed for Import (#252). While saving, a progress indicator named
   "Saving…" takes its place. VoiceOver announces "Changes saved". The "Not Saved" section on top of the list says that
-  Save is there and that a vault that locks by itself tries to save.
+  Save is there, and that Kadbix also tries when the user leaves the app and when the vault locks by itself.
 - **During a save** the vault is read, not edited: New Entry, Edit Entry, Edit Group and the editors' Done are off, and
   `apply` and `update` write nothing. Lock is off too, since "discard your changes?" would not be true.
 
@@ -240,6 +240,30 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 - **A vault that My Vaults could not record** (no bookmark): recorded again at the save, else refused. Its backup would
   be out of reach.
 
+### Leaving the app (#254, `storage.save_on_leaving`)
+`VaultSession.saveOnLeaving()`, when the scene enters the background: once for each leaving, never for `inactive` (Control
+Center, the app switcher). It is the save of the button, with its own background time, asked for before the turn ends; the
+vault stays open. Back in the app, "Not Saved" and Save are gone if it landed; while it still runs, the list says
+"Saving…", with "Stop Saving", and the vault is read, not edited.
+
+| When the app leaves | Result |
+|---|---|
+| Nothing unsaved | nothing |
+| A save under way | it goes on; one that was just stopped is followed by a new one |
+| The delay or the device locks the vault while it runs | no second save: the vault locks, and the unlock screen says how that save ends |
+| It fails, or iOS ends the background time | the changes are still in the open vault. Said once, on return; the same reason is not said again at each return, since "Not Saved" stays on the list with what to do. Said again after a save that landed, for another reason, and always when the vault locks with the changes |
+| A conflict, or a file left in doubt | tried again each time; never overwrites. After a doubt that was read, the conflict is not said as another program's change |
+| KDBX 3.1, or a file the engine does not write | not tried, no alert: "Not Saved" says all along that the changes stay only until the vault locks. The lock tries, is refused, and says so |
+| No row in My Vaults | the save asks for one; when there is none, said once as any failure |
+| An editor with changes and no Done | not saved; it is still there on return |
+
+A save on leaving cannot be undone by Lock: "Lock and discard your unsaved changes?" drops what came after the last save, and
+its message says so. The previous versions are in the backups (no screen yet, #40).
+
+**Background time and a slow key derivation**: the same as for the save of the lock. The derivation runs before the file is
+locked, inside the save's background task; when iOS ends the time first, the save is stopped before the replace, nothing
+is written, and the changes are still in memory if iOS keeps the app. How long iOS gives is not stated: to measure on a device.
+
 ### Locking by itself (#254, `security.autolock_unsaved`)
 `VaultSession.lockByItself()`, for the delay and for the device lock. A save starts (`UnlockModel.startSave`), then the
 vault locks **in the same turn of the main actor**: "saves first" is the order of the starts, never a wait. The screen,
@@ -262,11 +286,9 @@ with the one that waits for the device lock (`BackgroundGrace`).
 **Lock**, chosen by the user, still asks and never saves by itself.
 
 **When it really fires.** The delay is checked when the app comes back (LOT-023): iOS suspends the app before, and a
-suspended app runs nothing. So the save of the delay runs with the app on screen, behind the lock, with all the time it
-needs. No timer locks earlier in the background: with the 30 s delay it would start a save when the background time is about to end,
-and lose edits that the return would have saved. If iOS closes the app while it is suspended, no lock
-and no save ever ran: the changes are lost, and the next launch says so (below). Saving each time the app
-leaves the screen would close that hole, but changes when the file is written: asked on #254.
+suspended app runs nothing. Leaving the app has saved by then, so the lock has something to save only when that save failed or was
+stopped: it tries again with the app on screen, behind the lock, with all the time it needs. If iOS closes the app
+while it is suspended, only what the save on leaving did not write is lost, and the next launch says so (below).
 
 **The device locks.** What Apple states (read 2026-12-22):
 - The notification comes "shortly before protected files are locked down and become inaccessible"
@@ -297,7 +319,8 @@ the end of a save started by the device lock must still be written, and nothing 
 | It lands | none if the open vault shows it; else `saved`, until the unlock screen has shown it |
 | The user stops it | none |
 | It lands or is stopped, and an earlier failure of the vault was not read | that failure |
-| The app leaves the screen with unsaved changes or an unfinished editor | `unsaved`, until it is back |
+| The app leaves the screen with an unfinished editor, or with changes that no save can take (KDBX 3.1) | `unsaved`, until it is back |
+| A save on leaving fails for a reason that was already read | that reason, until the app is back |
 | The row is removed | none, and the end of a save under way writes none |
 | The row is merged into another, or gets its older identifier back (`VaultsModel.merge`) | it follows the row, a save under way included; when both rows have one, both are said |
 
@@ -375,14 +398,15 @@ case in both languages, what each says of the file, no stale text), `DesignSyste
 `whileSaving` (source scans: Lock and Stop off, ⌘S), `CoordinatedVaultFileTests.throughLink`.
 Locking by itself and the record: `AutoLockSaveTests` (the write played, then real files: each row of the table, both
 triggers, the lock before the end, the background time without a gap, the announcement), `SaveJournalTests` (the file:
-content, exclusion, damaged or later versions, sweep, same words later), `SaveLaunchTests` (a launch is a new session on the
+content, exclusion, damaged or later versions, sweep, same words later), `LeavingSaveTests` and `LeavingSaveEdgeTests` (each row of the table of leaving),
+`UnreadFailureTests` (no failure dropped, whatever other saves do; the alert), `LockSaveEdgeTests` (doubt, stop from the unlock
+screen, a row that changes identifier), `SaveLaunchTests` (a launch is a new session on the
 same folders: each row of the record's table, two vaults, unreadable list, the app's wiring), `UnfinishedEditTests` (an editor left open).
 Screenshots: `docs/assets/screenshots/autolock-save/`, from a UI test that leaves the app, closes it and starts it again.
 By hand (#254, on a device): lock the phone during a save and just after an edit; a slow key derivation; an offline file.
 By hand (parts 2 and 3, LOT-032): coordinated replace on each provider, disk full on device.
 
 ## Pending
-- **Save when the app leaves the screen, and an editor left open**: decision needed on #254.
 - **After "Not Confirmed"**, a second save compares with the version that was opened: if the new bytes did land, it is a
   conflict with our own save. Nothing is lost, and the message no longer advises to save again; the cause is #284.
 - **A vault already in the trash when it is opened** from My Vaults is saved there: #283.

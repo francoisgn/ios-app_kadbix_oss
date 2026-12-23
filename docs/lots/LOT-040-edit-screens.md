@@ -128,7 +128,7 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   once (`opens`), so an edit does not re-record the vault as opened.
 - **Not saved, said**: the vault's list opens with a "Not Saved" section, and the toolbar has Save (LOT-041 part 3).
   Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault still
-  drops them without asking (#253). A vault that locks by itself saves them (LOT-041, "Locking by itself"); an editor
+  drops them without asking (#253). Leaving the app, and a vault that locks by itself, save them (LOT-041); an editor
   whose Done was not tapped is not saved, and the unlock screen says so.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
   - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the

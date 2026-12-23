@@ -20,8 +20,9 @@ struct UnreadFailureTests {
         await setup.held.started()
         setup.session.picked(try setup.sandbox.file("Work.kdbx"))
         await VaultSessionTests.unlockAndWait(setup.session)
-        try SaveStateTests.edit(setup.unlock, "Edited too")
+        // Edited once away: leaving would start a save of its own (`LeavingSaveTests`).
         setup.session.scenePhaseChanged(.background)
+        try SaveStateTests.edit(setup.unlock, "Edited too")
         setup.held.end(.failure(.replace(.noSpace)))
         _ = await save.value
         #expect(setup.unlock.saveFailure?.vault == "Family")
@@ -163,6 +164,7 @@ struct UnreadFailureTests {
         let unread = try #require(setup.unlock.unread)
         #expect(unread.failure.row == family)
         setup.unlock.saveFailureRead(unread.id)
+        // The next one waits until the first has gone: asked for earlier, SwiftUI drops it now and then.
         #expect(await Self.alert(in: window, titled: "Work") != nil)
         setup.unlock.saveFailureRead(try #require(setup.unlock.unread).id)
         #expect(await Self.alert(in: window, titled: nil) == nil)

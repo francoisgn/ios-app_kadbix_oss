@@ -31,7 +31,9 @@ extension UnlockModel {
     /// The alert of this failure was read. By its identifier: another one may have come while it was up.
     func saveFailureRead(_ id: UUID) {
         guard let index = unreadFailures.firstIndex(where: { $0.id == id }) else { return }
-        recordWhatIsUnsaid(of: unreadFailures.remove(at: index).failure.row)
+        let read = unreadFailures.remove(at: index)
+        if read.open == opens, database != nil { heardEndings.insert(SaveJournal.Ending(read.failure.problem)) }
+        recordWhatIsUnsaid(of: read.failure.row)
     }
 
     /// The vault locks: the edits of its unread failure are gone, and its own name is no longer used.

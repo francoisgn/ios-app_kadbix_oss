@@ -44,8 +44,8 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   vault open until the delay passes. **Not verified yet**: the notification never fires on the
   simulator; to confirm on a device (needs the Apple ID in Xcode, see #32). Without a passcode there is no device-lock
   notification: only the delay applies.
-- **Unsaved changes** when the vault locks by itself: saved, without keeping the vault open for it
-  (`security.autolock_unsaved`, LOT-041 "Locking by itself").
+- **Unsaved changes**: saved when the app leaves the screen, and when the vault locks by itself, without keeping it open
+  for that (`storage.save_on_leaving`, `security.autolock_unsaved`; LOT-041).
 - **Known limit**: the lock is decided when the app comes back (`AutoLock.handle(.active)`); nothing locks the vault
   while the app is away. A vault left in the background past the delay stays decrypted in memory until the app comes
   back (then locks before showing anything) or the system ends the process. With the 30 s delay, the delay can now

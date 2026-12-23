@@ -108,6 +108,7 @@ struct SaveMessageTests {
         for canWork in [true, false] {
             let text = SaveMessage.beforeLock(saveCanWork: canWork)
             #expect(text.key.contains("then Save") == canWork)
+            #expect(text.key.contains("already saved") && text.key.contains("stays in the file"), "Lock does not undo a save")
             #expect(try Self.french(text) != "MISSING")
         }
     }
@@ -144,6 +145,7 @@ struct SaveMessageTests {
     func autoLockTexts() throws {
         for text in [UnsavedChanges().explanation, SaveMessage.consequence(.timeUp, lockedMeanwhile: false)] {
             #expect(!text.key.contains("lost") && text.key.contains("tries"), "\(text.key)")
+            #expect(text.key.contains("when you leave the app"), "\(text.key)")
             #expect(try Self.french(text) != "MISSING")
         }
     }
