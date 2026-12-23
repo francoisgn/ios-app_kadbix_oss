@@ -57,6 +57,8 @@ final class VaultSession {
     var confirmingLock = false
     /// The alert that says why the vault cannot be left is up.
     var leaveRefused = false
+    /// What that alert says.
+    var leaveRefusal = LeaveRefusal.unsaved
     /// Names the navigation stack on screen. A refused pop changes it, so SwiftUI builds a new stack from `path`: the old
     /// one is still in the pop, where UIKit drops the update that would push the vault again (iOS 26.5: "the navigation
     /// stack will not be updated") and the screen would stay on My Vaults for good (review of #275).
@@ -135,6 +137,7 @@ final class VaultSession {
         biometricOffer = nil
         offeredPassword = nil
         editor = nil
+        places.picker = nil
         if unlockedRow == nil { lockOpenVault() }
     }
 
@@ -176,9 +179,7 @@ final class VaultSession {
             return
         }
         if refusedForUnsavedChanges() { return }
-        row = located
-        unlock.choose(url)
-        path = [.vault]
+        choose(url, row: located)
         // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
         let key = url.standardizedFileURL.path(percentEncoded: false)
         // The located row first; if it has no key file, the row already listed for that file (they merge on open).
@@ -190,6 +191,14 @@ final class VaultSession {
             row = row ?? record.id
             _ = prepareBiometrics(record)
         }
+    }
+
+    /// Another vault, or the same file again: the unlocked one locks first, in the way every lock does.
+    private func choose(_ url: URL, row chosen: VaultRecord.ID?) {
+        if isOpened { lockOpenVault() }
+        row = chosen
+        unlock.choose(url)
+        path = [.vault]
     }
 
     /// Resolves the row's remembered key file without holding up the unlock screen (review round 1: a hung provider
@@ -207,7 +216,7 @@ final class VaultSession {
     }
 
     /// A row was tapped: back to the vault if it is the unlocked one, else reopen it from its bookmark, or locate it when
-    /// the bookmark no longer resolves. Choosing another vault locks the unlocked one (`UnlockModel.choose`).
+    /// the bookmark no longer resolves. Choosing another vault locks the unlocked one.
     func open(_ record: VaultRecord) async {
         generation += 1
         let mine = generation
@@ -226,9 +235,7 @@ final class VaultSession {
         case .url(let url):
             // Again: an edit may have come while the bookmark resolved.
             if refusedForUnsavedChanges() { return }
-            row = record.id
-            unlock.choose(url)
-            path = [.vault]
+            choose(url, row: record.id)
             lookUpKeyFile(record, for: url)
             // A tap on the row of a vault with biometric unlock asks for Face ID / Touch ID at once.
             if prepareBiometrics(record) { unlockWithBiometrics() }

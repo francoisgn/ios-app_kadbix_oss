@@ -34,11 +34,23 @@ extension VaultSession {
     /// The row of the vault that is unlocked now, on screen or left open behind My Vaults; nil when none is.
     var unlockedRow: VaultRecord.ID? { isOpened ? openRow?.id : nil }
 
+    /// Why the vault cannot be left, for the alert (`SaveMessage.leaveRefused`).
+    enum LeaveRefusal: Sendable {
+        /// It has changes that a save can take.
+        case unsaved
+        /// A save of them is under way.
+        case saving
+        /// It has changes, and saving cannot work now (`UnlockModel.saveCanWork`).
+        case cannotSave
+    }
+
     /// The vault on screen cannot be left: it holds edits its file does not have.
     var blocksLeaving: Bool { unlock.hasUnsavedChanges }
 
     /// Back was tapped, or its swipe tried, while `blocksLeaving`: says why nothing happens.
     func refuseLeaving() {
+        // Taken now: the save may end while the alert is up, and its text does not change under the user's eyes.
+        leaveRefusal = unlock.isSaving ? .saving : unlock.saveCanWork ? .unsaved : .cannotSave
         leaveRefused = true
     }
 
@@ -60,6 +72,11 @@ extension VaultSession {
     /// "Lock", on the vault's screen or on its row: unsaved edits are lost on lock, so it asks first, never silently.
     func requestLock() {
         guard blocksLeaving else { return lockOpenVault() }
+        // "Discard" would not be true during a save: Lock is off in the vault then, and refused from anywhere else.
+        if unlock.isSaving {
+            _ = refusedForUnsavedChanges()
+            return
+        }
         if path.isEmpty { path = [.vault] }
         confirmingLock = true
     }

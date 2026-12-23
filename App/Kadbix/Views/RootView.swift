@@ -48,6 +48,7 @@ struct RootView: View {
 /// "My Vaults" and the vault's screens on it, with what follows the session's state; the tests host it as the app does.
 struct VaultStack: View {
     @Bindable var session: VaultSession
+    @State private var refusalDropped = false
 
     var body: some View {
         NavigationStack(path: $session.path) {
@@ -66,16 +67,18 @@ struct VaultStack: View {
                     }
                 }
         }
-        .id(session.stackID)
-        // Outside the stack's identity, all of them: a stack that is built again drops nothing that waits to be said.
-        .modifier(SaveFailureAlert(model: session.unlock))
+        // Inside the stack's identity: SwiftUI closes a sheet whose stack is built again, and would forget the picker. The new
+        // stack shows it again.
         .modifier(PlacesPresentation(places: session.places))
+        .id(session.stackID)
+        .modifier(SaveFailureAlert(model: session.unlock))
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
-        .alert("Changes Not Saved", isPresented: $session.leaveRefused) {
+        .alert("Changes Not Saved", isPresented: $session.leaveRefused.unless($refusalDropped)) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("You can leave this vault once its changes are saved to the file. To drop them instead, tap Lock: it asks first.")
+            Text(SaveMessage.leaveRefused(session.leaveRefusal))
         }
+        .askAgain(while: session.leaveRefused, $refusalDropped)
         .onChange(of: session.unlock.phase) { session.unlockChanged() }
     }
 }
@@ -131,6 +134,7 @@ private struct BlockedBackSwipe: UIGestureRecognizerRepresentable {
 struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
+    @State private var askDropped = false
 
     var body: some View {
         content
@@ -183,17 +187,18 @@ struct VaultScreen: View {
                         Button("Lock", systemImage: KadbixSymbol.lock.name, action: session.requestLock)
                         // Not a confirmation dialog: its popover hides Keep Editing, and at the largest text sizes UIKit lays it
                         // out for ever and the app crashes (iOS 27.3). An alert scrolls.
-                        .alert(Text("Lock and discard your unsaved changes?"), isPresented: $session.confirmingLock) {
+                        .alert(Text("Lock and discard your unsaved changes?"), isPresented: $session.confirmingLock.unless($askDropped)) {
                             Button("Discard Changes and Lock", role: .destructive) { session.discardAndLock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
-                            Text(SaveMessage.beforeLock(saveCanWork: model.canBeSaved && !model.nextSaveWouldFail))
+                            Text(SaveMessage.beforeLock(saveCanWork: model.saveCanWork))
                         }
                         // The question would not be true during a save. Auto-lock and the device lock still lock.
                         .disabled(model.isSaving)
                     }
                 }
             }
+            .askAgain(while: session.confirmingLock, $askDropped)
             // A new entry or a group's editor; dropped by the session when the vault locks.
             .sheet(item: $session.editor) { editor in
                 NavigationStack {

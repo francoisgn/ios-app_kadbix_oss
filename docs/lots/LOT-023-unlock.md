@@ -64,13 +64,21 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   then show that it is open.
 - "Open Vault" on the unlocked vault's own file (same path) shows it again without a password, like its row. "Locate…"
   always reopens, and a file elsewhere with the same name is another vault. The row and "Open Vault" show the vault
-  in memory, even if its file was replaced on disk since: detecting a file changed elsewhere is LOT-041.
+  in memory, even if its file was replaced on disk since: the next save finds the conflict (LOT-041).
 - With unsaved changes the vault cannot be left: the back button is greyed, and a tap on it or its edge swipe shows an
-  alert. Every other route that would replace or lock the vault is refused with the same alert
-  (`VaultSession.refusedForUnsavedChanges`); none is normally reachable then.
+  alert. It says what is true at that moment (`VaultSession.LeaveRefusal`): tap Save first; or the save is under way, back
+  is free once it is done; or saving cannot work now (a conflict, a missing file, KDBX 3.1), so copy by hand, then Lock.
+  Once a save lands, the one of leaving the app included, back is free and the vault stays unlocked. Back never starts a
+  save itself. Every other route that would replace or lock the vault is refused with the same alert
+  (`VaultSession.refusedForUnsavedChanges`); none is normally reachable then. So a vault left unlocked on My Vaults has
+  nothing to save, and every lock of it is the session's own (`lockOpenVault`), as in the vault.
 - If something still pops to My Vaults, the vault comes back in a new navigation stack built from the path
   (`VaultSession.stackID`): the old one is still in its pop, and on iOS 26.5 UIKit drops an update made then, which left
-  the screen on My Vaults for good. The only cost is My Vaults' scroll position.
+  the screen on My Vaults for good. The cost: what SwiftUI alone keeps starts again (the scroll position of My Vaults and of
+  the vault's list, its open groups). An editor's sheet comes back with its draft. The alert of a failed save, the message
+  of a restore and the group picker are kept too.
+- On iOS 26.5 SwiftUI drops an alert asked for while another one comes or goes. The alert of a refused back, the question of
+  Lock and the message of a restore are then asked for again until they are on screen (`askAgain`).
 - One session, so one unlocked vault, **per window**: two iPad windows can each have a vault unlocked, and one does not
   show the other's as unlocked (to decide: #278).
 

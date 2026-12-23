@@ -99,6 +99,7 @@ struct PlacesPresentation: ViewModifier {
     @Bindable var places: PlacesModel
     /// Kept while the alert goes away: its title does not change under the user's eyes.
     @State private var shown: PlaceNotice?
+    @State private var dropped = false
 
     func body(content: Content) -> some View {
         content
@@ -108,7 +109,7 @@ struct PlacesPresentation: ViewModifier {
             .onChange(of: places.notice, initial: true) { if let notice = places.notice { shown = notice } }
             .alert(
                 Text(PlaceMessage.title(places.notice ?? shown ?? .refused(.other))),
-                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.notice = nil } }),
+                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.notice = nil } }).unless($dropped),
                 presenting: places.notice
             ) { _ in
                 Button("OK", role: .cancel) { places.notice = nil }
@@ -116,6 +117,7 @@ struct PlacesPresentation: ViewModifier {
                 // Verbatim: a title or a group's name is not Markdown.
                 Text(verbatim: String(localized: PlaceMessage.text(notice)))
             }
+            .askAgain(while: places.notice != nil, $dropped)
     }
 }
 
