@@ -127,6 +127,9 @@ struct UnlockView: View {
                 }
             }
         }
+        // On the form, not on the row: a row scrolled away at a large text size is not the screen going. The 30 s are not
+        // extended while typing: hiding takes nothing from the field, so nothing is spared.
+        .revealLifetime($model.reveal)
         .onAppear { passwordFocused = true }
     }
 }
@@ -137,47 +140,39 @@ struct UnlockView: View {
 struct UnlockPasswordField: View {
     @Bindable var model: UnlockModel
 
+    /// The typed text while it is shown.
+    struct Shown: Equatable {
+        /// With word joiners, or a line that ends inside a word shows a hyphen nobody typed (seen at the largest text
+        /// size).
+        let drawn: String
+        /// What VoiceOver reads: the text itself.
+        let spoken: String
+    }
+
+    /// Nil while hidden, or when nothing is typed.
+    var shown: Shown? {
+        guard model.reveal.isShown(.password), !model.password.isEmpty else { return nil }
+        return Shown(drawn: GeneratorLayout.withoutLineBreaks(model.password), spoken: model.password)
+    }
+
     var body: some View {
-        let isShown = model.reveal.isShown(.password)
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 SecureField("Password", text: $model.password)
                     .textContentType(.password)
-                    .keepsTextOnReturn()
-                RevealButton(shown: isShown, name: Text("Password")) { model.reveal.toggle(.password) }
+                RevealButton(shown: model.reveal.isShown(.password), name: Text("Password")) { model.toggleReveal() }
             }
-            if isShown && !model.password.isEmpty {
-                // Drawn with word joiners, or a line that ends inside a word shows a hyphen nobody typed (seen at the
-                // largest text size). VoiceOver gets the text without them, spelled out, as for a generated password.
-                Text(verbatim: GeneratorLayout.withoutLineBreaks(model.password))
+            if let shown {
+                // Spelled out and named, as the generated password is.
+                Text(verbatim: shown.drawn)
+                    .privacySensitive()
                     .speechSpellsOutCharacters()
                     .accessibilityLabel(Text("Password"))
-                    .accessibilityValue(Text(verbatim: model.password))
+                    .accessibilityValue(Text(verbatim: shown.spoken))
                     .font(.body.monospaced())
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        // Hidden 30 s after the tap even while typing: that takes nothing from the field, so nothing is spared.
-        .revealLifetime($model.reveal)
-    }
-}
-
-private extension View {
-    /// Coming back to a secure field that holds text, iOS clears it all at the next key, Delete included (seen on iOS
-    /// 26.5 and 27.3, #217). The text, put back as if typed, counts as that first key: the user's own then only adds or
-    /// removes one character. For a screen with one secure field.
-    @ViewBuilder func keepsTextOnReturn() -> some View {
-        #if os(iOS)
-        onReceive(NotificationCenter.default.publisher(for: UITextField.textDidBeginEditingNotification)) { note in
-            guard let field = note.object as? UITextField, field.isSecureTextEntry, let text = field.text, !text.isEmpty
-            else { return }
-            // Emptied first: on a system that clears nothing, the text would be there twice.
-            field.text = ""
-            field.insertText(text)
-        }
-        #else
-        self
-        #endif
     }
 }
 

@@ -103,15 +103,23 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   only between the unlock and the answer to the offer.
 
 ### Showing the typed password (#318)
-- The eye button and its rules are those of the other hidden values (`entry.reveal_default`): hidden by default, 30 s or
-  until tapped again as chosen in Settings, hidden as soon as the app is not active. Every unlock and every lock hides it
-  too (`UnlockModel`), so it is hidden after a wrong password and for another vault.
+- The eye button is the one of the other hidden values. Hidden by default, 30 s after the tap, as soon as the app is not
+  active, when the key file picker opens and when the screen goes. Every unlock and every lock hides it too
+  (`UnlockModel`), so it is hidden after a wrong password and for another vault.
+- Always 30 s here, also when Settings shows an entry's hidden values until tapped again: `entry.reveal_default` is about
+  entries, not the master password (agent's choice, to confirm by the owner). The 30 s are not extended while typing, unlike
+  in the entry editor: hiding takes nothing from the field.
 - The text appears on a line under the field. The field stays a secure field: a plain one in its place loses the keyboard
   and the cursor, and opens the password to autocorrection, dictation and third-party keyboards. The cost: a character
   that iOS does not let the user type in a secure field cannot be typed here, shown or not, as before.
-- The 30 s are not extended while typing, unlike in the entry editor: hiding takes nothing from the field.
-- iOS clears a secure field at the first key typed after the focus comes back (seen on iOS 26.5 and 27.3; not after a trip
-  to another app that keeps the focus). This field keeps its text. The entry editor is #217.
+- The shown line is ordinary text: a screenshot, a screen recording or a mirrored screen carries it, as every revealed
+  value of the app.
+- iPad with windows: the Home gesture moves the window to the edge of the screen and iPadOS keeps the app active, so nothing
+  hides until the 30 s end (seen on iPadOS 27.3; another app over the full screen does hide it). Expected of every revealed
+  value, not tested: #331.
+- Not handled: when the field lost the focus and gets it back, iOS clears it at the next key, Delete included (seen on
+  iOS 26.5 and 27.3, as before #318). With the text shown, the user sees it. The eye itself never takes the focus.
+- Not shown: a space at the end draws nothing, as in every revealed value (#328).
 
 ## Intended differences
 - `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
@@ -156,10 +164,11 @@ cancel, item invalidated, resync of a changed password, opt-out and removal dele
 offer call removed; the resync removed; the deletion on removal removed; the reset on invalidation removed. The real
 Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
 
-`UnlockRevealTests` (10, #318): when it hides, the real field in a window (secure when shown, text kept when the focus
-comes back), the shown text's lines at the largest size, the wiring. Screenshots: `docs/assets/screenshots/lot-023/unlock-reveal-*`.
+`UnlockRevealTests` (10, #318): when it hides, the real field in a window (secure when shown), what VoiceOver is given,
+the shown text's lines at the largest size, the wiring. Screenshots: `docs/assets/screenshots/lot-023/unlock-reveal-*`.
 
 ## Pending
 - Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
+- Owner: the shown master password always hides after 30 s, whatever Settings says (#318, agent's choice).
 
 ## Lessons

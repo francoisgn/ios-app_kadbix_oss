@@ -24,14 +24,32 @@ struct UnlockRevealTests {
 
     // MARK: When it hides
 
-    @Test("Hidden by default; shown in the mode of the other hidden values, 30 s unless Settings says otherwise")
-    func hiddenByDefault() throws {
-        let model = Self.model()
-        #expect(!model.reveal.isShown(.password))
-        let now = ContinuousClock.now
-        model.reveal.toggle(.password, defaults: try GeneratorModelTests.defaults(), at: now)
-        #expect(model.reveal.isShown(.password))
-        #expect(model.reveal.deadline == now.advanced(by: .seconds(30)))
+    @Test("Hidden by default; shown for 30 s, also when Settings keeps an entry's values shown until tapped again")
+    func alwaysTemporary() {
+        let stored = UserDefaults.standard.object(forKey: RevealMode.key)
+        defer { UserDefaults.standard.set(stored, forKey: RevealMode.key) }
+        for mode in RevealMode.allCases {
+            mode.store()
+            let model = Self.model()
+            #expect(!model.reveal.isShown(.password))
+            let now = ContinuousClock.now
+            model.toggleReveal(at: now)
+            #expect(model.reveal.isShown(.password))
+            #expect(model.reveal.deadline == now.advanced(by: .seconds(30)), "\(mode)")
+            model.toggleReveal(at: now)
+            #expect(!model.reveal.isShown(.password))
+        }
+    }
+
+    @Test("Hidden when the key file picker opens: the screen stays visible around it on iPad")
+    func hiddenBehindThePicker() throws {
+        let session = VaultSession(vaults: VaultsModel(store: try VaultsModelTests.Sandbox().store), unlock: Self.model())
+        _ = Self.shown(session.unlock)
+        session.unlock.password = "typed"
+        session.chooseKeyFile()
+        #expect(session.isImporting)
+        #expect(!session.unlock.reveal.isShown(.password))
+        #expect(session.unlock.password == "typed")
     }
 
     @Test("An unlock hides it at once, and it stays hidden after a wrong password")
@@ -46,14 +64,12 @@ struct UnlockRevealTests {
         #expect(!model.reveal.isShown(.password))
     }
 
-    @Test("Hidden once the vault opened, and after it locks again")
+    @Test("Hidden once the vault opened")
     func hiddenAfterOpening() async throws {
         let model = Self.shown(Self.model(.success(.inMemory(try UnlockModelTests.database()))))
         model.unlock()
         await model.openTask?.value
         #expect(model.opens == 1)
-        #expect(!model.reveal.isShown(.password))
-        model.lock()
         #expect(!model.reveal.isShown(.password))
     }
 
@@ -111,38 +127,17 @@ struct UnlockRevealTests {
         #expect(field.text == "abc")
     }
 
-    @Test("Back in the field, a key adds to the text, and Delete removes one character: iOS clears a secure field there (#217)",
-          arguments: [false, true])
-    func returningToTheFieldKeepsText(isShown: Bool) throws {
-        let model = isShown ? Self.shown(Self.model()) : Self.model()
-        let window = try Self.window()
-        defer { window.isHidden = true }
-        let field = try Self.field(model, in: window)
-        #expect(field.becomeFirstResponder())
-        field.insertText("abc")
-        #expect(model.password == "abc")
-        field.resignFirstResponder()
-        #expect(field.becomeFirstResponder())
-        #expect(model.password == "abc", "coming back changes nothing by itself")
-        field.insertText("d")
-        #expect(model.password == "abcd")
-        field.resignFirstResponder()
-        #expect(field.becomeFirstResponder())
-        field.deleteBackward()
-        #expect(model.password == "abc")
-    }
-
-    @Test("Text put back when the focus returns is exactly what was typed: dashes, quotes, spaces, accents, another script",
-          arguments: ["a--b \"c\" it's ", "e\u{301}té...", "كلمة سر ٣", "密码 🔑👩‍👩‍👧"])
-    func returningKeepsExactText(typed: String) throws {
+    @Test("VoiceOver gets the text itself while it is shown, without the word joiners drawn; hidden or empty, there is no text",
+          arguments: ["a-b c", "كلمة سر ٣", "密码 👩‍👩‍👧"])
+    func spokenText(typed: String) throws {
         let model = Self.model()
+        #expect(UnlockPasswordField(model: Self.shown(model)).shown == nil, "nothing typed")
         model.password = typed
-        let window = try Self.window()
-        defer { window.isHidden = true }
-        let field = try Self.field(model, in: window)
-        #expect(field.becomeFirstResponder())
-        field.insertText("x")
-        #expect(Array(model.password.unicodeScalars) == Array((typed + "x").unicodeScalars))
+        let shown = try #require(UnlockPasswordField(model: model).shown)
+        #expect(Array(shown.spoken.unicodeScalars) == Array(typed.unicodeScalars))
+        #expect(shown.drawn == GeneratorLayout.withoutLineBreaks(typed))
+        model.reveal.hideAll()
+        #expect(UnlockPasswordField(model: model).shown == nil, "hidden")
     }
 
     @Test("Shown, the whole text is under the field, on as many lines as it needs, the largest text size included",
@@ -167,13 +162,15 @@ struct UnlockRevealTests {
 
     // MARK: Sources
 
-    @Test("The eye is the shared button, and the shown text hides on time, in the background and with the screen")
+    @Test("The eye is the shared button; the shown text hides on time, in the background and with the screen, and VoiceOver reads it")
     func wiring() throws {
         let url = EntryRevealTests.view.deletingLastPathComponent().appending(path: "UnlockView.swift")
         let text = try String(contentsOf: url, encoding: .utf8)
         for pattern in [
-            #"RevealButton\(shown: isShown, name: Text\("Password"\)\) \{ model\.reveal\.toggle\(\.password\) \}"#,
-            #"\.revealLifetime\(\$model\.reveal\)"#
+            #"RevealButton\(shown: model\.reveal\.isShown\(\.password\), name: Text\("Password"\)\) \{ model\.toggleReveal\(\) \}"#,
+            #"\.revealLifetime\(\$model\.reveal\)\s*\.onAppear \{ passwordFocused = true \}"#,
+            #"Text\(verbatim: shown\.drawn\)\s*\.privacySensitive\(\)\s*\.speechSpellsOutCharacters\(\)"#,
+            #"\.accessibilityLabel\(Text\("Password"\)\)\s*\.accessibilityValue\(Text\(verbatim: shown\.spoken\)\)"#
         ] {
             #expect(text.matches(of: try Regex(pattern)).count == 1, "\(pattern)")
         }

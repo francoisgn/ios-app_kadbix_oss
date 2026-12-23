@@ -119,6 +119,13 @@ final class UnlockModel {
     var reveal = RevealState<Reveal>()
     /// The one hidden value of that screen.
     enum Reveal: Hashable, Sendable { case password }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (agent's choice, to confirm: #318).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
+    }
+
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
