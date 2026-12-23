@@ -102,8 +102,9 @@ struct PlacesPresentation: ViewModifier {
     /// itself, which names an item and would outlive a lock here (review of #316).
     @State private var noticeTitle: LocalizedStringResource?
     @State private var questionTitle: LocalizedStringResource?
-    /// SwiftUI dropped the alert that was asked for (`askAgain`).
+    /// SwiftUI dropped the message, or the question, that was asked for (`askAgain`).
     @State private var dropped = false
+    @State private var questionDropped = false
 
     func body(content: Content) -> some View {
         content
@@ -128,7 +129,7 @@ struct PlacesPresentation: ViewModifier {
             // Not a confirmation dialog: it crashed at the largest text size (#295). An alert scrolls.
             .alert(
                 Text(places.question.map(PlaceMessage.title) ?? questionTitle ?? "Delete for Good?"),
-                isPresented: Binding(get: { places.question != nil }, set: { if !$0 { places.question = nil } }),
+                isPresented: Binding(get: { places.question != nil }, set: { if !$0 { places.question = nil } }).unless($questionDropped),
                 presenting: places.question
             ) { question in
                 Button(role: .destructive) { places.deleteForGood(question) } label: { Text(PlaceMessage.action(question)) }
@@ -136,6 +137,7 @@ struct PlacesPresentation: ViewModifier {
             } message: { question in
                 Text(verbatim: PlaceMessage.text(question))
             }
+            .askAgain(while: places.question != nil, $questionDropped)
     }
 }
 

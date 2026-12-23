@@ -85,5 +85,23 @@ struct AlertOrderTests {
         #expect(second != nil && fixture.places.notice == .refused(.saving))
         #expect(second?.message == String(localized: PlaceMessage.reason(.saving)))
     }
+
+    @Test("Asked for while another alert is up, the question and the message are not lost: they show once it has gone (iOS 26.5)",
+          arguments: [true, false])
+    func askedAgain(isQuestion: Bool) async throws {
+        let fixture = try await PlacesModelTests.fixture()
+        let window = try Self.window(Color.clear.modifier(PlacesPresentation(places: fixture.places)))
+        defer { window.isHidden = true }
+        let other = UIAlertController(title: "Other", message: nil, preferredStyle: .alert)
+        window.rootViewController?.present(other, animated: false)
+        #expect(try await Self.alert(in: window) === other)
+        // Known is in the bin: asked. In A is not: done, and said.
+        fixture.places.startDelete(.object(.entry(isQuestion ? fixture.known : fixture.inA)))
+        try await Task.sleep(for: .seconds(1))
+        other.dismiss(animated: true)
+        let next = try await Self.alert(in: window, after: other)
+        #expect(next?.message?.contains(isQuestion ? "Known" : "In A") == true)
+        #expect((fixture.places.question != nil) == isQuestion && (fixture.places.notice != nil) == !isQuestion)
+    }
 }
 #endif

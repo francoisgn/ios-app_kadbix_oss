@@ -105,8 +105,11 @@ struct VaultBackSavingTests {
         let session = fixture.session
         let other = try fixture.sandbox.file("B.kdbx")
         try session.vaults.recordOpened(other)
+        fixture.places.say(.restored(name: "Known", group: "B", fallback: nil))
         session.path = []
-        fixture.places.notice = .restored(name: "Known", group: "B", fallback: nil)
+        #expect(fixture.places.notice == nil, "left with the vault's screen (#300)")
+        fixture.places.say(.restored(name: "Known", group: "B", fallback: nil))
+        #expect(fixture.places.notice == nil, "nothing of the vault is said on My Vaults")
         if fromRow {
             await session.open(try #require(session.vaults.record(of: other)))
         } else {
@@ -180,7 +183,7 @@ struct VaultBackSavingTests {
                 fixture.session.leaveRefused = false
             } else if !alert.isBeingPresented, titles.count == 1, fixture.session.leaveRefused {
                 alert.dismiss(animated: true)
-                fixture.places.notice = nil
+                fixture.places.noticeRead()
             }
             return titles.count == 2
         }, "\(titles)")

@@ -59,8 +59,8 @@ extension VaultSession {
     func entryEditor(_ id: UUID) -> EntryEditorModel? {
         guard let draft = unlock.entryDraft(id) else { return nil }
         let editor = EntryEditorModel(draft: draft, unlock: unlock)
-        // The editor may have to wait before it says it: by then the vault may be locked, or another one open.
-        editor.tell = { [weak places, open = unlock.opens] in places?.say($0, of: open) }
+        // The editor may have to wait before it says it: by then the vault may be locked or left, or another one open.
+        editor.tell = { [weak places, visit = places.visit] in places?.say($0, of: visit) }
         return editor
     }
 

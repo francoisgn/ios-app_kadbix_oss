@@ -57,7 +57,7 @@ struct PlaceMessageTests {
 
     static func asked(_ target: DeletionTarget, _ isInBin: Bool, _ entries: Int, _ groups: Int) -> DeletionQuestion {
         let deletion = Deletion(outcome: .deleted, isInBin: isInBin, entries: entries, groups: groups)
-        return DeletionQuestion(target: target, name: "Item", deletion: deletion, open: 1)
+        return DeletionQuestion(target: target, name: "Item", deletion: deletion, visit: .init(open: 1, closes: 0))
     }
 
     @Test("The question says that it is for good, what goes and how much, and that the bin is off when it is (#299)")

@@ -27,12 +27,12 @@ struct DeletionQuestion: Equatable, Sendable {
     /// The item's name; not shown for the bin's contents.
     let name: String
     let deletion: Deletion
-    /// The open it is about (`UnlockModel.opens`): an answer that comes after a lock is to no vault.
-    let open: Int
+    /// When it was asked: an answer that comes after the vault was locked or left is to no vault.
+    let visit: PlacesModel.Visit
 }
 
 /// Restore, Move and Delete of the open vault's screens (#213, #299): the group picker or the question while it is up, and
-/// what to say. The session holds it and closes it on lock.
+/// what to say. The session holds it and closes it when the vault locks, or is left unlocked for My Vaults (`ui.vault_back`).
 @MainActor
 @Observable
 final class PlacesModel {
@@ -46,18 +46,35 @@ final class PlacesModel {
     @ObservationIgnored var announce: @MainActor (String) -> Void = { _ in }
     /// Something was deleted: the session leaves its screen.
     @ObservationIgnored var deleted: @MainActor (DeletionTarget) -> Void = { _ in }
+    /// Whether the open vault is on screen, from the session: it can stay unlocked behind My Vaults (`ui.vault_back`).
+    @ObservationIgnored var isShown: @MainActor () -> Bool = { true }
     /// What waits for the question to leave the screen (tests await it).
     @ObservationIgnored private(set) var next: Task<Void, Never>?
+    /// Counts the closes: a vault left unlocked and shown again is the same open, but not the same visit.
+    @ObservationIgnored private var closes = 0
+
+    /// The vault on screen, from when it is shown until it is locked or left. What waited belongs to the visit it is about.
+    struct Visit: Equatable, Sendable {
+        /// `UnlockModel.opens`.
+        let open: Int
+        let closes: Int
+    }
+
+    var visit: Visit { Visit(open: unlock.opens, closes: closes) }
+
+    private func isCurrent(_ visit: Visit) -> Bool {
+        isShown() && visit.closes == closes && unlock.isOpen(visit.open)
+    }
 
     init(unlock: UnlockModel) {
         self.unlock = unlock
     }
 
-    /// The only way to put a message up. It names things of a vault, so it is dropped unless the vault it is about is still
-    /// open: not on a locked vault, not over another one (#300). `open`: the open it is about (`UnlockModel.opens`), when what
-    /// says it could have waited; nil: the vault that is open now.
-    func say(_ notice: PlaceNotice, of open: Int? = nil) {
-        guard unlock.isOpen(open ?? unlock.opens) else { return }
+    /// The only way to put a message up. It names things of a vault, so it is dropped unless the vault it is about is still open
+    /// and was not left since: not on a locked vault, not on My Vaults, not over another vault (#300). `visit`: the one it is
+    /// about, when what says it could have waited; nil: the vault on screen now.
+    func say(_ notice: PlaceNotice, of visit: Visit? = nil) {
+        guard isCurrent(visit ?? self.visit) else { return }
         self.notice = notice
     }
 
@@ -90,7 +107,7 @@ final class PlacesModel {
             let deletion = try unlock.deletion(of: target)
             let name = if case .object(let object) = target { unlock.name(of: object) } else { "" }
             guard deletion.outcome == .recycled else {
-                question = DeletionQuestion(target: target, name: name, deletion: deletion, open: unlock.opens)
+                question = DeletionQuestion(target: target, name: name, deletion: deletion, visit: visit)
                 return
             }
             try unlock.delete(target)
@@ -106,7 +123,7 @@ final class PlacesModel {
     /// "Delete for Good", in answer to the question.
     func deleteForGood(_ asked: DeletionQuestion) {
         question = nil
-        guard unlock.isOpen(asked.open) else { return }
+        guard isCurrent(asked.visit) else { return }
         do throws(PlaceRefusal) {
             // The answer is to what was asked, and to nothing more.
             guard try unlock.deletion(of: asked.target) == asked.deletion else {
@@ -121,17 +138,18 @@ final class PlacesModel {
     }
 
     /// Once the question has left the screen: another alert asked for before that would be dropped (review of #298). Not when the
-    /// vault locked meanwhile.
+    /// vault locked, or was left, meanwhile.
     private func afterQuestion(_ asked: DeletionQuestion, _ action: @escaping @MainActor (PlacesModel) -> Void) {
         next = Task { [weak self] in
             await AlertsOnScreen.gone()
-            guard let self, unlock.isOpen(asked.open) else { return }
+            guard let self, isCurrent(asked.visit) else { return }
             action(self)
         }
     }
 
-    /// The vault locked: nothing of it stays on screen.
+    /// The vault locked, or My Vaults is on screen again: nothing of it stays there, and what still waits is dropped.
     func close() {
+        closes += 1
         picker = nil
         question = nil
         notice = nil

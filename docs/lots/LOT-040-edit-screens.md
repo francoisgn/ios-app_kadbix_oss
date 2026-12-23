@@ -216,9 +216,11 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **Where they are** (#213, #299): a row's menu and its swipe; on an entry's screen, visible toolbar buttons for Restore and
   Move, and Delete Entry at the end of the list (no "…" menu, #193).
   The picker's sheet and the alerts are on the navigation stack, so they show over the list and over an entry.
-- **Nothing of a vault is said once it is locked** (#300): the messages that name an entry or a group go through
-  `PlacesModel.say`, which drops them unless the vault they are about is still open. A message that waits (after an editor's
-  notice, after a question) keeps the number of its open, so it is not said over another vault either.
+- **Nothing of a vault is said once it is locked, or left unlocked for My Vaults** (#300, `ui.vault_back`): the messages that
+  name an entry or a group go through `PlacesModel.say`, which drops them unless the vault they are about is still open and was
+  not left. What waits (after an editor's notice, after a question), and the answer to a question, keep the visit they are
+  about, so they do not reach another vault, nor the same one shown again.
+- **Leaving after a delete** (#275): a delete is an unsaved change, so My Vaults is refused until it is saved or discarded.
 - **Edits like the others**: a restore, a move or a delete is in memory and marked as not saved, until Save (LOT-041). A lock closes
   the picker; no draft is lost with it.
 - **Repeated UUIDs** (a file where two groups, or two entries, share a UUID; `Database.uneditableUUIDs`): such a
