@@ -17,6 +17,8 @@ final class VaultSession {
 
     let vaults: VaultsModel
     let unlock: UnlockModel
+    /// Restore and Move, for the vault's screens (#213).
+    let places: PlacesModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { leave() } }
     }
@@ -78,10 +80,12 @@ final class VaultSession {
     init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil) {
         self.vaults = vaults
         self.unlock = unlock
+        places = PlacesModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
+        places.announce = { [weak self] in self?.announce($0) }
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -232,6 +236,7 @@ final class VaultSession {
     /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
     private func popEntries() {
         editor = nil
+        places.close()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 
@@ -341,6 +346,7 @@ final class VaultSession {
         biometricOffer = nil
         offeredPassword = nil
         editor = nil
+        places.close()
         unlock.lock()
         row = nil
     }

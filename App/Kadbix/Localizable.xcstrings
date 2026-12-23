@@ -31,6 +31,16 @@
         }
       }
     },
+    "A group cannot go into itself or into a group that it holds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un groupe ne peut pas aller dans lui-même ni dans un groupe qu’il contient."
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
@@ -241,12 +251,32 @@
         }
       }
     },
+    "Choose Another Group…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre groupe…"
+          }
+        }
+      }
+    },
     "Choose Key File…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un fichier clé…"
+          }
+        }
+      }
+    },
+    "Choose a Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un groupe"
           }
         }
       }
@@ -371,12 +401,32 @@
         }
       }
     },
+    "Create the new entry in:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer la nouvelle entrée dans :"
+          }
+        }
+      }
+    },
     "Created %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Créé %@"
+          }
+        }
+      }
+    },
+    "Current group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe actuel"
           }
         }
       }
@@ -487,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifier le groupe"
+          }
+        }
+      }
+    },
+    "Edit Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le groupe principal"
           }
         }
       }
@@ -731,6 +791,26 @@
         }
       }
     },
+    "In “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « %@ »"
+          }
+        }
+      }
+    },
+    "Inside the group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe à déplacer"
+          }
+        }
+      }
+    },
     "It changed while you were editing. You now see the latest version; your changes were not applied.": {
       "localizations": {
         "fr": {
@@ -951,6 +1031,36 @@
         }
       }
     },
+    "Move “%@” to:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer « %@ » vers :"
+          }
+        }
+      }
+    },
+    "Moved to “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement effectué vers « %@ »"
+          }
+        }
+      }
+    },
+    "Move…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer…"
+          }
+        }
+      }
+    },
     "My Vaults": {
       "localizations": {
         "fr": {
@@ -1057,6 +1167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        }
+      }
+    },
+    "Nothing Was Changed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été modifié"
           }
         }
       }
@@ -1331,6 +1451,36 @@
         }
       }
     },
+    "Restore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        }
+      }
+    },
+    "Restore the Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l’entrée"
+          }
+        }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauration effectuée"
+          }
+        }
+      }
+    },
     "Reveal Hidden Values": {
       "localizations": {
         "fr": {
@@ -1397,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Réglages"
+          }
+        }
+      }
+    },
+    "Shares its identifier with another group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partage son identifiant avec un autre groupe"
           }
         }
       }
@@ -1601,6 +1761,16 @@
         }
       }
     },
+    "The change could not be applied.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n’a pas pu être appliquée."
+          }
+        }
+      }
+    },
     "The change could not be applied. Nothing was changed.": {
       "localizations": {
         "fr": {
@@ -1711,6 +1881,36 @@
         }
       }
     },
+    "The group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe à déplacer"
+          }
+        }
+      }
+    },
+    "The group you chose is in the recycle bin. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi se trouve dans la corbeille. Choisissez-en un autre."
+          }
+        }
+      }
+    },
+    "The group you chose is no longer in the vault. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi n’est plus dans le coffre. Choisissez-en un autre."
+          }
+        }
+      }
+    },
     "The key file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
@@ -1761,6 +1961,16 @@
         }
       }
     },
+    "The recycle bin cannot be moved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille ne peut pas être déplacée."
+          }
+        }
+      }
+    },
     "The storage provider did not answer": {
       "localizations": {
         "fr": {
@@ -1801,6 +2011,26 @@
         }
       }
     },
+    "The top group holds every other group. Its name is not the title of the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tous les autres groupes. Son nom n’est pas le titre du coffre."
+          }
+        }
+      }
+    },
+    "The top group holds the whole vault: it cannot be moved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tout le coffre : il ne peut pas être déplacé."
+          }
+        }
+      }
+    },
     "The vault can be read, not edited, until its file is written and checked.": {
       "localizations": {
         "fr": {
@@ -1817,6 +2047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le coffre s’est verrouillé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
+    "The vault is being saved. Try again once it is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est en cours d’enregistrement. Réessayez quand ce sera terminé."
           }
         }
       }
@@ -1911,12 +2151,62 @@
         }
       }
     },
+    "This group, or one above it, shares its identifier with another group: nothing can be moved there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : rien ne peut y être déplacé."
+          }
+        }
+      }
+    },
     "This is the developer’s native language.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "C’est la langue maternelle du développeur."
+          }
+        }
+      }
+    },
+    "This item is already in this group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément est déjà dans ce groupe."
+          }
+        }
+      }
+    },
+    "This item is no longer in the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est plus dans le coffre."
+          }
+        }
+      }
+    },
+    "This item is not in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est pas dans la corbeille."
+          }
+        }
+      }
+    },
+    "This item, or a group above it, shares its identifier with another item: it cannot be changed here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément, ou un groupe au-dessus de lui, partage son identifiant avec un autre élément : il ne peut pas être modifié ici."
           }
         }
       }
@@ -2037,6 +2327,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titre"
+          }
+        }
+      }
+    },
+    "Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        }
+      }
+    },
+    "Top group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
           }
         }
       }
@@ -2377,6 +2687,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications ont été enregistrées."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant est dans la corbeille."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is not known or no longer exists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant n’est pas connu ou n’existe plus."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before shares its identifier with another group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant partage son identifiant avec un autre groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in “%@”.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans « %@ »."
           }
         }
       }

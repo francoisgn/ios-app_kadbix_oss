@@ -16,6 +16,16 @@ extension VaultSession {
         editor = .group(GroupEditorModel(group: group, unlock: unlock))
     }
 
+    /// "Edit Top Group": it has no row in the list. Said when its identifier is not its own, instead of doing nothing.
+    func editTopGroup() {
+        guard let root = unlock.database?.root.uuid else { return }
+        guard unlock.hasOwnIdentifier(root) else {
+            places.notice = .refused(.sharedIdentifier)
+            return
+        }
+        editGroup(root)
+    }
+
     /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
     /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
     func canEditEntry(_ id: UUID) -> Bool {
@@ -24,7 +34,10 @@ extension VaultSession {
 
     /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
     func entryEditor(_ id: UUID) -> EntryEditorModel? {
-        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
+        guard let draft = unlock.entryDraft(id) else { return nil }
+        let editor = EntryEditorModel(draft: draft, unlock: unlock)
+        editor.tell = { [weak places] in places?.notice = $0 }
+        return editor
     }
 
     /// The detail of an entry of the open vault; nil when locked or not found.

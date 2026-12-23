@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -29,6 +30,7 @@ struct RootView: View {
                 }
         }
         .modifier(SaveFailureAlert(model: session.unlock))
+        .modifier(PlacesPresentation(places: session.places))
         // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
         .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { session.picked(url) }
@@ -69,7 +71,9 @@ struct EntryScreen: View {
         let detail = session.entryDetail(id)
         let editable = session.canEditEntry(id)
         let edit: (() -> EntryEditorModel?)? = editable ? { session.entryEditor(id) } : nil
-        EntryDetailView(detail: detail, edit: edit)
+        let object = DatabaseObject.entry(id)
+        let isRestorable = session.unlock.database?.canRestore(object) == true
+        EntryDetailView(detail: detail, edit: edit, place: PlaceActions(places: session.places, object: object, isRestorable: isRestorable))
             .safeAreaInset(edge: .bottom) {
                 // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
                 if detail != nil && !session.unlock.hasOwnIdentifier(id) {
@@ -159,8 +163,9 @@ struct VaultScreen: View {
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(
-                outline: outline, unsaved: unsaved,
+                outline: outline, unsaved: unsaved, places: session.places,
                 newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
+                editTopGroup: session.editTopGroup,
                 isEditable: { model.hasOwnIdentifier($0) })
         }
     }
