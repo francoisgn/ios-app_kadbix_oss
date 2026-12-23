@@ -173,13 +173,20 @@ struct OneTimePasswordTests {
         #expect(plain.digits == 6)
     }
 
-    @Test("The one-time-password keys: the same list as EntryField.isOneTimePassword (LOT-024)")
+    @Test("The one-time-password keys: one list, `EntryField.isOneTimePassword`, and which of them hold the secret")
     func keys() {
-        for key in ["otp", "TOTP Seed", "TOTP Settings", "TimeOtp-Secret-Base32", "TimeOtp-Period", "HmacOtp-Secret", "HmacOtp-Counter"] {
-            #expect(OTPConfiguration.isField(key), "\(key)")
+        let secrets = [
+            "otp", "TOTP Seed", "TimeOtp-Secret", "TimeOtp-Secret-Hex", "TimeOtp-Secret-Base32", "TimeOtp-Secret-Base64",
+            "HmacOtp-Secret", "HmacOtp-Secret-Hex", "HmacOtp-Secret-Base32", "HmacOtp-Secret-Base64"
+        ]
+        let settings = ["TOTP Settings", "TimeOtp-Length", "TimeOtp-Period", "TimeOtp-Algorithm", "HmacOtp-Counter"]
+        for key in secrets + settings {
+            #expect(EntryField.isOneTimePassword(key), "\(key)")
+            #expect(EntryField.isOneTimePasswordSecret(key) == secrets.contains(key), "\(key)")
         }
         for key in ["Title", "OTP", "TOTP backup codes", "otp2", "Password"] {
-            #expect(!OTPConfiguration.isField(key), "\(key)")
+            #expect(!EntryField.isOneTimePassword(key), "\(key)")
+            #expect(!EntryField.isOneTimePasswordSecret(key), "\(key)")
         }
     }
 

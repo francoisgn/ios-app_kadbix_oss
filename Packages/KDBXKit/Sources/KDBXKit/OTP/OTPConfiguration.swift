@@ -47,15 +47,9 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     public let algorithm: OTPAlgorithm
     private let secret: SecretBytes
 
-    /// The field keys of the three conventions: `otp`, `TOTP Seed`, `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`. The same
-    /// list as `EntryField.isOneTimePassword` of LOT-024 (PR #149); one of the two goes once both are merged.
-    public static func isField(_ key: String) -> Bool {
-        key == "otp" || key == "TOTP Seed" || key == "TOTP Settings" || key.hasPrefix("TimeOtp-") || key.hasPrefix("HmacOtp-")
-    }
-
-    /// Reads `entry`'s one-time-password fields; nil when it has none (an `otp` field holding only white space counts
-    /// as none). An `otp` value that is not a supported URI falls through to the next convention present; a malformed
-    /// value inside the convention used throws.
+    /// Reads `entry`'s one-time-password fields (`EntryField.isOneTimePassword`); nil when it has none (an `otp` field
+    /// holding only white space counts as none). An `otp` value that is not a supported URI falls through to the next
+    /// convention present; a malformed value inside the convention used throws.
     public init?(_ entry: Entry) throws(OTPError) {
         let fields = Dictionary(entry.fields.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func text(_ key: String) -> String? { fields[key]?.value.text }
@@ -139,8 +133,9 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         let secret = SecretBytes(decoded)
         let isTOTP = prefix == "TimeOtp-"
         let digits = isTOTP ? try number(text("TimeOtp-Length"), default: 6, error: .invalidDigits) : 6
+        let name = isTOTP ? text("TimeOtp-Algorithm")?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
         let algorithm: OTPAlgorithm
-        switch isTOTP ? (text("TimeOtp-Algorithm")?.trimmingCharacters(in: .whitespaces) ?? "HMAC-SHA-1") : "HMAC-SHA-1" {
+        switch name ?? "HMAC-SHA-1" {
         case "HMAC-SHA-1": algorithm = .sha1
         case "HMAC-SHA-256": algorithm = .sha256
         case "HMAC-SHA-512": algorithm = .sha512
@@ -210,7 +205,7 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
             let parts = settings.split(separator: ";", omittingEmptySubsequences: false).map(String.init)
             guard parts.count >= 2 else { throw .unsupportedFormat }
             period = try Self.period(parts[0])
-            guard parts[1].trimmingCharacters(in: .whitespaces).uppercased() != "S" else { throw .unsupportedFormat }
+            guard parts[1].trimmingCharacters(in: .whitespacesAndNewlines).uppercased() != "S" else { throw .unsupportedFormat }
             digits = try number(parts[1], default: 6, error: .invalidDigits)
         }
         return try OTPConfiguration(kind: .totp(period: period), digits: digits, algorithm: .sha1, secret: secret)
@@ -220,7 +215,7 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
 
     private static func number(_ text: String?, default value: Int, error: OTPError) throws(OTPError) -> Int {
         guard let text else { return value }
-        guard let number = Int(text.trimmingCharacters(in: .whitespaces)) else { throw error }
+        guard let number = Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { throw error }
         return number
     }
 
@@ -232,7 +227,7 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
 
     private static func counter(_ text: String?) throws(OTPError) -> UInt64 {
         guard let text else { return 0 }
-        guard let counter = UInt64(text.trimmingCharacters(in: .whitespaces)) else { throw .invalidCounter }
+        guard let counter = UInt64(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { throw .invalidCounter }
         return counter
     }
 

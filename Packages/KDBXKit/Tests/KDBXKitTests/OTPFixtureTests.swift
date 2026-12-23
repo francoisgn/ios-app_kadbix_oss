@@ -11,7 +11,8 @@ import Testing
 struct OTPFixtureTests {
     /// Every entry of `root` that holds a one-time-password field, by title.
     static func otpEntries(_ root: Group) -> [String: Entry] {
-        let entries = DatabaseFixtureTests.entries(root).map(\.entry).filter { $0.fields.contains { OTPConfiguration.isField($0.key) } }
+        let entries = DatabaseFixtureTests.entries(root).map(\.entry)
+            .filter { $0.fields.contains { EntryField.isOneTimePassword($0.key) } }
         return Dictionary(entries.map { ($0.field("Title")?.value.text ?? "", $0) }, uniquingKeysWith: { first, _ in first })
     }
 

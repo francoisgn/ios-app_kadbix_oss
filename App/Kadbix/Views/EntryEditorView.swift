@@ -116,11 +116,11 @@ struct EntryEditorView: View {
                         binaryValue(name: name) { model.clearCustomField(field.id) }
                     } else {
                         HStack {
-                            textInput("Value", text: $field.text, secure: field.isProtected, reveal: .custom(field.id),
+                            textInput("Value", text: $field.text, secure: field.hidesValue, reveal: .custom(field.id),
                                       multiline: true)
                                 .noAutocapitalization()
                                 .accessibilityLabel(Text("Value of \(name)"))
-                            if field.isProtected { revealButton(.custom(field.id), name: name) }
+                            if field.hidesValue { revealButton(.custom(field.id), name: name) }
                         }
                     }
                     Toggle("Protected", isOn: $field.isProtected)

@@ -150,7 +150,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     under the user's fingers would swap the text field for a secure one, drop the focus, and a secure field can clear
     its content at the next keystroke (review round 1 of #216). Leaving the editor, the lock and the background still
     hide it at once.
-  - custom fields: add, rename, swipe to delete, protect; multi-line values;
+  - custom fields: add, rename, swipe to delete, protect; multi-line values. A one-time-password secret is a secure
+    field with its eye button even when the file stores it unprotected (`CustomField.hidesValue`, LOT-017);
   - tags typed as text, split by the engine's `TagList`; expiry as a toggle and a date picker. Expiry turned on with
     no date starts at now; turned off again, that seeded date goes, so on then off is no change;
   - no automatic capitalisation on the user name, the password, the URL, custom keys and values, and tags;

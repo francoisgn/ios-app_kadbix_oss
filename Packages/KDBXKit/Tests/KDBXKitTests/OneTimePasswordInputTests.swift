@@ -45,4 +45,22 @@ extension OneTimePasswordTests {
         ])))
         #expect(try config.code(unixTime: 59) == "94287082")
     }
+
+    @Test("A line break around a KeePass length, period, algorithm or counter, or a legacy setting, is trimmed like a space")
+    func lineBreaksAroundSettings() throws {
+        let totp = try #require(try OTPConfiguration(Self.entry([
+            ("TimeOtp-Secret", Seed.ascii), ("TimeOtp-Length", "8\n"), ("TimeOtp-Period", "\r\n60"),
+            ("TimeOtp-Algorithm", "HMAC-SHA-256\n")
+        ])))
+        #expect(totp.kind == .totp(period: 60))
+        #expect(totp.digits == 8)
+        #expect(totp.algorithm == .sha256)
+        let hotp = try #require(try OTPConfiguration(Self.entry([("HmacOtp-Secret", Seed.ascii), ("HmacOtp-Counter", "9\n")])))
+        #expect(hotp.kind == .hotp(counter: 9))
+        let legacy = try #require(try OTPConfiguration(Self.entry([("TOTP Seed", Seed.base32), ("TOTP Settings", "30;8\n")])))
+        #expect(legacy.digits == 8)
+        #expect(throws: OTPError.unsupportedFormat, "Steam, with a line break: still named as such") {
+            try OTPConfiguration(Self.entry([("TOTP Seed", Seed.short), ("TOTP Settings", "30;S\n")]))
+        }
+    }
 }

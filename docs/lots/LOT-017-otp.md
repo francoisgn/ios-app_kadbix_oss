@@ -1,7 +1,8 @@
 # LOT-017: One-time passwords (HOTP, TOTP) and their three conventions
 
 - **Module / layer:** engine (KDBXKit, UI-free, Linux and Apple)
-- **Model:** Opus 5.5 (kadbix.mac.opus) → Fable 5.2 (adversarial review)
+- **Model:** Opus 5.5 (kadbix.mac.opus) → Fable 5.2 (adversarial review); merged with `develop` and completed by
+  Opus 5.6 (kadbix.mac.lot.017), as a new PR that replaces #152
 - **Difficulty:** easy (`difficulty: easy`)
 - **Issue:** #26  ·  **Depends on:** #19 (closed)
 
@@ -40,8 +41,8 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   `.invalidTime` for a date before 1970, not finite, or beyond 64-bit seconds. `timeStep` (RFC 6238 §4.2, 64-bit; none before 1970 or for a period under 1 s) and
   `secondsRemaining` (for the countdown ring).
 - `OTPConfiguration(entry)`: nil when the entry has no one-time-password field (keys `otp`, `TOTP Seed`,
-  `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`: `OTPConfiguration.isField`, the same list as LOT-024's
-  `EntryField.isOneTimePassword`; one remains once both are merged). Order when several conventions are present (no
+  `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`: `EntryField.isOneTimePassword`, the one list of the engine, which the
+  entry detail uses too and search (LOT-024) will). Order when several conventions are present (no
   source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the legacy seed.
   HOTP from KeePass fields: 6 digits, SHA-1.
 - Fall-through: an `otp` field holding only white space counts as absent; an `otp` value that is not a URI Kadbix
@@ -60,13 +61,20 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   fragment that would swallow the parameters (the Key Uri Format has no fragment).
 - URI parameter names are read in either case (`SECRET=`, `DIGITS=`…), and so are the type and the `algorithm` value;
   the Key Uri Format writes them in lower case (names) and upper case (algorithm values) but no source forbids
-  another case. `TimeOtp-Algorithm` is trimmed of spaces, like the number fields.
+  another case. `TimeOtp-Algorithm` is trimmed of spaces and line breaks, like the number fields and the parts of
+  `TOTP Settings`.
 - Secrets (AGENTS.md §3.8, "zeroed when the type allows"): the decoded secret goes into `SecretBytes` as soon as it is
   decoded (a later refusal releases and wipes it); Base32's symbol buffer, the hex digits' copy and Base64's `Data`
   are wiped; `code()` reads the stored buffer without copying it. Not wiped, because the types do not allow it: the
   entry's `String` values the secret is read from (and the trimmed or encoded `String` copies of an `otp` URI), and
   the `SymmetricKey` CryptoKit builds for each HMAC.
 - Descriptions and mirrors show kind, digits and algorithm only.
+- Edit and save: an edit of anything else keeps these fields byte for byte, with their order and protection, in the
+  entry and in the history item it adds (lesson K4). The entry editor lists them as custom fields. It hides the ones
+  that hold the secret (`EntryField.isOneTimePasswordSecret`: `otp`, `TOTP Seed`, `TimeOtp-Secret*`,
+  `HmacOtp-Secret*`) behind the eye button even when the file stores them unprotected
+  (`EntryDraft.CustomField.hidesValue`); what the file stores, the `Protected` flag included, does not change.
+- The entry detail leaves out every field of the list until LOT-025 part 2 shows the code.
 
 ## Intended differences
 - Base32 is read leniently: either case, white space anywhere (spaces, tabs, line breaks: Unicode White_Space, so a
@@ -78,12 +86,12 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
 None: nothing written. The HOTP counter is read, never incremented here.
 
 ## Tests
-`OneTimePasswordTests` (24 tests; 23 malformed cases, each paired with its error; 7 out-of-range digit counts):
+`OneTimePasswordTests` (25 tests; 23 malformed cases, each paired with its error; 7 out-of-range digit counts):
 RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to 2603), four HOTP counters from 2^32 to 2^64 − 1
 (`hotp64` in `otp.json`, codes from Python's `hmac`; RFC 6238's own vectors all stay below 2^32), RFC 4648 §10 and the Key Uri example, lenient
 Base32, each convention and encoding, defaults, order (`otp` > `TimeOtp-*` > `HmacOtp-*` > legacy), fall-through,
 invalid dates, a raw space and a raw `#` in the label, parameter names in upper case, a trimmed `TimeOtp-Algorithm`,
-a legacy seed with a tab and a line break, other URI types falling through, the key list, no secret in descriptions. The vectors were also checked with
+a legacy seed with a tab and a line break, line breaks around the settings, other URI types falling through, the key list, no secret in descriptions. The vectors were also checked with
 Python's `hmac` before use. `OTPFixtureTests` (2 tests): the KeePassXC 2.7.6 file (KDBX 3.1) and the KeePass 2.62 file
 (`kdbx40-aeskdf-aes`) each give the `otp` URI entry (30 s, 6 digits, SHA-1) and the `TimeOtp-*` entry (60 s, 8 digits,
 SHA-256), with codes computed apart with Python's `hmac`. Mutations: dropping the 31-bit mask fails 26 checks;
@@ -91,6 +99,11 @@ ignoring the `otp` field fails 3 tests; no fall-through fails 1 test; "S" read a
 counter's high 32 bits fails the 2^32 test; case-sensitive parameter names fail the upper-case test; no `counter`
 check for `hotp` fails 1 malformed case. Without the
 space encoding the raw-space test still passes on macOS: the encoding is there for other Foundation versions.
+
+`OTPEditSaveTests` (2 tests): each convention, protected or stored in clear, with odd spelling and white space, goes
+through `EntryDraft`, `VaultWriter` and a new open with the same bytes, protection and code, history included (trimming
+the draft's values fails it); a secret stored in clear is hidden in the editor and stays unprotected in the file. App:
+`EntryDetailTests`, `HmacOtp-*` and `TOTP Settings` left out of the detail.
 
 ## Pending
 - Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).

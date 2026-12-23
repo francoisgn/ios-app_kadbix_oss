@@ -160,6 +160,10 @@ extension EntryDraft {
             replace(with: "")
         }
 
+        /// An editor hides the value until asked: a protected one, and a one-time-password secret even when the file
+        /// stores it in clear (`isProtected`, what the file gets, is left as stored).
+        public var hidesValue: Bool { isProtected || EntryField.isOneTimePasswordSecret(key) }
+
         var value: Value {
             var value = Value(text: text, isProtected: isProtected)
             value.isNotText = isNotText
