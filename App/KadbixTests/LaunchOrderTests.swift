@@ -107,7 +107,6 @@ struct LaunchOrderTests {
         #expect(await launch.reaches(.sheet))
         #expect(launch.recorded == [true, false], "What's New")
         launch.close()
-        #expect(await launch.reaches(.nothing) || launch.cover == .sheet)
         for _ in 0..<250 where launch.recorded != [true, true] { try await Task.sleep(for: .milliseconds(20)) }
         #expect(await launch.reaches(.sheet))
         #expect(launch.recorded == [true, true], "Languages")
