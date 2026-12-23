@@ -181,6 +181,26 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
+    "Back, unavailable: changes not saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour, indisponible : modifications non enregistrées"
+          }
+        }
+      }
+    },
     "Binary value, not shown. Clear it to type a new value.": {
       "localizations": {
         "fr": {
@@ -237,6 +257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifié ailleurs"
+          }
+        }
+      }
+    },
+    "Changes Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
           }
         }
       }
@@ -1731,6 +1761,16 @@
         }
       }
     },
+    "The changes are being saved to the file. You can leave this vault once that is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications sont en cours d’enregistrement dans le fichier. Vous pourrez quitter ce coffre une fois l’enregistrement terminé."
+          }
+        }
+      }
+    },
     "The entry, or the group it goes to, is in the recycle bin. Nothing was changed.": {
       "localizations": {
         "fr": {
@@ -2401,6 +2441,16 @@
         }
       }
     },
+    "Unlocked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillé"
+          }
+        }
+      }
+    },
     "Unpin": {
       "localizations": {
         "fr": {
@@ -2567,6 +2617,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file, and saving cannot work now. Copy by hand what you want to keep, then tap Lock: it asks before it drops them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Copiez à la main ce que vous voulez garder, puis touchez Verrouiller : une confirmation vous sera demandée avant de les abandonner."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file. To save them, tap Save. To drop them instead, tap Lock: it asks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les enregistrer, touchez Enregistrer. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
           }
         }
       }

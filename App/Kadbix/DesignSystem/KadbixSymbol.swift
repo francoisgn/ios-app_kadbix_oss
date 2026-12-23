@@ -7,6 +7,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case openVault
     /// The action that locks the open vault.
     case lock
+    /// The vault is unlocked (its row in My Vaults, #253).
+    case unlocked
+    /// Back, greyed while the vault has unsaved changes (#253): the system's own back symbol.
+    case back
     /// A group of entries.
     case group
     /// An entry.
@@ -104,6 +108,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         switch self {
         case .openVault: "folder"
         case .lock: "lock"
+        case .unlocked: "lock.open"
+        case .back: "chevron.backward"
         case .group: "folder"
         case .entry: "key"
         case .emptyVault: "tray"

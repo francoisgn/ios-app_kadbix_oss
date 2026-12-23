@@ -243,7 +243,7 @@ extension PlacesModelTests {
         let picker = try #require(fixture.places.picker)
         let row = try Self.row(fixture.groupB, picker)
         fixture.places.say(.restored(name: "Known", group: "B", fallback: nil))
-        if byItself { fixture.session.deviceLocked() } else { fixture.session.path = [] }
+        if byItself { fixture.session.deviceLocked() } else { fixture.session.requestLock() }
         #expect(fixture.places.picker == nil)
         #expect(fixture.places.notice == nil)
         #expect(!fixture.unlock.draftLost, "a picker holds nothing the user typed")

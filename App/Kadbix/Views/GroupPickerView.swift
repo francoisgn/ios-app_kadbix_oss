@@ -102,6 +102,8 @@ struct PlacesPresentation: ViewModifier {
     /// itself, which names an item and would outlive a lock here (review of #316).
     @State private var noticeTitle: LocalizedStringResource?
     @State private var questionTitle: LocalizedStringResource?
+    /// SwiftUI dropped the alert that was asked for (`askAgain`).
+    @State private var dropped = false
 
     func body(content: Content) -> some View {
         content
@@ -111,7 +113,7 @@ struct PlacesPresentation: ViewModifier {
             .onChange(of: places.notice, initial: true) { if let notice = places.notice { noticeTitle = PlaceMessage.title(notice) } }
             .alert(
                 Text(places.notice.map(PlaceMessage.title) ?? noticeTitle ?? PlaceMessage.title(.refused(.other))),
-                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.noticeRead() } }),
+                isPresented: Binding(get: { places.notice != nil }, set: { if !$0 { places.noticeRead() } }).unless($dropped),
                 presenting: places.notice
             ) { _ in
                 Button("OK", role: .cancel) { places.noticeRead() }
@@ -119,6 +121,7 @@ struct PlacesPresentation: ViewModifier {
                 // Verbatim: a title or a group's name is not Markdown.
                 Text(verbatim: String(localized: PlaceMessage.text(notice)))
             }
+            .askAgain(while: places.notice != nil, $dropped)
             .onChange(of: places.question, initial: true) {
                 if let question = places.question { questionTitle = PlaceMessage.title(question) }
             }

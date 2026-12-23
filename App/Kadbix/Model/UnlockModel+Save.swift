@@ -87,6 +87,9 @@ extension UnlockModel {
         return database.saveSettings != nil && (try? KDBXDatabase.outputVersion(for: database)) != nil
     }
 
+    /// Whether the next save may work: the format can be written, and the last save did not fail for good.
+    var saveCanWork: Bool { canBeSaved && !nextSaveWouldFail }
+
     /// Saves the open vault, `vault` naming the folder of its backups. The vault stays readable meanwhile and cannot be
     /// edited. A lock or another file does not end the save: it has all it needs, and ending it would drop the edits.
     /// `hasUnsavedChanges` is false only once the file was read back.

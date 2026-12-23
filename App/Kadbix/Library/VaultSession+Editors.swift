@@ -4,6 +4,20 @@ import KDBXKit
 
 /// The entries and groups of the open vault, for its screens and editors (LOT-040 part 2).
 extension VaultSession {
+    /// An editor shown as a sheet over the vault (LOT-040): a new entry, or a group. An entry's edit happens in its
+    /// detail screen instead (the Edit button, docs/DECISIONS.md `entry.edit_entry_point`).
+    enum Editor: Identifiable {
+        case newEntry(EntryEditorModel)
+        case group(GroupEditorModel)
+
+        var id: ObjectIdentifier {
+            switch self {
+            case .newEntry(let model): ObjectIdentifier(model)
+            case .group(let model): ObjectIdentifier(model)
+            }
+        }
+    }
+
     /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
     func newEntry(in group: UUID) {
         guard let draft = unlock.newEntryDraft(in: group) else { return }
