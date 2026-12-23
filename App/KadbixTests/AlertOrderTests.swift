@@ -86,22 +86,25 @@ struct AlertOrderTests {
         #expect(second?.message == String(localized: PlaceMessage.reason(.saving)))
     }
 
-    @Test("Asked for while another alert is up, the question and the message are not lost: they show once it has gone (iOS 26.5)",
+    @Test("Asked for in the same turn as the OK of a failed save: the question, or the message, shows all the same (iOS 26.5, #275)",
           arguments: [true, false])
     func askedAgain(isQuestion: Bool) async throws {
-        let fixture = try await PlacesModelTests.fixture()
-        let window = try Self.window(Color.clear.modifier(PlacesPresentation(places: fixture.places)))
-        defer { window.isHidden = true }
-        let other = UIAlertController(title: "Other", message: nil, preferredStyle: .alert)
-        window.rootViewController?.present(other, animated: false)
-        #expect(try await Self.alert(in: window) === other)
-        // Known is in the bin: asked. In A is not: done, and said.
-        fixture.places.startDelete(.object(.entry(isQuestion ? fixture.known : fixture.inA)))
-        try await Task.sleep(for: .seconds(1))
-        other.dismiss(animated: true)
-        let next = try await Self.alert(in: window, after: other)
-        #expect(next?.message?.contains(isQuestion ? "Known" : "In A") == true)
-        #expect((fixture.places.question != nil) == isQuestion && (fixture.places.notice != nil) == !isQuestion)
+        let setup = try await AutoLockSaveTests.Setup()
+        let entry = PlacesModelTests.entry("Known")
+        var database = try #require(setup.unlock.database)
+        try database.add(entry, to: database.root.uuid, now: KDBXTimestamp(.now))
+        // With the bin off a delete is asked; with it on, it is done and said.
+        database.meta.recycleBinEnabled = !isQuestion
+        setup.unlock.commit(database)
+        let screen = try VaultBackScreenTests.Screen(setup.session)
+        defer { screen.close() }
+        setup.held.end(.failure(.replace(.noSpace)))
+        await setup.session.save()
+        #expect(await SaveFailureAlertTests.alert(in: screen.window, titled: setup.unlock.title) != nil)
+        setup.unlock.saveFailureShown()
+        setup.session.places.startDelete(.object(.entry(entry.uuid)))
+        let title = String(localized: isQuestion ? "Delete for Good?" : "Moved to the Recycle Bin")
+        #expect(await SaveFailureAlertTests.alert(in: screen.window, titled: title) != nil)
     }
 }
 #endif
