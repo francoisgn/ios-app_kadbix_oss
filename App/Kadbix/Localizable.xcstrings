@@ -701,12 +701,12 @@
         }
       }
     },
-    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then restarts in that language.": {
+    "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then closes: open it again to use it in that language.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans Réglages, allez dans Apps › Kadbix › Langue et choisissez %@. Kadbix redémarre ensuite dans cette langue."
+            "value": "Dans Réglages, allez dans Apps › Kadbix › Langue et choisissez %@. Kadbix se ferme alors : rouvrez-le pour l’utiliser dans cette langue."
           }
         }
       }
