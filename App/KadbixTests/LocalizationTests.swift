@@ -3,9 +3,9 @@ import Foundation
 import Testing
 @testable import Kadbix
 
-/// English and French from the start (docs/DECISIONS.md l10n.languages): every string of the catalog has its French
-/// translation, and the built app resolves them in French.
-@Suite("Localisation (EN + FR)")
+/// The six languages (docs/DECISIONS.md l10n.languages): every string of the catalog has its translation in each, and
+/// the built app resolves them.
+@Suite("Localisation")
 struct LocalizationTests {
     static let catalog = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "Kadbix/Localizable.xcstrings")
@@ -32,28 +32,32 @@ struct LocalizationTests {
         try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: catalog))
     }
 
-    @Test("Every string of the catalog is translated into French")
-    func everyStringHasFrench() throws {
+    /// All but English, whose texts are the keys. `docs/l10n/README.md`: `scripts/translations.py apply` writes the last four.
+    static let translations = ["fr", "es", "zh-Hans", "hi", "ar"]
+
+    @Test("Every string of the catalog is translated", arguments: translations)
+    func everyStringIsTranslated(language: String) throws {
         let catalog = try Self.load()
         #expect(catalog.sourceLanguage == "en")
         #expect(!catalog.strings.isEmpty)
         for (key, entry) in catalog.strings {
-            let unit = entry.localizations?["fr"]?.stringUnit
+            let unit = entry.localizations?[language]?.stringUnit
             #expect(unit?.state == "translated", "\(key)")
             #expect(unit?.value.isEmpty == false, "\(key)")
         }
     }
 
-    @Test("The built app resolves the catalog in French (home screen title: Mes coffres)")
-    func frenchBundle() throws {
-        let path = try #require(Bundle.main.path(forResource: "fr", ofType: "lproj"), "fr.lproj in the app")
-        let french = try #require(Bundle(path: path))
+    @Test("The built app resolves the catalog in each language", arguments: translations)
+    func bundle(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"), "\(language).lproj in the app")
+        let bundle = try #require(Bundle(path: path))
         let catalog = try Self.load()
         for (key, entry) in catalog.strings {
-            let expected = try #require(entry.localizations?["fr"]?.stringUnit?.value)
-            #expect(french.localizedString(forKey: key, value: "MISSING", table: nil) == expected, "\(key)")
+            let expected = try #require(entry.localizations?[language]?.stringUnit?.value)
+            #expect(bundle.localizedString(forKey: key, value: "MISSING", table: nil) == expected, "\(key)")
         }
-        #expect(french.localizedString(forKey: "My Vaults", value: nil, table: nil) == "Mes coffres")
+        let home = ["fr": "Mes coffres", "es": "Mis bóvedas", "zh-Hans": "我的密码库", "hi": "मेरे वॉल्ट", "ar": "خزناتي"]
+        #expect(bundle.localizedString(forKey: "My Vaults", value: nil, table: nil) == home[language])
     }
 
     /// Literal UI strings of the app's screens, read from the sources: the first string argument of the SwiftUI calls

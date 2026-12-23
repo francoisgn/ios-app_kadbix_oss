@@ -5,16 +5,40 @@
       "comment" : "Why the app asks to use Face ID (Info.plist).",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "افتح قفل خزناتك ببصمة الوجه بدلًا من كتابة كلمات سرها."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unlock your vaults with Face ID instead of typing their password."
           }
         },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea tus bóvedas con Face ID en lugar de escribir su contraseña."
+          }
+        },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déverrouillez vos coffres avec Face ID au lieu de saisir leur mot de passe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पासवर्ड टाइप करने के बजाय Face ID से अपने वॉल्ट अनलॉक करें।"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用面容ID 解锁密码库，无需输入密码。"
           }
         }
       }

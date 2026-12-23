@@ -49,5 +49,5 @@ repos:
         name: xcresult-failures tests
         entry: python3 -m unittest discover -s scripts/tests
         language: system
-        files: ^scripts/(xcresult-failures\.py|tests/)
+        files: ^scripts/(xcresult-failures\.py|translations\.py|tests/)
         pass_filenames: false
