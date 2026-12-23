@@ -123,9 +123,9 @@ struct VaultScreen: View {
                             // Unsaved edits are lost on lock: asked first, never silently.
                             if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
                         }
-                        .confirmationDialog(
-                            Text("Lock and discard your changes?"), isPresented: $confirmingLock, titleVisibility: .visible
-                        ) {
+                        // Not a confirmation dialog: at the largest text sizes UIKit lays its popover out for ever and the app
+                        // crashes (iOS 27.3, #295). An alert scrolls.
+                        .alert(Text("Lock and discard your changes?"), isPresented: $confirmingLock) {
                             Button("Discard Changes and Lock", role: .destructive) { model.lock() }
                             Button("Keep Editing", role: .cancel) {}
                         } message: {
