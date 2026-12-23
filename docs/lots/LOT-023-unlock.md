@@ -44,6 +44,8 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   vault open until the delay passes. **Not verified yet**: the notification never fires on the
   simulator; to confirm on a device (needs the Apple ID in Xcode, see #32). Without a passcode there is no device-lock
   notification: only the delay applies.
+- **Unsaved changes**: saved when the app leaves the screen, and when the vault locks by itself, without keeping it open
+  for that (`storage.save_on_leaving`, `security.autolock_unsaved`; LOT-041).
 - **Known limit**: the lock is decided when the app comes back (`AutoLock.handle(.active)`); nothing locks the vault
   while the app is away. A vault left in the background past the delay stays decrypted in memory until the app comes
   back (then locks before showing anything) or the system ends the process. With the 30 s delay, the delay can now
@@ -51,6 +53,34 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   background then; this is not done. How long the system lets that task run is not stated in the source
   `BackgroundGrace` cites (`beginBackgroundTask`, UIKit): to measure on a device before relying on it.
 - Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. Lock after inactivity in the app: still an open question on #32.
+
+### Leaving a vault (#253, docs/DECISIONS.md `ui.vault_back`)
+- Back at the vault's root returns to My Vaults and **does not lock**: the row says "Unlocked", has a Lock button, and a
+  tap on it shows the vault again without a password, even when its file is out of reach (the vault is in memory). It
+  lists the unlocked vault even when that vault is hidden. Back from the unlock screen, or while the vault opens, locks
+  and forgets it as before.
+- What locks: Lock (asks first with unsaved changes), auto-lock and the device lock (both also on My Vaults), opening
+  another vault (a row, "Open Vault", "Locate…"), and removing the unlocked vault from the list, since nothing would
+  then show that it is open.
+- "Open Vault" on the unlocked vault's own file (same path) shows it again without a password, like its row. "Locate…"
+  always reopens, and a file elsewhere with the same name is another vault. The row and "Open Vault" show the vault
+  in memory, even if its file was replaced on disk since: the next save finds the conflict (LOT-041).
+- With unsaved changes the vault cannot be left: the back button is greyed, and a tap on it or its edge swipe shows an
+  alert. It says what is true at that moment (`VaultSession.LeaveRefusal`): tap Save first; or the save is under way, back
+  is free once it is done; or saving cannot work now (a conflict, a missing file, KDBX 3.1), so copy by hand, then Lock.
+  Once a save lands, the one of leaving the app included, back is free and the vault stays unlocked. Back never starts a
+  save itself. Every other route that would replace or lock the vault is refused with the same alert
+  (`VaultSession.refusedForUnsavedChanges`); none is normally reachable then. So a vault left unlocked on My Vaults has
+  nothing to save, and every lock of it is the session's own (`lockOpenVault`), as in the vault.
+- If something still pops to My Vaults, the vault comes back in a new navigation stack built from the path
+  (`VaultSession.stackID`): the old one is still in its pop, and on iOS 26.5 UIKit drops an update made then, which left
+  the screen on My Vaults for good. The cost: what SwiftUI alone keeps starts again (the scroll position of My Vaults and of
+  the vault's list, its open groups). An editor's sheet comes back with its draft. The alert of a failed save, the message
+  of a restore and the group picker are kept too.
+- On iOS 26.5 SwiftUI drops an alert asked for while another one comes or goes. The alert of a refused back, the question of
+  Lock and the message of a restore are then asked for again until they are on screen (`askAgain`).
+- One session, so one unlocked vault, **per window**: two iPad windows can each have a vault unlocked, and one does not
+  show the other's as unlocked (to decide: #278).
 
 ### Part 2: key file
 - The unlock screen has a "Key File" section: "Choose Key File…" opens the app's one file picker
@@ -74,7 +104,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - After a vault opens with a typed password (not empty), and only if biometry is available and the vault was never
   asked: one alert, "Use Face ID to unlock this vault next time?". "Use Face ID" stores the password in the Keychain;
   "Not Now" stores nothing and records the refusal; leaving the vault without answering stores nothing and asks again
-  next time. The password waits in memory only until then (`UnlockModel.takeBiometricCandidate`).
+  after the next unlock. The password waits in memory only until then (`UnlockModel.takeBiometricCandidate`).
 - Keychain item: generic password, service `app.kadbix.biometric-unlock`, account = the vault's row id, access
   control `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` + `.biometryCurrentSet` (`KeychainBiometricStore`).
   Sources, iOS 27.2 SDK headers: `SecAccessControl.h` ("When fingers are added or removed, the item is invalidated.
@@ -120,6 +150,11 @@ each case open just inside its delay and locked at it), a declined offer keeping
 wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed;
 the password delay set to 61 s. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
 the device-lock notification, the cover above an open sheet, and the 30 s lock of a vault with Face ID / Touch ID turned on (60 s without).
+
+`VaultBackTests`, `VaultBackFileTests` and `VaultBackScreenTests` (#253): leaving, reopening, Lock from both places, every refused route, the
+locks that still apply, the unlocked row always listed; on the app's own stack, the system's back
+button hidden and restored with the unsaved state, the greyed one, and a vault popped by UIKit coming back
+(iOS 26.5 and 27.3). `VaultRowWordsTests`: "Unlocked" read in the rendered row. The swipes were checked with real gestures on the simulators (PR #275).
 
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the

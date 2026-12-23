@@ -11,6 +11,8 @@ struct EntryDetailView: View {
     let detail: EntryDetail?
     /// Makes the entry's editor for the Edit button (LOT-040); nil: no Edit button.
     var edit: (() -> EntryEditorModel?)?
+    /// Restore and Move (#213); nil: neither.
+    var place: PlaceActions?
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -77,6 +79,17 @@ struct EntryDetailView: View {
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
             .toolbar {
+                // Visible, not in a "…" menu (#193).
+                if let place, place.isOffered {
+                    if place.isRestorable {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Restore", systemImage: KadbixSymbol.restore.name, action: place.restore).disabled(place.isSaving)
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Move…", systemImage: KadbixSymbol.move.name, action: place.move).disabled(place.isSaving)
+                    }
+                }
                 if let edit {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Edit") {
