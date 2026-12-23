@@ -15,6 +15,8 @@ struct GroupEditorView: View {
                 issue(.name)
             } header: {
                 Text("Name")
+            } footer: {
+                if model.isTopGroup { Text("The top group holds every other group. Its name is not the title of the vault.") }
             }
             Section {
                 TextField("Notes", text: $model.notes, axis: .vertical)
@@ -36,10 +38,14 @@ struct GroupEditorView: View {
                 Text("Separate tags with commas.")
             }
         }
-        .navigationTitle("Edit Group")
+        .navigationTitle(model.isTopGroup ? "Top Group" : "Edit Group")
+        #if os(iOS)
+        // The French titles do not fit as large ones at the largest text sizes.
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
-            save: { model.save() }, close: close)
+            save: { model.save() }, close: { model.closed(); close() })
     }
 
     /// Under a field holding a character the file cannot store (#212): the text says it, the colour only adds to it.

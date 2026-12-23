@@ -94,13 +94,30 @@ struct EntryButtonContrastTests {
         ]),
         ("EntryDetailView.swift", [
             Rule(#"ToolbarItem\(placement: \.primaryAction\) \{\s*Button\("Edit"\)"#, 1, "Edit: a toolbar button"),
+            Rule(#"ToolbarItem\(placement: \.primaryAction\) \{\s*Button\("(Restore|Move…)", systemImage"#, 2,
+                 "Restore and Move: toolbar buttons (#213)"),
             Rule(#"Button \{\s*copy\(field\)\s*\} label: \{\s*rowText\(field\)\s*\}\s*(//[^\n]*\n\s*)*"#
                  + #"\.foregroundStyle\(\.primary\)"#, 1, "the value's tap: the label colour"),
             Rule(#"\.contextMenu \{\s*if field\.canCopy \{\s*Button\("Copy""#, 1, "Copy: a context-menu item"),
             Rule(#"func extraActions\(_ field: EntryDetail\.Field\) -> some View \{[\s\S]*?Button\(String\(localized: "Open "#, 1,
                  "Open: in extraActions, a swipe action and context-menu item only")
         ]),
-        ("GroupEditorView.swift", [])
+        ("GroupEditorView.swift", []),
+        ("DatabaseOutlineView.swift", [
+            Rule(#"Button\("Edit Top Group"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#, 1,
+                 "Edit Top Group, in the list's header: the card style (#213)"),
+            Rule(#"func groupMenu\([\s\S]*?Button\("New Entry""#, 1, "New Entry: a context-menu item"),
+            Rule(#"func groupMenu\([\s\S]*?Button\("Edit Group""#, 1, "Edit Group: a context-menu item")
+        ]),
+        ("GroupPickerView.swift", [
+            Rule(#"label: \{\s*name\(destination\)\s*\}\s*(//[^\n]*\n\s*)*\.foregroundStyle\(model\.isSaving \? \.secondary : \.primary\)"#,
+                 1, "a group's row: the label colour, dimmed during a save"),
+            Rule(#"ToolbarItem\(placement: \.cancellationAction\) \{\s*Button\("Cancel"\)"#, 1, "Cancel: a toolbar button"),
+            Rule(#"\) \{ refusal in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the refusal's alert"),
+            Rule(#"\) \{ _ in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the notice's alert"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Restore""#, 1, "Restore: a menu and swipe item only"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Move…""#, 1, "Move: a menu and swipe item only")
+        ])
     ]
 
     @Test("Every button of the entry and group screens is classified, and each one in a row draws the label colour")

@@ -102,8 +102,9 @@ struct DesignSystemTests {
             + #"|environment|buttonStyle|labelStyle|menuStyle)\s*\("#
         let untitled = #"\b(Button|Menu|Toggle|Picker)\b(?!\s*\(\s*")"#
         // Controls and their menu rows, plus the model types the actions build (My Vaults: the generator sheet).
+        // The progress of a save takes the place of its button (ui.save_button, #254): the system's own indicator.
         let allowed: Set = ["ToolbarItem", "ToolbarItemGroup", "Button", "Menu", "Toggle", "Picker", "Text", "Binding",
-                            "GeneratorModel"]
+                            "GeneratorModel", "ProgressView"]
         let typeUse = try Regex(#"\b([A-Z]\w*)\s*(?:\.init\s*)?[({]"#).wordBoundaryKind(.simple)
         var seen: [String] = []
         for (name, text) in try Self.sources() {
@@ -122,6 +123,41 @@ struct DesignSystemTests {
         for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
             #expect(seen.contains { $0.hasSuffix(screen) }, "the scan reads the toolbar of \(screen)")
         }
+    }
+
+    @Test("The open vault: Save, only with unsaved changes, between New Entry and Lock, a progress named for VoiceOver while saving (#254)")
+    func vaultSaveButton() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let save = #"if model\.hasUnsavedChanges \{\s*ToolbarItem\(placement: \.primaryAction\) \{\s*if model\.isSaving \{\s*"#
+            + #"ProgressView\(\)\.accessibilityLabel\(Text\("Saving…"\)\)\s*\} else \{\s*"#
+            + #"Button\("Save", action: session\.startSave\)"#
+        #expect(try Self.count(save, in: text) == 1)
+        #expect(try Self.count(#"Button\("Save""#, in: text) == 1)
+        let places = [#"Button("New Entry","#, #"Button("Save","#, #"Button("Lock","#].compactMap { text.range(of: $0)?.lowerBound }
+        #expect(places.count == 3 && places == places.sorted())
+        // No placement that could push one into a "…" menu (#193).
+        #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
+    }
+
+    @Test("While saving: Lock is off, Stop is off once the replace starts; Save answers to ⌘S")
+    func whileSaving() throws {
+        let root = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name, action: session\.requestLock\)"#
+            + #"[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
+        #expect(try Self.count(lock, in: root) == 1)
+        // An alert, not a confirmation dialog: with this much text at the largest size, the dialog's popover made UIKit lay it
+        // out for ever, and the app crashed with the unsaved changes (iOS 27.3). And the dialog hides "Keep Editing".
+        #expect(try Self.count(#"\.alert\(Text\("Lock and discard your unsaved changes\?"\)"#, in: root) == 1)
+        #expect(try Self.count(#"confirmationDialog"#, in: root) == 0)
+        #expect(try Self.count(#"Button\("Save", action: session\.startSave\)\.keyboardShortcut\("s"\)"#, in: root) == 1)
+        let section = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnsavedChangesSection.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Button\("Stop Saving", action: changes\.stop\)\.disabled\(!changes\.canStop\)"#, in: section) == 1)
+        // The lock's save, from the unlock screen (#254).
+        let unlock = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
+        let stop = #"Button\("Stop Saving", action: model\.stopSaving\)[^}]*?\.disabled\(!model\.canStopSaving\)"#
+        #expect(try Self.count(stop, in: unlock) == 1)
+        // There a stop loses the changes: offered only after the time in which a storage service is said not to answer.
+        #expect(try Self.count(#"\.takesLong\(save == \.saving, after: VaultProbe\.timeout, \$takesLong\)"#, in: unlock) == 1)
     }
 
     @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")
