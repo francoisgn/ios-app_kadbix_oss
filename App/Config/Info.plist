@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The app's page in the system's Settings shows its Language row even with one preferred language (#303). -->
+	<key>UIPrefersShowingLanguageSettings</key>
+	<true/>
+</dict>
+</plist>

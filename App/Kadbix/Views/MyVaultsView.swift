@@ -50,6 +50,7 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
+        .modifier(LaunchWindowsPresentation())
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {

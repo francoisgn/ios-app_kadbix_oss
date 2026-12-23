@@ -251,6 +251,26 @@
         }
       }
     },
+    "Contact": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contact"
+          }
+        }
+      }
+    },
+    "Continue": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer"
+          }
+        }
+      }
+    },
     "Copied": {
       "localizations": {
         "fr": {
@@ -287,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Copier « %@ »"
+          }
+        }
+      }
+    },
+    "Could Not Open": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture impossible"
           }
         }
       }
@@ -531,6 +561,16 @@
         }
       }
     },
+    "Help on GitHub": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aider sur GitHub"
+          }
+        }
+      }
+    },
     "Hidden": {
       "localizations": {
         "fr": {
@@ -577,6 +617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tiret (-)"
+          }
+        }
+      }
+    },
+    "If something reads wrong, or if you would like to add a language, your help is welcome, on GitHub or by e-mail.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si une phrase sonne faux, ou si vous voulez ajouter une langue, votre aide est la bienvenue, sur GitHub ou par e-mail."
           }
         }
       }
@@ -637,6 +687,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fichier clé"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue"
+          }
+        }
+      }
+    },
+    "Languages": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langues"
           }
         }
       }
@@ -711,12 +781,32 @@
         }
       }
     },
+    "Locked When You Leave": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouillé quand vous partez"
+          }
+        }
+      }
+    },
     "Lower Case (a–z)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Minuscules (a–z)"
+          }
+        }
+      }
+    },
+    "Make passwords and passphrases, and see how strong they are.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez des mots de passe et des phrases de passe, et voyez leur force."
           }
         }
       }
@@ -777,6 +867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun coffre"
+          }
+        }
+      }
+    },
+    "No native speaker has checked this translation yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personne dont c’est la langue n’a encore relu cette traduction."
           }
         }
       }
@@ -881,6 +981,26 @@
         }
       }
     },
+    "Open .kdbx files from iCloud Drive, this device or another storage service in the Files app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez des fichiers .kdbx depuis iCloud Drive, cet appareil ou un autre service de stockage de l’app Fichiers."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
     "Open Vault": {
       "localizations": {
         "fr": {
@@ -897,6 +1017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrez une base KeePass (.kdbx) depuis Fichiers. Elle apparaîtra ici la prochaine fois."
+          }
+        }
+      }
+    },
+    "Open the Settings app, find Kadbix in the list of apps, then tap Language.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez l’app Réglages, cherchez Kadbix dans la liste des apps, puis touchez Langue."
           }
         }
       }
@@ -937,6 +1067,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe"
+          }
+        }
+      }
+    },
+    "Password Generator": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générateur de mots de passe"
+          }
+        }
+      }
+    },
+    "Password, Key File, Face ID": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe, fichier clé, Face ID"
           }
         }
       }
@@ -1261,6 +1411,16 @@
         }
       }
     },
+    "The developer is not a native speaker of this language.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce n’est pas la langue maternelle du développeur."
+          }
+        }
+      }
+    },
     "The entry, or the group it goes to, is in the recycle bin. Nothing was changed.": {
       "localizations": {
         "fr": {
@@ -1297,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier clé utilisé la dernière fois est introuvable. Choisissez-le de nouveau si ce coffre en a besoin."
+          }
+        }
+      }
+    },
+    "The language of Kadbix is set in the Settings app. Tap a language to see how.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La langue de Kadbix se règle dans l’app Réglages. Touchez une langue pour voir comment."
           }
         }
       }
@@ -1387,6 +1557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
+          }
+        }
+      }
+    },
+    "This is the developer’s native language.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est la langue maternelle du développeur."
           }
         }
       }
@@ -1501,6 +1681,16 @@
         }
       }
     },
+    "To switch, open Settings, tap Language, then choose %@. Kadbix restarts in that language.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour changer, ouvrez Réglages, touchez Langue, puis choisissez %@. Kadbix redémarre dans cette langue."
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "fr": {
@@ -1567,6 +1757,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouiller avec %@"
+          }
+        }
+      }
+    },
+    "Unlock with a password, a key file or both, then with Face ID or Touch ID if you wish.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez avec un mot de passe, un fichier clé ou les deux, puis avec Face ID ou Touch ID si vous le souhaitez."
           }
         }
       }
@@ -1671,6 +1871,26 @@
         }
       }
     },
+    "Vaults lock by themselves, and what you copy leaves the clipboard after a while.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les coffres se verrouillent d’eux-mêmes, et ce que vous copiez quitte le presse-papiers au bout d’un moment."
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        }
+      }
+    },
     "Version %@ (%@)": {
       "localizations": {
         "fr": {
@@ -1701,6 +1921,16 @@
         }
       }
     },
+    "What’s New": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés"
+          }
+        }
+      }
+    },
     "Words": {
       "localizations": {
         "fr": {
@@ -1721,12 +1951,32 @@
         }
       }
     },
+    "Write to the Developer": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire au développeur"
+          }
+        }
+      }
+    },
     "Wrong password or key file, or the file was altered.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "Your KeePass Vaults": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos coffres KeePass"
           }
         }
       }

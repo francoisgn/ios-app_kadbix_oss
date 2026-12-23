@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import SwiftUI
 
 /// Every SF Symbol the app shows, in one place (docs/DESIGN.md): screens never spell a symbol name, so a concept keeps
 /// one symbol everywhere and a test checks each one exists on the platform.
@@ -92,6 +93,9 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: .opticID
         }
     }
+
+    /// The symbol as a view, where the concept is data (a note of What's New).
+    var image: Image { Image(systemName: name) }
 
     /// The SF Symbols name.
     var name: String {

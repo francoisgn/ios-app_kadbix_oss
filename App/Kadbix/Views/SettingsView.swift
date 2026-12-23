@@ -2,8 +2,9 @@
 import KDBXKit
 import SwiftUI
 
-/// Settings, opened from My Vaults (#198): how hidden values are revealed (#167), then About, the version and build
-/// of the running app, so a tester can tell which build they report on. Shared view (ADR 0008): no iOS-only API
+/// Settings, opened from My Vaults (#198): how hidden values are revealed (#167), What's New (#302), the language (#303),
+/// how to write to the developer (#304), then About, the version and build of the running app, so a tester can tell
+/// which build they report on. Shared view (ADR 0008): no iOS-only API
 /// outside `#if os(iOS)`.
 struct SettingsView: View {
     let version: AppVersionInfo
@@ -11,6 +12,8 @@ struct SettingsView: View {
     let defaults: UserDefaults
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var unopened: UnopenedLink?
     /// The eye button's mode (docs/DECISIONS.md `entry.reveal_default`): read once here, stored on each change; the
     /// eye reads it at each tap (`RevealState.toggle(_:defaults:at:)`), so a change applies to the next reveal.
     @State private var revealMode: RevealMode
@@ -42,6 +45,24 @@ struct SettingsView: View {
                 } footer: {
                     Text("A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.")
                 }
+                Section {
+                    NavigationLink("What’s New") { WhatsNewView(version: version) }
+                    NavigationLink { LanguagesView(version: version) } label: {
+                        LabeledContent("Language", value: AppLanguage.all().first(where: \.isCurrent)?.name ?? "")
+                    }
+                }
+                Section("Contact") {
+                    Button("Write to the Developer") {
+                        openURL(Contact.mail(version: version)) { accepted in
+                            if !accepted { unopened = .link(Contact.address) }
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                    // Shown too, for a device without a mail app; a long press copies it.
+                    Text(verbatim: Contact.address)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
                 Section("About") {
                     // Selectable: a long press copies it into a bug report.
                     Text(version.summary)
@@ -61,6 +82,7 @@ struct SettingsView: View {
             }
             .onChange(of: revealMode) { _, mode in mode.store(in: defaults) }
             .navigationTitle("Settings")
+            .modifier(UnopenedLinkAlert(link: $unopened))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: KadbixSymbol.close.name) { dismiss() }

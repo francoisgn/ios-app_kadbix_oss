@@ -125,8 +125,11 @@ final class GeneratorModel {
 
     // MARK: Stored options (never a generated value)
 
+    /// Stored as soon as the generator has been used (`LaunchWindows.usedBefore`).
+    nonisolated static let modeKey = "generator.mode"
+
     private enum Key {
-        static let mode = "generator.mode"
+        static let mode = GeneratorModel.modeKey
         static let length = "generator.random.length"
         static let uppercase = "generator.random.uppercase"
         static let lowercase = "generator.random.lowercase"
