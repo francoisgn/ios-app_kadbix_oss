@@ -102,6 +102,17 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - The password is a Swift `String`: its copies cannot be wiped (AGENTS.md §3.8, "when the type allows"); it is held
   only between the unlock and the answer to the offer.
 
+### Showing the typed password (#318)
+- The eye button and its rules are those of the other hidden values (`entry.reveal_default`): hidden by default, 30 s or
+  until tapped again as chosen in Settings, hidden as soon as the app is not active. Every unlock and every lock hides it
+  too (`UnlockModel`), so it is hidden after a wrong password and for another vault.
+- The text appears on a line under the field. The field stays a secure field: a plain one in its place loses the keyboard
+  and the cursor, and opens the password to autocorrection, dictation and third-party keyboards. The cost: a character
+  that iOS does not let the user type in a secure field cannot be typed here, shown or not, as before.
+- The 30 s are not extended while typing, unlike in the entry editor: hiding takes nothing from the field.
+- iOS clears a secure field at the first key typed after the focus comes back (seen on iOS 26.5 and 27.3; not after a trip
+  to another app that keeps the focus). This field keeps its text. The entry editor is #217.
+
 ## Intended differences
 - `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
   to put behind biometrics (its key file is already remembered by location), so it is not offered biometric unlock.
@@ -144,6 +155,9 @@ asked again, opt-in later), no offer without biometry / without a password / lef
 cancel, item invalidated, resync of a changed password, opt-out and removal delete the item, persistence. Seen red: the
 offer call removed; the resync removed; the deletion on removal removed; the reset on invalidation removed. The real
 Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
+
+`UnlockRevealTests` (10, #318): when it hides, the real field in a window (secure when shown, text kept when the focus
+comes back), the shown text's lines at the largest size, the wiring. Screenshots: `docs/assets/screenshots/lot-023/unlock-reveal-*`.
 
 ## Pending
 - Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
