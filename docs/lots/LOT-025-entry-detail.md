@@ -58,7 +58,7 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
     (`SecurePasteboard`, the chosen lifetime). "Copied" goes away with the code it was about.
   - Not masked: the mask is for the password and the values the file protects, and a code is neither. It expires within
     its period, it does not give the seed, and its countdown means nothing next to dots. It hides (dots) as soon as the
-    app is not active, and goes with the entry on lock. Whether the owner wants it masked is asked on #34.
+    app is not active, and goes with the entry on lock. The owner may prefer it masked: question in the PR (#317).
   - HOTP: no code. The next one moves the counter in the vault, an edit Kadbix does not make yet; the stored counter's
     code may be used already. The row says so.
   - No code when the fields are malformed or ambiguous: the row says what is wrong (one message per `OTPError`), never
@@ -87,8 +87,15 @@ non-ASCII host allowed; no recursion; no recursion into the bin; no pop in `unlo
 non-UTF-8 password dropped; ids by key. The description test passes without `EntryDetail`'s own
 description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry; a lock (manual, auto-lock, device lock) with an entry on screen; a revealed value after a trip to the background (masked again); the masked URL's menu.
 
+Part 2, code: `OneTimeCodeTests` (engine, date injected: the 18 RFC 6238 vectors, each convention, both sides of a change
+of code, groups, HOTP, one malformed entry per reason, no leak) and `OneTimeCodeRowTests` (app: the fixture's two codes,
+the row's place, the copy at the tap, hidden when not active, the messages in French, the wiring). Seen red against
+stubs. By taps on the simulator (scratch UI test, not committed): the change seen from outside the app, the copy pasted
+in the editor, the way back from the background, the lock. On a device: VoiceOver by ear, the copy pasted in another app.
+Screenshots: `docs/assets/screenshots/lot-025/code-*.png`.
+
 ## Pending
 - Attachments preview and history (#34).
-- HOTP: making the next code, which edits the vault (owner question on #34).
+- HOTP: making the next code, which edits the vault (owner question in #317).
 
 ## Lessons
