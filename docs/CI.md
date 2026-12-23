@@ -26,7 +26,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/xcresult-failures.py`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
-| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log, annotations and step summary (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
+| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
 | `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
 | `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
@@ -42,7 +42,11 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 
 ## CodeRabbit
 
-`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out. The free OSS tier
+`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out, no summary written
+into the PR description: that edit started a second Harness run that skips `security` and `docs`, and the PR stayed
+blocked (#288). Never put `@coderabbitai summary` in a PR description: it is the default placeholder, and the summary
+is then written even with the setting off
+([schema](https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json), read 2026-12-22). The free OSS tier
 gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
 **once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
 commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
