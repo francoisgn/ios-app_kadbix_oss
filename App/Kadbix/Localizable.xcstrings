@@ -2131,6 +2131,16 @@
         }
       }
     },
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications restent ici jusqu’au verrouillage de ce coffre. Avant cela, allégez le coffre et enregistrez, ou copiez à la main ce que vous voulez garder."
+          }
+        }
+      }
+    },
     "Your changes were saved.": {
       "localizations": {
         "fr": {

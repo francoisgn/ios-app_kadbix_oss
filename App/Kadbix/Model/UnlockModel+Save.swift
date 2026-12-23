@@ -100,10 +100,11 @@ extension UnlockModel {
 
     /// Starts to save the open vault: when this returns, the save has all it needs and its own background time, so the
     /// caller may lock in the same turn. `vault`: its row; without one, `addRow` is asked, and a vault that gets none is not
-    /// saved, since its backup would be out of reach. `quiet`: `RunningSave.isQuiet`. Nil: nothing to save, or a save under way already
-    /// takes the edits.
+    /// saved, since its backup would be out of reach. `quiet`: `RunningSave.isQuiet`. `automatic`: nobody asked for it, so
+    /// after a refusal for the size with no edit since, it ends the same way without the writer (#319). Nil: nothing to save,
+    /// or a save under way already takes the edits.
     func startSave(
-        for vault: VaultRecord.ID?, quiet: Bool = false, addRow: @escaping AddRow = { nil }
+        for vault: VaultRecord.ID?, quiet: Bool = false, automatic: Bool = false, addRow: @escaping AddRow = { nil }
     ) -> Task<SaveOutcome, Never>? {
         guard let database, let saving, let url = fileURL, hasUnsavedChanges else { return nil }
         // A save that was stopped does not take the edits, even while it has yet to end.
@@ -115,12 +116,14 @@ extension UnlockModel {
         isSaving = true
         leavingRow = nil
         // Before anything of the save: iOS may close the app at any moment of it.
-        if let vault { journal?.write(fileInDoubt ?? .underway, for: vault) }
+        let isKnownTooLarge = automatic && refusedForSize
+        if let vault { journal?.write(fileInDoubt ?? (isKnownTooLarge ? .tooLarge : .underway), for: vault) }
         let (title, presenter, write, backups) = (title, presenter, write, backups)
         let finished = keepRunning { control.stop(.timeUp) }
         let task = Task { () -> SaveOutcome in
             defer { finished() }
             let result = await control.value { @MainActor in
+                if isKnownTooLarge { return (url, Result<VaultFingerprint, VaultWriteError>.failure(.replace(.tooLarge))) }
                 let url = await self.follow(url, save: id)
                 guard let row = await self.row(vault, of: id, orElse: addRow) else {
                     return (url, Result<VaultFingerprint, VaultWriteError>.failure(.backup(.failed("not in My Vaults"))))
@@ -206,6 +209,7 @@ extension UnlockModel {
         hasUnsavedChanges = false
         fileChangedElsewhere = false
         nextSaveWouldFail = false
+        refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
     }
@@ -228,7 +232,10 @@ extension UnlockModel {
         let doubt = ending.leavesDoubt ? ending : ending == .previousKept ? nil : save.doubt
         let earlier = unreadFailures.firstIndex { $0.open == save.open }
         if isOpen {
-            if case .write(let error) = found { nextSaveWouldFail = !error.canBeRetried }
+            if case .write(let error) = found {
+                nextSaveWouldFail = !error.canBeRetried
+                refusedForSize = error == .replace(.tooLarge)
+            }
             fileInDoubt = doubt
         }
         // The user hears how the try they made ended. The doubt, and where the previous version is, come first when the edits
