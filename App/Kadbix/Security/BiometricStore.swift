@@ -7,12 +7,12 @@ import Security
 enum BiometryKind: Equatable, Sendable {
     case faceID, touchID, opticID
 
-    /// Apple's product name, the same in every language.
+    /// Apple's name for it in the app's language (« 面容ID », « بصمة الوجه »; "Face ID" in most).
     var name: String {
         switch self {
-        case .faceID: "Face ID"
-        case .touchID: "Touch ID"
-        case .opticID: "Optic ID"
+        case .faceID: String(localized: "Face ID")
+        case .touchID: String(localized: "Touch ID")
+        case .opticID: String(localized: "Optic ID")
         }
     }
 }

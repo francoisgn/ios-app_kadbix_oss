@@ -10,6 +10,8 @@ struct MyVaultsView: View {
     let open: (VaultRecord) -> Void
     let openNew: () -> Void
     let locate: (VaultRecord) -> Void
+    /// The launch windows wait: a message about a save is on screen, or about to be.
+    var holdsLaunchWindows = false
 
     @State private var generator: GeneratorModel?
     @State private var showsSettings = false
@@ -50,6 +52,7 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
+        .modifier(LaunchWindowsPresentation(isHeld: holdsLaunchWindows))
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {

@@ -239,6 +239,10 @@
 				en,
 				Base,
 				fr,
+				es,
+				"zh-Hans",
+				hi,
+				ar,
 			);
 			mainGroup = 4B0000000000000000000801;
 			minimizedProjectReferenceProxies = 1;
@@ -424,6 +428,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kadbix;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your vaults with Face ID instead of typing their password.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -450,6 +455,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Kadbix;
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Unlock your vaults with Face ID instead of typing their password.";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";

@@ -83,7 +83,8 @@ At M6: a second Xcode Cloud workflow on `master` and the submission (as in the o
 
 ### Test build (TestFlight)
 1. On `develop`: everything that should ship is merged, the version is set by a "Version" PR
-   (CONVENTIONS §Version), the Mac build is green.
+   (CONVENTIONS §Version) that also writes its What's New notes in `App/Kadbix/Model/ReleaseNotes.swift` (a test fails
+   without them), the Mac build is green.
 2. PR `develop → beta`, **Create a merge commit**.
 3. Xcode Cloud builds (≈ 15 min), Apple processes the build (10 to 30 min), the internal group gets it.
 
