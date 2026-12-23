@@ -26,8 +26,10 @@ extension VaultSession {
     /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
     /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
     /// the shorter delay, never a longer one.
+    /// Not only for an open vault (`isOpened`): the app can leave while it still opens, and the vault would then be open for
+    /// 60 s instead of 30 s.
     var canReopenWithBiometrics: Bool {
-        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
+        guard let record = openRow else { return false }
         return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
     }
 

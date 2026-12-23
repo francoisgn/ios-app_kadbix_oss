@@ -190,6 +190,17 @@ struct VaultBackSavingTests {
         #expect(titles.contains(String(localized: "Restored")), "\(titles)")
     }
 
+    /// The group picker itself is on screen, by its title: the alert of the refused pop is presented too.
+    static func showsPicker(_ screen: Screens.Screen) -> Bool {
+        var next = screen.host.presentedViewController
+        while let shown = next {
+            let title = Screens.navigation(shown)?.navigationBar.topItem?.title
+            if title == String(localized: "Choose a Group"), !shown.isBeingDismissed { return true }
+            next = shown.presentedViewController
+        }
+        return false
+    }
+
     @Test("The group picker is up while a pop is refused: the same picker stays, and still moves")
     func newStackKeepsPicker() async throws {
         let fixture = try await PlacesModelTests.fixture()
@@ -199,11 +210,17 @@ struct VaultBackSavingTests {
         try SaveStateTests.edit(fixture.unlock, "Edited")
         fixture.places.startMove(.entry(fixture.top))
         let picker = try #require(fixture.places.picker)
-        #expect(try await Screens.reaches { screen.host.presentedViewController != nil }, "the picker")
+        #expect(try await Screens.reaches { Self.showsPicker(screen) }, "the picker")
         try await Self.refusePop(fixture.session, screen)
         try await Task.sleep(for: .seconds(1))
         #expect(fixture.places.picker === picker)
-        #expect(screen.host.presentedViewController != nil, "on screen")
+        let isShown = try await Screens.reaches { Self.showsPicker(screen) }
+        // Intermittent: the sheet and the alert of the refused pop are asked for together, and iOS 26 may keep only the alert.
+        withKnownIssue("iOS 26: the picker is not always shown again (#329)", isIntermittent: true) {
+            #expect(isShown, "on screen, not only in the model")
+        } when: {
+            if #available(iOS 27, *) { false } else { true }
+        }
         #expect(picker.choose(try PlacesModelTests.row(fixture.groupB, picker)))
         #expect(fixture.parent(.entry(fixture.top)) == fixture.groupB)
     }

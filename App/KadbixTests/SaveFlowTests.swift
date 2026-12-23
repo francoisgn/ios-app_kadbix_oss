@@ -234,7 +234,7 @@ struct SaveFlowTests {
         try flow.edit("Mine")
         let other = try await OtherWriter(holding: flow.url)
         let save = Task { await flow.session.save() }
-        while !flow.unlock.isSaving { await Task.yield() }
+        await StorageTests.until("the save starts") { flow.unlock.isSaving }
         #expect(flow.unlock.canStopSaving)
         flow.unlock.stopSaving()
         // The other program still holds the file.

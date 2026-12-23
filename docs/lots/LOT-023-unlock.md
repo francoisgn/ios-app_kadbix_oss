@@ -76,7 +76,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   (`VaultSession.stackID`): the old one is still in its pop, and on iOS 26.5 UIKit drops an update made then, which left
   the screen on My Vaults for good. The cost: what SwiftUI alone keeps starts again (the scroll position of My Vaults and of
   the vault's list, its open groups). An editor's sheet comes back with its draft. The alert of a failed save, the message
-  of a restore and the group picker are kept too.
+  of a restore and the group picker are kept too; on iOS 26 the picker is not always shown again (#329).
 - On iOS 26.5 SwiftUI drops an alert asked for while another one comes or goes. The alert of a refused back, the question of
   Lock and the message of a restore are then asked for again until they are on screen (`askAgain`).
 - One session, so one unlocked vault, **per window**: two iPad windows can each have a vault unlocked, and one does not
