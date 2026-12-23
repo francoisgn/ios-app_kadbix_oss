@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ characters": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères"
+          }
+        }
+      }
+    },
     "%@ characters · %@": {
       "localizations": {
         "fr": {
@@ -51,6 +61,16 @@
         }
       }
     },
+    "%@ words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mots"
+          }
+        }
+      }
+    },
     "1 entry": {
       "localizations": {
         "fr": {
@@ -71,6 +91,16 @@
         }
       }
     },
+    "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée. Les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
     "A group cannot go into itself or into a group that it holds.": {
       "localizations": {
         "fr": {
@@ -81,12 +111,32 @@
         }
       }
     },
+    "A preset can read Weak even if its source recommends it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un préréglage peut être noté Faible même si sa source le recommande."
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
+          }
+        }
+      }
+    },
+    "ANSSI (France)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (France)"
           }
         }
       }
@@ -161,6 +211,16 @@
         }
       }
     },
+    "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 15 caractères quand c’est le seul facteur. Le NIST ne demande aucun mélange : les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
     "At least one character of each chosen group. One group always stays on.": {
       "localizations": {
         "fr": {
@@ -227,6 +287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
+          }
+        }
+      }
+    },
+    "CCCS (Canada)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (Canada)"
           }
         }
       }
@@ -471,6 +541,26 @@
         }
       }
     },
+    "Date shown by the source: %@; read: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date affichée par la source : %@ ; lue : %@"
+          }
+        }
+      }
+    },
+    "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par défaut d’une fonction de Windows pour les mots de passe administrateur : 14 caractères ou 6 mots, tirés ici de la liste de Kadbix."
+          }
+        }
+      }
+    },
     "Delete": {
       "localizations": {
         "fr": {
@@ -567,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Each preset sets the generator from a published text, quoted here word for word.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque préréglage règle le générateur d’après un texte publié, cité ici mot pour mot."
           }
         }
       }
@@ -717,6 +817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom du champ"
+          }
+        }
+      }
+    },
+    "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21. Les quatre groupes sont le choix de Kadbix."
           }
         }
       }
@@ -951,6 +1061,16 @@
         }
       }
     },
+    "LAPS (Microsoft Windows)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        }
+      }
+    },
     "Last Modified": {
       "localizations": {
         "fr": {
@@ -1091,6 +1211,16 @@
         }
       }
     },
+    "NIST (United States)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (États-Unis)"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "fr": {
@@ -1137,6 +1267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun"
+          }
+        }
+      }
+    },
+    "None of these organizations has reviewed or endorsed Kadbix.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de ces organismes n’a examiné ni approuvé Kadbix."
           }
         }
       }
@@ -1241,6 +1381,16 @@
         }
       }
     },
+    "Only the sources whose quoted text gives a number of words.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement les sources dont le texte cité donne un nombre de mots."
+          }
+        }
+      }
+    },
     "Open %@": {
       "localizations": {
         "fr": {
@@ -1277,6 +1427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvert %@"
+          }
+        }
+      }
+    },
+    "Opening text, before the first heading": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte d’ouverture, avant le premier intertitre"
           }
         }
       }
@@ -1351,6 +1511,16 @@
         }
       }
     },
+    "Presets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préréglages"
+          }
+        }
+      }
+    },
     "Protect %@": {
       "localizations": {
         "fr": {
@@ -1367,6 +1537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommandations"
           }
         }
       }
@@ -1507,6 +1687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrement…"
+          }
+        }
+      }
+    },
+    "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source secondaire : ce document cite IEEE 802.11i ; la norme elle-même n’a pas été lue."
           }
         }
       }
@@ -1717,6 +1907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Touchez un champ pour le copier. La copie reste sur cet appareil et est effacée après %@."
+          }
+        }
+      }
+    },
+    "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Centre canadien pour la cybersécurité recommande au moins 12 caractères, ou une phrase de passe d’au moins 4 mots et 15 caractères."
           }
         }
       }
@@ -1997,6 +2197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
+          }
+        }
+      }
+    },
+    "The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les niveaux de force sont ceux de Kadbix. Ils commencent à 65, 85 et 100 bits, des chiffres repris du guide de l’ANSSI."
           }
         }
       }
@@ -2567,6 +2777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Très fort"
+          }
+        }
+      }
+    },
+    "WPA2 (Wi-Fi)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
           }
         }
       }

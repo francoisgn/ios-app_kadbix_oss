@@ -31,6 +31,9 @@ final class GeneratorModel {
     /// The value shown. Kept in memory only.
     private(set) var generated: GeneratedPassword
 
+    /// The last preset tapped since this opening. Never stored: the remembered options come back without a mark.
+    private var tapped: GeneratorPreset.Kind?
+
     private let defaults: UserDefaults
     /// The EFF list, read once (7 776 words); nil when it could not be read.
     @ObservationIgnored private var words: WordList?
@@ -116,6 +119,43 @@ final class GeneratorModel {
     /// Switches a group; switching off the last one is refused.
     func setGroup(_ group: WritableKeyPath<RandomPasswordOptions, Bool>, _ isOn: Bool) {
         random[keyPath: group] = isOn
+    }
+
+    // MARK: Presets (#136)
+
+    /// The presets the current mode offers: all of them for a password, those whose source gives a word count for a
+    /// passphrase.
+    var presets: [GeneratorPreset] {
+        GeneratorPreset.all.filter { mode == .random || $0.passphrase != nil }
+    }
+
+    /// Sets the preset's options, password and passphrase, over the current ones; the mode stays the user's.
+    func apply(_ preset: GeneratorPreset) {
+        random = preset.random
+        if let words = preset.passphrase { passphrase = words }
+        tapped = preset.id
+    }
+
+    /// Whether the preset is marked as chosen: the last one tapped, while the current mode's options equal it. Options
+    /// that equal a preset without a tap (the defaults equal WPA2's) mark nothing: nobody chose it.
+    func isMarked(_ preset: GeneratorPreset) -> Bool { tapped == preset.id && matches(preset) }
+
+    private func matches(_ preset: GeneratorPreset) -> Bool {
+        switch mode {
+        case .random: random == preset.random
+        case .passphrase: passphrase == preset.passphrase
+        }
+    }
+
+    /// What VoiceOver reads on a preset's button: its source and what it sets.
+    func spokenLabel(of preset: GeneratorPreset) -> String { "\(String(localized: preset.name)), \(detail(of: preset))" }
+
+    /// What the preset sets in the current mode, « 21 caractères » or « 4 mots ».
+    func detail(of preset: GeneratorPreset) -> String {
+        if mode == .passphrase, let words = preset.passphrase {
+            return String(localized: "\(words.wordCount.formatted()) words")
+        }
+        return String(localized: "\(preset.random.length.formatted()) characters")
     }
 
     private func optionsChanged() {

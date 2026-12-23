@@ -77,6 +77,9 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case unsaved
     /// The app's settings (#198).
     case settings
+    /// The generator preset the user tapped, while the options are still its own (#136): a radio button's dot, not the
+    /// check mark of a copied value or an available vault.
+    case chosenPreset
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -145,6 +148,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .delete: "trash"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
+        case .chosenPreset: "circle.inset.filled"
         }
     }
 }
