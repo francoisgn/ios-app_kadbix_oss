@@ -95,10 +95,11 @@ struct OneTimeCodeRow: View {
     /// The seconds left, written next to the ring: neither the shape nor a colour carries them alone.
     private func timeLeft(_ current: OneTimeCode.Current) -> some View {
         HStack(spacing: 6) {
-            Circle()
+            // Inset by half the line, so the ring lines up with the digits above it at the largest text sizes.
+            Circle().inset(by: ringSize / 12)
                 .stroke(.primary.opacity(0.2), lineWidth: ringSize / 6)
                 .overlay {
-                    Circle().trim(from: 0, to: current.fractionRemaining)
+                    Circle().inset(by: ringSize / 12).trim(from: 0, to: current.fractionRemaining)
                         .stroke(.primary, lineWidth: ringSize / 6)
                         .rotationEffect(.degrees(-90))
                 }
