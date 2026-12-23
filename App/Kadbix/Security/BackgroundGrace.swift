@@ -43,15 +43,21 @@ final class BackgroundGrace {
 
     private let beginTask: Begin
     private let endTask: End
+    private let name: String
+    /// Called when the time is up, before the task ends.
+    private let expired: @MainActor @Sendable () -> Void
     private var token: Token?
 
     /// True while a task runs (false again once ended or expired).
     var isRunning: Bool { token?.id != nil && token?.id != .invalid }
 
     init(
+        name: String = "Kadbix.deviceLock", expired: @escaping @MainActor @Sendable () -> Void = {},
         begin: @escaping Begin = { UIApplication.shared.beginBackgroundTask(withName: $0, expirationHandler: $1) },
         end: @escaping End = { UIApplication.shared.endBackgroundTask($0) }
     ) {
+        self.name = name
+        self.expired = expired
         beginTask = begin
         endTask = end
     }
@@ -68,7 +74,11 @@ final class BackgroundGrace {
         guard !isRunning else { return }
         let token = Token()
         let endTask = endTask
-        token.id = beginTask("Kadbix.deviceLock") { Self.finish(token, endTask) }
+        let expired = expired
+        token.id = beginTask(name) {
+            expired()
+            Self.finish(token, endTask)
+        }
         self.token = token
     }
 

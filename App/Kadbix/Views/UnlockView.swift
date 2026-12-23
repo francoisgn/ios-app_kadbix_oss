@@ -47,6 +47,15 @@ struct UnlockView: View {
                     }
                 }
             }
+            if let save = model.lateSave {
+                // The vault locked while it was being saved; a save that did not land is an alert (SaveFailureAlert).
+                Section {
+                    switch save {
+                    case .saving: Text("Your changes are still being saved.").font(.footnote)
+                    case .saved: Text("Your changes were saved.").font(.footnote)
+                    }
+                }
+            }
             Section {
                 if let keyFile = model.keyFileURL {
                     LabeledContent("Key File") {
