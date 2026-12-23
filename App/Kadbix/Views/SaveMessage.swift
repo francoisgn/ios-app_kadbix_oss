@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: MPL-2.0
+import KDBXKit
+import SwiftUI
+
+/// What the user is told when a save does not land: what is known, where the previous version is, and what becomes of
+/// the changes (docs/lots/LOT-041-write-protocol.md, part 3).
+enum SaveMessage {
+    static func title(_ failure: UnlockModel.SaveFailure) -> LocalizedStringResource {
+        // The replace was reported done: the changes may be in the file.
+        if case .write(.readBack(.unreadable)) = failure.problem { return "Save of “\(failure.vault)” Not Confirmed" }
+        return "Could Not Save “\(failure.vault)”"
+    }
+
+    /// The reason, and the state of the file.
+    static func reason(_ problem: UnlockModel.SaveProblem) -> LocalizedStringResource {
+        switch problem {
+        case .write(let error): reason(error)
+        case .timeUp: "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written."
+        }
+    }
+
+    static func reason(_ error: VaultWriteError) -> LocalizedStringResource {
+        switch error {
+        case .serialization(let error): reason(error)
+        case .access(let error), .currentFileUnreadable(let error), .replace(let error): reason(error)
+        case .conflict:
+            """
+            Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. \
+            Kadbix cannot merge the two versions yet.
+            """
+        case .backup(.noSpace):
+            "There is no space left on this device to keep a backup of the previous version. Nothing was written."
+        case .backup:
+            "The backup of the previous version could not be kept, and Kadbix never saves without one. Nothing was written."
+        case .backupNotVerified:
+            "The backup of the previous version did not read back correctly. Nothing was written."
+        case .readBack(.unreadable):
+            """
+            The file was replaced, but it could not be read back: Kadbix does not know whether your changes are in it. The \
+            previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them \
+            yet: do not delete the app.
+            """
+        case .readBack(.mismatch(previousIntact: true)):
+            "The file did not keep the changes: read back, it holds the previous version."
+        case .readBack(.mismatch(previousIntact: false)):
+            """
+            The file does not hold what Kadbix wrote, and the previous version could not be put back. The previous version \
+            is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete \
+            the app.
+            """
+        }
+    }
+
+    private static func reason(_ error: KDBXSaveError) -> LocalizedStringResource {
+        switch error {
+        case .kdbx3RequiresUpgrade:
+            "This vault is in the older KDBX 3.1 format, which Kadbix reads but does not write. Nothing was written."
+        case .noSettings, .versionNotWritable:
+            "This vault uses an encryption or a format version that Kadbix reads but does not write. Nothing was written."
+        default:
+            "The new file did not pass the check that Kadbix makes before it writes. Nothing was written."
+        }
+    }
+
+    private static func reason(_ error: VaultStorageError) -> LocalizedStringResource {
+        switch error {
+        case .notFound: "The file is no longer where it was: moved, renamed or deleted. Nothing was written."
+        case .noSpace: "There is no space left on this device or in the storage service. Nothing was written."
+        case .notPermitted: "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written."
+        case .unavailable: "The storage service does not answer: you may be offline. Nothing was written."
+        case .failed(let code): "The file could not be reached or written (\(code)). Nothing was written."
+        }
+    }
+
+    /// What becomes of the changes.
+    static func consequence(_ problem: UnlockModel.SaveProblem, lockedMeanwhile: Bool) -> LocalizedStringResource {
+        if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
+        if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
+        return "Your changes are still here and you can save again. They are lost if the vault locks first."
+    }
+
+    /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
+    static let copyByHand: LocalizedStringResource =
+        "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
+
+    /// Under "Lock and discard your changes?".
+    static func beforeLock(saveCanWork: Bool) -> LocalizedStringResource {
+        saveCanWork
+            ? "They are not in the file. To keep them, choose Keep Editing, then Save."
+            : "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand."
+    }
+}
+
+extension VaultWriteError {
+    /// Whether the same save may work later. False: the next one is known to fail too, so nobody is told to save again.
+    var canBeRetried: Bool {
+        switch self {
+        // The last two: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
+        case .conflict, .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)):
+            false
+        default: true
+        }
+    }
+}
+
+/// The alert of a save that did not land. On the navigation stack: the user may have opened an entry meanwhile.
+struct SaveFailureAlert: ViewModifier {
+    @Bindable var model: UnlockModel
+    /// The failure the alert shows, kept while it goes away: its title does not go blank under the user's eyes.
+    @State private var shown: UnlockModel.SaveFailure?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: model.saveFailure) { if let failure = model.saveFailure { shown = failure } }
+            .alert(
+                (model.saveFailure ?? shown).map { Text(SaveMessage.title($0)) } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { model.saveFailure != nil }, set: { if !$0 { model.saveFailure = nil } }),
+                presenting: model.saveFailure
+            ) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                let reason = String(localized: SaveMessage.reason(failure.problem))
+                let consequence = String(
+                    localized: SaveMessage.consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile))
+                Text(verbatim: "\(reason)\n\n\(consequence)")
+            }
+    }
+}

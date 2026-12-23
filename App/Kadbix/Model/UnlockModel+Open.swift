@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+
+/// Reading and opening the chosen file.
+extension UnlockModel {
+    /// The app's opener: reads the key file then the vault under file coordination (ADR 0004, #268), then
+    /// `DatabaseOpener`. The key derivation starts once the coordination is over: it never keeps another program waiting.
+    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<OpenedVault, DatabaseOpenError> {
+        var keyFile: KeyFile?
+        if let keyURL = credentials.keyFile {
+            switch await read(keyURL, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
+            case .success(.success(let read)): keyFile = read
+            case .success(.failure(let error)): return .failure(DatabaseOpenError(keyFile: error))
+            case .failure(.cancelled): return .failure(.cancelled)
+            case .failure(.access): return .failure(.keyFileUnreadable)
+            }
+        }
+        let snapshot: VaultFileSnapshot
+        switch await read(url, { url in Result { () throws(DatabaseOpenError) in try VaultFileSnapshot(opening: url) } }) {
+        case .success(.success(let read)): snapshot = read
+        case .success(.failure(let error)): return .failure(error)
+        case .failure(.cancelled): return .failure(.cancelled)
+        case .failure(.access): return .failure(.unreadable)
+        }
+        return Result { () throws(DatabaseOpenError) in
+            let options = DatabaseOpener.options()
+            let (database, key) = try DatabaseOpener.openWithKey(
+                snapshot.contents, password: credentials.password, keyFile: keyFile, options: options)
+            return OpenedVault(
+                database: database,
+                saving: VaultSaveContext(key: key, openOptions: options, fingerprint: VaultFingerprint(snapshot)))
+        }
+    }
+
+    /// `CoordinatedRead.run` as a result.
+    nonisolated private static func read<Value: Sendable>(
+        _ url: URL, _ body: @escaping @Sendable (URL) -> Value
+    ) async -> Result<Value, CoordinatedRead.Failure> {
+        do throws(CoordinatedRead.Failure) {
+            return .success(try await CoordinatedRead.run(url, body))
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// The vault screen's title (#114): the open database's title, else the chosen file's name.
+    var title: String {
+        if case .opened(let outline) = phase { return outline.title(fileURL: fileURL) }
+        return fileURL.map(Self.fileName) ?? ""
+    }
+
+    /// What a vault is called while it is locked.
+    static func fileName(_ url: URL) -> String { url.deletingPathExtension().lastPathComponent }
+}

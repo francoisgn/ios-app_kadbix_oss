@@ -47,8 +47,8 @@ final class GroupEditorModel {
     /// The fields holding a character the file cannot store (#212): shown under each, and Done stays disabled.
     var unwritableFields: [GroupTextField] { edited(stored).unwritableFields }
 
-    /// Done is enabled when something changed and all of it can be written.
-    var canSave: Bool { hasChanges && unwritableFields.isEmpty }
+    /// Done is enabled when something changed and all of it can be written, not while the vault is being saved.
+    var canSave: Bool { hasChanges && unwritableFields.isEmpty && !unlock.isSaving }
 
     /// Cancel asks before throwing changes away.
     var confirmsCancel: Bool { hasChanges }

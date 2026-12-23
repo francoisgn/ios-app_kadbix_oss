@@ -59,7 +59,21 @@ final class VaultsModel {
     /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
     @discardableResult
     func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
-        let file = try VaultProbe.vaultFile(for: url)
+        record(try VaultProbe.vaultFile(for: url), at: date, row: row)
+    }
+
+    /// Refreshes a row after a save put a new file in place of the old one. The bookmark is made off the main actor and
+    /// within `VaultProbe.timeout` (a provider can be slow to answer); without an answer the row keeps the one it has.
+    func recordSaved(_ url: URL, row: VaultRecord.ID) async {
+        guard let bookmark = library.records.first(where: { $0.id == row })?.bookmark else { return }
+        let file = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { try? VaultProbe.vaultFile(for: url) }
+        // Removed, reopened or re-pointed by "Locate…" meanwhile: the row knows better.
+        guard let file, let current = library.records.first(where: { $0.id == row }), current.bookmark == bookmark else { return }
+        record(file, at: current.lastOpened ?? .now, row: row)
+    }
+
+    @discardableResult
+    private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
         let id = library.recordOpen(file, at: date, row: row)
         // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).

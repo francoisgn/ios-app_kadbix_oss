@@ -19,26 +19,41 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
     private let scope: SecurityScope
     /// Shared by the whole app; a test passes its own to see who waits.
     let exclusion: SaveExclusion
+    /// Lets the user stop the save until the replace; nil: it cannot be stopped.
+    private let control: SaveControl?
     /// The URL the coordinator handed in, for the time of the access.
     private var granted: URL?
 
-    init(url: URL, presenter: VaultPresenter?, scope: SecurityScope = .system, exclusion: SaveExclusion = .shared) {
+    init(
+        url: URL, presenter: VaultPresenter?, scope: SecurityScope = .system, exclusion: SaveExclusion = .shared,
+        control: SaveControl? = nil
+    ) {
         self.url = url
         self.presenter = presenter
         self.scope = scope
         self.exclusion = exclusion
+        self.control = control
     }
 
     func withExclusiveAccess<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
         try exclusion.run { () throws(VaultWriteError) in
-            try scope.access(url) { () throws(VaultWriteError) in try coordinated(body) }
+            try scope.access(url) { () throws(VaultWriteError) in try coordinated(target, body) }
         }
     }
 
-    private func coordinated<T>(_ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
+    /// The file to wait for and to write: a symbolic link is followed, or the replace would put a file in place of the
+    /// link and leave the real one as it was. Access is still asked for `url`, the one the user gave.
+    private var target: URL {
+        let isLink = (try? FileManager.default.destinationOfSymbolicLink(atPath: url.path(percentEncoded: false))) != nil
+        return isLink ? url.resolvingSymlinksInPath() : url
+    }
+
+    private func coordinated<T>(_ url: URL, _ body: () throws(VaultWriteError) -> T) throws(VaultWriteError) -> T {
         var result: Result<T, VaultWriteError>?
         var error: NSError?
-        NSFileCoordinator(filePresenter: presenter).coordinate(
+        let coordinator = NSFileCoordinator(filePresenter: presenter)
+        guard control?.willWait(with: coordinator) ?? true else { throw .access(Self.stopped) }
+        coordinator.coordinate(
             writingItemAt: url, options: Self.writingOptions, error: &error
         ) { url in
             granted = url
@@ -58,12 +73,16 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
     /// `FileManager.replaceItemAt` keeps them, but may leave the original elsewhere when it fails (LOT-041, part 2).
     func replace(with contents: Data) throws(VaultStorageError) {
         let url = try grantedURL()
+        guard control?.beginReplace() ?? true else { throw Self.stopped }
         do {
             try contents.write(to: url, options: .atomic)
         } catch {
             throw VaultStorageError(error)
         }
     }
+
+    /// The save was stopped before it replaced the file. The app says "stopped", not this.
+    private static let stopped = VaultStorageError.failed("stopped")
 
     /// Refuses a read or a replace outside the access, which would not be coordinated.
     private func grantedURL() throws(VaultStorageError) -> URL {
