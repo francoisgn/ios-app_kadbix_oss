@@ -136,7 +136,7 @@ enum VaultProbe {
     }
 
     /// Resumes a continuation with the first answer only.
-    private final class FirstAnswer<Value: Sendable>: @unchecked Sendable {
+    final class FirstAnswer<Value: Sendable>: @unchecked Sendable {
         private let lock = NSLock()
         private var continuation: CheckedContinuation<Value, Never>?
 

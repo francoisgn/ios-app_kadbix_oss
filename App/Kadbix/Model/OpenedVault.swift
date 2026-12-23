@@ -16,8 +16,9 @@ struct VaultSaveContext: Sendable {
     let key: CompositeKey
     /// The limits it opened with: the save's own check must accept what the open accepted (#40, LOT-013 note).
     let openOptions: KDBXOpenOptions
-    /// The file as it was read: a save over any other content is a conflict (docs/DECISIONS.md `storage.conflict_rule`).
-    let fingerprint: VaultFingerprint
+    /// The file as it was read, then as each save left it: a save over any other content is a conflict (docs/DECISIONS.md
+    /// `storage.conflict_rule`).
+    var fingerprint: VaultFingerprint
 
     /// The options of the save, from those of the open. KDBX 3.1 stays refused (docs/DECISIONS.md `format.kdbx31_save`).
     var saveOptions: KDBXSaveOptions {

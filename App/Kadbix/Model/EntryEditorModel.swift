@@ -73,8 +73,8 @@ final class EntryEditorModel {
         return false
     }
 
-    /// Done is enabled only when there is something to write and it can be written.
-    var canSave: Bool { hasChanges && issues.isEmpty }
+    /// Done is enabled only when there is something to write and it can be written, not while the vault is being saved.
+    var canSave: Bool { hasChanges && issues.isEmpty && !unlock.isSaving }
 
     /// Cancel asks before throwing changes away, also when what the user did is an issue rather than a change; an
     /// untouched draft just closes, even with issues of the stored entry.

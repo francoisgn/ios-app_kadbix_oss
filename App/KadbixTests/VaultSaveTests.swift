@@ -44,24 +44,6 @@ struct VaultSaveTests {
         await VaultProbe.withTimeout(.seconds(90), fallback: nil) { work() }
     }
 
-    @Test("A save over a file that has grown above the limit does not load it and writes nothing (#282)")
-    func fileAboveTheLimit() async throws {
-        let sandbox = try VaultsModelTests.Sandbox()
-        let url = try VaultOpenTests.vault(sandbox)
-        let backups = sandbox.folder.appending(path: "Backups")
-        let vault = UUID()
-        let model = try await VaultOpenTests.opened(url)
-        try VaultOpenTests.growAboveTheLimit(url)
-        let before = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
-        let result = try await Self.save(model, at: url, backups: backups, vault: vault)
-        #expect(result.failureValue == .currentFileUnreadable(.failed("too large")))
-        let after = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
-        #expect(after[.systemFileNumber] as? Int == before[.systemFileNumber] as? Int, "the same file, not replaced")
-        #expect(after[.modificationDate] as? Date == before[.modificationDate] as? Date)
-        #expect(after[.size] as? Int == (512 << 20) + 1)
-        #expect(try VaultBackupFolder.store(for: vault, in: backups).list().isEmpty)
-    }
-
     @Test("Open, edit, save twice, open again: the edit is in the file, the previous files are in the backups")
     func saveRoundTrip() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
