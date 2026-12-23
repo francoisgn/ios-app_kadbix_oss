@@ -165,7 +165,7 @@ struct AutoLockTests {
         let database = try UnlockModelTests.database()
         let unlock = UnlockModel { _, _ in
             try? await Task.sleep(for: .seconds(30))
-            return .success(database)
+            return .success(.inMemory(database))
         }
         let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
         session.picked(try sandbox.file("A.kdbx"))

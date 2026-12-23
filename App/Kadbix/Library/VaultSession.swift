@@ -78,6 +78,12 @@ final class VaultSession {
             autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
         }
         if autoLock.handle(phase, at: now) { lockOpenVault() }
+        // The open vault's file is presented only outside the background (LOT-041 part 2).
+        switch phase {
+        case .background: unlock.enteredBackground()
+        case .active: unlock.becameActive()
+        default: break
+        }
     }
 
     /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the

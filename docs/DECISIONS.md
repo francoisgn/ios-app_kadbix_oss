@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-19 | product.mvp | The MVP is the TestFlight beta (M5): open, read, edit and save a vault safely, without AutoFill; M4 (#36, #37, #38) comes after it | owner, cloud session chat 2026-12-19, [#8](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874102919) (MVP) and [#8](https://github.com/francoisgn/ios-app_kadbix_oss/issues/8#issuecomment-7874167712) (AutoFill after) | in force |
 | 2026-12-19 | import.source_deletion_scope | Deleting the source file is proposed only when the whole source was imported and verified; a partial import (some entries skipped, failed or not chosen) never offers it (refines import.source_deletion) | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |
 | 2026-12-19 | import.source_recycle_bin_count | The source-deletion proposal states how many entries the source's recycle bin holds, which the import did not bring over | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |
 | 2026-12-19 | import.retry_uuid | A retried copy of an entry whose first copy failed verification gets a new UUID | owner, cloud session chat 2026-12-19, confirmed on [#240](https://github.com/francoisgn/ios-app_kadbix_oss/issues/240#issuecomment-7866392258) | in force |

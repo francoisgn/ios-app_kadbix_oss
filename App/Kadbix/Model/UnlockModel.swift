@@ -28,7 +28,7 @@ final class UnlockModel {
     }
 
     /// Reads and opens a file with credentials; runs off the main actor. Injected so tests can drive the phases.
-    typealias Opener = @Sendable (URL, Credentials) async -> Result<Database, DatabaseOpenError>
+    typealias Opener = @Sendable (URL, Credentials) async -> Result<OpenedVault, DatabaseOpenError>
 
     private(set) var fileURL: URL?
     /// The key file chosen for this vault (LOT-023 part 2), kept when the vault locks.
@@ -57,6 +57,15 @@ final class UnlockModel {
     /// The open database (LOT-040): the editors change it in memory; nil unless a vault is open. `phase` carries its
     /// outline, rebuilt after each edit.
     private(set) var database: Database?
+    /// What saving the open vault needs, its key included (LOT-041); nil unless a vault is open, dropped on lock. Kept
+    /// out of observation: no screen reads it.
+    @ObservationIgnored private(set) var saving: VaultSaveContext?
+    /// Another program wrote, moved or deleted the open vault's file (a hint: `VaultPresenter`); for the save
+    /// screens and the merge (LOT-041 part 3, LOT-042). A save compares the content whatever this says.
+    private(set) var fileChangedElsewhere = false
+    /// Presents the open vault's file while the app is not in the background; the save hands it to `CoordinatedVaultFile`.
+    @ObservationIgnored private(set) var presenter: VaultPresenter?
+    @ObservationIgnored private var isInBackground = false
     /// Edits applied to `database` since it opened and not written to the file: saving is LOT-041 (#40). They are
     /// lost when the vault locks, and the screens say so (docs/lots/LOT-040-edit-screens.md, part 3).
     private(set) var hasUnsavedChanges = false
@@ -77,6 +86,11 @@ final class UnlockModel {
 
     init(open: @escaping Opener = UnlockModel.openFile) {
         self.open = open
+    }
+
+    isolated deinit {
+        // The system keeps a registered presenter alive.
+        presenter?.stop()
     }
 
     /// The file the user picked in the Files app (ADR 0004: storage through the Files app, any provider).
@@ -162,15 +176,18 @@ final class UnlockModel {
             // A lock (or another file) came first: the late result must not replace that state.
             guard !Task.isCancelled else { return }
             switch result {
-            case .success(let database):
+            case .success(let opened):
+                let database = opened.database
                 // Only a password that opened the vault may be offered for biometric unlock.
                 biometricCandidate = credentials.password.isEmpty ? nil : credentials.password
                 rememberedKeyFileMissing = false
                 heldRememberedKeyFile = nil
                 self.database = database
+                saving = opened.saving
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
                 opens += 1
+                present(url)
                 phase = .opened(DatabaseOutline(database: database))
             case .failure(let error):
                 phase = .failed(error)
@@ -196,6 +213,9 @@ final class UnlockModel {
         biometricCandidate = nil
         // Unsaved edits go with the database (saving is LOT-041, #40): the vault screen says so before the user locks.
         database = nil
+        saving = nil
+        stopPresenting()
+        fileChangedElsewhere = false
         uneditableUUIDs = []
         hasUnsavedChanges = false
         phase = fileURL == nil ? .noFile : .locked
@@ -206,29 +226,80 @@ final class UnlockModel {
         }
     }
 
-    /// The app's opener: security-scoped read of the file (fileImporter, ADR 0004), then `DatabaseOpener`.
-    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<Database, DatabaseOpenError> {
+    // MARK: Presenting the file (LOT-041 part 2)
+
+    /// Presents the vault that just opened, or once the app is active again when it opened in the background.
+    private func present(_ url: URL) {
+        let open = opens
+        presenter = VaultPresenter(url: url) { [weak self] in
+            Task { @MainActor in self?.fileChanged(since: open) }
+        }
+        if !isInBackground { presenter?.start() }
+    }
+
+    private func stopPresenting() {
+        presenter?.stop()
+        presenter = nil
+    }
+
+    /// A late notice about a vault locked since is dropped, the same file opened again included.
+    private func fileChanged(since open: Int) {
+        guard database != nil, opens == open else { return }
+        fileChangedElsewhere = true
+    }
+
+    /// The app left the foreground: a presenter still registered once it is suspended makes every other program that
+    /// wants the file wait for it, and the system may end the app (docs/research/PLATFORM.md §4). What changes until
+    /// `becameActive` is not heard: the next save compares the content.
+    func enteredBackground() {
+        isInBackground = true
+        presenter?.stop()
+    }
+
+    func becameActive() {
+        isInBackground = false
+        presenter?.start()
+    }
+
+    // MARK: Opening
+
+    /// The app's opener: reads the key file then the vault under file coordination (ADR 0004, #268), then
+    /// `DatabaseOpener`. The key derivation starts once the coordination is over: it never keeps another program waiting.
+    nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<OpenedVault, DatabaseOpenError> {
         var keyFile: KeyFile?
         if let keyURL = credentials.keyFile {
-            let scoped = keyURL.startAccessingSecurityScopedResource()
-            defer { if scoped { keyURL.stopAccessingSecurityScopedResource() } }
-            do {
-                keyFile = try KeyFile(contentsOf: keyURL)
-            } catch {
-                return .failure(DatabaseOpenError(keyFile: error))
+            switch await read(keyURL, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
+            case .success(.success(let read)): keyFile = read
+            case .success(.failure(let error)): return .failure(DatabaseOpenError(keyFile: error))
+            case .failure(.cancelled): return .failure(.cancelled)
+            case .failure(.access): return .failure(.keyFileUnreadable)
             }
         }
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let data: Data
-        do {
-            data = try Data(contentsOf: url, options: .mappedIfSafe)
-        } catch {
-            return .failure(.unreadable)
+        let snapshot: VaultFileSnapshot
+        switch await read(url, { url in Result { () throws(DatabaseOpenError) in try VaultFileSnapshot(opening: url) } }) {
+        case .success(.success(let read)): snapshot = read
+        case .success(.failure(let error)): return .failure(error)
+        case .failure(.cancelled): return .failure(.cancelled)
+        case .failure(.access): return .failure(.unreadable)
         }
         return Result { () throws(DatabaseOpenError) in
-            try DatabaseOpener.openDatabase(
-                data, password: credentials.password, keyFile: keyFile, options: DatabaseOpener.options())
+            let options = DatabaseOpener.options()
+            let (database, key) = try DatabaseOpener.openWithKey(
+                snapshot.contents, password: credentials.password, keyFile: keyFile, options: options)
+            return OpenedVault(
+                database: database,
+                saving: VaultSaveContext(key: key, openOptions: options, fingerprint: VaultFingerprint(snapshot)))
+        }
+    }
+
+    /// `CoordinatedRead.run` as a result.
+    nonisolated private static func read<Value: Sendable>(
+        _ url: URL, _ body: @escaping @Sendable (URL) -> Value
+    ) async -> Result<Value, CoordinatedRead.Failure> {
+        do throws(CoordinatedRead.Failure) {
+            return .success(try await CoordinatedRead.run(url, body))
+        } catch {
+            return .failure(error)
         }
     }
 

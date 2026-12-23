@@ -13,7 +13,7 @@ struct EntryEditorTests {
     /// The KeePassXC fixture, opened in an unlock model.
     static func opened() async throws -> UnlockModel {
         let database = try EntryDetailTests.database()
-        let unlock = UnlockModel { _, _ in .success(database) }
+        let unlock = UnlockModel { _, _ in .success(.inMemory(database)) }
         unlock.choose(URL(filePath: "/x/password.kdbx"))
         unlock.unlock()
         await unlock.openTask?.value
