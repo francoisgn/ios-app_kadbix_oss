@@ -108,6 +108,44 @@ struct SaveMessageTests {
         for canWork in [true, false] {
             let text = SaveMessage.beforeLock(saveCanWork: canWork)
             #expect(text.key.contains("then Save") == canWork)
+            #expect(text.key.contains("already saved") && text.key.contains("stays in the file"), "Lock does not undo a save")
+            #expect(try Self.french(text) != "MISSING")
+        }
+    }
+
+    static func french(alert problem: UnlockModel.SaveProblem) throws -> [String] {
+        [try french(SaveMessage.title(.init(problem: problem, vault: "V", lockedMeanwhile: true))),
+         try french(SaveMessage.reason(problem)), try french(SaveMessage.consequence(problem, lockedMeanwhile: true))]
+    }
+
+    @Test("Said at a later launch: translated, dated, and a save cut short claims neither that it landed nor that it did not")
+    func laterLaunch() throws {
+        for problem in [UnlockModel.SaveProblem.interrupted, .leftUnsaved, .unknownCause] {
+            #expect(try !Self.french(alert: problem).contains("MISSING"), "\(problem)")
+        }
+        let cut = UnlockModel.SaveFailure(problem: .interrupted, vault: "V", lockedMeanwhile: true, date: .distantPast)
+        #expect(SaveMessage.title(cut).key == "Save of “%@” Not Confirmed")
+        let reason = SaveMessage.reason(.interrupted).key
+        #expect(reason.contains("does not know") && reason.contains("could not check") && !reason.contains("is whole"))
+        #expect(!reason.contains("othing was written"))
+        #expect(SaveMessage.consequence(.interrupted, lockedMeanwhile: true).key.contains("look for your last changes"))
+        #expect(SaveMessage.text(cut).hasPrefix(Date.distantPast.formatted(date: .long, time: .shortened)))
+        // The app was closed: whether the vault locked before is not known.
+        for problem in [UnlockModel.SaveProblem.leftUnsaved, .timeUp, .write(.replace(.noSpace))] {
+            let later = SaveMessage.consequence(.init(problem: problem, vault: "V", lockedMeanwhile: true, date: .now))
+            #expect(later.key.contains("closed since") && !later.key.contains("locked"))
+            #expect(try Self.french(later) != "MISSING")
+        }
+        var now = cut
+        now.date = nil
+        #expect(SaveMessage.text(now).hasPrefix(String(localized: SaveMessage.reason(.interrupted))))
+    }
+
+    @Test("No text says any more that a vault that locks by itself drops the changes without a try")
+    func autoLockTexts() throws {
+        for text in [UnsavedChanges().explanation, SaveMessage.consequence(.timeUp, lockedMeanwhile: false)] {
+            #expect(!text.key.contains("lost") && text.key.contains("tries"), "\(text.key)")
+            #expect(text.key.contains("when you leave the app"), "\(text.key)")
             #expect(try Self.french(text) != "MISSING")
         }
     }

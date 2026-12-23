@@ -39,7 +39,7 @@ struct SaveFlowEdgeTests {
     // MARK: In the background
 
     #if os(iOS)
-    @Test("The phone locks, then the background time ends while another program holds the file: said on return, file whole",
+    @Test("The phone locks, then the background time ends while another program holds the file: said on return, or saved by the lock",
           arguments: [true, false])
     func backgroundTimeEnds(lockFirst: Bool) async throws {
         let log = EventLog()
@@ -65,12 +65,25 @@ struct SaveFlowEdgeTests {
         timeIsUp()
         #expect(log.events == ["ended"], "the system ends an app that keeps its task")
         if !lockFirst { flow.session.deviceLocked() }
-        #expect(await save.value == .timeUp)
-        #expect(flow.unlock.saveFailure?.problem == .timeUp)
-        #expect(flow.unlock.saveFailure?.lockedMeanwhile == true)
-        #expect(await other.finish())
-        #expect(try Data(contentsOf: flow.url) == original)
-        #expect(log.events == ["ended"])
+        #expect(await save.value == (lockFirst ? .timeUp : .stopped))
+        if lockFirst {
+            #expect(flow.unlock.saveFailure?.problem == .timeUp)
+            #expect(flow.unlock.saveFailure?.lockedMeanwhile == true)
+            #expect(await other.finish())
+            #expect(try Data(contentsOf: flow.url) == original)
+            #expect(log.events == ["ended"])
+        } else {
+            // The lock found unsaved changes: they get a save of their own (#254), and only that one is spoken of.
+            let lockSave = try #require(flow.session.lockSave)
+            #expect(await other.finish())
+            guard case .saved = await lockSave.value else {
+                Issue.record("not saved: \(String(describing: flow.unlock.saveFailure))")
+                return
+            }
+            #expect(flow.unlock.saveFailure == nil)
+            #expect(try await flow.stored(at: flow.url) == "Mine")
+            #expect(log.events == ["ended", "ended"])
+        }
     }
     #endif
 
