@@ -88,6 +88,12 @@ At M6: a second Xcode Cloud workflow on `master` and the submission (as in the o
 2. PR `develop → beta`, **Create a merge commit**.
 3. Xcode Cloud builds (≈ 15 min), Apple processes the build (10 to 30 min), the internal group gets it.
 
+### New iOS version
+With **one** preferred language on the device, open Settings › Apps › Kadbix: the **Language** row must be there, and a
+choice must change Kadbix at its next launch. The row depends on `UIPrefersShowingLanguageSettings`
+(`App/Config/Info.plist`), which Apple does not document (#303): a new iOS may ignore it without notice, and no test can
+see that. The popup of the Languages screen sends the user there.
+
 ### Hotfix
 1. `hotfix/<subject>` from `master`, PR to `master` (the flow allows it).
 2. Carry the fix over: a PR from a `hotfix/…` branch to `beta` (`master → beta` is not in the flow), then to
