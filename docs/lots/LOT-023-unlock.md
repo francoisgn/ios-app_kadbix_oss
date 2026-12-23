@@ -44,10 +44,13 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   vault open until the delay passes. **Not verified yet**: the notification never fires on the
   simulator; to confirm on a device (needs the Apple ID in Xcode, see #32). Without a passcode there is no device-lock
   notification: only the delay applies.
-- **Known limit**: a vault left in the background past the delay stays decrypted in memory until the app comes back
-  (then locks before showing anything) or the system ends the process; the background task lasts less than the
-  default delay. A lock inside the background task's time is part 3's question (Face ID makes an immediate lock cheap).
-- Defaults (provisional, owner question on #32): 60 s in the background; device lock immediate.
+- **Known limit**: the lock is decided when the app comes back (`AutoLock.handle(.active)`); nothing locks the vault
+  while the app is away. A vault left in the background past the delay stays decrypted in memory until the app comes
+  back (then locks before showing anything) or the system ends the process. With the 30 s delay, the delay can now
+  pass while the background task (`BackgroundGrace`) still keeps the app running, so a timer could lock it in the
+  background then; this is not done. How long the system lets that task run is not stated in the source
+  `BackgroundGrace` cites (`beginBackgroundTask`, UIKit): to measure on a device before relying on it.
+- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. Lock after inactivity in the app: still an open question on #32.
 
 ### Part 2: key file
 - The unlock screen has a "Key File" section: "Choose Key File…" opens the app's one file picker
@@ -108,12 +111,15 @@ Part 1: none. Part 2: `VaultRecord.keyFileBookmark`, optional; absent in documen
 file), tolerant decoding like every field of the store (CONVENTIONS.md §Persistence).
 
 ## Tests
-`AutoLockTests` (11): background delay, a second background keeps the start, inactive never locks, return resets,
+`AutoLockTests` (15): background delay, a second background keeps the start, inactive never locks, return resets,
 delay 0, cover rule, the cover window (shown above `.alert` while not active, gone when active, nothing without a
 scene), the session locking an opened vault, an open in progress and a typed password, the background-task rule
-(`GraceRule`) and its lifecycle (end, owner released, system expiry, never ended twice; fake UIKit calls). Seen red:
-wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
-the device-lock notification, and the cover above an open sheet.
+(`GraceRule`) and its lifecycle (end, owner released, system expiry, never ended twice; fake UIKit calls), the
+delays (30 s / 60 s) and the session choosing one from the open vault (password, biometrics on, biometry turned off;
+each case open just inside its delay and locked at it), a declined offer keeping 60 s, and the delay chosen at the first background holding through a second one (review of #143). Seen red:
+wiring removed from the session; first-background guard removed; reset on return removed; `isolated deinit` removed;
+the password delay set to 61 s. By hand (simulator): snapshot after leaving the app shows the cover in light and dark. On a device:
+the device-lock notification, the cover above an open sheet, and the 30 s lock of a vault with Face ID / Touch ID turned on (60 s without).
 
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
@@ -138,6 +144,6 @@ offer call removed; the resync removed; the deletion on removal removed; the res
 Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
 
 ## Pending
-- Owner: auto-lock delay and idle lock in the foreground (#32 comment); the delay becomes a setting with #103/#87.
+- Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
 
 ## Lessons

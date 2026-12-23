@@ -2,6 +2,16 @@
 import Foundation
 import KDBXKit
 
+/// What an outline row is and which object it shows, so the row keeps its identity (and a group its expanded state)
+/// when rows are added or removed around it (LOT-040, #39). `occurrence` counts the earlier rows of the same listing
+/// with the same kind and UUID: a malformed file may repeat a UUID, and ids stay unique (review round 2 of #118).
+struct OutlineRowID: Hashable, Sendable {
+    enum Kind: Hashable, Sendable { case group, entry, recycleBin }
+    let kind: Kind
+    let uuid: UUID
+    let occurrence: Int
+}
+
 /// One line of a group's listing, in the order shown: subgroups, entries, then the recycle bin (#113).
 struct OutlineRow: Identifiable, Equatable, Sendable {
     enum Kind: Equatable, Sendable {
@@ -10,9 +20,36 @@ struct OutlineRow: Identifiable, Equatable, Sendable {
         case recycleBin(DatabaseOutline)
     }
 
-    /// The position in the listing: unique even when a malformed file repeats a UUID (review round 2).
-    let id: Int
+    let id: OutlineRowID
     let kind: Kind
+
+    /// The rows of a listing, in order, each with its stable id.
+    static func listing(_ kinds: [Kind]) -> [OutlineRow] {
+        var seen: [OutlineRowID: Int] = [:]
+        return kinds.map { kind in
+            let key = OutlineRowID(kind: kind.idKind, uuid: kind.uuid, occurrence: 0)
+            let occurrence = seen[key, default: 0]
+            seen[key] = occurrence + 1
+            return OutlineRow(id: OutlineRowID(kind: key.kind, uuid: key.uuid, occurrence: occurrence), kind: kind)
+        }
+    }
+}
+
+extension OutlineRow.Kind {
+    var idKind: OutlineRowID.Kind {
+        switch self {
+        case .group: .group
+        case .entry: .entry
+        case .recycleBin: .recycleBin
+        }
+    }
+
+    var uuid: UUID {
+        switch self {
+        case .group(let group), .recycleBin(let group): group.id
+        case .entry(let entry): entry.id
+        }
+    }
 }
 
 /// What the first screen lists of an opened database: group names and entry titles, no secret (AGENTS.md §3.8).
@@ -55,6 +92,11 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
     }
 
+    /// The outline of a whole database: its root, its name and its recycle bin.
+    init(database: Database) {
+        self.init(database.root, databaseName: database.meta.databaseName, recycleBin: Self.recycleBinID(database.meta))
+    }
+
     /// The listing without the recycle bin, for a list that shows the bin apart (#129).
     var rowsWithoutRecycleBin: [OutlineRow] {
         rows.filter { if case .recycleBin = $0.kind { false } else { true } }
@@ -64,7 +106,7 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     var rows: [OutlineRow] {
         let kinds = groups.map(OutlineRow.Kind.group) + entries.map(OutlineRow.Kind.entry)
             + recycleBins.map(OutlineRow.Kind.recycleBin)
-        return kinds.enumerated().map { OutlineRow(id: $0.offset, kind: $0.element) }
+        return OutlineRow.listing(kinds)
     }
 
     /// The recycle bin's group: `RecycleBinUUID` when the bin is enabled (an absent `RecycleBinEnabled` reads as
@@ -166,6 +208,20 @@ enum DatabaseOpener {
     static func open(
         _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
     ) throws(DatabaseOpenError) -> DatabaseOutline {
+        DatabaseOutline(database: try openDatabase(data, password: password, keyFile: keyFile, options: options))
+    }
+
+    /// Opens `data` with a password and an optional key file, and returns the database (the editors change it, LOT-040).
+    static func openDatabase(
+        _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
+    ) throws(DatabaseOpenError) -> Database {
+        try openWithKey(data, password: password, keyFile: keyFile, options: options).database
+    }
+
+    /// Same, with the key that opened it: of the passwords tried (`passwordAttempts`), the one a save must use again.
+    static func openWithKey(
+        _ data: Data, password: String, keyFile: KeyFile? = nil, options: KDBXOpenOptions
+    ) throws(DatabaseOpenError) -> (database: Database, key: CompositeKey) {
         for attempt in passwordAttempts(typed: password, hasKeyFile: keyFile != nil) {
             let key: CompositeKey
             do {
@@ -175,9 +231,7 @@ enum DatabaseOpener {
                 throw .damaged
             }
             do {
-                let database = try KDBXDatabase.open(data, key: key, options: options)
-                let bin = DatabaseOutline.recycleBinID(database.meta)
-                return DatabaseOutline(database.root, databaseName: database.meta.databaseName, recycleBin: bin)
+                return (try KDBXDatabase.open(data, key: key, options: options), key)
             } catch {
                 let mapped = DatabaseOpenError(error)
                 guard mapped == .wrongPassword else { throw mapped }

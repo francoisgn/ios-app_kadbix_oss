@@ -23,7 +23,7 @@ struct RootView: View {
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
-                    case .entry(let id): EntryDetailView(detail: session.entryDetail(id))
+                    case .entry(let id): EntryScreen(session: session, id: id)
                     }
                 }
         }
@@ -57,10 +57,33 @@ struct RootView: View {
     }
 }
 
+/// An entry of the open vault. It reads the session in its own body, so an edit redraws it even when the outline
+/// stays equal (`UnlockModel.revision`, review of #211): the detail never shows, or copies, an old value.
+struct EntryScreen: View {
+    let session: VaultSession
+    let id: UUID
+
+    var body: some View {
+        let detail = session.entryDetail(id)
+        let editable = session.canEditEntry(id)
+        let edit: (() -> EntryEditorModel?)? = editable ? { session.entryEditor(id) } : nil
+        EntryDetailView(detail: detail, edit: edit)
+            .safeAreaInset(edge: .bottom) {
+                // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
+                if detail != nil && !editable {
+                    Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .padding()
+                }
+            }
+    }
+}
+
 /// A chosen vault: unlock, then its outline; "Lock" returns to the unlock form.
 struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
+    @State private var confirmingLock = false
 
     var body: some View {
         content
@@ -77,9 +100,34 @@ struct VaultScreen: View {
             }
             .navigationTitle(model.title)
             .toolbar {
-                if case .opened = model.phase {
+                if case .opened(let outline) = model.phase {
                     ToolbarItem(placement: .primaryAction) {
-                        Button("Lock", systemImage: KadbixSymbol.lock.name) { model.lock() }
+                        // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
+                        Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
+                            .disabled(!model.isEditable(outline.id))
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Lock", systemImage: KadbixSymbol.lock.name) {
+                            // Unsaved edits are lost on lock (saving is LOT-041, #40): asked first, never silently.
+                            if model.hasUnsavedChanges { confirmingLock = true } else { model.lock() }
+                        }
+                        .confirmationDialog(
+                            Text("Lock and discard your changes?"), isPresented: $confirmingLock, titleVisibility: .visible
+                        ) {
+                            Button("Discard Changes and Lock", role: .destructive) { model.lock() }
+                            Button("Keep Editing", role: .cancel) {}
+                        } message: {
+                            Text("This version cannot save changes to the file yet.")
+                        }
+                    }
+                }
+            }
+            // A new entry or a group's editor; dropped by the session when the vault locks.
+            .sheet(item: $session.editor) { editor in
+                NavigationStack {
+                    switch editor {
+                    case .newEntry(let entry): EntryEditorView(model: entry, close: { session.editor = nil })
+                    case .group(let group): GroupEditorView(model: group, close: { session.editor = nil })
                     }
                 }
             }
@@ -95,7 +143,10 @@ struct VaultScreen: View {
         case .noFile, .locked, .opening, .failed:
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
-            DatabaseOutlineView(outline: outline)
+            DatabaseOutlineView(
+                outline: outline, hasUnsavedChanges: model.hasUnsavedChanges,
+                newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
+                isEditable: { model.isEditable($0) })
         }
     }
 }

@@ -12,6 +12,7 @@ struct MyVaultsView: View {
     let locate: (VaultRecord) -> Void
 
     @State private var generator: GeneratorModel?
+    @State private var showsSettings = false
     /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
@@ -50,14 +51,11 @@ struct MyVaultsView: View {
         }
         .navigationTitle("My Vaults")
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
+        .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
-            }
-            ToolbarItem(placement: .secondaryAction) {
-                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
-            }
-            ToolbarItem(placement: .secondaryAction) {
+            // Four visible buttons, none in a "…" overflow menu (owner feedback F9, #131, #193): sort, Files, generator
+            // and Settings (#198). Each at the bar's own symbol size, like every toolbar of the app (owner decision, #222).
+            ToolbarItemGroup(placement: .primaryAction) {
                 Menu("Sort", systemImage: KadbixSymbol.sort.name) {
                     Picker("Sort", selection: Binding(get: { vaults.library.sort }, set: { vaults.setSort($0) })) {
                         Text("Last Opened").tag(VaultSort.lastOpened)
@@ -70,6 +68,9 @@ struct MyVaultsView: View {
                         systemImage: KadbixSymbol.show.name,
                         isOn: Binding(get: { vaults.library.showHidden }, set: { vaults.setShowHidden($0) }))
                 }
+                Button("Open Vault", systemImage: KadbixSymbol.openVault.name, action: openNew)
+                Button("Generator", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
+                Button("Settings", systemImage: KadbixSymbol.settings.name) { showsSettings = true }
             }
         }
     }
@@ -142,6 +143,10 @@ struct MyVaultsView: View {
 
 /// One vault: storage, name, place, dates, size, state (the check mark once checked).
 struct VaultRow: View {
+    /// Modified, opened and size: the least important text of a row, so the smallest (owner feedback, #144); still
+    /// `.secondary` and a Dynamic Type style.
+    static let metadataFont = Font.caption2
+
     let record: VaultRecord
     let state: VaultReachability?
     let checking: Bool
@@ -208,10 +213,10 @@ struct VaultRow: View {
             VStack(alignment: .leading, spacing: 2) { modified; size }
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.caption).foregroundStyle(.secondary)
+        .font(Self.metadataFont).foregroundStyle(.secondary)
         if let opened = record.lastOpened {
             Text("Opened \(opened, format: .relative(presentation: .named))")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(Self.metadataFont).foregroundStyle(.secondary)
         }
         if case .unreachable(let reason) = state, !checking {
             // The reason in words, not only the symbol: colour and shape never carry it alone.

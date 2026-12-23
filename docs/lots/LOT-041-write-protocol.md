@@ -1,0 +1,241 @@
+# LOT-041: Write protocol (verify, backup, coordinated replace, read back)
+
+- **Module / layer:** engine (`Packages/KDBXKit/Sources/KDBXKit/Storage/`, part 1), app storage layer (part 2), app UI (part 3)
+- **Model:** part 1 Claude Opus 5.5 (kadbix.cloud.lot.041) → reviewer: Fable 5.2 (3 rounds, round 3 APPROVED on #208);
+  part 2 Claude Opus 5.6 (kadbix.mac.lot.041) → reviewer: Fable 5.2
+- **Difficulty:** hard (three layers: split into three parts, one PR each)
+- **Issue:** #40  ·  **Depends on:** LOT-013 (#22, merged: `KDBXDatabase.save`), LOT-022 (bookmarks); #39 (LOT-040) by
+  the plan, ordering lifted by the owner (chat 2026-12-15: entry editing now; LOT-040 part 1 runs in parallel)
+
+## Summary
+Saving must never lose the vault (AGENTS.md §0). ADR 0004 fixes the order: serialise → decrypt and verify the new
+bytes in memory → keep a local backup of the previous file → replace through file coordination → read back and
+verify → only then report success; before saving, compare the file with the version that was opened and never
+overwrite a change made elsewhere. This lot builds that protocol in three parts:
+
+1. **Engine pipeline (built, #208).** `VaultWriter` runs the steps over two small protocols, `VaultFile` (the user's file)
+   and `VaultBackupStore` (the backups), with typed errors and a typed result, and `DirectoryBackupStore`, the
+   folder-backed backup store (`storage.backups_in_engine`). Platform-independent, tested on Linux with in-memory
+   implementations and a failure injected at each step, and the backup store on a temporary folder.
+2. **Apple coordinated replace (built, with #268).** The app's `VaultFile` over a security-scoped bookmark: `NSFileCoordinator`
+   (`.forMerging`) around the steps (c) to (f), a file presenter while the vault is open, `startAccessing…`/`stop…`
+   balanced, provider quirks; the backup folder per vault in the app's container (file protection, excluded from
+   device backups) handed to `DirectoryBackupStore`. Tested on the Mac's simulators; providers on devices in LOT-032.
+3. **UI.** Save state (saving, saved, failed), one message per error below, "Restore as a new vault" and "Delete" on
+   the backups (owner note on #40, Properties #93), and the conflict handed to LOT-042 (merge).
+
+## Sources
+- ADR 0004 (`docs/adr/0004-storage-through-files-app.md`) "Write protocol" (the order of the steps), "Conflicts"
+  (compare before saving, merge, never overwrite), "security-scoped bookmarks", "every read and write goes through
+  `NSFileCoordinator`".
+- docs/research/PLATFORM.md §4 "Design for Kadbix": record modification date and content hash at open; re-read and
+  compare before save; write atomically through `NSFileCoordinator` (`.forMerging`), then re-read and verify the bytes
+  landed ("silent failure seen on Google Drive": a coordinated write reports success and the file does not change).
+- docs/research/AUDIT.md §4 item 4 (interrupted remote writes: temp-then-replace with backup), AUDIT-KeeForge F-M1
+  (re-decrypt every produced file: lesson K6), F-M2 (backups made with an old key: lesson K7); lesson K2.
+- LOT-013 note on #40 (2026-12-08): the save must pass the `KDBXOpenOptions` the vault was opened with
+  (`KDBXSaveOptions.readBack`), or a vault opened with raised limits is refused on save.
+- Owner note on #40 (2026-12-06): backups listed per vault (date, size), "last 10, and none older than 90 days" as a
+  proposal, since decided (2026-12-15, below), restore as a new vault only, in the app's container with complete file protection, excluded from
+  device backups unless the user opts in.
+- Owner decisions 2026-12-15 (docs/DECISIONS.md, [#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40#issuecomment-7739277212)):
+  `storage.conflict_rule` (the content decides), `storage.backup_retention` (last 10, none older than 90 days, the
+  backup just written always kept), `storage.backups_in_engine` (the engine writes the backups in the app's container;
+  the user's vault file only through the app's coordinated `VaultFile`).
+- Foundation error codes mapped by `VaultStorageError(_:)`: Cocoa `NSFileWriteOutOfSpaceError`,
+  `NSFileNoSuchFileError`, `NSFileReadNoSuchFileError`, `NSFileWriteNoPermissionError`, `NSFileReadNoPermissionError`,
+  `NSFileWriteVolumeReadOnlyError`, `NSUbiquitousFileUnavailableError`, `NSUbiquitousFileNotUploadedDueToQuotaError`,
+  `NSUbiquitousFileUbiquityServerNotAvailable` (FoundationErrors.h, https://developer.apple.com/documentation/foundation/cocoaerror/code);
+  POSIX `ENOSPC`, `EDQUOT`, `ENOENT`, `EACCES`, `EPERM`, `EROFS`, `ETIMEDOUT`, `ENETDOWN`, `ENETUNREACH`, `EHOSTUNREACH`
+  (`errno.h`).
+- Apple, for part 2 (links in PLATFORM.md §4): `fileImporter` security-scoped URLs, `startAccessingSecurityScopedResource()`
+  (leaking access disables further bookmarks until relaunch), `NSFileCoordinator`, `NSFilePresenter`.
+
+## Behaviour (part 1)
+`VaultWriter(file:backups:retention:now:).save(_:key:options:expected:)`; each step cites ADR 0004 "Write protocol"
+unless noted.
+
+| Step | What | On failure (`VaultWriteError`) | The vault file |
+|---|---|---|---|
+| (a) serialise | `KDBXDatabase.save` (LOT-013), KDF included, before any lock is taken | `.serialization(KDBXSaveError)` | not read, not touched |
+| (b) verify in memory | inside `KDBXDatabase.save`: header fields, header SHA-256 and HMAC, block HMACs, decrypt to the exact payload, parse within `options.readBack`, and now the **census** of the parsed model equal to the saved model's (`DatabaseCensus`: UUIDs of groups, entries, history items in order, each group's entry and child-group counts (the tree's shape), field and attachment names, history counts, deleted objects, custom icons; lesson K6). No second KDF: the keys of the save are reused | `.serialization(.verification(…))`, `.serialization(.structureMismatch)` | not touched |
+| — exclusive access | `VaultFile.withExclusiveAccess` wraps (c)–(f) and the retention (part 2: one coordinated write) | `.access(VaultStorageError)` | not touched |
+| (c) conflict ("Conflicts") | read the file; its fingerprint (size + SHA-256) must equal `expected` (recorded at open, or returned by the previous save) | `.currentFileUnreadable(…)`; `.conflict(found:)`, typed, for LOT-042 to merge | never overwritten |
+| (d) backup | `VaultBackupStore.add(previous bytes, created: now)`, then `contents(of:)` must give the previous bytes back; when the newest backup already holds those bytes, compared byte for byte (a save that failed after its backup), it is reused instead, and a newest backup that cannot be read is not reused; a new backup that does not read back (throws or differs) is removed, best effort. Both keep repeated failures from pushing distinct older versions out of the retention | `.backup(…)` (disk full: `.noSpace`); `.backupNotVerified` | not touched |
+| (e) replace ("replace through file coordination") | `VaultFile.replace(with:)`, atomic by contract | `.replace(…)`: disk full `.noSpace`, provider refusing `.notPermitted`, other `.failed(domain code)` | as it was (atomic) |
+| (f) read back ("read back and verify") | read again; the bytes must equal the bytes verified in (b) | `.readBack(.unreadable(…))`; `.readBack(.mismatch(previousIntact:))` | **Not untouched: the replace has happened.** Dropped write (`mismatch(previousIntact: true)`): the previous bytes. Other bytes landed: the previous bytes are put back, still inside the access, and read back; restored (`previousIntact: true`): the previous bytes; restore failed (`previousIntact: false`): whatever the provider kept, the new or garbled bytes. Unreadable read-back (`.unreadable`): unknown, most likely the new bytes (the replace reported success); nothing is written over a file that cannot be read. It means "the file reads as the previous file": a provider can serve a stale read (PLATFORM.md §4), so on a remote provider it is what the read saw, to verify on devices in LOT-032. The backup holds the previous file in every case |
+| retention | after success, still inside the exclusive access: remove the backups `BackupRetention` expires (default: last 10, none older than 90 days, `storage.backup_retention`), never the one just made | not an error: `VaultWriteResult.retentionFailure` | saved |
+
+Success returns `VaultWriteResult`: the new fingerprint (the `expected` of the next save), the backup made, the
+backups removed, a retention failure if any. "Only then report success": the result exists only after (f).
+
+**Conflict.** The fingerprint holds size, SHA-256 and modification date; the bytes decide. A modification date that
+moved over the same bytes is not a conflict: some providers touch the date on download, and treating that as a
+conflict would send every such save to the merge. Bytes that changed with the same date are a conflict. Owner
+decision `storage.conflict_rule`.
+
+**Errors the app adapter reports** (`VaultStorageError`, no path, no content): `.notFound`, `.noSpace` (disk or
+quota full), `.notPermitted` (read-only, permission, access lost: a provider refusing the write), `.unavailable`
+(offline, not downloaded, timed out; iCloud item not available or server unreachable), `.failed(domain code)`.
+`VaultStorageError(_:)` maps Cocoa and POSIX errors by `NSError.domain` only (on Linux `as? CocoaError` matches any
+domain), the codes listed under "Sources"; an underlying error is looked at when the outer one maps to nothing.
+`NSFileReadUnknownError` stays `.failed`: it says nothing about the cause.
+
+**Memory.** Peak of a save = the peak of `KDBXDatabase.save` (LOT-013, measured) plus about three copies of the file
+(new bytes, previous bytes kept for the backup and a restore, and one transient read: the backup read back in (d),
+released before the replace, or the file read back in (f)): 293 KB each for the 5 000-entry benchmark file. The
+fingerprint hashes the bytes where they lie (no array copy). The census adds two arrays of UUIDs and key names (well under the model's own size). Budget
+(docs/PERFORMANCE.md "Save … ≤ 500 ms after KDF"): the census walk is linear and small; the storage steps are I/O,
+measured on device in part 2.
+
+**Concurrency.** Synchronous: the app calls it off the main actor. `VaultWriter` is not `Sendable` (it holds
+`any VaultFile` and `any VaultBackupStore`): the app builds it inside the background task that runs the save, never
+on the main actor to hand it over. The KDF runs before the file is locked, so a slow KDF never holds a coordinated
+write. Two saves of one vault can overlap (two tasks, the app and an extension): `withExclusiveAccess` serialises
+them (part 2: `SaveExclusion` within the app, the file coordinator between processes), the retention included, so one save's retention never removes the backup another save returns (tested by
+interleaving two writers).
+
+**Backup store contract.** Every `add` creates a backup under a new id, unique in the store now and later, and never
+overwrites or changes an existing one; `contents(of:)` gives the bytes added. The writer reads each new backup back
+before the replace, so a store that loses or garbles it stops the save.
+
+## Behaviour (part 2)
+In `App/Kadbix/Storage/`; the engine's `VaultWriter`, `DirectoryBackupStore` and `VaultStorageError(_:)` are reused as
+they are. No screen calls the save yet (part 3).
+
+- **`CoordinatedVaultFile`** (the engine's `VaultFile`). `withExclusiveAccess` = `startAccessingSecurityScopedResource()`
+  (`SecurityScope`, balanced) + one `NSFileCoordinator.coordinate(writingItemAt:options: .forMerging)`: a
+  program with the file open saves its changes first, and the comparison then sees them as a conflict. `read` and
+  `replace` use the URL the coordinator hands in, kept for the block's duration; outside it both throw, so there is no
+  uncoordinated way to the file. `replace` = `Data.write(options: .atomic)` (temporary file, then rename). Measured on macOS 27 and
+  the iOS 27.3 simulator: the file's permissions are kept (a read-only file in a writable folder is replaced); the creation
+  date and the extended attributes, Finder tags included, are not. `replaceItemAt` keeps them but can leave the original
+  elsewhere when it fails (`NSFileOriginalItemLocationKey`), against the contract: not used, #280. In a provider's folder
+  the mode means nothing to other users; the tags do. The
+  coordinator's own error → `.access(…)`. It blocks its thread: built and used on a Dispatch queue, never in a plain
+  `Task`: a thread of Swift's cooperative pool must not block. Seen once: a test run with blocking tests on that pool
+  hung (the cause was not isolated; the review did not reproduce it with coordination alone).
+- **A file that is not a KDBX file is refused on its first 12 bytes** (`VaultFileSnapshot(opening:)`, the engine's
+  `FileSignature`), inside the coordinated read and before the full read: the picker accepts any file, and the bytes are
+  no longer mapped.
+- **`SaveExclusion`: one save at a time in the app.** NSFileCoordinator.h (iOS 27 SDK) exempts from waiting "different
+  instances instantiated with the same NSFilePresenter", and every save takes the open vault's. Seen before the fix: of two
+  interleaved saves, one returned a success, the other put the previous bytes back, and the file was the original.
+  `withExclusiveAccess` now takes a process-wide exclusion first, whatever the presenter.
+  - *Key*: none, one exclusion for all vaults. A file has several names (symbolic link, `/private`, moved while open), and
+    one vault is open at a time. *Cost*: a save stuck in a provider that does not answer keeps every later save waiting,
+    another vault's included; opens are not affected. Part 3 needs a way out of that wait (below).
+  - *Order*: exclusion, then security scope, then coordination, released in reverse on every path. Nothing takes the
+    exclusion inside a coordination, and the presenter answers on its own queue without it: no cycle. The key derivation
+    runs before. An access inside an access throws `.access(.failed("nested access"))` instead of hanging. A debug
+    assertion keeps it off the main thread.
+  - *An open during a save*: `CoordinatedRead` has no presenter, so the exemption does not apply: it waits for the
+    coordinator and reads the saved bytes, without the exclusion (tested).
+  - *Another process* (the AutoFill extension, later) has another presenter or none: the coordinator makes it wait.
+- **`CoordinatedRead`** (#268). `UnlockModel.openFile` reads the vault, and the key file, inside
+  `coordinate(readingItemAt:)`, on a Dispatch queue (neither the main actor nor Swift's cooperative pool). Cancelling the
+  task calls `NSFileCoordinator.cancel()`: the wait ends at once, nothing is read, the screen is already locked. A
+  coordination error → the existing "unreadable" message (key file: its own existing message). The key derivation runs
+  after the coordination, so it never keeps another program waiting.
+- **Bytes read, not mapped.** `Data(contentsOf:)` replaces `.mappedIfSafe`, at open and in the save. A mapping stays tied
+  to the file after the coordination ends, when another program may truncate or overwrite it. Measured on macOS 27, APFS:
+  `.mappedIfSafe` does map the file, and the mapped bytes survived a truncation and an overwrite in place; but nothing
+  Foundation documents promises it, nor for a provider's volume, and the fingerprint and the decryption must see the same
+  bytes. Cost: one copy of the file in memory (293 KB for the 5 000-entry benchmark file), released after the open.
+- **Modification date**: `contentModificationDate`, read after `removeAllCachedResourceValues()` (a `URL` keeps the values
+  it read once: the read-back would report the old file's date).
+- **`VaultSaveContext`**, recorded at open and kept by `UnlockModel.saving` as long as the database: the fingerprint, the
+  `KDBXOpenOptions` of the open and the `CompositeKey` that opened it (with an empty password and a key file, two are
+  tried: the one that worked is kept, `DatabaseOpener.openWithKey`). **New in memory**: the composite key now lives while
+  the vault is open; it is dropped on lock, on another file and on leaving, never stored nor logged. KDBX 3.1 stays
+  refused by the engine (`format.kdbx31_save`).
+- **`VaultBackupFolder`**: `Application Support/Kadbix/Backups/<row UUID>/`, `[.atomic, .completeFileProtection]`, the
+  folder excluded from device backups, set again before each save; if that fails, no store and so no save. The opt-in is
+  not built. Removing or merging a row orphans its folder: see Pending.
+- **`VaultPresenter`**: registered while the vault is open and the app is not in the background (`.background` removes it,
+  `.active` puts it back, a lock removes it). It has its own queue, follows a move, lets others write, and on a write, a move or a deletion sets
+  `UnlockModel.fileChangedElsewhere`, a hint for part 3 and LOT-042: some providers do not tell presenters (PLATFORM.md
+  §4), and what happens during the key derivation or in the background is not heard. The save's content comparison
+  decides, whatever the hint says. Part 3 hands the presenter to `CoordinatedVaultFile`, so our own write neither waits
+  for it nor tells it.
+- **Provider errors** (#218 item 4), in the engine's `VaultStorageError(_:)`, by domain and number:
+  `NSFileProviderErrorDomain` (NSFileProviderError.h, https://developer.apple.com/documentation/fileprovider/nsfileprovidererror/code)
+  notAuthenticated → `.notPermitted`, insufficientQuota → `.noSpace`, serverUnreachable and
+  providerDomainTemporarilyUnavailable → `.unavailable`, noSuchItem, providerNotFound and providerDomainNotFound →
+  `.notFound`; `NSURLErrorDomain` (NSURLError.h, https://developer.apple.com/documentation/foundation/urlerror/code)
+  timed out, host, connection, DNS and offline → `.unavailable`, authentication and read permission → `.notPermitted`,
+  fileDoesNotExist → `.notFound`. The other codes stay `.failed`.
+
+## Behaviour (part 3, to build)
+One message per `VaultWriteError` case: disk full, provider refused, offline, conflict ("changed elsewhere": hand off
+to LOT-042, the edit is kept in memory), read-back mismatch (with `previousIntact` false: "your previous vault is in
+the backups"), backup failure. The edit is never discarded on a failure. Backups listed with date and size.
+Also for part 3: a save that waits for a provider, or behind another save, has no way to be cancelled yet (only the open has), and the context's
+fingerprint must become the one `VaultWriteResult` returns.
+
+## Intended differences
+- **Conflict by content, not by date.** ADR 0004 says "compare the file's version/modification date"; PLATFORM.md §4
+  says "compare hash/modificationDate". Part 1 compares size and SHA-256 and records the date without deciding on it:
+  a date-only change cannot lose data, and a content change with an unchanged date (coarse provider dates) must not
+  be missed. Decided by the owner: `storage.conflict_rule`.
+- **Read-back compares bytes, not a second decryption.** The bytes were decrypted and parsed in (b); equality of the
+  landed bytes with them proves the file decrypts too, without a second KDF.
+
+- **`.forMerging`, not `.forReplacing`.** This spec and PLATFORM.md §4 asked for `.forReplacing` until 2026-12-22: a
+  technical error, not a decision. NSFileCoordinator.h (iOS 27 SDK) says of it: "Don't use this when simply updating the
+  contents of a file, even if the way you do that is writing the contents to another file and renaming it into place."
+  Seen in the tests: with it, a program that has the file open is told of a deletion and not asked to save.
+  The header also says that a `.forReplacing` writer is not handed the new URL of a file renamed while it waits; on the
+  iOS 27.3 simulator it was, with both options. The rename test therefore holds the behaviour, not the choice.
+- **The key file is read under coordination too**, beyond #268: ADR 0004 says every read.
+
+## Data and compatibility
+No persisted field in part 1. `VaultFingerprint` is not `Codable` yet: if part 2 or 3 persists it (state restoration),
+it gets a tolerant decoding then (CONVENTIONS.md §Persistence).
+
+## Tests
+`VaultWriterTests` and `VaultWriterBackupTests` (step (d) and retention; in-memory `VaultFile` and `VaultBackupStore`,
+`VaultTestDoubles.swift`): happy path (steps in
+order inside one access, the file opens with the same key to the edited model, another key fails, the backup is the
+previous file); two saves in a row; a failure at each step before the replace with the file untouched: serialisation (no settings),
+verification (read-back limits), current file unreadable, access refused, conflict (other file; same size with one
+byte changed), backup (disk full, refused, listing failed, not reading back; newest backup of the same size with one
+byte changed, or unreadable: not reused; unverified backups removed, so failed saves keep older versions), replace (disk full, refused, other: atomic, so untouched). After the replace, the read-back cases assert what the file
+holds: dropped write and other bytes restored, the previous bytes; other bytes not restored, the garbled bytes;
+unreadable, the new bytes (they open to the edit); the backup holds the previous file in each. a touched date is not a conflict; repeated failed saves then a success (one backup per distinct file, older versions kept); two overlapping saves with a
+clock moved back (the second waits for the first's retention; both backups kept); retention (count, clock moved back,
+failure reported). `VaultBackupTests`: the decided default (10, 90 days), retention by count and age, error mapping (by domain,
+unreachable and iCloud codes, underlying error, nested, opaque; a POSIX code is never read as a Cocoa one).
+`DirectoryBackupStoreTests` (temporary folder): add, list by date with sizes, contents, remove, foreign files ignored,
+unique ids at the same instant, add never overwrites (a drawn UUID repeated), confined to its folder, missing folder,
+a file in the folder's place, with the writer. `DatabaseCensusTests`: each kind
+of drop and reorder, the tree's shape (an entry moved to the next group in the walk, a nested group made a sibling), a history item promoted to an entry, a 4 092-level tree counted on a 512 KiB stack (the census only: a full save of such a tree is #191; the small-stack thread never owns the tree, so the recursive free of a deep tree always happens on the test's thread). `KDBXSaveTests`:
+`structureMismatch` at verification; every reference file still saves (the census holds on all of them).
+Mutation-checked (each seen failing, then restored): conflict check, read-back compare, restore, retention exclusions (new backup, newest), hash compare, census compare, census history count, census group counts, recursive census walk, backup reuse, reuse on equal size only, backup read-back, removal of an unverified backup, underlying-error mapping,
+unreachable mapping, default retention, never overwrite, folder confinement.
+Part 2 (app tests, real files, coordinators and presenters on a temporary folder): `CoordinatedVaultFileTests` (read,
+replace, read back with the new date; atomic for a program holding the old file open; others wait, and it waits for
+others; other programs save first and are told of no deletion; a rename while waiting is followed; balanced scope; coordination refused; read-only folder; permissions kept; missing file; nothing outside the access; not mapped),
+`SaveExclusionTests` (a second access waits with the same, another or no presenter and under another name; shared by the
+app; nested; an open waits for a save), `CoordinatedReadTests` (waits, off the main thread; cancelled while waiting and before; refused), `VaultPresenterTests`
+(lifecycle, hears others, own write silent while its queue is stopped, follows a move), `VaultBackupFolderTests`,
+`VaultOpenTests` and `VaultSaveTests` (the open waits, fails and stops as #268 asks; the save context and when it is dropped; open, edit, save
+twice, reopen; conflict, also with changes another program saves at that moment; two saves at once; moved while open; late notice dropped; presenting through lock and background), `VaultBackupTests` (provider and network errors, engine).
+By hand (part 2, LOT-032): coordinated replace on each provider, disk full on device.
+
+## Pending
+- **A vault moved while it is open** (#279): `UnlockModel.fileURL` keeps the old URL. The next save there fails with
+  `.currentFileUnreadable(.notFound)` and writes nothing; an unlock on the same screen says "unreadable"; from My Vaults it
+  opens, since the row's bookmark follows the file. Part 3 saves to the URL resolved again from the bookmark, not to
+  `presentedItemURL`, whose access is unknown.
+- **Tags and creation date lost on save**: #280.
+- **Backups of a removed or merged row** stay in the container with no screen to reach them: #276 (decision needed).
+- **Backups and key changes** (lesson K7): a master-key change must re-encrypt or delete the backups made with the old
+  key. Not in part 1 (the pipeline saves with the key it is given); needs an issue for the key-change lot.
+- Settled 2026-12-15 (docs/DECISIONS.md): conflict rule, backup retention, backups in the engine (ARCHITECTURE.md
+  amended); backup naming is the store's own (`DirectoryBackupStore`).
+- **New vault** (LOT-043): no previous file, so no conflict check and no backup; not handled by `VaultWriter` yet.
+
+## Lessons
+To carry at closing: the read-back after a replace must compare bytes and handle "success but nothing written"
+(PLATFORM.md §4); a structural census catches a writer that drops content the byte-level read-back cannot see.

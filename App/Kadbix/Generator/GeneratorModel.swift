@@ -34,6 +34,8 @@ final class GeneratorModel {
     private let defaults: UserDefaults
     /// The EFF list, read once (7 776 words); nil when it could not be read.
     @ObservationIgnored private var words: WordList?
+    /// The list's longest word, measured once: the passphrase template's unit (#219).
+    @ObservationIgnored private let longestWordLength: Int
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -41,6 +43,7 @@ final class GeneratorModel {
         let words = try? WordList.effLarge()
         let mode = words == nil ? .random : stored.mode
         self.words = words
+        longestWordLength = words?.longestWordLength ?? 0
         self.mode = mode
         random = stored.random
         passphrase = stored.passphrase
@@ -67,12 +70,47 @@ final class GeneratorModel {
         }
     }
 
+    /// The longest output of the current mode, drawn hidden behind the value so that its area keeps one height per mode
+    /// (#219, docs/DECISIONS.md generator.value_height): 128 characters, or 20 words with the chosen separator and digit,
+    /// with the same break opportunities as `generated.display`.
+    /// It changes with the mode (and a passphrase's separator or digit), never with the length, the word count or a
+    /// new value.
+    var reservedValue: String {
+        switch mode {
+        case .random: GeneratorLayout.withoutLineBreaks(GeneratorLayout.longestRandom)
+        case .passphrase: GeneratorLayout.longestPassphrase(passphrase, longestWordLength: longestWordLength)
+        }
+    }
+
     /// Whether the passphrase mode can be offered (the word list was read).
     var hasWordList: Bool { words != nil }
 
     /// True when this group is the only one on: the UI disables its switch and says why.
     func isOnlyGroup(_ group: WritableKeyPath<RandomPasswordOptions, Bool>) -> Bool {
         random[keyPath: group] && random.groups.count == 1
+    }
+
+    /// The length where very strong (100 bits, ANSSI's highest level) starts, said under the slider.
+    var veryStrongLength: Int? { random.shortestLength(for: .veryStrong) }
+
+    /// What is said next to the length (#220, docs/DECISIONS.md generator.length_level): « 20 caractères · Très fort »,
+    /// the length and the level the chosen groups give at that length, in the meter's words (`PasswordStrength.label`).
+    /// `spoken` is VoiceOver's value, with a comma where the eye reads a middle dot (« 20 caractères, Très fort »).
+    func lengthSummary(_ length: Int, spoken: Bool = false) -> String {
+        Self.lengthSummary(length, random.strength(atLength: length), spoken: spoken)
+    }
+
+    /// The length row's room (#220, review round 1): the longest length with every level, in the current language,
+    /// drawn hidden behind the row so that crossing a level never changes its line count (as #219 does for the value).
+    var lengthSummaryTemplates: [String] {
+        PasswordStrength.allCases.map { Self.lengthSummary(RandomPasswordOptions.lengthRange.upperBound, $0) }
+    }
+
+    private static func lengthSummary(_ length: Int, _ strength: PasswordStrength, spoken: Bool = false) -> String {
+        let level = String(localized: strength.label)
+        return spoken
+            ? String(localized: "\(length.formatted()) characters, \(level)")
+            : String(localized: "\(length.formatted()) characters · \(level)")
     }
 
     /// Switches a group; switching off the last one is refused.

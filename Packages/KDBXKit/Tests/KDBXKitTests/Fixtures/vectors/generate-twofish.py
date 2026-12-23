@@ -81,7 +81,7 @@ for line in ival:
             continue
     if line.startswith("PT="):
         break
-ivalue = {k: v for k, v in (l.split("=", 1) for l in ival if re.match(r"^(KEY|PT|CT)=", l))}
+ivalue = {k: v for k, v in (line.split("=", 1) for line in ival if re.match(r"^(KEY|PT|CT)=", line))}
 assert len(sbox) == 4 and len(subkeys) == 40, (len(sbox), len(subkeys))
 vectors.append({"id": "ecb-ival-256", "group": "ecb-ival", "source": "ECB_IVAL.TXT KEYSIZE=256",
                 "key": ivalue["KEY"].lower(), "pt": ivalue["PT"].lower(), "ct": ivalue["CT"].lower(),

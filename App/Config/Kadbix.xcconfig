@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: MPL-2.0
-// Shared settings of every target and configuration (ADR 0005). Nothing secret, no team, no profile.
-// Signing: automatic, on the owner's Mac only. Put DEVELOPMENT_TEAM (and, for a fork, KADBIX_BUNDLE_ID) in
+// Shared settings of every target and configuration (ADR 0005). Nothing secret, no profile.
+// Signing: automatic. The team of the published app is set here so Xcode Cloud can archive (a team id is not a
+// secret: every published app shows it). A fork overrides DEVELOPMENT_TEAM and KADBIX_BUNDLE_ID in
 // App/Config/Local.xcconfig, which git ignores; CI builds unsigned (CODE_SIGNING_ALLOWED=NO).
 
 // Bundle identifier of the app; the extension and the tests derive theirs from it.
 KADBIX_BUNDLE_ID = app.kadbix
+
+// Team of the published app (App Store Connect record app.kadbix); Local.xcconfig, included last, wins.
+DEVELOPMENT_TEAM = 6CG7VUW5Q9
 
 #include? "Local.xcconfig"

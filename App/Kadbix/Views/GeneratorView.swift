@@ -17,7 +17,10 @@ struct GeneratorView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copied = false
+    /// The form's visible height, measured from outside its rows (#229): the value area's cap at accessibility sizes.
+    @State private var visibleHeight: CGFloat?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +39,8 @@ struct GeneratorView: View {
                 case .passphrase: passphraseOptions
                 }
             }
+            // Measured on the form itself, not in a row: a row's container is not the screen (#229).
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { visibleHeight = $0 }
             .navigationTitle("Generator")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -50,17 +55,10 @@ struct GeneratorView: View {
 
     private var valueSection: some View {
         Section {
-            // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
-            Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))
-                .privacySensitive()
-                .font(.system(.title3, design: .monospaced))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .speechSpellsOutCharacters(model.mode == .random)
-                .accessibilityLabel(Text("Generated password"))
-                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase)))
+            valueArea
             StrengthMeter(generated: model.generated)
-            // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132). Primary text
-            // colour: the yellow tint is never text on a light background (brand.colors).
+            // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132), each in
+            // the primary text colour: the yellow tint is never text on a light background (brand.colors, #228).
             // Side by side when they fit; stacked and centred at the largest text sizes, a label wrapping rather than
             // being cut (review of #138).
             ViewThatFits(in: .horizontal) {
@@ -74,41 +72,136 @@ struct GeneratorView: View {
                     copyButton.frame(maxWidth: .infinity)
                 }
             }
-            .foregroundStyle(.primary)
             if copied {
-                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText).")
+                Text("Only on this device. Cleared from the clipboard in \(SecurePasteboard.lifetimeText()).")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
     }
 
+    /// The value's font, shared with its template and with the hosted layout test (#219).
+    static let valueFont = Font.system(.title3, design: .monospaced)
+
+    /// The value at the top of the room its mode's longest output takes (#219, owner decision « Max par mode »), so
+    /// that no length, word count or Regenerate moves what lies below (generator.value_height, option B, #229). At
+    /// standard text sizes, always that room, whole: no cap and no inner scroll view. At accessibility sizes, that room
+    /// capped at half the form's visible height, the value scrolling inside when it is longer.
+    @ViewBuilder private var valueArea: some View {
+        if let cap = Self.valueCap(visibleHeight: visibleHeight, size: dynamicTypeSize) {
+            Self.cappedRoom(model.reservedValue, cap: cap) { visibleValue }
+        } else {
+            Self.reserving(model.reservedValue) { visibleValue }
+        }
+    }
+
+    /// The value area's cap: half the visible height at accessibility sizes, none at standard sizes nor before the
+    /// form is measured (generator.value_height, option B, #229).
+    nonisolated static func valueCap(visibleHeight: CGFloat?, size: DynamicTypeSize) -> CGFloat? {
+        guard size.isAccessibilitySize, let visibleHeight, visibleHeight > 0 else { return nil }
+        return visibleHeight / 2
+    }
+
+    /// `value` in the room `template` takes capped at `cap` (`CappedRoom`): one height whatever the value, from the
+    /// template and the cap only. The value as is when it fits, a scroll view only when it is taller, so that a short
+    /// value takes none of the form's drags. Static so that `GeneratorValueLayoutTests` measures this very layout.
+    static func cappedRoom<Value: View>(_ template: String, cap: CGFloat, @ViewBuilder value: () -> Value) -> some View {
+        let drawn = value()
+        return CappedRoom(cap: cap) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: template)
+                .hidden()
+                .accessibilityHidden(true)
+            ViewThatFits(in: .vertical) {
+                drawn
+                ScrollView { drawn }
+                    .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+        .font(valueFont)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
+    /// The value as drawn: in the value's font, at its natural height (never truncated), full width.
+    static func valueText<Content: View>(_ content: Content) -> some View {
+        content
+            .font(valueFont)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var visibleValue: some View {
+        // Hidden as soon as the app is not active: the app switcher's snapshot never shows it (AGENTS.md §3.8).
+        // Drawn with word joiners (`display`), read and copied without them (`value`).
+        Self.valueText(
+            Text(verbatim: Self.shown(model.generated.display, phase: scenePhase))
+                .privacySensitive()
+                .speechSpellsOutCharacters(model.mode == .random)
+                .accessibilityLabel(Text("Generated password"))
+                .accessibilityValue(Text(verbatim: Self.shown(model.generated.value, phase: scenePhase))))
+    }
+
+    /// `value` at the top of the room `template` takes, both in the value's font: the area is as tall as the taller of
+    /// the two, the template (#219), at its natural height (#229). Static so that `GeneratorValueLayoutTests` measures
+    /// this very layout.
+    static func reserving<Value: View>(_ template: String, @ViewBuilder value: () -> Value) -> some View {
+        ZStack(alignment: .topLeading) {
+            // The template: laid out like the value, never seen nor read.
+            Text(verbatim: template)
+                .hidden()
+                .accessibilityHidden(true)
+            value()
+        }
+        .font(valueFont)
+        // The template's natural height, whatever the row proposes: never squeezed to a shorter value's (#229).
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+
     @ViewBuilder private var randomOptions: some View {
         Section {
-            LabeledContent("Length") {
-                Stepper(value: $model.random.length, in: RandomPasswordOptions.lengthRange) {
-                    Text(model.random.length, format: .number).monospacedDigit()
+            // The length and the level it gives, « 20 caractères · Très fort » (#220, owner decision « Niveau courant
+            // seul »): the level stays in view while the slider moves, even when the meter has scrolled away. The
+            // Stepper's own label, so that it wraps at large text sizes rather than squeezing the buttons.
+            // Every level's text at 128 characters, hidden behind it: the row keeps the height of the longest one, so
+            // crossing a level while dragging never moves the slider under the finger (review round 1).
+            Stepper(value: $model.random.length, in: RandomPasswordOptions.lengthRange) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(model.lengthSummaryTemplates, id: \.self) { template in
+                        Text(verbatim: template).hidden().accessibilityHidden(true)
+                    }
+                    Text(verbatim: model.lengthSummary(model.random.length))
                 }
-                .fixedSize()
+                .monospacedDigit()
             }
-            Slider(
-                value: Binding(get: { Double(model.random.length) }, set: { model.random.length = Int($0.rounded()) }),
-                in: Double(RandomPasswordOptions.lengthRange.lowerBound)...Double(RandomPasswordOptions.lengthRange.upperBound), step: 1
-            ) { Text("Length") }
+            .accessibilityLabel(Text("Length"))
+            .accessibilityValue(Text(verbatim: model.lengthSummary(model.random.length, spoken: true)))
+            LengthSlider(
+                length: $model.random.length, range: RandomPasswordOptions.lengthRange
+            ) { model.lengthSummary($0, spoken: true) }
+        } footer: {
+            if let length = model.veryStrongLength?.formatted() {
+                Text("Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from \(length) characters; beyond, the gain is marginal.")
+            }
         }
         Section {
             groupToggle("Upper Case (A–Z)", \.uppercase)
             groupToggle("Lower Case (a–z)", \.lowercase)
             groupToggle("Digits (0–9)", \.digits)
             groupToggle("Symbols (!@#…)", \.symbols)
-            Toggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
+            optionToggle("Exclude Look-Alikes (0 O o 1 l I |)", isOn: $model.random.excludeLookAlikes)
         } footer: {
             Text("At least one character of each chosen group. One group always stays on.")
         }
     }
 
     private func groupToggle(_ title: LocalizedStringKey, _ group: WritableKeyPath<RandomPasswordOptions, Bool>) -> some View {
-        Toggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
+        optionToggle(title, isOn: Binding(get: { model.random[keyPath: group] }, set: { model.setGroup(group, $0) }))
             .disabled(model.isOnlyGroup(group))
+    }
+
+    /// Every switch of the screen: the controls' tint, not the switches' default green, a strength colour (#221).
+    private func optionToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn).kadbixControlTint()
     }
 
     @ViewBuilder private var passphraseOptions: some View {
@@ -126,8 +219,8 @@ struct GeneratorView: View {
                 Text("Underscore (_)").tag("_")
                 Text("None").tag("")
             }
-            Toggle("Capitalize Words", isOn: $model.passphrase.capitalize)
-            Toggle("Add a Digit", isOn: $model.passphrase.includeDigit)
+            optionToggle("Capitalize Words", isOn: $model.passphrase.capitalize)
+            optionToggle("Add a Digit", isOn: $model.passphrase.includeDigit)
         } footer: {
             Text("Words from the EFF large word list (eff.org, CC BY 4.0).")
         }
@@ -137,6 +230,7 @@ struct GeneratorView: View {
         Button("Regenerate", systemImage: KadbixSymbol.regenerate.name, action: model.regenerate)
             // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
             .buttonStyle(.bordered)
+            .foregroundStyle(.primary)
             .labelStyle(.titleAndIcon)
     }
 
@@ -146,6 +240,7 @@ struct GeneratorView: View {
         }
         // Bordered, not glass: glass is the one primary action's (docs/DESIGN.md rules, review of #138).
         .buttonStyle(.bordered)
+        .foregroundStyle(.primary)
         .labelStyle(.titleAndIcon)
     }
 
@@ -196,8 +291,9 @@ struct StrengthMeter: View {
 }
 
 extension PasswordStrength {
-    /// What the user is told (thresholds in KDBXKit: under 40, 60, 80 bits).
-    var label: LocalizedStringKey {
+    /// What the user is told (thresholds in KDBXKit, from ANSSI: under 65, 85, 100 bits): under the meter's bar and
+    /// next to the length (#220). A resource, so that it is also read as a `String` (the slider's VoiceOver value).
+    var label: LocalizedStringResource {
         switch self {
         case .weak: "Weak"
         case .fair: "Fair"
@@ -212,6 +308,25 @@ extension PasswordStrength {
         case .fair: .orange
         case .strong: .green
         case .veryStrong: .green
+        }
+    }
+}
+
+/// The value area at accessibility sizes (#229): as tall as its first subview, the template, at its natural height
+/// for the proposed width, capped at `cap`; every subview placed in that room. Its height never depends on the value.
+struct CappedRoom: Layout {
+    let cap: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let template = subviews.first else { return .zero }
+        let width = proposal.width ?? template.sizeThatFits(.unspecified).width
+        let natural = template.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        return CGSize(width: width, height: min(natural, cap))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for subview in subviews {
+            subview.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
         }
     }
 }

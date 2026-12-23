@@ -46,6 +46,25 @@ final class VaultSession {
     private var generation = 0
     /// When the open vault locks by itself (LOT-023).
     private let autoLock = AutoLock()
+    /// The last open of `unlock` handled by `unlockChanged`: an edit changes the phase too, and is not a new open.
+    private var handledOpens = 0
+
+    /// An editor shown as a sheet over the vault (LOT-040): a new entry, or a group. An entry's edit happens in its
+    /// detail screen instead (the Edit button, docs/DECISIONS.md `entry.edit_entry_point`).
+    enum Editor: Identifiable {
+        case newEntry(EntryEditorModel)
+        case group(GroupEditorModel)
+
+        var id: ObjectIdentifier {
+            switch self {
+            case .newEntry(let model): ObjectIdentifier(model)
+            case .group(let model): ObjectIdentifier(model)
+            }
+        }
+    }
+
+    /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
+    var editor: Editor?
 
     init(vaults: VaultsModel, unlock: UnlockModel) {
         self.vaults = vaults
@@ -54,7 +73,26 @@ final class VaultSession {
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
     func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
+        // The delay is chosen when the app leaves, from the vault open then (#32): only the first background counts.
+        if phase == .background, autoLock.leftAt == nil {
+            autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
+        }
         if autoLock.handle(phase, at: now) { lockOpenVault() }
+        // The open vault's file is presented only outside the background (LOT-041 part 2).
+        switch phase {
+        case .background: unlock.enteredBackground()
+        case .active: unlock.becameActive()
+        default: break
+        }
+    }
+
+    /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
+    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
+    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
+    /// the shorter delay, never a longer one.
+    private var canReopenWithBiometrics: Bool {
+        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
+        return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
     }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
@@ -167,10 +205,39 @@ final class VaultSession {
         }
     }
 
+    // MARK: Editors (LOT-040 part 2)
+
+    /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
+    func newEntry(in group: UUID) {
+        guard let draft = unlock.newEntryDraft(in: group) else { return }
+        editor = .newEntry(EntryEditorModel(draft: draft, unlock: unlock))
+    }
+
+    /// "Edit Group".
+    func editGroup(_ id: UUID) {
+        guard let group = unlock.group(id) else { return }
+        editor = .group(GroupEditorModel(group: group, unlock: unlock))
+    }
+
+    /// Whether the entry's screen offers Edit: the vault is open, the entry's UUID names one entry, and no group above
+    /// it has a repeated UUID (`UnlockModel.isEditable`). Otherwise Edit could change another row (review of #211).
+    func canEditEntry(_ id: UUID) -> Bool {
+        unlock.isEditable(id)
+    }
+
+    /// The editor of an entry, for its detail screen's Edit button; nil when locked or not found.
+    func entryEditor(_ id: UUID) -> EntryEditorModel? {
+        unlock.entryDraft(id).map { EntryEditorModel(draft: $0, unlock: unlock) }
+    }
+
     /// The detail of an entry of the open vault; nil when locked or not found.
+    /// Read from the database, after `revision`: an edit that keeps the title leaves the outline equal, and the
+    /// detail must still show (and copy) the edited values. Read over the whole tree (`firstEntry`), as the outline
+    /// lists it: also an entry below a group whose UUID repeats (review of #211).
     func entryDetail(_ id: UUID) -> EntryDetail? {
-        guard case .opened(let outline) = unlock.phase, let row = outline.entry(id) else { return nil }
-        return EntryDetail(row.entry)
+        _ = unlock.revision
+        guard case .opened = unlock.phase, let entry = unlock.database?.firstEntry(id) else { return nil }
+        return EntryDetail(entry)
     }
 
     private var isOpened: Bool {
@@ -180,6 +247,7 @@ final class VaultSession {
 
     /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
     private func popEntries() {
+        editor = nil
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 
@@ -189,7 +257,8 @@ final class VaultSession {
         if !isOpened { popEntries() }
         // A Face ID unlock that failed (the password changed elsewhere): the next typed password must be stored.
         if case .failed = unlock.phase { unlockedWithBiometrics = false }
-        guard case .opened = unlock.phase, let url = unlock.fileURL else { return }
+        guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
+        handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
@@ -286,6 +355,7 @@ final class VaultSession {
         // An unanswered offer stores nothing (the password is dropped); it is asked again next time.
         biometricOffer = nil
         offeredPassword = nil
+        editor = nil
         unlock.lock()
         row = nil
     }

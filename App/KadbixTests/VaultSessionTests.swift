@@ -9,8 +9,8 @@ import Testing
 @Suite("Vault session (navigation)", .timeLimit(.minutes(1)))
 struct VaultSessionTests {
     static func session(_ sandbox: VaultsModelTests.Sandbox) throws -> VaultSession {
-        let outline = try UnlockModelTests.outline()
-        return VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        let database = try UnlockModelTests.database()
+        return VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
     }
 
     /// Unlocks what the session chose and waits for the open to finish, as the unlock screen would.
@@ -85,7 +85,7 @@ struct VaultSessionTests {
     @Test("A slow vault does not replace a vault opened after it; a resolution timeout stays on its row")
     func supersededOpenIsDropped() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let slowFile = try sandbox.file("Slow.kdbx")
         let fastFile = try sandbox.file("Fast.kdbx")
         let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
@@ -99,7 +99,7 @@ struct VaultSessionTests {
             }
             return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
         })
-        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(outline) })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         try vaults.recordOpened(slowFile)
         try vaults.recordOpened(fastFile)
         let slow = try #require(vaults.library.records.first { $0.name == "Slow.kdbx" })
@@ -113,7 +113,7 @@ struct VaultSessionTests {
         #expect(session.row == fast.id)
 
         let stuck = VaultsModel(store: VaultLibraryStore(folder: sandbox.folder.appending(path: "stuck")), resolver: { _ in .timedOut })
-        let stuckSession = VaultSession(vaults: stuck, unlock: UnlockModel { _, _ in .success(outline) })
+        let stuckSession = VaultSession(vaults: stuck, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         try stuck.recordOpened(sandbox.file("Stuck.kdbx"))
         let record = try #require(stuck.library.records.first)
         await stuckSession.open(record)

@@ -15,7 +15,9 @@ public enum Argon2Error: Error, Equatable, Sendable {
     case memoryNotMultipleOfKiB(UInt64)
     /// `P` is outside 1...0x00FFFFFF (docs/specs/README.md §1.2, RFC 9106 §3.1).
     case parallelismOutOfRange(UInt32)
-    /// Fewer than 8 KiB per lane: RFC 9106 §3.1 requires m ≥ 8p (KDBX-NOTES G16).
+    /// Fewer than 8 KiB per lane (RFC 9106 §3.1 requires m ≥ 8p) for a type other than Argon2d: `Argon2Parameters`
+    /// refuses Argon2id, the core (`Argon2.hash`) refuses Argon2i and Argon2id. Argon2d is read as KeePass computes it;
+    /// the others wait for KeePass Argon2id tags confirming the same rule (KDBX-NOTES G16, #210).
     case memoryBelowLaneMinimum(memoryKiB: UInt64, parallelism: UInt32)
     /// The memory matrix would exceed the ceiling the caller can afford (lesson K1: AutoFill memory limit).
     case memoryAboveCeiling(requiredBytes: UInt64, ceilingBytes: UInt64)
@@ -46,7 +48,8 @@ enum Argon2Type: UInt32, Sendable {
 
 /// Validated Argon2 parameters of a KDBX 4 file, ready to derive a key.
 ///
-/// Validation follows the ranges of docs/specs/README.md §1.2 (kdbx.html) and RFC 9106 §3.1, then checks the memory
+/// Validation follows the ranges of docs/specs/README.md §1.2 (kdbx.html) and RFC 9106 §3.1, except the lane minimum
+/// m ≥ 8p for Argon2d, which KDBX does not impose and KeePass does not enforce (KDBX-NOTES G16), then checks the memory
 /// the matrix needs against `memoryCeilingBytes`, so a constrained caller (AutoFill, lesson K1) refuses a file before
 /// anything is allocated. The default ceiling is the largest `M` the KDBX specification allows: by default no value
 /// KeePass may write is refused (lesson K9). That default lets a file make `deriveKey` allocate up to 2 GiB: every
@@ -66,7 +69,8 @@ public struct Argon2Parameters: Sendable, Equatable {
     /// Lanes p (`P`).
     public let parallelism: UInt32
 
-    /// Bytes of the memory matrix: m' blocks of 1 KiB, m' = 4p·floor(m / 4p) (RFC 9106 §3.2 step 2).
+    /// Bytes of the memory matrix: max(m', 8p) blocks of 1 KiB, m' = 4p·floor(m / 4p) (RFC 9106 §3.2 step 2;
+    /// 8p below the lane minimum, KDBX-NOTES G16).
     public var requiredMemoryBytes: UInt64 {
         Argon2.blockCount(memoryKiB: memoryKiB, parallelism: parallelism) * UInt64(Argon2.blockBytes)
     }
@@ -83,7 +87,8 @@ public struct Argon2Parameters: Sendable, Equatable {
         guard memoryBytes.isMultiple(of: 1024) else { throw .memoryNotMultipleOfKiB(memoryBytes) }
         guard (1...0x00FF_FFFF).contains(parallelism) else { throw .parallelismOutOfRange(parallelism) }
         let memoryKiB = memoryBytes / 1024
-        guard memoryKiB >= 8 * UInt64(parallelism) else {
+        // KDBX-NOTES G16: only Argon2d below 8p has KeePass evidence.
+        guard variant == .argon2d || memoryKiB >= 8 * UInt64(parallelism) else {
             throw .memoryBelowLaneMinimum(memoryKiB: memoryKiB, parallelism: parallelism)
         }
         self.variant = variant
@@ -110,7 +115,7 @@ public struct Argon2Parameters: Sendable, Equatable {
     }
 }
 
-/// Argon2 (RFC 9106), versions 0x13 and 0x10.
+/// Argon2 (RFC 9106), versions 0x13 and 0x10; Argon2d extended to m < 8p as KeePass 2.62 computes it (KDBX-NOTES G16).
 ///
 /// The memory matrix is one contiguous buffer of 64-bit words (block j of lane i at word (i·q + j)·128), filled
 /// slice by slice with the lanes of a slice in parallel (RFC 9106 §3.4: segments of one slice do not reference each
@@ -122,10 +127,13 @@ enum Argon2 {
     /// Number of slices SL (RFC 9106 §3.4).
     static let syncPoints = 4
 
-    /// m' = 4p·floor(m / 4p) (RFC 9106 §3.2 step 2).
+    /// Blocks in the matrix: m' = 4p·floor(m / 4p) (RFC 9106 §3.2 step 2), but at least 8p (two blocks per segment).
+    /// RFC 9106 §3.1 requires m ≥ 8p, so the floor changes nothing for RFC inputs; KDBX allows m < 8p (8 KiB with any
+    /// p), and for those KeePass 2.62 runs a matrix of 8p blocks while H_0 keeps the stated m (KDBX-NOTES G16, black
+    /// box, the "argon2" records of Tests/KDBXKitTests/Fixtures/vectors/keepass-2.62.json).
     static func blockCount(memoryKiB: UInt32, parallelism: UInt32) -> UInt64 {
         let quantum = 4 * UInt64(parallelism)
-        return UInt64(memoryKiB) / quantum * quantum
+        return max(UInt64(memoryKiB) / quantum * quantum, 2 * quantum)
     }
 
     /// The Argon2 tag (RFC 9106 §3.2) of `password` with salt, optional secret K and associated data X.
@@ -140,12 +148,15 @@ enum Argon2 {
         guard salt.count <= maxLength else { throw .saltLengthOutOfRange(salt.count) }
         guard iterations >= 1 else { throw .iterationsOutOfRange(UInt64(iterations)) }
         guard (1...0x00FF_FFFF).contains(parallelism) else { throw .parallelismOutOfRange(parallelism) }
-        guard UInt64(memoryKiB) >= 8 * UInt64(parallelism) else {
+        // 8 KiB: the KDBX minimum (docs/specs/README.md §1.2) and RFC 9106's for p = 1; below 8p, see `blockCount`.
+        guard memoryKiB >= 8 else { throw .memoryOutOfRange(UInt64(memoryKiB) * 1024) }
+        // Argon2i/Argon2id address blocks carry m' (RFC 9106 §3.4.1.2): no KeePass evidence below 8p (G16).
+        guard type == .argon2d || UInt64(memoryKiB) >= 8 * UInt64(parallelism) else {
             throw .memoryBelowLaneMinimum(memoryKiB: UInt64(memoryKiB), parallelism: parallelism)
         }
         guard (4...maxLength).contains(tagLength) else { throw .tagLengthOutOfRange(tagLength) }
 
-        // Step 1: H_0 (RFC 9106 §3.2, Figure 1).
+        // Step 1: H_0 (RFC 9106 §3.2, Figure 1), with the stated m even below 8p (KDBX-NOTES G16).
         var initial = [UInt8]()
         for value in [parallelism, UInt32(tagLength), memoryKiB, iterations, version.rawValue, type.rawValue] {
             initial.appendLittleEndian(value)
@@ -158,7 +169,7 @@ enum Argon2 {
         PlatformCrypto.zeroize(&initial)
         defer { PlatformCrypto.zeroize(&seed) }
 
-        var matrix = Matrix(
+        let matrix = Matrix(
             blockCount: Int(blockCount(memoryKiB: memoryKiB, parallelism: parallelism)),
             lanes: Int(parallelism), passes: Int(iterations), version: version, type: type)
         defer { matrix.wipeAndRelease() }

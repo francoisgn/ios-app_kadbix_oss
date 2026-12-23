@@ -10,10 +10,38 @@ import Testing
 @MainActor
 @Suite("Entry detail", .timeLimit(.minutes(1)))
 struct EntryDetailTests {
-    static func outline() throws -> DatabaseOutline {
-        try DatabaseOpener.open(
+    @Test("Modified and created read as footer text of the last section, not as field rows (owner feedback F23, #165)")
+    func datesInFooter() throws {
+        let view = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Kadbix/Views/EntryDetailView.swift")
+        let text = try String(contentsOf: view, encoding: .utf8)
+        // Each date is written once, in the footer helper; every section's footer may call it, no row does.
+        #expect(text.matches(of: try Regex(#"Text\("(Modified|Created) "#)).count == 2, "each date written once")
+        let helper = #"func datesFooter\([^)]*\)[^{]*\{(?:\n[^\n]*){1,6}?Text\("Modified [^\n]*(?:\n[^\n]*){1,4}?Text\("Created "#
+        #expect(text.matches(of: try Regex(helper)).count == 1)
+        #expect(text.matches(of: try Regex(#"footer: \{(?:\n[^\n]*){1,4}?datesFooter\(detail\)"#)).count == 3)
+    }
+
+    @Test("The dates go under the last section shown")
+    func lastSection() throws {
+        let entry = Entry(uuid: UUID(), tags: "a", fields: [EntryField(key: "Title", value: .plain("T"))])
+        #expect(EntryDetailView.lastSection(EntryDetail(entry)) == .tags)
+        let full = Entry(uuid: UUID(), fields: ["Title", "UserName", "Password", "URL", "Notes"].map {
+            EntryField(key: $0, value: .plain("x"))
+        })
+        #expect(EntryDetailView.lastSection(EntryDetail(full)) == .fields)
+        let some = Entry(uuid: UUID(), fields: [EntryField(key: "UserName", value: .plain("x"))])
+        #expect(EntryDetailView.lastSection(EntryDetail(some)) == .empty)
+    }
+
+    static func database() throws -> Database {
+        try DatabaseOpener.openDatabase(
             DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),
             options: DatabaseOpener.options())
+    }
+
+    static func outline() throws -> DatabaseOutline {
+        DatabaseOutline(database: try database())
     }
 
     static func sampleLogin() throws -> EntryDetail {
@@ -90,8 +118,10 @@ struct EntryDetailTests {
     @Test("Locking from the vault screen's toolbar (the unlock model directly) pops the entry screen too")
     func toolbarLockPops() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
-        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
+        let session = VaultSession(
+            vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first)
@@ -157,10 +187,11 @@ struct EntryDetailTests {
     @Test("Opening an entry pushes it; locking the vault pops it (no entry stays on screen after a lock)")
     func navigationAndLock() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
         let session = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store),
-            unlock: UnlockModel { _, _ in .success(outline) })
+            unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first { $0.title == "Sample login" })

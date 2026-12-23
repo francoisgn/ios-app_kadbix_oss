@@ -18,18 +18,26 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
 1. **Issue first** (search duplicates): the intent, error cases, definition of done. A small fix may skip it with
    `Direct-PR: <reason>` in the PR.
 2. **Claim**: comment `/claim <your-id>` and a 3–5 bullet plan. First claim wins; do not take over a claimed issue.
-3. **Branch** from `master` (`lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…`); without write access, from your fork.
+3. **Branch** from `develop`, the default branch (`lot/…`, `fix/…`, `feat/…`, `chore/…`, `docs/…`); without write
+   access, from your fork. PRs go to `develop`; `beta` and `master` only take the owner's releases
+   ([docs/RELEASE.md](docs/RELEASE.md)).
 4. **TDD**: the test first, seen failing, then the code. Locally:
    ```bash
    swift test --package-path Packages/KDBXKit      # engine, Linux or Mac
    swiftlint lint --strict                          # style
    scripts/local-check.sh                           # what CI runs on Linux
    ```
+   Commit hooks: `pre-commit install` once per clone (needs [pre-commit](https://pre-commit.com)); each commit then
+   checks YAML/JSON, merge markers, large files, private keys, ShellCheck, Ruff, gitleaks and SwiftLint at CI's
+   versions, and runs the tests of the CI scripts (`scripts/tests/`) (`.pre-commit-config.yaml`).
+   `pre-commit run --all-files` runs them on everything; CI replays them.
+   The SwiftLint hook builds SwiftLint from source on its first run: it needs a Swift toolchain and takes minutes.
+   Without a toolchain, skip that hook only (`SKIP=swiftlint git commit …`); CI still runs SwiftLint.
 5. **Draft PR** from the first push (template), `Closes #N`, `Claim:`, tests, `Docs:` line. Commits signed off
    (`git commit -s`, [DCO](https://developercertificate.org/)).
 6. **Review by another model or a human**, posted on the PR; then **Ready for review**: the macOS CI and
    CodeRabbit run. Fix or answer every finding, then resolve the conversation.
-7. **Merge**: squash, when the checks are green and every conversation is resolved. PRs from outside the
+7. **Merge** into `develop`: squash, when the checks are green and every conversation is resolved. PRs from outside the
    maintainers are labelled `third-party` and merged by the owner.
 
 ## Rules that matter most here

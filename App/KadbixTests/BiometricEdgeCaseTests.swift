@@ -51,8 +51,8 @@ struct BiometricEdgeCaseTests {
         try gated.save("right", for: id)
         let late = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store, biometricStore: gated),
-            unlock: UnlockModel { [outline = try UnlockModelTests.outline()] _, credentials in
-                credentials.password == "right" ? .success(outline) : .failure(.wrongPassword)
+            unlock: UnlockModel { [database = try UnlockModelTests.database()] _, credentials in
+                credentials.password == "right" ? .success(.inMemory(database)) : .failure(.wrongPassword)
             })
         await late.open(try #require(late.vaults.library.records.first))
         let pending = late.biometricRead
@@ -135,7 +135,7 @@ struct BiometricEdgeCaseTests {
         let sandbox = try VaultsModelTests.Sandbox()
         let store = BiometricUnlockTests.FakeStore()
         let gate = KeyFileLookupTests.Gate()
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let keys = KeyFileUnlockTests.KeyProbe()
         let gatedBookmark = BiometricUnlockTests.Box()
         // Only the key file's resolution waits for the gate; the vault's own bookmark resolves at once.
@@ -145,7 +145,7 @@ struct BiometricEdgeCaseTests {
         }, biometricStore: store)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             keys.record(credentials.keyFile)
-            return credentials.password == "right" && credentials.keyFile != nil ? .success(outline) : .failure(.wrongPassword)
+            return credentials.password == "right" && credentials.keyFile != nil ? .success(.inMemory(database)) : .failure(.wrongPassword)
         })
         session.picked(try sandbox.file("A.kdbx"))
         session.chooseKeyFile()

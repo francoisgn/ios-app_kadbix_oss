@@ -168,10 +168,17 @@ struct Argon2Tests {
         }
     }
 
-    @Test("Refuses less than 8 KiB per lane (RFC 9106 §3.1; the argon2 CLI refuses it too, KDBX-NOTES G16)")
-    func refusesMemoryBelowLanes() {
-        #expect(throws: Argon2Error.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 2)) {
-            try Self.parameters(memoryBytes: 8192, parallelism: 2)
+    @Test("Version 0x11, which KeePass reads but no known writer emits, stays refused (KDBX-NOTES G16)")
+    func refusesVersion0x11() {
+        #expect(throws: Argon2Error.unsupportedVersion(0x11)) { try Self.parameters(version: 0x11) }
+    }
+
+    @Test("The core refuses fewer than 8 KiB, the KDBX minimum and RFC 9106's for p = 1")
+    func coreRefusesTinyMemory() {
+        #expect(throws: Argon2Error.memoryOutOfRange(7 * 1024)) {
+            try Argon2.hash(
+                password: [], salt: [UInt8](repeating: 0, count: 8), secret: [], associatedData: [], iterations: 1,
+                memoryKiB: 7, parallelism: 1, tagLength: 32, version: .v13, type: .argon2d)
         }
     }
 

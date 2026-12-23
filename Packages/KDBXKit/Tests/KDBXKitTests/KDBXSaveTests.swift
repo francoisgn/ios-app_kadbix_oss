@@ -171,14 +171,24 @@ struct KDBXSaveTests {
 
     @Test("ADR 0004: read-back refuses a header the keys do not match, a bad hash, a damaged block, another payload, junk")
     func verification() throws {
-        let plaintext = try KDBXFile.decryptPayload(from: KDBXDatabase.save(Self.database(), key: Self.key()), key: Self.key()).bytes
+        let saved = try KDBXDatabase.save(Self.database(), key: Self.key())
+        let plaintext = try KDBXFile.decryptPayload(from: saved, key: Self.key()).bytes
+        let census = DatabaseCensus(try KDBXDatabase.open(saved, key: Self.key()))
         let assembled = try Self.assembled(plaintext)
         let (file, layout, keys) = (assembled.file, assembled.layout, assembled.keys)
         func verify(_ file: [UInt8], _ layout: KDBXDatabase.FileLayout, plaintext: [UInt8] = plaintext) throws {
-            try KDBXDatabase.verify(file, layout: layout, keys: keys, plaintext: plaintext, options: .init())
+            try KDBXDatabase.verify(
+                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: census), options: .init())
         }
         try verify(file, layout)
         #expect(throws: KDBXSaveError.verification(.payloadCorrupted)) { try verify(file, layout, plaintext: plaintext + [0]) }
+        // ADR 0004 "verify the new bytes": a file that decrypts and parses but does not hold the model (here another
+        // database's census: same shape, other UUIDs) is refused.
+        let other = DatabaseCensus(try Self.database())
+        #expect(throws: KDBXSaveError.structureMismatch) {
+            try KDBXDatabase.verify(
+                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: other), options: .init())
+        }
         let otherSeed = KDBXDatabase.FileLayout(
             version: layout.version, settings: layout.settings, fileSeed: [UInt8](repeating: 9, count: 32), iv: layout.iv)
         #expect(throws: KDBXSaveError.verification(.headerCorrupted)) { try verify(file, otherSeed) }
@@ -216,13 +226,18 @@ struct KDBXSaveTests {
 
     /// Runs `body` on a thread with a 512 KiB stack and waits for it.
     static func onSmallStack<T: Sendable>(_ body: @escaping @Sendable () throws -> T) throws -> T {
+        try onStack(bytes: 512 * 1_024, body)
+    }
+
+    /// Runs `body` on a thread with a stack of `bytes` and waits for it.
+    static func onStack<T: Sendable>(bytes: Int, _ body: @escaping @Sendable () throws -> T) throws -> T {
         let box = SmallStackBox<T>()
         let done = DispatchSemaphore(value: 0)
         let thread = Thread {
             box.result = Result { try body() }
             done.signal()
         }
-        thread.stackSize = 512 * 1_024
+        thread.stackSize = bytes
         thread.start()
         done.wait()
         return try #require(box.result).get()
@@ -281,7 +296,7 @@ struct KDBXSaveFixtureTests {
         let data = try KDBXDatabase.save(original, key: key)
         let reopened = try KDBXDatabase.open(data, key: key)
         var expected = original
-        expected.deduplicatePool()
+        expected.compactPool()
         #expect(ModelDump.text(reopened) == ModelDump.text(expected))
         #expect(reopened.binaries.map(\.content) == expected.binaries.map(\.content))
         #expect(reopened.binaries.map(\.flags) == expected.binaries.map(\.flags))

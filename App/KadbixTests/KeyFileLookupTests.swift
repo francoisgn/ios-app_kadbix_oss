@@ -47,7 +47,7 @@ struct KeyFileLookupTests {
         _ sandbox: VaultsModelTests.Sandbox, gate: Gate, opens: Bool = true,
         answer: VaultProbe.Resolution? = nil, openGate: Gate? = nil
     ) async throws -> Gated {
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
             await gate.wait()
             if let answer { return answer }
@@ -55,7 +55,7 @@ struct KeyFileLookupTests {
         })
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             if credentials.keyFile == nil { await openGate?.wait() }
-            return opens || credentials.keyFile != nil ? .success(outline) : .failure(.wrongPassword)
+            return opens || credentials.keyFile != nil ? .success(.inMemory(database)) : .failure(.wrongPassword)
         })
         let vault = try sandbox.file("A.kdbx")
         let key = try sandbox.file("a.key", bytes: 32)
@@ -170,9 +170,9 @@ struct KeyFileLookupTests {
         let sandbox = try VaultsModelTests.Sandbox()
         // The key file's bookmark answers "not found" at once: no real resolution, whose time a loaded CI runner can
         // push past VaultProbe.timeout (#122).
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let vaults = VaultsModel(store: sandbox.store, resolver: { _ in .notFound })
-        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(outline) })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         session.chooseKeyFile()
         let key = try sandbox.file("a.key", bytes: 32)
