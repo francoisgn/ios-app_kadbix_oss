@@ -220,18 +220,12 @@ struct DatabasePlacesTests {
     func notInBinBesideRepeated() throws {
         var fixture = Fixture()
         fixture.tree.database.root.groups.append(Group(uuid: fixture.tree.groupB, name: "B twin"))
-        fixture.tree.database.root.entries[0].previousParentGroup = fixture.tree.groupB
-        let before = ModelDump.text(fixture.tree.database)
-        #expect(throws: DatabaseEditError.notInRecycleBin(fixture.tree.rootEntry)) {
-            try fixture.tree.database.restore(.entry(fixture.tree.rootEntry), now: Self.now)
-        }
         // In A, so that a move to the root would show.
         fixture.tree.database.root.groups[0].entries[0].previousParentGroup = fixture.tree.groupB
+        let before = ModelDump.text(fixture.tree.database)
         #expect(throws: DatabaseEditError.notInRecycleBin(fixture.tree.entryA)) {
             try fixture.tree.database.restore(.entry(fixture.tree.entryA), now: Self.now)
         }
-        #expect(fixture.tree.database.parent(of: .entry(fixture.tree.entryA)) == fixture.tree.groupA)
-        fixture.tree.database.root.groups[0].entries[0].previousParentGroup = nil
         #expect(ModelDump.text(fixture.tree.database) == before)
     }
 

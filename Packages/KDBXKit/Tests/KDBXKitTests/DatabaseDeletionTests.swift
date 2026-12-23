@@ -131,6 +131,12 @@ struct DatabaseDeletionTests {
         #expect(fixture.tree.database.parent(of: .group(fixture.tree.groupB)) == fixture.tree.groupA)
         fixture.tree.database.meta.recycleBinEnabled = false
         Self.refused(fixture.tree.database, Self.groupTarget(fixture.tree.groupA), .repeatedUUIDInside)
+        // An empty group too, not only an entry.
+        var groups = Fixture(binIsOff: true)
+        let twin = Group(name: "Twin")
+        groups.tree.database.root.groups[0].groups.append(twin)
+        groups.tree.database.root.groups.append(twin)
+        Self.refused(groups.tree.database, Self.groupTarget(groups.tree.groupA), .repeatedUUIDInside)
     }
 
     @Test("Another group has the bin's UUID: nothing goes there, since it could not come back, and it is not emptied")

@@ -91,7 +91,6 @@ extension Database {
     private func deletableParent(
         of object: DatabaseObject, index: TreeIndex, uneditable: Set<UUID>
     ) throws(DeletionRefusal) -> [Int] {
-        if object == .group(root.uuid) { throw .topGroup }
         // Before the lookup: the index skips what is below the second group with one UUID, and would call it missing.
         if uneditable.contains(object.uuid) { throw .repeatedUUID }
         switch object {
