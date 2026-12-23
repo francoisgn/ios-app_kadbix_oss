@@ -17,6 +17,9 @@ Made on 2026-12-23 on macOS 27.2 by `gate.py keepassxc <empty folder> --update`:
 | `exchange.cs.txt` | the KeePass 2.62 side: our program on KeePassLib's public API, **not run yet** (#24) |
 
 `<name>` ends with the key: `pw` password, `pwkeyx` password + XML key file, `keyx` XML key file alone, `pwraw` password +
-raw key file, `emptykeyx` empty password + XML key file.
+raw key file, `emptykeyx` empty password + XML key file, `unipw` a non-ASCII password (`RoundTripCase.KeyType`).
+
+KeePassXC writes in its application's language: the bin it makes ("Corbeille") and the date of `_LAST_MODIFIED` are in
+French here. Every file changes at each `--update` (salts, times, UUIDs of what KeePassXC adds).
 
 Tests: `RoundTripFixtureTests` (reads, writer, edits), no other app needed.

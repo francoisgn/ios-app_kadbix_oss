@@ -11,6 +11,10 @@ import Foundation
 /// - An absent element and an empty one give no record (the reader takes them as equal), except a field, an
 ///   attachment and a custom data item, whose existence counts: their value may be empty.
 /// - A field is `protected:<text>` or `plain:<text>`; an attachment is `<size>:<SHA-256>`; a time is its seconds.
+/// - `…/BinaryFlag/<name>` is the memory protection flag of an attachment, `…/order/<list>` the keys of a list in file
+///   order, repeats included.
+/// - Keys in paths are written in ASCII (`escaped`): two that differ only by Unicode normalisation stay two.
+/// - `pool/…` is each attachment content no entry refers to (KDBX-NOTES G6).
 /// - Unknown content is `…/unknown/<container>/<n>` (KDBX-NOTES G4).
 /// - `file/…` is what the outer and inner headers say; no XML export has it.
 struct RoundTripRecords {
@@ -23,9 +27,11 @@ struct RoundTripRecords {
         builder.group(database.root)
         for (index, object) in database.deletedObjects.enumerated() {
             builder.put("deleted/\(index)", hex(object.uuid) + "@" + (seconds(object.deletionTime) ?? ""))
+            builder.unknown(object.unknown, at: "deleted/\(index)")
         }
         builder.unknown(database.unknown, at: "document")
         builder.file()
+        builder.unreferencedBinaries()
         return builder.records
     }
 
@@ -64,6 +70,24 @@ struct RoundTripRecords {
         })
     }
 
+    /// `key` as a part of a path: anything but printable ASCII as `\u{…}`, as `records.py` writes it.
+    static func escaped(_ key: String) -> String {
+        key.unicodeScalars.map { (0x20...0x7E).contains($0.value) ? String($0) : "\\u{" + String($0.value, radix: 16) + "}" }.joined()
+    }
+
+    private mutating func order(_ keys: [String], of list: String, at path: String) {
+        put(path + "/order/" + list, keys.map(Self.escaped).joined(separator: " | "))
+    }
+
+    /// What an edit released is left out: a save drops it (`compactPool`).
+    private mutating func unreferencedBinaries() {
+        var used = Set<Int>()
+        Database.forEachGroup(database.root) { used.formUnion(Database.binaryRefs($0.entries)) }
+        for (index, binary) in database.binaries.enumerated() where !used.contains(index) && !database.releasedBinaries.contains(index) {
+            records["pool/" + Self.digest(binary.content)] = String(binary.flags)
+        }
+    }
+
     private mutating func file() {
         put("file/Version", database.formatVersion.description)
         guard let settings = database.saveSettings else { return }
@@ -96,6 +120,7 @@ struct RoundTripRecords {
         put("meta/ProtectPassword", meta.memoryProtection?.protectPassword)
         put("meta/ProtectURL", meta.memoryProtection?.protectURL)
         put("meta/ProtectNotes", meta.memoryProtection?.protectNotes)
+        if let protection = meta.memoryProtection { unknown(protection.unknown, at: "meta/MemoryProtection") }
         put("meta/RecycleBinEnabled", meta.recycleBinEnabled)
         put("meta/RecycleBinUUID", meta.recycleBinUUID)
         put("meta/RecycleBinChanged", meta.recycleBinChanged)
@@ -130,9 +155,12 @@ struct RoundTripRecords {
 
     private mutating func customData(_ items: [CustomDataItem], at path: String) {
         for item in items {
-            records[path + "/CustomData/" + item.key] = item.value
-            put(path + "/CustomDataTime/" + item.key, item.lastModificationTime)
+            let key = Self.escaped(item.key)
+            records[path + "/CustomData/" + key] = item.value
+            put(path + "/CustomDataTime/" + key, item.lastModificationTime)
+            unknown(item.unknown, at: path + "/CustomData/" + key)
         }
+        order(items.map(\.key), of: "CustomData", at: path)
     }
 
     private mutating func group(_ group: Group) {
@@ -170,19 +198,26 @@ struct RoundTripRecords {
         times(entry.times, at: path)
         for field in entry.fields {
             let kind = field.value.isProtected ? "protected:" : "plain:"
-            records[path + "/String/" + field.key] = kind + (field.value.text ?? "<not text>")
-            unknown(field.unknown, at: path + "/String/" + field.key)
+            let fieldPath = path + "/String/" + Self.escaped(field.key)
+            records[fieldPath] = kind + (field.value.text ?? "<not text>")
+            unknown(field.unknown, at: fieldPath)
         }
-        put(path + "/fieldCount", String(entry.fields.count))
-        for binary in entry.binaries {
-            records[path + "/Binary/" + binary.key] = database.binary(binary).map { Self.digest($0.content) } ?? "<dangling>"
+        order(entry.fields.map(\.key), of: "String", at: path)
+        for reference in entry.binaries {
+            let key = Self.escaped(reference.key)
+            let binary = database.binary(reference)
+            records[path + "/Binary/" + key] = binary.map { Self.digest($0.content) } ?? "<dangling>"
+            put(path + "/BinaryFlag/" + key, binary.map { String($0.flags) })
+            unknown(reference.unknown, at: path + "/Binary/" + key)
         }
+        order(entry.binaries.map(\.key), of: "Binary", at: path)
         if let autoType = entry.autoType {
             put(path + "/AutoTypeEnabled", autoType.enabled)
             put(path + "/DataTransferObfuscation", autoType.dataTransferObfuscation.map { String($0) })
             put(path + "/DefaultSequence", autoType.defaultSequence)
             for (index, association) in autoType.associations.enumerated() {
                 records[path + "/Association/\(index)"] = association.window + " -> " + association.keystrokeSequence
+                unknown(association.unknown, at: path + "/Association/\(index)")
             }
             unknown(autoType.unknown, at: path + "/AutoType")
         }

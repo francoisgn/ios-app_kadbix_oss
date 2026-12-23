@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import KDBXKit
 
-/// The Kadbix side of the live exchange with KeePassXC and KeePass (LOT-015): `Fixtures/roundtrip/gate.sh` calls it
+/// The Kadbix side of the live exchange with KeePassXC and KeePass (LOT-015): `Fixtures/roundtrip/gate.py` calls it
 /// between the other app's steps. Off without `KADBIX_ROUNDTRIP_DIR` (the exchange folder).
 @Suite("Round trip: live exchange", .serialized,
        .enabled(if: ProcessInfo.processInfo.environment["KADBIX_ROUNDTRIP_DIR"] != nil))
@@ -14,11 +14,15 @@ struct RoundTripExchangeTests {
 
     static func write(_ database: Database, as name: String, key: CompositeKey) throws {
         let options = KDBXSaveOptions(upgradesKDBX3: true)
-        try KDBXDatabase.save(database, key: key, options: options).write(to: folder.appendingPathComponent(name + ".kdbx"))
+        let data = try KDBXDatabase.save(database, key: key, options: options)
+        try data.write(to: folder.appendingPathComponent(name + ".kdbx"))
         // The records are the edited model's, not those of the file read back; only the version is the save's choice.
         var saved = database
         saved.formatVersion = try KDBXDatabase.outputVersion(for: database, options: options)
         try writeRecords(saved, as: name)
+        // What no export of the other app says (flags, unreferenced contents, header fields) is held here.
+        let lost = RoundTripFixtureTests.differences(RoundTripRecords.of(try KDBXDatabase.open(data, key: key)), RoundTripRecords.of(saved))
+        #expect(lost == [], "\(name)")
     }
 
     static func writeRecords(_ database: Database, as name: String) throws {
@@ -37,17 +41,17 @@ struct RoundTripExchangeTests {
     func write() throws {
         for seed in RoundTripCase.seeds {
             let database = try RoundTripCase.scenario(on: seed)
-            for keyType in RoundTripCase.KeyType.allCases {
+            for keyType in RoundTripCase.KeyType.matrix {
                 try Self.write(database, as: "k-\(seed)-\(keyType.rawValue)", key: keyType.key())
             }
         }
         for name in RoundTripCase.specialNames {
             let database = try #require(try RoundTripCase.special(only: name))
-            try Self.write(database, as: "k-\(name)-pw", key: RoundTripCase.KeyType.password.key())
+            try Self.write(database, as: "k-\(name)", key: RoundTripCase.KeyType.of(name).key())
         }
     }
 
-    /// Step 3: opens every file the other app edited (`x-…`), writes its records, edits it and saves it as `kk-…`.
+    /// Step 4: opens every file the other app edited (`x-…`), writes its records, edits it and saves it as `kk-…`.
     @Test("reread: what the other app saved, edited and saved again")
     func reread() throws {
         let names = try Self.files("x-")
@@ -57,7 +61,18 @@ struct RoundTripExchangeTests {
             var database = try KDBXDatabase.open(Data(contentsOf: Self.folder.appendingPathComponent(name + ".kdbx")), key: key)
             try Self.writeRecords(database, as: name)
             try RoundTripCase.secondEdit(&database)
-            try Self.write(database, as: "k" + name.replacingOccurrences(of: "x-", with: "k-"), key: key)
+            try Self.write(database, as: "kk" + name.dropFirst(), key: key)
+        }
+    }
+
+    /// Step 6: the records of what the other app saved of Kadbix's `kk-…` (`y-…`), history attachments included.
+    @Test("lastread: what the other app saved of Kadbix's second save")
+    func lastread() throws {
+        let names = try Self.files("y-")
+        #expect(!names.isEmpty)
+        for name in names {
+            let data = try Data(contentsOf: Self.folder.appendingPathComponent(name + ".kdbx"))
+            try Self.writeRecords(KDBXDatabase.open(data, key: RoundTripCase.KeyType.of(name).key()), as: name)
         }
     }
 }
@@ -70,7 +85,9 @@ enum RoundTripCase {
 
     enum KeyType: String, CaseIterable {
         case password = "pw", passwordAndXMLKey = "pwkeyx", xmlKey = "keyx", passwordAndRawKey = "pwraw"
-        case emptyPasswordAndXMLKey = "emptykeyx"
+        case emptyPasswordAndXMLKey = "emptykeyx", nonASCIIPassword = "unipw"
+
+        static let matrix = allCases.filter { $0 != .nonASCIIPassword }
 
         static let xmlKeyFile = "keepass-2.62/kdbx40-argon2d-aes-keyfile.keyx"
         static let rawKeyFile = "pykeepass/kdbx40-argon2d-chacha20-keyfile.key"
@@ -84,6 +101,7 @@ enum RoundTripCase {
             case .passwordAndRawKey:
                 try CompositeKey(password: CompositeKeyTests.password(), keyFile: CompositeKeyTests.keyFile(Self.rawKeyFile))
             case .emptyPasswordAndXMLKey: try CompositeKey(password: "", keyFile: xml)
+            case .nonASCIIPassword: try CompositeKey(password: "é 日本 " + CompositeKeyTests.password(), keyFile: nil)
             }
         }
 
@@ -103,17 +121,20 @@ enum RoundTripCase {
 
     /// Vaults outside the matrix: almost nothing in the file (every optional element absent, #24), content no KeePass
     /// schema knows (G4), values at the limits, an attachment of several HMAC blocks, a KDBX 3.1 file upgraded.
-    static let specialNames = ["minimal", "unknown", "probesecret", "edge", "large", "upgrade31"]
+    static let specialNames = [
+        "minimal-pw", "unknown-pw", "probesecret-pw", "edge-pw", "large-pw", "upgrade31-pw", "settings-unipw"
+    ]
 
     /// The special vault with this name; nil for a name of the matrix.
     static func special(only name: String) throws -> Database? {
         switch name {
-        case "minimal": try minimal()
-        case "unknown": try unknown()
-        case "probesecret": try unknownSecret()
-        case "edge": try edge()
-        case "large": try large()
-        case "upgrade31": try upgrade()
+        case "minimal-pw": try minimal()
+        case "unknown-pw": try unknown()
+        case "probesecret-pw": try unknownSecret()
+        case "edge-pw": try edge()
+        case "large-pw": try large()
+        case "upgrade31-pw": try upgrade()
+        case "settings-unipw": try settings()
         default: nil
         }
     }
@@ -133,13 +154,22 @@ enum RoundTripCase {
 
     static func unknown() throws -> Database {
         var database = try scenario(on: "kdbx41-aeskdf-aes")
-        func mark(_ unknown: inout UnknownXML, _ name: String) {
-            unknown.elements.append(UnknownXMLElement(container: "", position: 99, fragment: XMLFragment(
-                name: name, attributes: [XMLAttribute(name: "Kind", value: "test")], content: [.text("kept <as is>")])))
+        func future(_ name: String) -> UnknownXMLElement {
+            UnknownXMLElement(container: "", position: 99, fragment: XMLFragment(
+                name: name, attributes: [XMLAttribute(name: "Kind", value: "test")], content: [.text("kept <as is>")]))
         }
-        mark(&database.meta.unknown, "FutureMeta")
-        mark(&database.root.unknown, "FutureGroup")
-        mark(&database.root.entries[0].unknown, "FutureEntry")
+        // Everywhere the model keeps unknown content, and an attachment content nothing refers to.
+        database.meta.unknown.elements.append(future("FutureMeta"))
+        database.meta.memoryProtection?.unknown.elements.append(future("FutureProtection"))
+        database.meta.customData[0].unknown.elements.append(future("FutureItem"))
+        database.deletedObjects[0].unknown.elements.append(future("FutureDeletion"))
+        database.root.unknown.elements.append(future("FutureGroup"))
+        let index = try #require(database.root.entries.firstIndex { $0.autoType?.associations.isEmpty == false && !$0.binaries.isEmpty })
+        database.root.entries[index].unknown.elements.append(future("FutureEntry"))
+        database.root.entries[index].fields[0].unknown.elements.append(future("FutureField"))
+        database.root.entries[index].binaries[0].unknown.elements.append(future("FutureAttachment"))
+        database.root.entries[index].autoType?.associations[0].unknown.elements.append(future("FutureAssociation"))
+        database.binaries.append(InnerBinary(flags: 1, content: Array("nothing refers to this".utf8)))
         database.saveSettings?.publicCustomData = try VariantDictionary(items: [.init(key: "Kadbix.Public", value: .string("public"))])
         database.saveSettings?.unknownOuterFields = [HeaderField(id: 77, value: [1, 2, 3])]
         database.saveSettings?.unknownInnerFields = [HeaderField(id: 88, value: [4, 5, 6])]
@@ -159,7 +189,10 @@ enum RoundTripCase {
         var database = try open(seed: cheapKDF)
         var entry = Entry(fields: [
             EntryField(key: "Title", value: .plain("Edge entry")),
-            EntryField(key: "Password", value: .secret("a\u{1}b\u{1F}c")),
+            EntryField(key: "Password", value: .secret("edge")),
+            EntryField(key: "Control", value: .secret("a\u{1}b\u{1F}c")),
+            EntryField(key: "Key \u{E9}", value: .plain("composed key")),
+            EntryField(key: "Key e\u{301}", value: .plain("decomposed key")),
             EntryField(key: "Composed", value: .plain("\u{E9}")),
             EntryField(key: "Decomposed", value: .plain("e\u{301}")),
             EntryField(key: "Family", value: .plain("👨‍👩‍👧‍👦 \u{202E}rtl\u{202C} \u{FEFF}bom")),
@@ -173,10 +206,60 @@ enum RoundTripCase {
         return database
     }
 
+    /// Every setting of the vault and of a group away from its default, another KDF cost, no compression, and what other
+    /// apps leave in fields.
+    static func settings() throws -> Database {
+        var database = try open(seed: "kdbx40-argon2id-chacha20")
+        let now = KDBXTimestamp(secondsSinceYearOne: 63_918_000_000)
+        var group = Group(name: "Closed group")
+        group.uuid = UUID(uuid: (0x4B, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 4))
+        group.isExpanded = false
+        group.enableAutoType = .disabled
+        group.enableSearching = .disabled
+        group.defaultAutoTypeSequence = "{PASSWORD}{ENTER}"
+        group.iconID = 27
+        var times = Times()
+        times.usageCount = 7
+        group.times = times
+        var entry = Entry(fields: [
+            EntryField(key: "Title", value: .plain("References")),
+            EntryField(key: "UserName", value: .plain("{REF:U@T:Sample login}")),
+            EntryField(key: "Password", value: .secret("{REF:P@T:Sample login}")),
+            EntryField(key: "KPEX_PASSKEY_USERNAME", value: .plain("zoé")),
+            EntryField(key: "Several lines", value: .secret("-- BEGIN TEST --\nAAAA\nBBBB\n-- END TEST --\n"))
+        ])
+        entry.uuid = UUID(uuid: (0x4B, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 5))
+        entry.times = times
+        group.entries = [entry]
+        group.lastTopVisibleEntry = entry.uuid
+        try database.add(group, to: database.root.uuid, now: now)
+        database.meta.historyMaxItems = 7
+        database.meta.historyMaxSize = 123_456
+        database.meta.maintenanceHistoryDays = 30
+        database.meta.masterKeyChangeRecommended = 90
+        database.meta.masterKeyChangeForced = 180
+        database.meta.masterKeyChangeForceOnce = true
+        database.meta.entryTemplatesGroup = group.uuid
+        database.meta.entryTemplatesGroupChanged = now
+        database.meta.lastSelectedGroup = group.uuid
+        database.meta.lastTopVisibleGroup = group.uuid
+        database.meta.memoryProtection = MemoryProtection(
+            protectTitle: true, protectUserName: true, protectPassword: false, protectURL: true, protectNotes: true)
+        let cost = ["I": VariantDictionary.Value.uint64(3), "M": .uint64(2_097_152), "P": .uint32(1)]
+        let items = try #require(database.saveSettings).kdfParameters.items.map { item in
+            VariantDictionary.Item(key: item.key, value: cost[item.key] ?? item.value)
+        }
+        database.saveSettings?.kdfParameters = try VariantDictionary(items: items)
+        database.saveSettings?.compression = .none
+        return database
+    }
+
+    /// Two HMAC blocks (kdbx.html: 1 MiB each), and five history items still fit in the default `HistoryMaxSize`: over
+    /// it, each app removes the oldest, as the vault asks.
     static func large() throws -> Database {
         var database = try open(seed: cheapKDF)
         var state: UInt64 = 15
-        let content = (0..<2_621_440).map { _ in
+        let content = (0..<1_200_000).map { _ in
             state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
             return UInt8(truncatingIfNeeded: state >> 56)
         }
@@ -198,7 +281,7 @@ enum RoundTripCase {
     @discardableResult
     static func secondEdit(_ database: inout Database) throws -> UUID {
         let now = KDBXTimestamp(secondsSinceYearOne: 63_950_000_000)
-        let titles = ["Rich entry", "Bare entry", "Edge entry", "Sample login"]
+        let titles = ["Rich entry", "References", "Bare entry", "Edge entry", "Sample login"]
         var target: Entry?
         Database.forEachGroup(database.root) { group in
             target = target ?? group.entries.first { titles.contains($0.field("Title")?.value.text ?? "") }

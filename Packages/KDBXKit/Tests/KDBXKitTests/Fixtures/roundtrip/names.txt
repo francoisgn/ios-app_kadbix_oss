@@ -8,3 +8,4 @@ minimal-pw
 unknown-pw
 edge-pw
 upgrade31-pw
+settings-unipw

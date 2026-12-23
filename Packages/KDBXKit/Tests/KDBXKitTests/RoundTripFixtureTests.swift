@@ -39,9 +39,8 @@ struct RoundTripFixtureTests {
 
     /// Today's vault for a `k-` file.
     static func database(_ name: String) throws -> Database {
-        let seed = name.split(separator: "-").dropLast().joined(separator: "-")
-        if let special = try RoundTripCase.special(only: seed) { return special }
-        return try RoundTripCase.scenario(on: seed)
+        if let special = try RoundTripCase.special(only: name) { return special }
+        return try RoundTripCase.scenario(on: name.split(separator: "-").dropLast().joined(separator: "-"))
     }
 
     /// The XML document of a file, with each protected value replaced with its length in Base64: the inner stream key is
@@ -55,9 +54,9 @@ struct RoundTripFixtureTests {
         }.joined(separator: #"Protected="True">"#)
     }
 
-    @Test("The set: every KDF with every cipher, both versions, every way to unlock, four special vaults")
+    @Test("The set: every KDF with every cipher, both versions, every way to unlock, five special vaults")
     func coverage() throws {
-        #expect(Self.names.count == 10)
+        #expect(Self.names.count == 11)
         let matrix = Self.names.filter { $0.hasPrefix("kdbx4") }.map { $0.split(separator: "-") }
         #expect(Set(matrix.map { $0[1] + "-" + $0[2] }).count == 6)
         #expect(Set(matrix.map { $0[0] }).count == 2)
@@ -105,7 +104,7 @@ struct RoundTripFixtureTests {
             #expect(after[entry + "/history/\(history)" + path.dropFirst(entry.count)] == value, "\(path)")
         }
         let allowed = [
-            "/String/Password", "/fieldCount", "/LastModificationTime", "/LocationChanged", "/PreviousParentGroup", "/historyCount",
+            "/String/Password", "/LastModificationTime", "/LocationChanged", "/PreviousParentGroup", "/historyCount",
             "/history/\(history)/"
         ].map { entry + $0 }
         let changed = Self.differences(after, before).filter { line in

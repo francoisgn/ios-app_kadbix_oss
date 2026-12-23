@@ -170,6 +170,8 @@ struct RoundTripScenario {
 
     private mutating func editRich(_ uuid: UUID) throws {
         try edit(uuid) { $0.password.text = "second password" }
+        // A content handed out and never attached: the save drops it and renumbers every later one, in history too.
+        _ = database.attachmentReference(Array("never attached".utf8), protectInMemory: false)
         // An icon and attachments: `update`, as an app does for what the draft does not edit.
         var entry = try entry(titled: "Rich entry")
         let icon = database.addCustomIcon(Self.icon, now: now())

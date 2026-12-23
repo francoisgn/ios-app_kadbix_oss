@@ -33,6 +33,11 @@ def hex_uuid(text):
     return base64.b64decode(text or "").hex().upper()
 
 
+def escaped(key):
+    """A key as a part of a path: anything but printable ASCII as \\u{...}, as `RoundTripRecords.escaped` writes it."""
+    return "".join(c if " " <= c <= "~" else f"\\u{{{ord(c):x}}}" for c in key)
+
+
 def seconds(text):
     """A time as seconds since 0001-01-01: Base64 of an Int64 (KDBX 4) or ISO 8601 text (plain XML of KeePass)."""
     if not text:
@@ -77,6 +82,9 @@ class Records:
         if value:
             self.records[path] = value
 
+    def order(self, path, name, keys):
+        self.put(f"{path}/order/{name}", " | ".join(escaped(key or "") for key in keys))
+
     def leaf(self, path, element):
         name = element.tag
         if name in TIMES | UUIDS | BOOLS | TEXTS:
@@ -86,9 +94,10 @@ class Records:
                                                      if tag.strip())))
         elif name == "CustomData":
             for item in element.findall("Item"):
-                key = item.findtext("Key") or ""
+                key = escaped(item.findtext("Key") or "")
                 self.records[f"{path}/CustomData/{key}"] = item.findtext("Value") or ""
                 self.put(f"{path}/CustomDataTime/{key}", seconds(item.findtext("LastModificationTime")))
+            self.order(path, "CustomData", [item.findtext("Key") for item in element.findall("Item")])
         else:
             self.records[f"{path}/unknown/{name}"] = ElementTree.tostring(element, encoding="unicode").strip()
 
@@ -122,7 +131,6 @@ class Records:
             self.group(child)
 
     def entry(self, entry, path):
-        fields = entry.findall("String")
         for element in entry:
             if element.tag == "Times":
                 for child in element:
@@ -131,11 +139,11 @@ class Records:
                 value = element.find("Value")
                 flag = value.get("ProtectInMemory") or value.get("Protected") or ""
                 kind = "protected:" if flag.lower() == "true" else "plain:"
-                self.records[f"{path}/String/{element.findtext('Key') or ''}"] = kind + (value.text or "")
+                self.records[f"{path}/String/{escaped(element.findtext('Key') or '')}"] = kind + (value.text or "")
             elif element.tag == "Binary":
                 name = element.findtext("Key") or ""
                 data = self.binary(element.find("Value"), path, name)
-                self.records[f"{path}/Binary/{name}"] = "<not exported>" if data is None else digest(data)
+                self.records[f"{path}/Binary/{escaped(name)}"] = "<not exported>" if data is None else digest(data)
             elif element.tag == "AutoType":
                 self.auto_type(element, path)
             elif element.tag == "History":
@@ -143,7 +151,8 @@ class Records:
                     self.entry(item, f"{path}/history/{index}")
             else:
                 self.leaf(path, element)
-        self.records[f"{path}/fieldCount"] = str(len(fields))
+        for name in ("String", "Binary"):
+            self.order(path, name, [element.findtext("Key") for element in entry.findall(name)])
         self.records[f"{path}/historyCount"] = str(len(entry.findall("History/Entry")))
 
     def auto_type(self, element, path):

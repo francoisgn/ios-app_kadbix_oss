@@ -4,12 +4,17 @@
 //
 // Our own code (MPL-2.0) that calls the public API of KeePassLib in the official KeePass.exe as a black box (ADR 0002
 // §1, ADR 0007), like ../keepass-2.62/generate.cs.txt, whose calls it reuses: KeePass opens, edits and writes the files.
-// No KeePass source read or decompiled. `Delete`, the recycle bin and the entry editor belong to KeePass's windows,
-// not to KeePassLib: what is done here is what a plugin can do.
+// No KeePass source read or decompiled. Deleting, the recycle bin and the entry editor belong to KeePass's windows: what
+// is done here is what a plugin can do with the lists KeePassLib exposes, so it shows how KeePass's reader and writer treat
+// the vault, not what its windows would write. Calls no program of this repository has run yet, whose signatures are to be
+// checked first (System.Reflection on public members, as for LOT-011): GetEntries, FindGroup, Entries.Remove,
+// Groups.Remove, AddEntry and AddGroup with three arguments, PreviousParentGroup, PwDeletedObject, RecycleBinUuid,
+// RecycleBinChanged.
 //
 // Build: mcs -out:exchange.exe -r:KeePass.exe -r:System.Drawing.dll exchange.cs
 // Usage: mono exchange.exe export FILE OUT.xml KEY...      KeePass opens FILE and writes its plain XML export
-//        mono exchange.exe edit FILE TITLE KEY...          KeePass edits the entry TITLE and saves FILE in place
+//        mono exchange.exe edit FILE TITLE KEY...          KeePass makes gate.py's edits, on the entry TITLE; saves FILE
+//        mono exchange.exe touch FILE NAME KEY...          KeePass adds the group NAME and saves FILE
 //   KEY: password:TEXT (may be empty) and keyfile:PATH, one or both.
 using System;
 using System.IO;
@@ -44,6 +49,11 @@ static class Exchange
 				}
 			}
 			else if (args[0] == "edit") Edit(db, args[2]);
+			else if (args[0] == "touch")
+			{
+				db.RootGroup.AddGroup(new PwGroup(true, true, args[2], PwIcon.Folder), true);
+				db.Save(null);
+			}
 			else throw new ArgumentException(args[0]);
 			db.Close();
 			return 0;
@@ -55,23 +65,94 @@ static class Exchange
 		}
 	}
 
-	/// The same edits as gate.py's with keepassxc-cli, as far as KeePassLib has them: a group and an entry added; the
-	/// entry `title` gets a new user name and password, after a history item (CreateBackup), and an attachment.
+	static PwEntry Entry(PwDatabase db, string title)
+	{
+		foreach (PwEntry entry in db.RootGroup.GetEntries(true))
+			if (entry.Strings.ReadSafe(PwDefs.TitleField) == title) return entry;
+		return null;
+	}
+
+	static PwGroup Group(PwGroup parent, string name)
+	{
+		foreach (PwGroup group in parent.Groups)
+		{
+			if (group.Name == name) return group;
+			PwGroup below = Group(group, name);
+			if (below != null) return below;
+		}
+		return null;
+	}
+
+	static PwEntry NewEntry(PwGroup parent, string title)
+	{
+		PwEntry entry = new PwEntry(true, true);
+		entry.Strings.Set(PwDefs.TitleField, new ProtectedString(false, title));
+		parent.AddEntry(entry, true);
+		return entry;
+	}
+
+	/// The recycle bin, made when the vault has none (XSD: "Zero UUID = create new group when necessary").
+	static PwGroup Bin(PwDatabase db)
+	{
+		PwGroup bin = db.RootGroup.FindGroup(db.RecycleBinUuid, true);
+		if (bin != null) return bin;
+		bin = new PwGroup(true, true, "Recycle Bin", PwIcon.TrashBin);
+		db.RootGroup.AddGroup(bin, true);
+		db.RecycleBinUuid = bin.Uuid;
+		db.RecycleBinChanged = DateTime.UtcNow;
+		return bin;
+	}
+
+	static void Move(PwEntry entry, PwGroup target)
+	{
+		PwGroup old = entry.ParentGroup;
+		old.Entries.Remove(entry);
+		target.AddEntry(entry, true, true);
+		entry.PreviousParentGroup = old.Uuid;
+	}
+
+	static void Move(PwGroup group, PwGroup target)
+	{
+		PwGroup old = group.ParentGroup;
+		old.Groups.Remove(group);
+		target.AddGroup(group, true, true);
+		group.PreviousParentGroup = old.Uuid;
+	}
+
+	/// Deletes for good, with the row a merge needs (XSD `DeletedObjects`).
+	static void Delete(PwDatabase db, PwEntry entry)
+	{
+		entry.ParentGroup.Entries.Remove(entry);
+		db.DeletedObjects.Add(new PwDeletedObject(entry.Uuid, DateTime.UtcNow));
+	}
+
+	static void Delete(PwDatabase db, PwGroup group)
+	{
+		group.ParentGroup.Groups.Remove(group);
+		db.DeletedObjects.Add(new PwDeletedObject(group.Uuid, DateTime.UtcNow));
+	}
+
+	/// The same edits as `KeePassXC.edit` in gate.py, whose `edits` checks their results.
 	static void Edit(PwDatabase db, string title)
 	{
 		PwGroup group = new PwGroup(true, true, "XC group", PwIcon.Folder);
 		db.RootGroup.AddGroup(group, true);
-		PwEntry added = new PwEntry(true, true);
-		added.Strings.Set(PwDefs.TitleField, new ProtectedString(false, "XC entry"));
+		PwEntry added = NewEntry(group, "XC entry");
 		added.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, "xc user"));
 		added.Strings.Set(PwDefs.PasswordField, new ProtectedString(true, "xc pass é"));
 		added.Strings.Set(PwDefs.UrlField, new ProtectedString(false, "https://xc.invalid"));
 		added.Strings.Set(PwDefs.NotesField, new ProtectedString(false, "xc notes é"));
-		group.AddEntry(added, true);
 
-		PwEntry target = null;
-		foreach (PwEntry entry in db.RootGroup.GetEntries(true))
-			if (entry.Strings.ReadSafe(PwDefs.TitleField) == title) target = entry;
+		// An entry and a group, deleted to the bin, then for good.
+		PwEntry gone = NewEntry(group, "XC gone");
+		Move(gone, Bin(db));
+		Delete(db, gone);
+		PwGroup old = new PwGroup(true, true, "XC old", PwIcon.Folder);
+		db.RootGroup.AddGroup(old, true);
+		Move(old, Bin(db));
+		Delete(db, old);
+
+		PwEntry target = Entry(db, title);
 		if (target == null) throw new InvalidOperationException("no entry " + title);
 		target.CreateBackup(db);
 		target.Strings.Set(PwDefs.UserNameField, new ProtectedString(false, "xc renamed user"));
@@ -80,6 +161,17 @@ static class Exchange
 		for (int i = 0; i < 256; ++i) content[i] = (byte)(255 - i);
 		target.Binaries.Set("from xc.bin", new ProtectedBinary(false, content));
 		target.Touch(true);
+		Move(target, group);
+
+		PwEntry rich = Entry(db, "Rich entry");
+		if (rich != null)
+		{
+			rich.CreateBackup(db);
+			rich.Binaries.Remove("same content.bin");
+			rich.Touch(true);
+			Delete(db, Entry(db, "In the bin"));
+			Move(Group(db.RootGroup, "Empty group"), Bin(db));
+		}
 		db.Save(null);
 	}
 }
