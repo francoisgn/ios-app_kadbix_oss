@@ -24,6 +24,9 @@ struct ReleaseNotes: Sendable {
                 symbol: .keyFile, title: "Password, Key File, Face ID",
                 text: "Unlock with a password, a key file or both, then with Face ID or Touch ID if you wish."),
             Item(
+                symbol: .edit, title: "Edit and Save",
+                text: "Change entries and groups, then save. Kadbix checks each save and keeps a backup of the previous version."),
+            Item(
                 symbol: .generator, title: "Password Generator",
                 text: "Make passwords and passphrases, and see how strong they are."),
             Item(

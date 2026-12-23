@@ -171,6 +171,16 @@
         }
       }
     },
+    "Change entries and groups, then save. Kadbix checks each save and keeps a backup of the previous version.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifiez des entrées et des groupes, puis enregistrez. Kadbix vérifie chaque enregistrement et garde une sauvegarde de la version précédente."
+          }
+        }
+      }
+    },
     "Changed Elsewhere": {
       "localizations": {
         "fr": {
@@ -457,6 +467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifier le groupe"
+          }
+        }
+      }
+    },
+    "Edit and Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier et enregistrer"
           }
         }
       }
