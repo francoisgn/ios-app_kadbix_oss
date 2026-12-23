@@ -216,6 +216,32 @@ struct CoordinatedVaultFileTests {
         }
     }
 
+    @Test("A file at the limit is read, one byte above it is not; a link is measured by its target (#282)")
+    func readAtTheLimit() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx", bytes: 1_000)
+        #expect(try VaultFileSnapshot(coordinated: url, maximumBytes: 1_000).contents.count == 1_000)
+        #expect(throws: VaultStorageError.tooLarge) { try VaultFileSnapshot(coordinated: url, maximumBytes: 999) }
+        let link = sandbox.folder.appending(path: "Link.kdbx")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: url)
+        #expect(throws: VaultStorageError.tooLarge) { try VaultFileSnapshot(coordinated: link, maximumBytes: 999) }
+        #expect(DatabaseOpener.maximumFileBytes == 512 << 20)
+    }
+
+    @Test("Bytes above the limit are not written: the app could neither read them back nor open them again (#282)")
+    func replaceAboveTheLimit() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx", bytes: 100_000)
+        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
+        #expect(throws: VaultWriteError.replace(.failed("too large"))) {
+            try file.withExclusiveAccess { () throws(VaultWriteError) in
+                // Zeroes the system hands out as they are touched: nothing touches them when the write is refused.
+                do throws(VaultStorageError) { try file.replace(with: Data(count: (512 << 20) + 1)) } catch { throw .replace(error) }
+            }
+        }
+        #expect(try FileHandle(forReadingFrom: url).seekToEnd() == 100_000)
+    }
+
     @Test("Outside the access nothing is read or written: there is no uncoordinated way to the file")
     func outsideAccess() throws {
         let sandbox = try VaultsModelTests.Sandbox()

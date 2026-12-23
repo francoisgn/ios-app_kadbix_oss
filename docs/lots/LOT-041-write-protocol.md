@@ -142,6 +142,8 @@ they are. No screen calls the save yet (part 3).
   `.mappedIfSafe` does map the file, and the mapped bytes survived a truncation and an overwrite in place; but nothing
   Foundation documents promises it, nor for a provider's volume, and the fingerprint and the decryption must see the same
   bytes. Cost: one copy of the file in memory (293 KB for the 5 000-entry benchmark file), released after the open.
+- **Size limit** (#282): above 512 MiB (`DatabaseOpener.maximumFileBytes`) the file is not loaded, at open or in the save,
+  and a save that would write more is refused before the replace: the vault stays as it was.
 - **Modification date**: `contentModificationDate`, read after `removeAllCachedResourceValues()` (a `URL` keeps the values
   it read once: the read-back would report the old file's date).
 - **`VaultSaveContext`**, recorded at open and kept by `UnlockModel.saving` as long as the database: the fingerprint, the

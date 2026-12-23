@@ -56,9 +56,11 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
     /// Writes a temporary file and renames it over the vault: on a throw the vault is as it was. The permissions are
     /// kept, a read-only file is replaced; the creation date and the extended attributes (Finder tags) are not kept.
     /// `FileManager.replaceItemAt` keeps them, but may leave the original elsewhere when it fails (LOT-041, part 2).
+    /// Bytes above the limit are refused: they could not be read back, nor the vault opened again (#282).
     func replace(with contents: Data) throws(VaultStorageError) {
         let url = try grantedURL()
         do {
+            guard contents.count <= DatabaseOpener.maximumFileBytes else { throw VaultStorageError.tooLarge }
             try contents.write(to: url, options: .atomic)
         } catch {
             throw VaultStorageError(error)
