@@ -5,12 +5,13 @@ import Testing
 @testable import Kadbix
 
 /// #282: a vault file above 512 MiB is neither loaded nor written, at open and in the save (docs/DECISIONS.md
-/// storage.vault_size). Real files; those above the limit hold no data on disk.
-@MainActor
+/// storage.vault_size). Real files; those above the limit hold no data on disk. Only the tests that open a vault run on
+/// the main actor: `SaveExclusion` refuses it.
 @Suite("Vault file size", .timeLimit(.minutes(2)))
 struct VaultFileSizeTests {
     /// The file grows with no data on disk; loading it would cost 512 MiB.
     @Test("A KDBX file above the limit is refused with the « too large » message, before it is loaded")
+    @MainActor
     func refusedAboveTheLimit() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try VaultOpenTests.vault(sandbox)
@@ -27,6 +28,7 @@ struct VaultFileSizeTests {
     }
 
     @Test("A save over a file that has grown above the limit does not load it and writes nothing")
+    @MainActor
     func fileAboveTheLimit() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let url = try VaultOpenTests.vault(sandbox)
