@@ -140,4 +140,69 @@ struct OneTimeCodeTests {
             #expect(!text.contains(current.digits), "\(text)")
         }
     }
+
+    @Test("Computed once per period, however often the row is drawn or copied; never kept for another period")
+    func computedOncePerPeriod() throws {
+        let times = Times()
+        let entry = OneTimePasswordTests.entry([("TimeOtp-Secret", Seed.ascii)])
+        let code = try #require(OneTimeCode(entry) { configuration, seconds throws(OTPError) in
+            times.add(seconds)
+            return try configuration.code(unixTime: seconds)
+        })
+        func digits(_ seconds: Double) -> String? {
+            guard case .code(let current) = code.display(at: Self.at(seconds)) else { return nil }
+            return current.digits
+        }
+        // RFC 4226 Appendix D, counts 1, 2 and 1 again: a clock set back gets its own code.
+        for second in 30..<60 { #expect(digits(Double(second)) == "287082") }
+        #expect(times.all == [30])
+        for second in 60..<90 { #expect(digits(Double(second)) == "359152") }
+        #expect(digits(59) == "287082")
+        #expect(times.all == [30, 60, 59])
+    }
+
+    /// The times a code was computed for.
+    private final class Times: @unchecked Sendable {
+        private let lock = NSLock()
+        private var seconds: [Int64] = []
+        var all: [Int64] { lock.withLock { seconds } }
+        func add(_ second: Int64) { lock.withLock { seconds.append(second) } }
+    }
+
+    @Test("Same one-time password: only with the same kind, period, digits, algorithm and secret, or the same reason")
+    func same() throws {
+        func code(_ fields: [(String, String)]) throws -> OneTimeCode {
+            try #require(OneTimeCode(OneTimePasswordTests.entry(fields)))
+        }
+        let base = [("TimeOtp-Secret", Seed.ascii)]
+        #expect(try code(base).isSame(as: code([("otp", "otpauth://totp/a?secret=\(Seed.base32)")])), "another convention, the same code")
+        let others: [[(String, String)]] = [
+            [("TimeOtp-Secret", Seed.marker)], base + [("TimeOtp-Period", "60")], base + [("TimeOtp-Length", "8")],
+            base + [("TimeOtp-Algorithm", "HMAC-SHA-256")], [("HmacOtp-Secret", Seed.ascii)], [("TOTP Settings", "30;6")]
+        ]
+        for fields in others {
+            #expect(try !code(base).isSame(as: code(fields)), "\(fields.map(\.0))")
+            #expect(try code(fields).isSame(as: code(fields)))
+        }
+    }
+
+    @Test("A name Kadbix does not read is no one-time password: no row for it alone, and it hides no other convention")
+    func unreadName() throws {
+        for key in ["TimeOtp-Note", "HmacOtp-Length", "TimeOtp-"] {
+            #expect(!EntryField.isOneTimePassword(key), "\(key)")
+            #expect(OneTimeCode(OneTimePasswordTests.entry([(key, "a")])) == nil, "\(key)")
+            #expect(try Self.current([(key, "a"), ("TOTP Seed", Seed.base32)], at: Self.at(59)).digits == "287082", "\(key)")
+        }
+        for key in ["TimeOtp-Length", "TimeOtp-Period", "TimeOtp-Algorithm", "HmacOtp-Counter", "TimeOtp-Secret-Other"] {
+            #expect(EntryField.isOneTimePassword(key), "\(key): a setting, or a secret whatever its encoding")
+        }
+    }
+
+    @Test("Same bytes: protected or not, and never only canonically equivalent")
+    func sameBytes() {
+        #expect(EntryValue.plain("a").hasSameBytes(as: .secret("a")))
+        #expect(!EntryValue.plain("a").hasSameBytes(as: .plain("b")))
+        #expect(!EntryValue.plain("\u{E9}").hasSameBytes(as: .plain("e\u{301}")))
+        #expect(!EntryValue.protected(SecretBytes([0xFF])).hasSameBytes(as: .protected(SecretBytes([0xFE]))))
+    }
 }

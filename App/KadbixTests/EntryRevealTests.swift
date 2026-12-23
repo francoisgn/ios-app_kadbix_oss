@@ -223,7 +223,8 @@ struct EntryRevealTests {
         Wiring(file: "EntryDetailView.swift",
                pattern: #"if field\.canReveal \{\s*RevealButton\(shown: reveal\.isShown\(field\.id\), name: label\(field\)\) "#
                    + #"\{ reveal\.toggle\(field\.id\) \}"#, count: 1, why: "detail eye button"),
-        Wiring(file: "EntryDetailView.swift", pattern: #"if field\.canCopy \{\s*CopyButton\(name: label\(field\)\) \{ copy\(field\) \}"#,
+        Wiring(file: "EntryDetailView.swift",
+               pattern: #"if field\.canCopy \{\s*CopyButton\(name: label\(field\), isCopied: isCopied\(field\)\) \{ copy\(field\) \}"#,
                count: 1, why: "detail copy button"),
         Wiring(file: "EntryDetailView.swift",
                pattern: #"if field\.canCopy \{\s*// A tap on the value copies it[^\n]*\n\s*Button \{\s*copy\(field\)"#, count: 1,

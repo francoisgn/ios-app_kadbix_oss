@@ -44,8 +44,9 @@ extension View {
     }
 }
 
-/// A row's name above its value, with "Copied" after a copy: at the end of the line, or under the name at the largest
-/// text sizes, where the two side by side break "Copied" in the middle of the word.
+/// A row's name above its value, with "Copied" after a copy at the end of the line. Its room is kept before the copy, so
+/// the row never changes height and the rows below never move. At the largest text sizes there is no such room, and the
+/// check of the copy button (`CopyButton`) says it instead; VoiceOver hears "Copied" at every size.
 struct FieldCaption: View {
     let name: Text
     let isCopied: Bool
@@ -53,15 +54,28 @@ struct FieldCaption: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let stacked = dynamicTypeSize.isAccessibilitySize
-        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
-        layout {
+        let isLargest = dynamicTypeSize.isAccessibilitySize
+        HStack {
             name
-            if !stacked { Spacer() }
-            if isCopied { Label("Copied", systemImage: KadbixSymbol.copied.name) }
+                // Over the name, so that it takes no room.
+                .overlay {
+                    if isLargest && isCopied { Color.clear.accessibilityElement().accessibilityLabel(Text("Copied")) }
+                }
+            if !isLargest {
+                Spacer()
+                mark.hidden().overlay { if isCopied { mark } }
+            }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
+    }
+
+    /// Not a `Label`: a list row starts its separator at a label's title, even one that is hidden.
+    private var mark: some View {
+        HStack(spacing: 4) {
+            Image(systemName: KadbixSymbol.copied.name).accessibilityHidden(true)
+            Text("Copied")
+        }
     }
 }
 
@@ -86,10 +100,23 @@ struct RevealButton: View {
 /// ("Copy User Name").
 struct CopyButton: View {
     let name: Text
+    let isCopied: Bool
     let action: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        Button("Copy", systemImage: KadbixSymbol.copy.name, action: action)
+        // Where the caption has no room for "Copied": the check in the place and the room of the copy symbol.
+        let marksCopy = isCopied && dynamicTypeSize.isAccessibilitySize
+        Button(action: action) {
+            Label {
+                Text("Copy")
+            } icon: {
+                Image(systemName: KadbixSymbol.copy.name)
+                    .opacity(marksCopy ? 0 : 1)
+                    .overlay { if marksCopy { Image(systemName: KadbixSymbol.copied.name) } }
+            }
+        }
             .buttonStyle(CardIconButtonStyle())
             .accessibilityLabel(Text("Copy \(name)"))
     }

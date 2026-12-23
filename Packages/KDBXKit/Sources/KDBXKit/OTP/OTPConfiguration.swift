@@ -56,8 +56,8 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     public init?(_ entry: Entry) throws(OTPError) {
         let fields = Dictionary(entry.fields.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func text(_ key: String) -> String? { fields[key]?.value.text }
-        let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") }
-        let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") }
+        let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") && EntryField.isOneTimePassword($0) }
+        let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") && EntryField.isOneTimePassword($0) }
         let hasLegacy = fields["TOTP Seed"] != nil || fields["TOTP Settings"] != nil
         // Any `otp` field with something in it counts, not only the first: a blank one never hides another, and beside
         // it is a repeat with a different value (`checkFields`).
@@ -117,6 +117,11 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     public func code(at date: Date) throws(OTPError) -> String {
         guard let seconds = Int64(exactly: date.timeIntervalSince1970.rounded(.down)) else { throw .invalidTime }
         return try code(unixTime: seconds)
+    }
+
+    /// Gives the same codes: same kind, digits, algorithm and secret, whatever the convention they were read from.
+    func isSame(as other: OTPConfiguration) -> Bool {
+        kind == other.kind && digits == other.digits && algorithm == other.algorithm && secret.bytes == other.secret.bytes
     }
 
     public var description: String { "OTPConfiguration(\(kind), \(digits) digits, \(algorithm))" }

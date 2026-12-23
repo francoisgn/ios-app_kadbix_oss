@@ -107,6 +107,22 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
     /// The fields below it.
     var fieldsAfterCode: ArraySlice<Field> { fields.dropFirst(fieldsBeforeCode.count) }
 
+    /// What a copy can take from the screen: another value anywhere in it, and a "Copied" mark may no longer be true.
+    struct Copyable: Equatable {
+        fileprivate let fields: [Field]
+        fileprivate let code: OneTimeCode?
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            let sameFields = lhs.fields.elementsEqual(rhs.fields) { $0.key == $1.key && $0.value.hasSameBytes(as: $1.value) }
+            switch (lhs.code, rhs.code) {
+            case (nil, nil): return sameFields
+            case (let left?, let right?): return sameFields && left.isSame(as: right)
+            default: return false
+            }
+        }
+    }
+    var copyable: Copyable { Copyable(fields: fields, code: oneTimeCode) }
+
     static func isStandard(_ key: String) -> Bool { key == "Title" || standardOrder.contains(key) }
 
     /// One-time-password fields (the engine's `EntryField.isOneTimePassword`, KDBX-NOTES G11): shown as a code

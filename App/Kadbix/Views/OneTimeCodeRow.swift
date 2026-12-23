@@ -81,7 +81,7 @@ struct OneTimeCodeRow: View {
             // The label holds the digits and the seconds: Voice Control needs a name that stays the same.
             .accessibilityInputLabels([Text(Self.name)])
             .accessibilityAddTraits(.updatesFrequently)
-            CopyButton(name: Text(Self.name), action: copy)
+            CopyButton(name: Text(Self.name), isCopied: copiedStep == current.step, action: copy)
         }
     }
 

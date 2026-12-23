@@ -54,13 +54,18 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
     The number carries the time without the ring or a colour; nothing is animated, so Reduce Motion changes nothing.
     At the accessibility text sizes the time goes under the code; a code too wide breaks between its groups.
   - New code: the row redraws on whole seconds of the clock, where the periods start (T0 = 0), from the tick's own date.
+    The code itself is computed once per period: each computation leaves a copy of the seed that cannot be wiped (LOT-017).
   - Copy: a tap, the copy button or the menu copies the code valid at that moment, digits only, like any field
-    (`SecurePasteboard`, the chosen lifetime). "Copied" goes away with the code it was about.
+    (`SecurePasteboard`, the chosen lifetime). "Copied" goes away with the code it was about, when Edit opens, and when
+    any value of the entry changes (`EntryDetail.Copyable`), so it never stands next to a value that was not copied.
   - Not masked: the mask is for the password and the values the file protects, and a code is neither. It expires within
     its period, it does not give the seed, and its countdown means nothing next to dots. It hides (dots) as soon as the
-    app is not active, and goes with the entry on lock. The owner may prefer it masked: question in the PR (#317).
-  - HOTP: no code. The next one moves the counter in the vault, an edit Kadbix does not make yet; the stored counter's
-    code may be used already. The row says so.
+    app is not active, and goes with the entry on lock. No decision covers a code yet:
+    the owner is asked (#317), and masking it stays a change of this one row.
+  - HOTP: no code in the beta (#320). The next one moves the counter in the vault, an edit Kadbix does not make yet; the
+    stored counter's code may be used already. The row says so.
+  - The largest text sizes have no room for "Copied" next to the name: the copy button's symbol turns into a check in
+    the same place. At every size the row keeps its height, so the rows below never move. Same on the other fields.
   - No code when the fields are malformed or ambiguous: the row says what is wrong (one message per `OTPError`), never
     the value.
   - VoiceOver: "One-Time Code", the digits one by one, "12 seconds left"; no seed anywhere on the screen.
@@ -70,6 +75,7 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 - A URL whose host is not ASCII (`https://müller.de/`, `https://例え.jp`) is copied, not opened: the app cannot show
   which host the system would really reach, and a look-alike letter would pass for a real site. The same site written
   in punycode (`xn--…`) opens.
+- A `TimeOtp-*` or `HmacOtp-*` name KeePass does not define (`TimeOtp-Note`) is an ordinary field: listed, no code.
 - Only the one-time-password fields of KDBX-NOTES G11 are replaced by the code in the list (`otp`, `TOTP Seed`, `TOTP Settings`,
   `TimeOtp-*`, `HmacOtp-*`); other fields that look like OTP data (for example `TOTP backup codes`) are listed like any
   custom field, masked when the file protects them.
@@ -91,11 +97,12 @@ Part 2, code: `OneTimeCodeTests` (engine, date injected: the 18 RFC 6238 vectors
 of code, groups, HOTP, one malformed entry per reason, no leak) and `OneTimeCodeRowTests` (app: the fixture's two codes,
 the row's place, the copy at the tap, hidden when not active, the messages in French, the wiring). Seen red against
 stubs. By taps on the simulator (scratch UI test, not committed): the change seen from outside the app, the copy pasted
-in the editor, the way back from the background, the lock. On a device: VoiceOver by ear, the copy pasted in another app.
+in the editor, the way back from the background, the lock, the auto-lock, no "Copied" left after an edit, and the rows
+keeping their place at the copy. On a device: VoiceOver by ear, the copy pasted in another app.
 Screenshots: `docs/assets/screenshots/lot-025/code-*.png`.
 
 ## Pending
 - Attachments preview and history (#34).
-- HOTP: making the next code, which edits the vault (owner question in #317).
+- HOTP: making the next code, which edits the vault (#320; none in the beta).
 
 ## Lessons

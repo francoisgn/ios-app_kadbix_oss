@@ -99,6 +99,32 @@ struct OneTimeCodeRowTests {
         }
     }
 
+    @Test("A changed value ends every \"Copied\" mark: a field's text, its place, the seed, its settings; the same values keep it")
+    func changedValues() throws {
+        let seed = try Self.seed()
+        let base = [("UserName", "u"), ("Extra", "e"), ("TimeOtp-Secret", seed)]
+        let copyable = Self.detail(base).copyable
+        #expect(copyable == Self.detail(base).copyable)
+        let changed: [[(String, String)]] = [
+            [("UserName", "v"), ("Extra", "e"), ("TimeOtp-Secret", seed)],
+            [("UserName", "u"), ("Other", "e"), ("TimeOtp-Secret", seed)],
+            [("UserName", "u"), ("New", "n"), ("Extra", "e"), ("TimeOtp-Secret", seed)],
+            [("UserName", "u"), ("Extra", "e"), ("TimeOtp-Secret", try Self.seed("marker"))],
+            base + [("TimeOtp-Length", "8")], [("UserName", "u"), ("Extra", "e")]
+        ]
+        for fields in changed { #expect(copyable != Self.detail(fields).copyable, "\(fields.map(\.0))") }
+    }
+
+    @Test("A field Kadbix does not read as a one-time password is listed like any other, with no code row for it")
+    func unreadNameListed() throws {
+        let detail = Self.detail([("TimeOtp-Note", "n")])
+        #expect(detail.fields.map(\.key) == ["TimeOtp-Note"])
+        #expect(detail.oneTimeCode == nil)
+        let both = Self.detail([("TimeOtp-Note", "n"), ("TimeOtp-Secret", try Self.seed())])
+        #expect(both.fields.map(\.key) == ["TimeOtp-Note"], "the seed is never listed")
+        #expect(both.oneTimeCode != nil)
+    }
+
     @Test("Hidden like every shown value as soon as the app is not active")
     func hiddenWhenNotActive() {
         #expect(OneTimeCodeRow.shows(in: .active))
@@ -132,10 +158,18 @@ struct OneTimeCodeRowTests {
     func noLeak() throws {
         let seed = try Self.seed("marker")
         let detail = Self.detail([("TimeOtp-Secret", seed)])
+        // Drawn first, so the code is held when the texts are made.
+        guard case .code(let current) = detail.oneTimeCode?.display(at: Date(timeIntervalSince1970: 59)) else {
+            Issue.record("a code")
+            return
+        }
         var dumped = ""
         dump(detail, to: &dumped)
-        #expect(detail.oneTimeCode != nil)
-        for text in ["\(detail)", String(reflecting: detail), dumped] { #expect(!text.contains(seed)) }
+        dump(detail.copyable, to: &dumped)
+        for text in ["\(detail)", String(reflecting: detail), "\(detail.copyable)", String(reflecting: detail.copyable), dumped] {
+            #expect(!text.contains(seed))
+            for code in [current.digits, current.grouped, current.spoken] { #expect(!text.contains(code)) }
+        }
     }
 
     /// What the behaviour tests cannot reach without a screen; each line deleted turns this red (as `EntryRevealTests`).
@@ -152,8 +186,15 @@ struct OneTimeCodeRowTests {
               why: "the seconds are written: the ring is never alone"),
         .init(file: "EntryDetailView.swift", pattern: #"if let code = detail\.oneTimeCode \{ codeRow\(code\) \}"#, count: 1,
               why: "the row"),
-        .init(file: "EntryValueControls.swift", pattern: #"let stacked = dynamicTypeSize\.isAccessibilitySize"#, count: 1,
-              why: "\"Copied\" under the name at the largest text sizes, never broken in the middle of the word"),
+        .init(file: "EntryValueControls.swift",
+              pattern: #"mark\.hidden\(\)\.overlay \{ if isCopied \{ mark \} \}"#, count: 1,
+              why: "\"Copied\" keeps its room before the copy, so the row never changes height"),
+        .init(file: "EntryValueControls.swift", pattern: #"\.opacity\(marksCopy \? 0 : 1\)\s*\.overlay \{"#, count: 1,
+              why: "at the largest text sizes the check takes the copy symbol's place, in the same room"),
+        .init(file: "EntryDetailView.swift", pattern: #"\.onChange\(of: detail\?\.copyable\) \{ copied = nil \}"#, count: 1,
+              why: "no \"Copied\" next to a changed value"),
+        .init(file: "EntryDetailView.swift", pattern: #"Button\("Edit"\) \{\s*reveal\.hideAll\(\)\s*copied = nil"#, count: 1,
+              why: "nor once the editor opened"),
         .init(file: "EntryDetailView.swift", pattern: #"FieldCaption\("#, count: 1, why: "the fields' caption"),
         .init(file: "OneTimeCodeRow.swift", pattern: #"FieldCaption\("#, count: 1, why: "the same caption for the code"),
         .init(file: "EntryDetailView.swift", pattern: #"copied = OneTimeCodeRow\.copy\(code\)\.map"#, count: 1, why: "its copy")

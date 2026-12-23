@@ -54,7 +54,8 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   convention never hides a broken first one silently.
   A field of the convention used, or a URI parameter Kadbix reads, stored twice with different values throws
   `.ambiguousSecret`: KeePass's entry help says a name "must be unique (within the entry)" and no source says which one
-  counts. Only the names Kadbix reads are checked: a `TimeOtp-Note`, which KeePass does not define, changes nothing. Bytes that are not text throw too (`.invalidSecret` for a KeePass or legacy secret, `.unsupportedFormat` for
+  counts. Only the names Kadbix reads are checked: a `TimeOtp-Note`, which KeePass does not define, changes nothing
+  and is no one-time-password field (`EntryField.isOneTimePassword`). Bytes that are not text throw too (`.invalidSecret` for a KeePass or legacy secret, `.unsupportedFormat` for
   `otp`, which gives way like any unreadable URI, or for a setting), rather than read as absent or as the default.
   `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
 - Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
@@ -121,7 +122,7 @@ the draft's values fails it); a secret stored in clear is hidden in the editor a
 wiring for a seed.
 
 ## Pending
-- Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).
+- Writing the fields and HOTP counter updates (#320; with LOT-040, after the G11 decision).
 
 ## Lessons
 None yet.

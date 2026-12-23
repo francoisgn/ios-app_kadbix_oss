@@ -48,14 +48,50 @@ public struct OneTimeCode: Sendable, CustomStringConvertible, CustomDebugStringC
     }
 
     private let source: Result<OTPConfiguration, OTPError>
+    /// Makes the digits: the configuration's own, or a test's count of the computations.
+    typealias Compute = @Sendable (OTPConfiguration, Int64) throws(OTPError) -> String
+    private let compute: Compute
+    private let last = Last()
+
+    /// The last code computed. The screen redraws each second: computing the code again each time would make as many
+    /// copies of the seed that cannot be wiped (CryptoKit's `SymmetricKey`, LOT-017). It belongs to this value, so it
+    /// goes with the seed it came from.
+    private final class Last: @unchecked Sendable {
+        // Unchecked Sendable: `code` is only touched under the lock.
+        private let lock = NSLock()
+        private var code: (step: UInt64, digits: String)?
+
+        func digits(_ step: UInt64, _ compute: () throws(OTPError) -> String) throws(OTPError) -> String {
+            lock.lock()
+            defer { lock.unlock() }
+            if let code, code.step == step { return code.digits }
+            let digits = try compute()
+            code = (step, digits)
+            return digits
+        }
+    }
 
     /// Reads `entry`; nil when it has no one-time password, so no row.
     public init?(_ entry: Entry) {
+        self.init(entry) { configuration, seconds throws(OTPError) in try configuration.code(unixTime: seconds) }
+    }
+
+    init?(_ entry: Entry, compute: @escaping Compute) {
+        self.compute = compute
         do throws(OTPError) {
             guard let configuration = try OTPConfiguration(entry) else { return nil }
             source = .success(configuration)
         } catch {
             source = .failure(error)
+        }
+    }
+
+    /// Shows the same thing at any date: the same codes, or the same reason for none.
+    public func isSame(as other: OneTimeCode) -> Bool {
+        switch (source, other.source) {
+        case (.success(let lhs), .success(let rhs)): lhs.isSame(as: rhs)
+        case (.failure(let lhs), .failure(let rhs)): lhs == rhs
+        default: false
         }
     }
 
@@ -67,8 +103,9 @@ public struct OneTimeCode: Sendable, CustomStringConvertible, CustomDebugStringC
             // The same whole second for the code and its countdown, so the two never disagree.
             guard let seconds = Int64(exactly: date.timeIntervalSince1970.rounded(.down)),
                   let step = OneTimePassword.timeStep(unixTime: seconds, period: period) else { throw .invalidTime }
+            let digits = try last.digits(step) { () throws(OTPError) in try compute(configuration, seconds) }
             return .code(Current(
-                digits: try configuration.code(unixTime: seconds), step: step,
+                digits: digits, step: step,
                 secondsRemaining: OneTimePassword.secondsRemaining(unixTime: seconds, period: period), period: period))
         } catch {
             return .unavailable(error)

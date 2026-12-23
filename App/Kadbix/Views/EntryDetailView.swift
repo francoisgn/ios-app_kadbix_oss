@@ -34,6 +34,8 @@ struct EntryDetailView: View {
             .revealLifetime($reveal)
             // The vault locked or closed: nothing stays shown for when it opens again.
             .onChange(of: detail == nil) { if detail == nil { reveal.hideAll() } }
+            // "Copied" is about the value that was on screen: another one never takes it over.
+            .onChange(of: detail?.copyable) { copied = nil }
     }
 
     @ViewBuilder private var content: some View {
@@ -90,6 +92,7 @@ struct EntryDetailView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Edit") {
                             reveal.hideAll()
+                            copied = nil
                             editor = edit()
                         }
                     }
@@ -148,7 +151,7 @@ struct EntryDetailView: View {
                 RevealButton(shown: reveal.isShown(field.id), name: label(field)) { reveal.toggle(field.id) }
             }
             if field.canCopy {
-                CopyButton(name: label(field)) { copy(field) }
+                CopyButton(name: label(field), isCopied: isCopied(field)) { copy(field) }
             }
         }
         .swipeActions(edge: .leading) { extraActions(field) }
@@ -174,7 +177,7 @@ struct EntryDetailView: View {
     /// The field's name above its value, and "Copied" after a copy.
     private func rowText(_ field: EntryDetail.Field) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            FieldCaption(name: label(field), isCopied: copied == .field(field.id))
+            FieldCaption(name: label(field), isCopied: isCopied(field))
             value(field)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -191,6 +194,8 @@ struct EntryDetailView: View {
             }
         }
     }
+
+    private func isCopied(_ field: EntryDetail.Field) -> Bool { copied == .field(field.id) }
 
     /// The row's tap and its copy button: copies the value; a refused copy clears the "Copied" mark and changes nothing
     /// else (a hidden value stays hidden).
