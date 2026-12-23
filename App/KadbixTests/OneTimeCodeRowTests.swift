@@ -152,6 +152,10 @@ struct OneTimeCodeRowTests {
               why: "the seconds are written: the ring is never alone"),
         .init(file: "EntryDetailView.swift", pattern: #"if let code = detail\.oneTimeCode \{ codeRow\(code\) \}"#, count: 1,
               why: "the row"),
+        .init(file: "EntryValueControls.swift", pattern: #"let stacked = dynamicTypeSize\.isAccessibilitySize"#, count: 1,
+              why: "\"Copied\" under the name at the largest text sizes, never broken in the middle of the word"),
+        .init(file: "EntryDetailView.swift", pattern: #"FieldCaption\("#, count: 1, why: "the fields' caption"),
+        .init(file: "OneTimeCodeRow.swift", pattern: #"FieldCaption\("#, count: 1, why: "the same caption for the code"),
         .init(file: "EntryDetailView.swift", pattern: #"copied = OneTimeCodeRow\.copy\(code\)\.map"#, count: 1, why: "its copy")
     ]
 

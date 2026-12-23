@@ -60,14 +60,7 @@ struct OneTimeCodeRow: View {
         HStack(spacing: 8) {
             Button(action: copy) {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        caption
-                        Spacer()
-                        if copiedStep == current.step {
-                            Label("Copied", systemImage: KadbixSymbol.copied.name)
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
+                    FieldCaption(name: Text(Self.name), isCopied: copiedStep == current.step)
                     // Side by side, or one above the other at the largest text sizes, where a line is too short for both.
                     let layout = dynamicTypeSize.isAccessibilitySize
                         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 12))

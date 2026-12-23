@@ -44,6 +44,27 @@ extension View {
     }
 }
 
+/// A row's name above its value, with "Copied" after a copy: at the end of the line, or under the name at the largest
+/// text sizes, where the two side by side break "Copied" in the middle of the word.
+struct FieldCaption: View {
+    let name: Text
+    let isCopied: Bool
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout())
+        layout {
+            name
+            if !stacked { Spacer() }
+            if isCopied { Label("Copied", systemImage: KadbixSymbol.copied.name) }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+}
+
 /// The eye button of a hidden value (#167), on the detail and in the editor: icon only, its VoiceOver label names the
 /// field ("Show Password") and its value says whether the value is shown, so the state is heard, not only seen.
 struct RevealButton: View {

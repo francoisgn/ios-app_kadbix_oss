@@ -174,14 +174,7 @@ struct EntryDetailView: View {
     /// The field's name above its value, and "Copied" after a copy.
     private func rowText(_ field: EntryDetail.Field) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                label(field).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                if copied == .field(field.id) {
-                    Label("Copied", systemImage: KadbixSymbol.copied.name)
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            FieldCaption(name: label(field), isCopied: copied == .field(field.id))
             value(field)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
