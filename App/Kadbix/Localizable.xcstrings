@@ -31,6 +31,16 @@
         }
       }
     },
+    "%@ left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encore %@"
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
@@ -881,6 +891,106 @@
         }
       }
     },
+    "No code: Kadbix does not support its algorithm.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son algorithme."
+          }
+        }
+      }
+    },
+    "No code: Kadbix does not support its format.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son format."
+          }
+        }
+      }
+    },
+    "No code: it depends on a counter (HOTP), and Kadbix cannot make the next one yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : il dépend d’un compteur (HOTP), et Kadbix ne peut pas encore créer le suivant."
+          }
+        }
+      }
+    },
+    "No code: its counter is not a valid number.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : son compteur n’est pas un nombre valide."
+          }
+        }
+      }
+    },
+    "No code: its length must be 6 to 8 digits.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa longueur doit être de 6 à 8 chiffres."
+          }
+        }
+      }
+    },
+    "No code: its period is not a valid number of seconds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa période n’est pas un nombre de secondes valide."
+          }
+        }
+      }
+    },
+    "No code: the date of this device is not valid.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la date de cet appareil n’est pas valide."
+          }
+        }
+      }
+    },
+    "No code: the secret key is missing.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète est absente."
+          }
+        }
+      }
+    },
+    "No code: the secret key is not valid.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète n’est pas valide."
+          }
+        }
+      }
+    },
+    "No code: this entry holds several different secret keys or settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : cette entrée contient plusieurs clés secrètes ou réglages différents."
+          }
+        }
+      }
+    },
     "None": {
       "localizations": {
         "fr": {
@@ -957,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proposer %@ la prochaine fois"
+          }
+        }
+      }
+    },
+    "One-Time Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code à usage unique"
           }
         }
       }

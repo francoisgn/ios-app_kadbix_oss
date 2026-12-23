@@ -213,11 +213,12 @@ struct EntryEditorView: View {
     }
 
     /// The text of a custom field. A one-time-password secret typed into an empty field is shown from its first
-    /// character, as by its eye button, so it is never in a secure field (`CustomField.isLocked`).
+    /// character, for 30 s whatever the mode of its eye button (`RevealState.showWhileTyped`), so it is never in a secure
+    /// field (`CustomField.isLocked`).
     private func customText(_ field: Binding<EntryDraft.CustomField>) -> Binding<String> {
         Binding(get: { field.wrappedValue.text }, set: { text in
             let key = Reveal.custom(field.wrappedValue.id)
-            if field.wrappedValue.isOneTimePasswordSecret, !text.isEmpty, !reveal.isShown(key) { reveal.toggle(key) }
+            if field.wrappedValue.isOneTimePasswordSecret, !text.isEmpty { reveal.showWhileTyped(key, at: .now) }
             field.wrappedValue.text = text
         })
     }
