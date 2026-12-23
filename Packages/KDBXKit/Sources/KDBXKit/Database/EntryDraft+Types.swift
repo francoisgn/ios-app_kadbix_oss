@@ -162,7 +162,17 @@ extension EntryDraft {
 
         /// An editor hides the value until asked: a protected one, and a one-time-password secret even when the file
         /// stores it in clear (`isProtected`, what the file gets, is left as stored).
-        public var hidesValue: Bool { isProtected || EntryField.isOneTimePasswordSecret(key) }
+        public var hidesValue: Bool { isProtected || isOneTimePasswordSecret }
+
+        /// The field holds a one-time-password secret (`EntryField.isOneTimePasswordSecret`).
+        public var isOneTimePasswordSecret: Bool { EntryField.isOneTimePasswordSecret(key) }
+
+        /// Whether an editor locks the value, `shown` in clear or not: a hidden one-time-password secret is edited
+        /// once shown. In a secure field, iOS replaces the whole value at the first key after focus, and offers to
+        /// save it in its own password store (both seen on iOS 27.3); a lost seed often exists nowhere else.
+        public func isLocked(shown: Bool) -> Bool {
+            isOneTimePasswordSecret && !shown && !text.isEmpty
+        }
 
         var value: Value {
             var value = Value(text: text, isProtected: isProtected)

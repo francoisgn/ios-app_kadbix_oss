@@ -6,7 +6,8 @@ import Foundation
 public enum OTPError: Error, Equatable, Sendable {
     /// Settings without any secret field.
     case missingSecret
-    /// More than one KeePass secret field: "Exactly one of these fields must be present" (keepass.info placeholders).
+    /// More than one KeePass secret field ("Exactly one of these fields must be present", keepass.info placeholders),
+    /// or a field or `otp` URI parameter stored twice with different values: no source says which one counts.
     case ambiguousSecret
     /// The secret is empty or not valid in its encoding (Base32, hex, Base64).
     case invalidSecret
@@ -18,7 +19,8 @@ public enum OTPError: Error, Equatable, Sendable {
     case invalidCounter
     /// An algorithm other than SHA-1, SHA-256 or SHA-512.
     case unsupportedAlgorithm
-    /// A value that is not an `otpauth://totp` or `otpauth://hotp` URI, or a variant Kadbix does not compute (Steam).
+    /// A value that is not an `otpauth://totp` or `otpauth://hotp` URI, a variant Kadbix does not compute (Steam), or an
+    /// `otp` or setting field that is not text.
     case unsupportedFormat
     /// A time before 1970, where TOTP has no step, or a date that is not finite or out of the 64-bit seconds range.
     case invalidTime
@@ -49,15 +51,18 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
 
     /// Reads `entry`'s one-time-password fields (`EntryField.isOneTimePassword`); nil when it has none (an `otp` field
     /// holding only white space counts as none). An `otp` value that is not a supported URI falls through to the next
-    /// convention present; a malformed value inside the convention used throws.
+    /// convention present; a malformed value inside the convention used throws, and so does one of its fields stored
+    /// twice with different values or holding bytes that are not text.
     public init?(_ entry: Entry) throws(OTPError) {
         let fields = Dictionary(entry.fields.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func text(_ key: String) -> String? { fields[key]?.value.text }
         let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") }
         let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") }
         let hasLegacy = fields["TOTP Seed"] != nil || fields["TOTP Settings"] != nil
-        if let uri = text("otp"), !uri.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if let otp = fields["otp"], otp.value.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != true {
             do throws(OTPError) {
+                guard let uri = otp.value.text else { throw .unsupportedFormat }
+                try Self.checkFields(of: entry) { $0 == "otp" }
                 self = try Self.keyURI(uri)
                 return
             } catch .unsupportedFormat where hasTimeOtp || hasHmacOtp || hasLegacy {
@@ -65,10 +70,13 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
             }
         }
         if hasTimeOtp {
+            try Self.checkFields(of: entry) { $0.hasPrefix("TimeOtp-") }
             self = try Self.keePass(prefix: "TimeOtp-", text, kind: .totp(period: Self.period(text("TimeOtp-Period"))))
         } else if hasHmacOtp {
+            try Self.checkFields(of: entry) { $0.hasPrefix("HmacOtp-") }
             self = try Self.keePass(prefix: "HmacOtp-", text, kind: .hotp(counter: Self.counter(text("HmacOtp-Counter"))))
         } else if hasLegacy {
+            try Self.checkFields(of: entry) { $0 == "TOTP Seed" || $0 == "TOTP Settings" }
             guard let seed = text("TOTP Seed") else { throw .missingSecret }
             self = try Self.legacy(seed: seed, settings: text("TOTP Settings"))
         } else {
@@ -113,6 +121,19 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
     }
 
     // MARK: Conventions
+
+    /// Refuses the fields of one convention when a key is stored twice with different values (KeePass entry help: a
+    /// name "must be unique (within the entry)", so none counts over the other) or when a value is not text, which
+    /// would otherwise read as absent and take a default.
+    private static func checkFields(of entry: Entry, in convention: (String) -> Bool) throws(OTPError) {
+        var seen: [String: String] = [:]
+        for field in entry.fields where convention(field.key) {
+            guard let text = field.value.text else {
+                throw EntryField.isOneTimePasswordSecret(field.key) ? .invalidSecret : .unsupportedFormat
+            }
+            guard seen.updateValue(text, forKey: field.key) ?? text == text else { throw .ambiguousSecret }
+        }
+    }
 
     /// KeePass's fields (keepass.info placeholders, OTP section): exactly one of `<prefix>Secret` (UTF-8),
     /// `-Secret-Hex`, `-Secret-Base32`, `-Secret-Base64`; for TOTP `TimeOtp-Length` (default 6, maximum 8),
@@ -159,8 +180,10 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         let type = components.host?.lowercased()
         guard type == "totp" || type == "hotp" else { throw .unsupportedFormat }
         var query: [String: String] = [:]
-        for item in components.queryItems ?? [] where query[item.name.lowercased()] == nil {
-            query[item.name.lowercased()] = item.value ?? ""
+        for item in components.queryItems ?? [] {
+            let name = item.name.lowercased(), value = item.value ?? ""
+            let isRead = ["secret", "algorithm", "digits", "period", "counter"].contains(name)
+            guard query.updateValue(value, forKey: name) ?? value == value || !isRead else { throw .ambiguousSecret }
         }
         guard query["encoder"] == nil else { throw .unsupportedFormat }
         guard let encoded = query["secret"] else { throw .missingSecret }

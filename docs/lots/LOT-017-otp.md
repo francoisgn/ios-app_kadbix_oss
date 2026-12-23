@@ -50,7 +50,12 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   URI's type is checked before its parameters, so any other type (`yaotp`, `motp`…) is `.unsupportedFormat` whatever
   its secret holds. A
   malformed value inside the convention used (an `otpauth` URI without a secret, bad digits…) throws: a second
-  convention never hides a broken first one silently. `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
+  convention never hides a broken first one silently.
+  A field of the convention used, or a URI parameter Kadbix reads, stored twice with different values throws
+  `.ambiguousSecret`: KeePass's entry help says a name "must be unique (within the entry)" and no source says which one
+  counts. Bytes that are not text throw too (`.invalidSecret` for a KeePass or legacy secret, `.unsupportedFormat` for
+  `otp`, which gives way like any unreadable URI, or for a setting), rather than read as absent or as the default.
+  `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
 - Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
   in its encoding, digits outside 6–8, a period ≤ 0 or not a number, a negative or non-numeric counter, another
   algorithm, an `hotp` URI without its REQUIRED `counter` (`.invalidCounter`), a URI that is not
@@ -74,6 +79,12 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   that hold the secret (`EntryField.isOneTimePasswordSecret`: `otp`, `TOTP Seed`, `TimeOtp-Secret*`,
   `HmacOtp-Secret*`) behind the eye button even when the file stores them unprotected
   (`EntryDraft.CustomField.hidesValue`); what the file stores, the `Protected` flag included, does not change.
+- A hidden secret that holds a value is locked in the editor: dots and "Show the value to edit it.", no text field
+  (`EntryDraft.CustomField.isLocked`). iOS empties a secure field at the first key typed or deleted after it takes the
+  focus, so one stray key would replace a seed, and it offers to save what was typed there in Apple's Passwords (both
+  seen on the iOS 27.3 simulator). So a seed is never in a secure field: a new one is shown from its first character,
+  like a tap on the eye button (30 s after the last edit, or until hidden), then locked. The same loss for passwords and
+  other protected fields is #217.
 - The entry detail leaves out every field of the list until LOT-025 part 2 shows the code.
 
 ## Intended differences
@@ -86,12 +97,12 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
 None: nothing written. The HOTP counter is read, never incremented here.
 
 ## Tests
-`OneTimePasswordTests` (25 tests; 23 malformed cases, each paired with its error; 7 out-of-range digit counts):
+`OneTimePasswordTests` (27 tests; 23 malformed cases, each paired with its error; 7 out-of-range digit counts):
 RFC 4226 Appendix D, RFC 6238 Appendix B (18 values, T up to 2603), four HOTP counters from 2^32 to 2^64 − 1
 (`hotp64` in `otp.json`, codes from Python's `hmac`; RFC 6238's own vectors all stay below 2^32), RFC 4648 §10 and the Key Uri example, lenient
 Base32, each convention and encoding, defaults, order (`otp` > `TimeOtp-*` > `HmacOtp-*` > legacy), fall-through,
 invalid dates, a raw space and a raw `#` in the label, parameter names in upper case, a trimmed `TimeOtp-Algorithm`,
-a legacy seed with a tab and a line break, line breaks around the settings, other URI types falling through, the key list, no secret in descriptions. The vectors were also checked with
+a legacy seed with a tab and a line break, line breaks around the settings, repeated fields and URI parameters, bytes that are not text, other URI types falling through, the key list, no secret in descriptions. The vectors were also checked with
 Python's `hmac` before use. `OTPFixtureTests` (2 tests): the KeePassXC 2.7.6 file (KDBX 3.1) and the KeePass 2.62 file
 (`kdbx40-aeskdf-aes`) each give the `otp` URI entry (30 s, 6 digits, SHA-1) and the `TimeOtp-*` entry (60 s, 8 digits,
 SHA-256), with codes computed apart with Python's `hmac`. Mutations: dropping the 31-bit mask fails 26 checks;
@@ -100,10 +111,11 @@ counter's high 32 bits fails the 2^32 test; case-sensitive parameter names fail 
 check for `hotp` fails 1 malformed case. Without the
 space encoding the raw-space test still passes on macOS: the encoding is there for other Foundation versions.
 
-`OTPEditSaveTests` (2 tests): each convention, protected or stored in clear, with odd spelling and white space, goes
+`OTPEditSaveTests` (3 tests): each convention, protected or stored in clear, with odd spelling and white space, goes
 through `EntryDraft`, `VaultWriter` and a new open with the same bytes, protection and code, history included (trimming
-the draft's values fails it); a secret stored in clear is hidden in the editor and stays unprotected in the file. App:
-`EntryDetailTests`, `HmacOtp-*` and `TOTP Settings` left out of the detail.
+the draft's values fails it); a secret stored in clear is hidden in the editor and stays unprotected in the file; a hidden secret is locked. App:
+`EntryDetailTests`, `HmacOtp-*` and `TOTP Settings` left out of the detail; `EntryRevealTests`, the editor's
+wiring for a seed.
 
 ## Pending
 - Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).

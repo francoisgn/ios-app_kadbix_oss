@@ -6,7 +6,8 @@ import Foundation
 extension EntryField {
     /// A field of one of the one-time-password conventions (docs/specs/KDBX-NOTES.md G11, docs/specs/README.md §TOTP):
     /// KeePassXC's `otp` URI and legacy `TOTP Seed` / `TOTP Settings`, KeePass's `TimeOtp-*` (TOTP) and `HmacOtp-*`
-    /// (HOTP). Their values are seeds or their settings: never searched, shown as a code rather than raw (LOT-025).
+    /// (HOTP). Their values are seeds or their settings: shown as a code rather than raw (LOT-025), and for a search
+    /// to leave out (LOT-024).
     public static func isOneTimePassword(_ key: String) -> Bool {
         key == "otp" || key == "TOTP Seed" || key == "TOTP Settings" || key.hasPrefix("TimeOtp-") || key.hasPrefix("HmacOtp-")
     }

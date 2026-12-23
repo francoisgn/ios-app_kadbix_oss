@@ -63,4 +63,50 @@ extension OneTimePasswordTests {
             try OTPConfiguration(Self.entry([("TOTP Seed", Seed.short), ("TOTP Settings", "30;S\n")]))
         }
     }
+
+    @Test("A field or a URI parameter stored twice with different values: no source says which counts, so no code")
+    func repeatedFields() throws {
+        let uri = "otpauth://totp/a?secret=\(Seed.base32)"
+        let refused: [[(String, String)]] = [
+            [("TimeOtp-Secret-Base32", Seed.base32), ("TimeOtp-Secret-Base32", Seed.short)],
+            [("TimeOtp-Secret", Seed.ascii), ("TimeOtp-Period", "30"), ("TimeOtp-Period", "60")],
+            [("HmacOtp-Secret", Seed.ascii), ("HmacOtp-Counter", "1"), ("HmacOtp-Counter", "2")],
+            [("TOTP Seed", Seed.base32), ("TOTP Seed", Seed.short)],
+            [("otp", uri), ("otp", uri + "&digits=8")],
+            [("otp", uri + "&secret=\(Seed.short)")], [("otp", uri + "&period=30&PERIOD=60")]
+        ]
+        for fields in refused {
+            #expect(throws: OTPError.ambiguousSecret, "\(fields.map(\.0))") { try OTPConfiguration(Self.entry(fields)) }
+        }
+        let read: [[(String, String)]] = [
+            [("TimeOtp-Secret", Seed.ascii), ("TimeOtp-Secret", Seed.ascii), ("TimeOtp-Length", "8")],
+            [("otp", uri + "&digits=8&issuer=a&issuer=b")],
+            [("otp", uri + "&digits=8"), ("TOTP Seed", Seed.short), ("TOTP Seed", Seed.base32)]
+        ]
+        for fields in read {
+            let config = try #require(try OTPConfiguration(Self.entry(fields)), "\(fields.map(\.0))")
+            #expect(try config.code(unixTime: 59) == "94287082", "the same value twice, or a repeat that is not used")
+        }
+    }
+
+    @Test("A field whose protected bytes are not text is refused, never read as absent or replaced by a default")
+    func notText() throws {
+        let binary = EntryValue.protected(SecretBytes([0xFF, 0xFE]))
+        func entry(_ fields: [(String, EntryValue)]) -> Entry {
+            Entry(fields: fields.map { EntryField(key: $0.0, value: $0.1) })
+        }
+        #expect(throws: OTPError.unsupportedFormat) { try OTPConfiguration(entry([("otp", binary)])) }
+        let other = try OTPConfiguration(entry([("otp", binary), ("TimeOtp-Secret", .plain(Seed.ascii))]))
+        #expect(other?.kind == .totp(period: 30), "an unreadable otp gives way to the other convention, as before")
+        #expect(throws: OTPError.invalidSecret) { try OTPConfiguration(entry([("TimeOtp-Secret", binary)])) }
+        #expect(throws: OTPError.invalidSecret) { try OTPConfiguration(entry([("TOTP Seed", binary)])) }
+        for key in ["TimeOtp-Period", "TimeOtp-Length", "TimeOtp-Algorithm"] {
+            #expect(throws: OTPError.unsupportedFormat, "\(key)") {
+                try OTPConfiguration(entry([("TimeOtp-Secret", .plain(Seed.ascii)), (key, binary)]))
+            }
+        }
+        #expect(throws: OTPError.unsupportedFormat) {
+            try OTPConfiguration(entry([("TOTP Seed", .plain(Seed.base32)), ("TOTP Settings", binary)]))
+        }
+    }
 }

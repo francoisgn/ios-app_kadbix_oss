@@ -89,4 +89,21 @@ struct OTPEditSaveTests {
         #expect(draft.customFields.first { $0.key == "otp" }?.isProtected == false)
         #expect(!draft.hasChanges)
     }
+
+    @Test("A hidden one-time-password secret that holds a value is locked, protected or not; no other field ever is")
+    func secretLockedWhileHidden() {
+        func field(_ key: String, _ text: String, protected: Bool) -> EntryDraft.CustomField {
+            EntryDraft.CustomField(key: key, text: text, isProtected: protected)
+        }
+        for isProtected in [true, false] {
+            for key in ["otp", "TOTP Seed", "TimeOtp-Secret-Base32", "HmacOtp-Secret"] {
+                #expect(field(key, "stored", protected: isProtected).isLocked(shown: false), "\(key)")
+                #expect(!field(key, "stored", protected: isProtected).isLocked(shown: true), "\(key)")
+                #expect(!field(key, "", protected: isProtected).isLocked(shown: false), "\(key): a new secret is typed")
+            }
+            for key in ["TimeOtp-Period", "PIN"] {
+                #expect(!field(key, "1", protected: isProtected).isLocked(shown: false), "\(key)")
+            }
+        }
+    }
 }
