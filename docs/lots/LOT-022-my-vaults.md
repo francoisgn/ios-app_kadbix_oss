@@ -33,10 +33,10 @@ one tap without going through Files.
   records a vault once it opens, on the row the open started from; checks one or all (four at a time; pull to refresh;
   all on launch); a check that ends after a removal records nothing.
 - `VaultSession`: navigation rules (which row an open updates, "Locate…" re-points a row, a cancelled picker is inert,
-  leaving a vault locks it).
+  leaving a vault keeps it unlocked on its row since #253, `ui.vault_back`: LOT-023 §Leaving a vault).
 - Screens: `MyVaultsView` (toolbar "Open Vault" and sort menu with "Show Hidden Vaults", swipe and context menus:
   check, pin/unpin, hide/show, locate, remove; tap on an unreachable vault = "Locate…"), `VaultScreen` (unlock, then
-  outline, "Lock"). Leaving a vault locks it. "Locate…" replaces the moved vault by the picked file once it opens.
+  outline, "Lock"). "Locate…" replaces the moved vault by the picked file once it opens.
 - Strings in English and French (`Localizable.xcstrings`), the word "vault" / « coffre » everywhere except where the
   file format is named; brand yellow tint (`AccentColor`), black label on the primary action.
 
@@ -50,7 +50,7 @@ New persisted file `vaults.json` (version 1). Every field optional on read; late
 
 ## Tests
 `VaultLibraryTests` (12), `VaultProbeTests` (5, real files and a blocking call), `VaultsModelTests` (6, temporary store
-and files, an injected probe), `VaultSessionTests` (3: Locate, cancelled Locate, lock on leaving), `LocalizationTests`
+and files, an injected probe), `VaultSessionTests` (Locate, cancelled Locate, superseded open; leaving: `VaultBackTests`, #253), `LocalizationTests`
 (3: every entry translated, French resolved in the built app, every literal UI string of the screens in the catalog),
 plus the design-system rules over the new screen. Seen red: dedupe, pin order, unknown sort,
 French catalog entry removed; the symbol rule caught an indirection in the row.
