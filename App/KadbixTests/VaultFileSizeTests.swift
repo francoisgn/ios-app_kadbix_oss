@@ -38,7 +38,7 @@ struct VaultFileSizeTests {
         try Self.growAboveTheLimit(url)
         let before = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
         let result = try await VaultSaveTests.save(model, at: url, backups: backups, vault: vault)
-        #expect(result.failureValue == .currentFileUnreadable(.failed("too large")))
+        #expect(result.failureValue == .currentFileUnreadable(.tooLarge))
         let after = try FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
         #expect(after[.systemFileNumber] as? Int == before[.systemFileNumber] as? Int, "the same file, not replaced")
         #expect(after[.modificationDate] as? Date == before[.modificationDate] as? Date)
@@ -58,17 +58,68 @@ struct VaultFileSizeTests {
         #expect(DatabaseOpener.maximumFileBytes == 512 << 20)
     }
 
-    @Test("Bytes above the limit are not written: the app could neither read them back nor open them again")
-    func replaceAboveTheLimit() throws {
+    @Test("A file that grows or is replaced after it was measured is never loaded above the limit")
+    func changesAfterTheMeasure() throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let url = try sandbox.file("A.kdbx", bytes: 100_000)
-        let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: SaveExclusion())
-        #expect(throws: VaultWriteError.replace(.failed("too large"))) {
-            try file.withExclusiveAccess { () throws(VaultWriteError) in
-                // Zeroes the system hands out as they are touched: nothing touches them when the write is refused.
-                do throws(VaultStorageError) { try file.replace(with: Data(count: (512 << 20) + 1)) } catch { throw .replace(error) }
-            }
+        let grown = try sandbox.file("Grown.kdbx", bytes: 1_000)
+        #expect(throws: VaultStorageError.tooLarge) {
+            try VaultFileSnapshot(coordinated: grown, maximumBytes: 1_000) { try Self.append(3_000, to: grown) }
         }
-        #expect(try FileHandle(forReadingFrom: url).seekToEnd() == 100_000)
+        let growing = try sandbox.file("Growing.kdbx", bytes: 1_000)
+        let whole = try VaultFileSnapshot(coordinated: growing, maximumBytes: 4_000) { try Self.append(3_000, to: growing) }
+        #expect(whole.contents.count == 4_000, "within the limit: all of it, never a part")
+        // Another file takes the name: what was measured is what is read.
+        let replaced = try sandbox.file("Replaced.kdbx", bytes: 1_000)
+        let snapshot = try VaultFileSnapshot(coordinated: replaced, maximumBytes: 1_000) {
+            try Data(repeating: 9, count: 4_000).write(to: replaced, options: .atomic)
+        }
+        #expect(snapshot.contents == Data(repeating: 1, count: 1_000))
+    }
+
+    private static func append(_ count: Int, to url: URL) throws {
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data(repeating: 2, count: count))
+        try handle.close()
+    }
+
+    /// The app's own path, from the button to the message; only the limit is smaller.
+    @Test("A save that would write a file above the limit: said, not suggested again, still stoppable; no write, no backup")
+    @MainActor
+    func saveAboveTheLimit() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try VaultOpenTests.vault(sandbox)
+        let original = try Data(contentsOf: url)
+        let backups = sandbox.folder.appending(path: "Backups")
+        let (limits, controls) = (EventLog(), Controls())
+        let unlock = UnlockModel(save: { request, control in
+            limits.add("\(request.maximumFileBytes)")
+            controls.keep(control)
+            var small = request
+            small.maximumFileBytes = 100
+            return await VaultSaveQueue.run(small, control)
+        }, backups: backups)
+        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
+        session.picked(url)
+        unlock.password = try DatabaseOpenerTests.password()
+        await VaultSessionTests.unlockAndWait(session)
+        var group = try unlock.group(#require(unlock.database?.root.uuid))
+        group?.name = "Too much"
+        try unlock.update(try #require(group))
+        #expect(await session.save() == .failed(.replace(.tooLarge)))
+        #expect(limits.events == ["\(512 << 20)"], "the app's own limit")
+        #expect(unlock.saveFailure?.problem == .write(.replace(.tooLarge)))
+        #expect(unlock.hasUnsavedChanges && unlock.nextSaveWouldFail)
+        #expect(controls.last?.stop() == true, "it never started to replace the file")
+        #expect(try Data(contentsOf: url) == original)
+        let store = try VaultBackupFolder.store(for: try #require(session.row), in: backups)
+        #expect(try store.list().isEmpty)
+    }
+
+    private final class Controls: @unchecked Sendable {
+        private let lock = NSLock()
+        private var kept: SaveControl?
+        var last: SaveControl? { lock.withLock { kept } }
+        func keep(_ control: SaveControl) { lock.withLock { kept = control } }
     }
 }

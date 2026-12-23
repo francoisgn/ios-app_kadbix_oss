@@ -100,6 +100,24 @@ struct VaultWriterTests {
         vault.expectUntouched()
     }
 
+    @Test("(b) A new file above the size limit: refused before the file is waited for or backed up; at the limit it is saved (#282)")
+    func sizeLimit() throws {
+        let vault = try Opened()
+        // Without compression the size does not depend on the random keys: the same database always gives the same one.
+        var database = vault.edited
+        database.saveSettings?.compression = .none
+        let size = try KDBXDatabase.save(database, key: vault.key).count
+        func save(limit: Int) throws(VaultWriteError) -> VaultWriteResult {
+            try VaultWriter(file: vault.file, backups: vault.backups, maximumFileBytes: limit)
+                .save(database, key: vault.key, expected: vault.expected)
+        }
+        #expect(throws: VaultWriteError.replace(.tooLarge)) { try save(limit: size - 1) }
+        #expect(vault.file.log.isEmpty)
+        vault.expectUntouched()
+        #expect(try save(limit: size).fingerprint.size == size)
+        #expect(vault.file.contents.count == size)
+    }
+
     @Test("(c) The file changed since it was opened: a typed conflict, never overwritten, nothing backed up")
     func conflict() throws {
         let vault = try Opened()

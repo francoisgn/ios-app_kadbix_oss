@@ -9,15 +9,20 @@ public struct VaultWriter {
     public let file: any VaultFile
     public let backups: any VaultBackupStore
     public let retention: BackupRetention
+    /// The largest file the app opens; nil: no limit. A larger one is refused before the file is waited for: it could not
+    /// be read back, nor opened again.
+    public let maximumFileBytes: Int?
     /// The clock that dates backups and ages them.
     let now: () -> Date
 
     public init(
-        file: any VaultFile, backups: any VaultBackupStore, retention: BackupRetention = .init(), now: @escaping () -> Date = { Date() }
+        file: any VaultFile, backups: any VaultBackupStore, retention: BackupRetention = .init(), maximumFileBytes: Int? = nil,
+        now: @escaping () -> Date = { Date() }
     ) {
         self.file = file
         self.backups = backups
         self.retention = retention
+        self.maximumFileBytes = maximumFileBytes
         self.now = now
     }
 
@@ -35,6 +40,7 @@ public struct VaultWriter {
         } catch {
             throw .serialization(error)
         }
+        if let maximumFileBytes, contents.count > maximumFileBytes { throw .replace(.tooLarge) }
         // The retention runs inside the same access: two saves of one vault never interleave, so one save's retention
         // cannot remove the backup another save is about to return (CodeRabbit on #208).
         return try file.withExclusiveAccess { () throws(VaultWriteError) in
@@ -166,7 +172,8 @@ public enum VaultWriteError: Error, Equatable, Sendable {
     case backup(VaultStorageError)
     /// (d): the backup kept does not read back as the previous file (it was removed): nothing was written.
     case backupNotVerified
-    /// (e): the storage refused the replace (disk full, provider refusing the write): the file is as it was.
+    /// (e): the storage refused the replace (disk full, provider refusing the write): the file is as it was. `.tooLarge`:
+    /// the new file is above `VaultWriter.maximumFileBytes`, known after (b), before any access or backup.
     case replace(VaultStorageError)
     /// (f): the replace reported success but the read-back failed; the backup holds the previous file.
     case readBack(VaultReadBackFailure)

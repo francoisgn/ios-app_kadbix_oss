@@ -57,18 +57,19 @@ extension VaultStorageError {
     init(coordination error: NSError?) {
         self = error.map(VaultStorageError.init) ?? .failed("file coordination")
     }
-
-    /// The vault file, or what would replace it, is above `DatabaseOpener.maximumFileBytes`: nothing was loaded or written.
-    static let tooLarge = VaultStorageError.failed("too large")
 }
 
 extension VaultFileSnapshot {
     /// The bytes and date of the file at `url`, the URL a file coordinator handed in.
     /// The bytes are read, never mapped: a mapping stays tied to the file after the coordination ends, when another
     /// program may truncate it or write over it, and Foundation does not say what the app then reads. The cost is one
-    /// copy of the file in memory (docs/lots/LOT-041-write-protocol.md, part 2). Its size is checked first (#282): the
-    /// system closes an app that loads too much. Asked of the open file, so that a symbolic link gives its target's.
-    init(coordinated url: URL, maximumBytes: Int = DatabaseOpener.maximumFileBytes) throws(VaultStorageError) {
+    /// copy of the file in memory (docs/lots/LOT-041-write-protocol.md, part 2).
+    /// At most `maximumBytes` + 1 bytes are loaded (#282): the system closes an app that loads too much. The file is opened
+    /// once, measured, then read: one that grows or is replaced in between is still not loaded beyond that. `measured`: a
+    /// test's step between the two.
+    init(
+        coordinated url: URL, maximumBytes: Int = DatabaseOpener.maximumFileBytes, measured: () throws -> Void = {}
+    ) throws(VaultStorageError) {
         // A URL keeps the resource values it read once: after a replace the old date would come back.
         var url = url
         url.removeAllCachedResourceValues()
@@ -76,7 +77,10 @@ extension VaultFileSnapshot {
             let handle = try FileHandle(forReadingFrom: url)
             defer { try? handle.close() }
             guard try handle.seekToEnd() <= UInt64(maximumBytes) else { throw VaultStorageError.tooLarge }
-            let contents = try Data(contentsOf: url)
+            try measured()
+            try handle.seek(toOffset: 0)
+            let contents = try handle.read(upToCount: maximumBytes + 1) ?? Data()
+            guard contents.count <= maximumBytes else { throw VaultStorageError.tooLarge }
             let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
             self.init(contents: contents, modificationDate: date)
         } catch {

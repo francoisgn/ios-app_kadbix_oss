@@ -37,6 +37,11 @@ enum SaveMessage {
     static func reason(_ error: VaultWriteError) -> LocalizedStringResource {
         switch error {
         case .serialization(let error): reason(error)
+        case .currentFileUnreadable(.tooLarge):
+            """
+            The file is now larger than the 512 MiB that Kadbix can open. Another app or device may have changed it. Nothing was \
+            written.
+            """
         case .access(let error), .currentFileUnreadable(let error), .replace(let error): reason(error)
         case .conflict:
             """
@@ -83,6 +88,7 @@ enum SaveMessage {
         case .noSpace: "There is no space left on this device or in the storage service. Nothing was written."
         case .notPermitted: "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written."
         case .unavailable: "The storage service does not answer: you may be offline. Nothing was written."
+        case .tooLarge: "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written."
         case .failed(let code): "The file could not be reached or written (\(code)). Nothing was written."
         }
     }
@@ -137,8 +143,9 @@ extension VaultWriteError {
     /// Whether the same save may work later. False: the next one is known to fail too, so nobody is told to save again.
     var canBeRetried: Bool {
         switch self {
-        // The last two: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
+        // The last line: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
         case .conflict, .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .access(.tooLarge), .currentFileUnreadable(.tooLarge), .replace(.tooLarge),
              .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)):
             false
         default: true
