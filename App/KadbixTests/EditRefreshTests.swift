@@ -23,7 +23,8 @@ struct EditRefreshTests {
     func passwordOnlyEditNotifies() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let database = try EntryDetailTests.database()
-        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(database) })
+        let session = VaultSession(
+            vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let id = try EntryEditorTests.sampleLogin(session.unlock)

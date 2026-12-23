@@ -55,7 +55,7 @@ struct KeyFileLookupTests {
         })
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             if credentials.keyFile == nil { await openGate?.wait() }
-            return opens || credentials.keyFile != nil ? .success(database) : .failure(.wrongPassword)
+            return opens || credentials.keyFile != nil ? .success(.inMemory(database)) : .failure(.wrongPassword)
         })
         let vault = try sandbox.file("A.kdbx")
         let key = try sandbox.file("a.key", bytes: 32)
@@ -172,7 +172,7 @@ struct KeyFileLookupTests {
         // push past VaultProbe.timeout (#122).
         let database = try UnlockModelTests.database()
         let vaults = VaultsModel(store: sandbox.store, resolver: { _ in .notFound })
-        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(database) })
+        let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         session.chooseKeyFile()
         let key = try sandbox.file("a.key", bytes: 32)

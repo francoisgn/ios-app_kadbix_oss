@@ -72,6 +72,32 @@ struct VaultBackupTests {
         #expect(VaultStorageError(NSError(domain: "Other", code: Int(ETIMEDOUT))) == .failed("Other \(ETIMEDOUT)"))
     }
 
+    // By domain name and number: the FileProvider framework does not exist on Linux.
+    @Test("A file provider's own errors (NSFileProviderErrorDomain) map to storage errors; the others keep their code (#218)", arguments: [
+        (-1_000, VaultStorageError.notPermitted), (-1_003, .noSpace), (-1_004, .unavailable), (-1_005, .notFound),
+        (-2_001, .notFound), (-2_012, .unavailable), (-2_013, .notFound),
+        (-1_001, .failed("NSFileProviderErrorDomain -1001")), (-2_005, .failed("NSFileProviderErrorDomain -2005"))
+    ])
+    func providerMapping(code: Int, expected: VaultStorageError) {
+        let error = NSError(domain: "NSFileProviderErrorDomain", code: code)
+        #expect(VaultStorageError(error) == expected)
+        // As a file coordinator hands it over: wrapped in a Cocoa error that says nothing by itself.
+        guard case .failed = expected else {
+            let wrapped = NSError(domain: NSCocoaErrorDomain, code: 256, userInfo: [NSUnderlyingErrorKey: error])
+            #expect(VaultStorageError(wrapped) == expected)
+            return
+        }
+    }
+
+    @Test("Network errors (NSURLErrorDomain) a provider passes on map to storage errors; the others keep their code (#218)", arguments: [
+        (-1_001, VaultStorageError.unavailable), (-1_003, .unavailable), (-1_004, .unavailable), (-1_005, .unavailable),
+        (-1_006, .unavailable), (-1_009, .unavailable), (-1_013, .notPermitted), (-1_100, .notFound), (-1_102, .notPermitted),
+        (-1_200, .failed("NSURLErrorDomain -1200"))
+    ])
+    func networkMapping(code: Int, expected: VaultStorageError) {
+        #expect(VaultStorageError(NSError(domain: "NSURLErrorDomain", code: code)) == expected)
+    }
+
     @Test("A plain NSError: mapped by its POSIX or Cocoa domain, else by its underlying error, else domain and code")
     func nsErrorMapping() {
         #expect(VaultStorageError(NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))) == .noSpace)

@@ -55,7 +55,7 @@ struct BiometricUnlockTests {
         let database = try UnlockModelTests.database()
         let vaults = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         return VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
-            credentials.password == password ? .success(database) : .failure(.wrongPassword)
+            credentials.password == password ? .success(.inMemory(database)) : .failure(.wrongPassword)
         })
     }
 

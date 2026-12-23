@@ -10,7 +10,7 @@ import Testing
 @Suite("Entry editor, edge cases", .timeLimit(.minutes(1)))
 struct EntryEditorEdgeTests {
     static func opened(_ database: Database) async -> UnlockModel {
-        let unlock = UnlockModel { _, _ in .success(database) }
+        let unlock = UnlockModel { _, _ in .success(.inMemory(database)) }
         unlock.choose(URL(filePath: "/x/vault.kdbx"))
         unlock.unlock()
         await unlock.openTask?.value
