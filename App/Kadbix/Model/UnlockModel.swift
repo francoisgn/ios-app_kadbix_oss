@@ -234,6 +234,7 @@ final class UnlockModel {
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
                 lateSave = nil
+                forgetLanding()
                 draftLost = false
                 mayHaveMoved = true
                 opens += 1

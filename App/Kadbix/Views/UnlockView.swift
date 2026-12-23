@@ -9,7 +9,9 @@ struct UnlockView: View {
     /// Reads the password behind Face ID / Touch ID (shown when the vault has biometric unlock).
     var unlockWithBiometrics: () -> Void = {}
     @Environment(\.scenePhase) private var scenePhase
-    /// The save that the lock started takes long: "Stop Saving" shows, or a provider that does not answer would keep the vault closed.
+    /// The save of the locked vault takes long: "Stop Saving" shows, or a provider that does not answer would keep the vault
+    /// closed. A stop loses the changes here, so it comes later than in the open vault: not for a slow key derivation, but
+    /// after the time in which a provider is said not to answer.
     @State private var takesLong = false
     @FocusState private var passwordFocused: Bool
 
@@ -68,7 +70,7 @@ struct UnlockView: View {
                         Text("If you stop, these changes are lost: the vault is locked.")
                     }
                 }
-                .takesLong(save == .saving, $takesLong)
+                .takesLong(save == .saving, after: VaultProbe.timeout, $takesLong)
                 // Said once somebody can read it: not behind the cover.
                 .onChange(of: scenePhase == .active && save == .saved, initial: true) { _, isRead in
                     if isRead { model.lateSaveShown() }

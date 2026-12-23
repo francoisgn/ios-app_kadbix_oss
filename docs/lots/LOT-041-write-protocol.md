@@ -280,7 +280,7 @@ with the one that waits for the device lock (`BackgroundGrace`).
 | An earlier save failed, a conflict included | tried again: the file may be back. The protocol never overwrites; the new reason is said |
 | The last save left the file in doubt ("Not Confirmed", or neither version in the file) | tried again; a conflict may then be with our own write (#284), so the doubt is said again, with where the previous version is |
 | KDBX 3.1, or a file the engine does not write | refused by the engine, the file not read; said with that reason |
-| That save does not end (a provider that does not answer) | an unlock waits for it, so "Stop Saving" shows on the unlock screen after 2 s, with what it costs: "If you stop, these changes are lost". Same rule as in the open vault: possible until the replace, never during it. A stopped save writes nothing, whenever its thread comes back (`SaveControl`), and a later save waits for it (`SaveExclusion`): never two writers. A provider that hangs during the replace itself still keeps the vault closed |
+| That save does not end (a provider that does not answer) | an unlock waits for it, so "Stop Saving" shows on the unlock screen after 10 s, with what it costs: "If you stop, these changes are lost". Not the 2 s of the open vault, where a stop costs nothing: a slow key derivation must not offer it. 10 s is the time after which My Vaults says that a storage service does not answer (`VaultProbe.timeout`); how long a slow derivation takes on an old device is to be measured. Same rule as in the open vault: possible until the replace, never during it. A stopped save writes nothing, whenever its thread comes back (`SaveControl`), and a later save waits for it (`SaveExclusion`): never two writers. A provider that hangs during the replace itself still keeps the vault closed |
 | No row in My Vaults | the row is made after the lock, off the main actor, 10 s at most; without it, no save (its backup would be out of reach), and that is said |
 | An editor with changes and no Done | not saved: nothing goes in the vault that the user did not confirm. Said on the unlock screen until the vault opens |
 
@@ -317,7 +317,7 @@ the end of a save started by the device lock must still be written, and nothing 
 |---|---|
 | A save starts | `underway`, before anything else of it; after a save that left the file in doubt, that ending: the file may not be whole |
 | It fails, or iOS stops it | the kind of failure, or the doubt that is still open about the file, until the alert is closed |
-| It lands | none if the open vault shows it; else `saved`, until the unlock screen has shown it |
+| It lands | none if the open vault shows it; else `saved`, until the unlock screen has shown it or the vault opens |
 | The user stops it | none |
 | It lands or is stopped, and an earlier failure of the vault was not read | that failure |
 | The app leaves the screen with an unfinished editor, or with changes that no save can take (KDBX 3.1) | `unsaved`, until it is back |
@@ -333,8 +333,9 @@ of rows that are gone are removed. While the list of vaults cannot be read, noth
 No record stops an open or a save.
 
 **No failure is dropped before it was read** (`UnlockModel.unreadFailures`, `SaveFailureAlert`). The alert is checked on
-screen: UIKit refuses one over an editor's sheet or another question, and SwiftUI does not say so; it is then asked for
-again until it shows. Each one waits its turn, whatever other saves
+screen: one asked for while a sheet or another alert comes or goes can be dropped, and SwiftUI does not say so; it is then
+asked for again until it shows. It is known by its identity, not by its words (`AlertsOnScreen`), and shows the file's name verbatim:
+`Text` would read Markdown in it. Each one waits its turn, whatever other saves
 do, and OK reads the one that the alert shows, by its identifier. Only a save of the same edits can settle a failure: it
 lands, and the failure is no longer true; or it fails, and the newer reason takes its place, unless the older one is a doubt
 about the file, which lasts until a save lands or reads the previous version back. While such a save runs, the failure

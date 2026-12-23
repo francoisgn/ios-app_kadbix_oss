@@ -83,6 +83,23 @@ struct SaveLaunchTests {
         #expect(setup.recorded == nil)
     }
 
+    @Test("Landed after the lock and never shown, then the vault opens: not said later, after changes that were discarded")
+    func landedNotSaidLater() async throws {
+        let setup = try await Setup()
+        setup.held.end(.success(SaveStateTests.landed))
+        setup.session.deviceLocked()
+        _ = await setup.session.lockSave?.value
+        #expect(setup.recorded == .saved)
+        await VaultSessionTests.unlockAndWait(setup.session)
+        #expect(setup.recorded == nil)
+        try SaveStateTests.edit(setup.unlock, "Discarded")
+        setup.unlock.lock()
+        setup.session.scenePhaseChanged(.active)
+        #expect(setup.unlock.lateSave == nil)
+        setup.session.picked(setup.url)
+        #expect(setup.unlock.lateSave == nil)
+    }
+
     @Test("Landed in the background with the vault still open: back in time, Not Saved is gone, nothing more to say")
     func landedInTheBackground() async throws {
         let setup = try await Setup()

@@ -155,6 +155,8 @@ struct DesignSystemTests {
         let unlock = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
         let stop = #"Button\("Stop Saving", action: model\.stopSaving\)[^}]*?\.disabled\(!model\.canStopSaving\)"#
         #expect(try Self.count(stop, in: unlock) == 1)
+        // There a stop loses the changes: offered only after the time in which a storage service is said not to answer.
+        #expect(try Self.count(#"\.takesLong\(save == \.saving, after: VaultProbe\.timeout, \$takesLong\)"#, in: unlock) == 1)
     }
 
     @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")

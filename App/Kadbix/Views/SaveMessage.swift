@@ -146,56 +146,72 @@ extension VaultWriteError {
     }
 }
 
-#if os(iOS)
-/// Whether an alert is really on screen. UIKit refuses one over a screen that already shows something else (an editor's
-/// sheet, a question), and SwiftUI does not say so: a failure would be taken for shown.
+/// The alerts on screen, told apart by what they are and not by what they say: a title may be shown otherwise than it is
+/// written, and two alerts may say the same.
 @MainActor
-enum AlertOnScreen {
-    static func shows(_ title: String) -> Bool {
-        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
-        return windows.contains { window in
+struct AlertsOnScreen {
+    #if os(iOS)
+    /// Held, so that a new alert cannot take the identity of one that has gone.
+    private var alerts: [UIAlertController] = []
+    #endif
+
+    static func now() -> AlertsOnScreen {
+        var found = AlertsOnScreen()
+        #if os(iOS)
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
             var next = window.rootViewController?.presentedViewController
             while let shown = next {
-                if let alert = shown as? UIAlertController, alert.title == title { return true }
+                if let alert = shown as? UIAlertController, alert.preferredStyle == .alert { found.alerts.append(alert) }
                 next = shown.presentedViewController
             }
-            return false
         }
+        #endif
+        return found
+    }
+
+    /// Whether one is up now that was not then.
+    var hasNewOne: Bool {
+        #if os(iOS)
+        Self.now().alerts.contains { alert in !alerts.contains { $0 === alert } }
+        #else
+        true
+        #endif
     }
 }
-#endif
 
 /// The alert of a save that did not land. On the navigation stack: the user may have opened an entry meanwhile.
 struct SaveFailureAlert: ViewModifier {
     let model: UnlockModel
     /// The failure on screen. It stays there, and is the one that OK reads, when another one comes meanwhile.
     @State private var presented: UnlockModel.UnreadFailure?
-    /// No alert is up, nor on its way out.
-    @State private var isFree = true
-    static let pause = Duration.seconds(1)
     /// Kept while the alert goes away: its title does not go blank under the user's eyes.
     @State private var shown: UnlockModel.UnreadFailure?
+    /// The alerts that were up when this one was asked for.
+    @State private var others = AlertsOnScreen()
+    static let pause = Duration.seconds(1)
 
     func body(content: Content) -> some View {
         content
             .onChange(of: model.unread, initial: true) { follow() }
             // The next one, once this alert is gone: SwiftUI drops an alert that is asked for while the last one still goes
-            // away, and nothing would say so. No callback tells the end of that animation (under half a second).
+            // away. No callback tells the end of that animation (under half a second).
             .task(id: presented == nil) {
                 guard presented == nil else { return }
                 try? await Task.sleep(for: Self.pause)
-                if !Task.isCancelled { isFree = true; follow() }
+                if !Task.isCancelled { follow() }
             }
-            #if os(iOS)
-            // Asked for, and refused: asked again each second, until what is in the way has gone.
+            // An alert asked for while a sheet or another alert comes or goes can be dropped, and SwiftUI does not say so: a
+            // failure would be taken for shown. Asked for again until it is up.
             .task(id: presented?.id) {
-                guard let failure = presented?.failure else { return }
-                try? await Task.sleep(for: Self.pause)
-                if !Task.isCancelled, !AlertOnScreen.shows(String(localized: SaveMessage.title(failure))) { presented = nil }
+                while presented != nil {
+                    try? await Task.sleep(for: Self.pause)
+                    if Task.isCancelled { return }
+                    if !others.hasNewOne { presented = nil }
+                }
             }
-            #endif
             .alert(
-                (presented ?? shown).map { Text(SaveMessage.title($0.failure)) } ?? Text(verbatim: ""),
+                // Verbatim, both: a file's name is not Markdown.
+                Text(verbatim: (presented ?? shown).map { String(localized: SaveMessage.title($0.failure)) } ?? ""),
                 isPresented: Binding(get: { presented != nil }, set: { if !$0 { presented = nil } }),
                 presenting: presented
             ) { unread in
@@ -208,8 +224,7 @@ struct SaveFailureAlert: ViewModifier {
     /// One alert at a time: another failure waits until this one went away.
     private func follow() {
         guard let unread = model.unread, presented == nil || presented?.id == unread.id else { return presented = nil }
-        guard isFree || presented != nil else { return }
-        isFree = false
+        if presented == nil { others = .now() }
         presented = unread
         shown = unread
     }

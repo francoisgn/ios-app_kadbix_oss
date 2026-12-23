@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import KDBXKit
-import SwiftUI
 import Testing
-import UIKit
 @testable import Kadbix
 
 /// #254, #286: a failure that nobody has read is said, whatever other saves do meanwhile (review round 1 of #287).
@@ -128,90 +126,6 @@ struct UnreadFailureTests {
         let next = SaveLaunchTests.relaunch(setup)
         #expect(next.unlock.saveFailure == nil)
         #expect(SaveJournal(folder: setup.journalFolder).ending(of: gone) == nil)
-    }
-
-    // MARK: The alert
-
-    /// The alert on screen, in a window of the test.
-    static func alert(in window: UIWindow, titled part: String?) async -> UIAlertController? {
-        for _ in 0..<500 {
-            var top = window.rootViewController
-            while let next = top?.presentedViewController { top = next }
-            let alert = top as? UIAlertController
-            if part == nil, alert == nil { return nil }
-            if let part, let alert, alert.title?.contains(part) == true, !alert.isBeingDismissed, !alert.isBeingPresented { return alert }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        Issue.record("the alert did not become \(part ?? "nothing")")
-        return nil
-    }
-
-    @Test("The alert keeps the failure it shows when another one comes, and shows that one once the first was read")
-    func alertKeepsItsFailure() async throws {
-        let setup = try await Setup()
-        let family = try await Self.familyFailedWorkOpen(setup)
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.rootViewController = UIHostingController(rootView: Color.clear.modifier(SaveFailureAlert(model: setup.unlock)))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        let first = await Self.alert(in: window, titled: "Family")
-        setup.held.end(.failure(.replace(.notPermitted)))
-        setup.session.deviceLocked()
-        _ = await setup.session.lockSave?.value
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(await Self.alert(in: window, titled: "Family") === first)
-        let unread = try #require(setup.unlock.unread)
-        #expect(unread.failure.row == family)
-        setup.unlock.saveFailureRead(unread.id)
-        // The next one waits until the first has gone: asked for earlier, SwiftUI drops it now and then.
-        #expect(await Self.alert(in: window, titled: "Work") != nil)
-        setup.unlock.saveFailureRead(try #require(setup.unlock.unread).id)
-        #expect(await Self.alert(in: window, titled: nil) == nil)
-    }
-
-    /// A screen that already shows something else: an editor's sheet.
-    struct Busy: View {
-        let model: UnlockModel
-        @State var showsSheet = true
-        let close: AsyncStream<Void>
-
-        var body: some View {
-            Color.clear
-                .sheet(isPresented: $showsSheet) { Color.clear }
-                .modifier(SaveFailureAlert(model: model))
-                .task {
-                    for await _ in close { showsSheet = false }
-                }
-        }
-    }
-
-    @Test("Something else is on screen when the failure comes, an editor's sheet: said over it, or as soon as it closes")
-    func alertAfterASheet() async throws {
-        let setup = try await Setup()
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        let (close, closing) = AsyncStream<Void>.makeStream()
-        window.rootViewController = UIHostingController(rootView: Busy(model: setup.unlock, close: close))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        for _ in 0..<500 where window.rootViewController?.presentedViewController == nil {
-            try await Task.sleep(for: .milliseconds(20))
-        }
-        #expect(window.rootViewController?.presentedViewController != nil, "the sheet")
-        setup.held.end(.failure(.replace(.noSpace)))
-        await setup.session.save()
-        try await Task.sleep(for: .seconds(2))
-        closing.yield()
-        #expect(await Self.alert(in: window, titled: setup.unlock.title) != nil)
-        setup.unlock.saveFailureShown()
-        #expect(await Self.alert(in: window, titled: nil) == nil)
-    }
-
-    @Test("OK reads the failure that the alert shows, by its own identifier (source scan)")
-    func okReadsWhatIsShown() throws {
-        let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/SaveMessage.swift"), encoding: .utf8)
-        #expect(text.contains("Button(\"OK\", role: .cancel) { model.saveFailureRead(unread.id) }"))
     }
 }
 

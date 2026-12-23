@@ -63,6 +63,12 @@ extension UnlockModel {
         journal?.remove(row)
     }
 
+    /// The vault opens: what a save wrote is on screen. "Your changes were saved." said later would be read as the end of other
+    /// changes, discarded since (review round 2 of #287).
+    func forgetLanding() {
+        if let row = rowOnScreen?(), journal?.ending(of: row) == .saved { journal?.remove(row) }
+    }
+
     /// The record of `row` once a save ended without a failure, or a failure was read: the last failure that nobody has read
     /// yet, else `otherwise`, else none. While a save of it runs, the record is that save's.
     func recordWhatIsUnsaid(of row: VaultRecord.ID?, otherwise: SaveJournal.Ending? = nil) {

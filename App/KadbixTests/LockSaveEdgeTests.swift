@@ -205,9 +205,12 @@ struct LockSaveEdgeTests {
         await setup.session.save()
         let row = try #require(setup.session.vaults.library.records.first?.id)
         #expect(row != setup.session.row)
-        try SaveStateTests.edit(setup.unlock, "Later")
+        // An entry being typed and nothing to save: only the record of leaving, under the row that the model is told of.
+        let editor = GroupEditorModel(group: try #require(setup.unlock.database?.root), unlock: setup.unlock)
+        editor.name = "Typed"
         setup.session.scenePhaseChanged(.background)
-        #expect(setup.unlock.journal?.ending(of: row) != nil)
+        #expect(setup.unlock.journal?.ending(of: row) == .unsaved)
+        withExtendedLifetime(editor) {}
     }
 
     @Test("The older identifier has a record of its own, not said yet: both are said")
