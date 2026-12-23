@@ -51,7 +51,7 @@ struct EntryEditorView: View {
         .navigationTitle(model.isNew ? "New Entry" : "Edit Entry")
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
-            save: { model.save() }, close: close)
+            save: { model.save() }, close: { model.closed(); close() })
         .sheet(item: $generator) { generator in
             // The existing generator, its one action "Use Password" (#97; #39, comment of 2026-12-07).
             GeneratorView(model: generator, purpose: .use { password in model.usePassword(password) })

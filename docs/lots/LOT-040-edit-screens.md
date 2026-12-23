@@ -126,10 +126,10 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   outline from it. An edit applies to that `Database` in memory, rebuilds the outline, bumps `revision` and sets
   `hasUnsavedChanges`. Reopening an open vault is refused, so it never drops the edits. The session handles each open
   once (`opens`), so an edit does not re-record the vault as opened.
-- **Not saved, said** (until part 3): the vault's list opens with a "Not Saved" section ("Your changes stay only
-  until this vault locks. This version cannot save them to the file yet."). Lock with unsaved edits asks first
-  ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault and auto-lock still drop them without asking:
-  part 3 saves them.
+- **Not saved, said**: the vault's list opens with a "Not Saved" section, and the toolbar has Save (LOT-041 part 3).
+  Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault still
+  drops them without asking (#253). Leaving the app, and a vault that locks by itself, save them (LOT-041); an editor
+  whose Done was not tapped is not saved, and the unlock screen says so.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
   - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the
     detail's place in the same screen, with Cancel and Done and no Back button, as in Apple Contacts and Passwords;
@@ -193,9 +193,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 ## Behaviour (part 3: save hand-off)
 - **Path**: `apply` changes the in-memory `Database`. The app then saves it through LOT-041 (#40): verify, backup,
   coordinated replace, read back.
-- **Until LOT-041 is merged**: the part 2 editor stays a draft PR; an edit that is not saved is never presented as
-  saved.
-- **Save failure**: the in-memory edit stays. The app says the file was not changed and offers to retry.
+- **When**: on the Save button, not on each Done. An edit that is not saved is never presented as saved.
+- **Save failure**: the in-memory edit stays, Save stays, and a message says why and what the file holds
+  (docs/lots/LOT-041-write-protocol.md, part 3).
 
 ## Error behaviours
 - **Draft of a missing entry**: `EntryDraft(editing:in:)` returns nil; the screen shows "Entry Not Available", as the
@@ -337,7 +337,6 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 ## Pending
 - **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
 - **Top group editing, restore from the bin, moving an entry**: #213.
-- **Part 3**: waits for LOT-041 (#40).
 - **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in
   Unicode normal form (black-box, LOT-015 #24).
 - **New entry defaults KeePass sets**: the icon and auto-type are not set by the draft (the password is decided:
