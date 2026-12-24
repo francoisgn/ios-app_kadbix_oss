@@ -37,6 +37,14 @@ FB01 006E	0066 0069 006E	1	refused
 00DF 0073	0073 00DF	1	refused	
 FB05	FB06	1	refused	
 0050 0061 00DF 0077 006F 0072 0064	0050 0061 0073 0073 0077 006F 0072 0064	1	refused	the second is a standard field
+# The same letters before an accent or a variation selector
+00E6 0301	0061 0065 0301	1	refused	
+0153 0301	006F 0065 0301	1	refused	
+0153 0308 0075 0066	006F 0065 0308 0075 0066	1	refused	
+00DF 0301	0073 0073 0301	1	refused	
+0053 0074 0072 0061 00DF 0308 0065	0053 0074 0072 0061 0073 0073 0308 0065	1	refused	
+FB01 0301 006E	0066 0069 0301 006E	1	refused	
+00DF FE0F	0073 0073 FE0F	1	refused	
 # Canonically equal letters
 00E9	0065 0301	1	refused	
 00C5	0041 030A	1	refused	
@@ -91,8 +99,6 @@ FB05	FB06	1	refused
 00E9	0065	2	accepted	
 00E4	0061 0065	2	accepted	
 00E5	0061 0061	2	accepted	
-01FD	0061 00E9	2	accepted	
-0153 0301	006F 00E9	2	accepted	
 2026	002E 002E 002E	2	accepted	
 2122	0054 004D	2	accepted	
 00B2	0032	2	accepted	
@@ -119,6 +125,16 @@ FF21	0041	2	accepted
 # Two fields for KeePass, one name for Kadbix
 212B	00C5	2	refused	canonically equal
 01FD	00E6 0301	2	refused	canonically equal: Entry.field finds one for the other
+03AC	03B1 0301	2	refused	canonically equal
+AC00	1100 1161	2	refused	canonically equal
+01A1	006F 031B	2	refused	canonically equal
+0219	0073 0326	2	refused	canonically equal
+01FD	0061 00E9	2	refused	canonically equal once spelled out
+01FD	0061 0065 0301	2	refused	canonically equal once spelled out
+01FC	0041 0045 0301	2	refused	canonically equal once spelled out
+01E3	0061 0065 0304	2	refused	canonically equal once spelled out
+01E2	0041 0045 0304	2	refused	canonically equal once spelled out
+0153 0301	006F 00E9	2	refused	canonically equal once spelled out
 0065 200D 0301	00E9	2	refused	an invisible character inside a letter
 # One field for KeePass on Mono, not refused: letters taken as another one, or ignored (KDBX-NOTES G31)
 017F	0073	1	accepted	

@@ -88,6 +88,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - `reservedKey`: the key is a standard key, or KeePass takes it as one (`Paßword`). Keys are case-sensitive, as in
     `Entry.field`.
   - `duplicateKey`: another field of the entry has the key (S2), or one KeePass takes as equal to it.
+    Limit: only custom keys are typed, so only they are checked. An entry with no `Password` field but a stored
+    custom `Paßword` gets a `Password` next to it when a password is typed: refusing would block the password.
   - `unwritableCharacter(field)`: a value written in clear holds a character XML 1.0 cannot carry (a control
     character other than tab, LF and CR, U+FFFE, U+FFFF); `unwritableKey(id)`: a custom key does. The check is the writer's own
     (`DatabaseXMLWriter.canWrite`, the test `escape` makes), so a save never refuses what the draft accepted. A

@@ -9,15 +9,21 @@ extension EntryDraft {
     /// The key as compared with the others: two keys are one for the editor when their comparable forms are `==`.
     /// Case counts (`Token`, `token`). Never written: a key is stored as typed.
     static func comparableKey(_ key: String) -> String {
-        var visible = String.UnicodeScalarView()
-        visible.append(contentsOf: key.unicodeScalars.filter { !isIgnoredInKeys($0) })
-        // By character, so a letter with an accent of its own is not spelled out: KeePass keeps `ǽ` and `aé` apart.
-        return String(visible).reduce(into: "") { $0 += lettersSpelledOut[$1] ?? String($1) }
+        key.unicodeScalars.reduce(into: "") { comparable, scalar in
+            if isIgnoredInKeys(scalar) { return }
+            if let letters = lettersSpelledOut[scalar] {
+                comparable += letters
+            } else {
+                comparable.unicodeScalars.append(scalar)
+            }
+        }
     }
 
-    /// The single letters KeePass reads as several.
-    private static let lettersSpelledOut: [Character: String] = [
+    /// The single letters KeePass reads as several, with or without an accent after them. The four composed letters
+    /// that hold one (`ǽ`, `ǣ`) are here too, so that canonically equal keys stay equal once spelled out.
+    private static let lettersSpelledOut: [Unicode.Scalar: String] = [
         "\u{DF}": "ss", "\u{C6}": "AE", "\u{E6}": "ae", "\u{152}": "OE", "\u{153}": "oe", "\u{DE}": "TH", "\u{FE}": "th",
+        "\u{1FC}": "AE\u{301}", "\u{1FD}": "ae\u{301}", "\u{1E2}": "AE\u{304}", "\u{1E3}": "ae\u{304}",
         "\u{132}": "IJ", "\u{133}": "ij",
         "\u{1C4}": "D\u{17D}", "\u{1C5}": "D\u{17E}", "\u{1C6}": "d\u{17E}",
         "\u{1C7}": "LJ", "\u{1C8}": "Lj", "\u{1C9}": "lj", "\u{1CA}": "NJ", "\u{1CB}": "Nj", "\u{1CC}": "nj",

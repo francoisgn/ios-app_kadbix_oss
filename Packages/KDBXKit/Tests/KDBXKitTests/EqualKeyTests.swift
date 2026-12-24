@@ -86,6 +86,18 @@ struct EqualKeyTests {
         }
     }
 
+    @Test("Spelling letters out never parts two canonically equal keys (Latin letters)")
+    func canonicalEqualityKept() {
+        // Latin-1 to Latin Extended-B, Latin Extended Additional: no other letter decomposes to a letter of the table.
+        let latin = Array(0xC0...0x24F) + Array(0x1E00...0x1EFF) as [UInt32]
+        let parted = latin.compactMap(Unicode.Scalar.init).filter { scalar in
+            let key = String(scalar)
+            let decomposed = key.decomposedStringWithCanonicalMapping
+            return key == decomposed && EntryDraft.comparableKey(key) != EntryDraft.comparableKey(decomposed)
+        }
+        #expect(parted.isEmpty, "\(parted.map { String($0.value, radix: 16) })")
+    }
+
     /// One line of `Fixtures/keepass-2.62-keys/pairs.tsv`.
     struct Pair: Sendable {
         let first: String
