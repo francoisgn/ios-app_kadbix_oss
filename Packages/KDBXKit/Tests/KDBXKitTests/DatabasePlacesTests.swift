@@ -143,6 +143,25 @@ struct DatabasePlacesTests {
         }
     }
 
+    @Test("The bin, a group in it, a group whose UUID repeats or below one take nothing by a move, whoever calls it (#300, point 8)")
+    func moveChecksDestination() throws {
+        var fixture = Fixture()
+        var twin = Group(uuid: fixture.tree.groupB, name: "B twin")
+        let below = Group(name: "Below the twin")
+        twin.groups = [below]
+        fixture.tree.database.root.groups.append(twin)
+        let before = ModelDump.text(fixture.tree.database)
+        let object = DatabaseObject.entry(fixture.tree.rootEntry)
+        for (target, problem) in [(fixture.bin, DestinationProblem.inRecycleBin), (fixture.old, .inRecycleBin),
+                                  (fixture.tree.groupB, .repeatedUUID), (below.uuid, .repeatedUUID)] {
+            #expect(throws: DatabaseEditError.destination(target, problem)) {
+                try fixture.tree.database.move(object, to: target, now: Self.now)
+            }
+        }
+        #expect(try !fixture.tree.database.move(.entry(fixture.gone), to: fixture.bin, now: Self.now), "there already: nothing to refuse")
+        #expect(ModelDump.text(fixture.tree.database) == before)
+    }
+
     @Test("Restoring says where it went: the group it was deleted from, also when that is the root")
     func restoreToPrevious() throws {
         var tree = Base.tree()
@@ -216,6 +235,33 @@ struct DatabasePlacesTests {
         }
     }
 
+    @Test("Not in the bin: not restored, even when the group it was in before shares its UUID (#300, point 2)")
+    func notInBinBesideRepeated() throws {
+        var fixture = Fixture()
+        fixture.tree.database.root.groups.append(Group(uuid: fixture.tree.groupB, name: "B twin"))
+        // In A, so that a move to the root would show.
+        fixture.tree.database.root.groups[0].entries[0].previousParentGroup = fixture.tree.groupB
+        let before = ModelDump.text(fixture.tree.database)
+        #expect(throws: DatabaseEditError.notInRecycleBin(fixture.tree.entryA)) {
+            try fixture.tree.database.restore(.entry(fixture.tree.entryA), now: Self.now)
+        }
+        #expect(ModelDump.text(fixture.tree.database) == before)
+    }
+
+    @Test("The group it was in before has the UUID of two entries, and is not in the tree: missing, not repeated (#300, point 4)")
+    func previousGroupNamedAsRepeatedEntry() throws {
+        var fixture = Fixture()
+        let shared = UUID()
+        fixture.tree.database.root.entries += [Base.entry("one", uuid: shared), Base.entry("two", uuid: shared)]
+        #expect(fixture.tree.database.destinationProblem(shared) == .missing)
+        fixture.tree.database.root.groups[1].entries[0].previousParentGroup = shared
+        #expect(try fixture.tree.database.restore(.entry(fixture.gone), now: Self.now)
+            == RestoredPlace(group: fixture.tree.root, fallback: .missing))
+    }
+
+}
+
+extension DatabasePlacesTests {
     @Test("The root's UUID repeats: no place is left, the object stays in the bin")
     func restoreWithRepeatedRoot() throws {
         var fixture = Fixture()

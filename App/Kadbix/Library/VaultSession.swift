@@ -18,7 +18,7 @@ final class VaultSession {
 
     let vaults: VaultsModel
     let unlock: UnlockModel
-    /// Restore and Move, for the vault's screens (#213).
+    /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
     /// Import into the open vault (#252, `VaultSession+Import.swift`).
     let imports: ImportModel
@@ -87,6 +87,8 @@ final class VaultSession {
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
         places.announce = { [weak self] in self?.announce($0) }
+        places.isShown = { [weak self] in self?.path.isEmpty == false }
+        places.deleted = { [weak self] in self?.leaveDeleted($0) }
         connectImports()
     }
 
@@ -141,9 +143,8 @@ final class VaultSession {
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
-        places.picker = nil
-        imports.close()
-        editor = nil
+        // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
+        closeSheets()
         if unlockedRow == nil { lockOpenVault() }
     }
 
