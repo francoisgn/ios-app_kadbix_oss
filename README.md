@@ -1,8 +1,7 @@
 <p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="Kadbix banner: the K-Key, a lowercase k whose ascender ends in a key bow, tilted 45° clockwise and built of three stacked dark glass planes on a yellow app icon; 'Your keys. Your files. Free.'">
+  <img src="docs/assets/header.png" width="100%" alt="Kadbix banner on yellow: the app icon (a dark glass key shaped like a k), the name, 'Open-source KDBX password manager', and a drawing of a phone with an open vault listing a Banking group and the entries Email and Home Wi-Fi">
 </p>
 <!-- readme:profile app -->
-<!-- TODO(operator): header.png is a copy of the 1280×640 social preview; a dedicated 2560×720 banner (house style §2) is still to make. -->
 
 <h1 align="center">Kadbix</h1>
 

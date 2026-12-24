@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Kadbix banner: the app icon, the name, and a vault open on a phone">
+  <title>Kadbix banner: the app icon, the name, and a vault open on a phone</title>
+  <!-- Source of header.png (README banner). Same palette, font and icon as social-preview.svg; render: docs/DESIGN.md. -->
+  <defs>
+    <linearGradient id="h-page" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FFBE0B"/></linearGradient>
+    <clipPath id="h-banner"><rect width="1280" height="360" rx="28"/></clipPath>
+    <filter id="h-shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#5E4D06" flood-opacity="0.35"/></filter>
+    <!-- drawn for this banner: a folder and a key, 32 × 32 -->
+    <g id="h-folder" fill="none" stroke="#FFB703" stroke-width="2.8" stroke-linejoin="round"><path d="M3 9a3 3 0 0 1 3-3h6l3 4h11a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3Z"/><path d="M3 15h26"/></g>
+    <g id="h-key" fill="none" stroke="#FFB703" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="21.5" cy="10.5" r="7"/><path d="M16.5 15.5L4.5 27.5M9 23l4 4"/></g>
+    <path id="h-chevron" d="M0 0l8 8-8 8" fill="none" stroke="#B9B9BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </defs>
+  <g clip-path="url(#h-banner)">
+  <rect width="1280" height="360" fill="url(#h-page)"/>
+  <circle cx="132" cy="132" r="290" fill="#FFFFFF" opacity="0.35"/>
+
+  <!-- the light app icon (docs/assets/icon/kadbix.svg), ids prefixed with h- -->
+  <rect x="67" y="70" width="136" height="136" rx="30" fill="#000000" opacity="0.16"/>
+  <svg x="64" y="64" width="136" height="136" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="h-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE066"/><stop offset="1" stop-color="#FFB703"/></linearGradient>
+    <clipPath id="h-mask"><rect width="1024" height="1024" rx="229"/></clipPath>
+    <linearGradient id="h-glass" gradientUnits="userSpaceOnUse" x1="0" y1="176" x2="0" y2="906"><stop offset="0" stop-color="#2B2C33"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
+    <linearGradient id="h-specular" gradientUnits="userSpaceOnUse" x1="300" y1="176" x2="600" y2="700"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+    <linearGradient id="h-rim" gradientUnits="userSpaceOnUse" x1="260" y1="100" x2="700" y2="940"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0.25"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.6"/></linearGradient>
+    <linearGradient id="h-planeRim" gradientUnits="userSpaceOnUse" x1="260" y1="100" x2="700" y2="940"><stop offset="0" stop-color="#FFFFFF" stop-opacity="1"/><stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.15"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0.45"/></linearGradient>
+    <mask id="h-keyShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/><path d="M400 400V850" stroke-width="112"/><path d="M650 520L412 690L650 850" stroke-width="104"/></g></mask>
+    <mask id="h-keyGlass" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="202" fill="#FFFFFF" stroke="none"/><path d="M400 400V850" stroke-width="200"/><path d="M650 520L412 690L650 850" stroke-width="192"/></g></mask>
+    <mask id="h-keyGlassRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><circle cx="400" cy="288" r="202" fill="#FFFFFF" stroke="none"/><path d="M400 400V850" stroke-width="200"/><path d="M650 520L412 690L650 850" stroke-width="192"/></g><g stroke="#000000"><circle cx="400" cy="288" r="198" fill="#000000" stroke="none"/><path d="M400 400V850" stroke-width="192"/><path d="M650 520L412 690L650 850" stroke-width="184"/></g></g></mask>
+    <mask id="h-ringShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/></g></mask>
+    <mask id="h-ringRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><circle cx="400" cy="288" r="112" stroke-width="92"/></g><g stroke="#000000"><circle cx="400" cy="288" r="112" stroke-width="82"/></g></g></mask>
+    <!-- plane ring: its translucency (alpha x 0.84) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="h-ringPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="14"/><feOffset dy="18" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.30"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.84"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
+    <mask id="h-stemShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><path d="M400 400V850" stroke-width="112"/></g></mask>
+    <mask id="h-stemRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><path d="M400 400V850" stroke-width="112"/></g><g stroke="#000000"><path d="M400 400V850" stroke-width="102"/></g></g></mask>
+    <!-- plane stem: its translucency (alpha x 0.89) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="h-stemPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.45"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.89"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
+    <mask id="h-armsShape" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)" stroke="#FFFFFF"><path d="M650 520L412 690L650 850" stroke-width="104"/></g></mask>
+    <mask id="h-armsRim" maskUnits="userSpaceOnUse" x="-200" y="-200" width="1424" height="1424"><g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(40 -19) rotate(45 512 512) translate(40 0)"><g stroke="#FFFFFF"><path d="M650 520L412 690L650 850" stroke-width="104"/></g><g stroke="#000000"><path d="M650 520L412 690L650 850" stroke-width="94"/></g></g></mask>
+    <!-- plane arms: its translucency (alpha x 0.94) and the soft shadow it casts on what lies behind, cut out under the plane itself -->
+    <filter id="h-armsPlane" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10" result="blur"/><feFlood flood-color="#000000" flood-opacity="0.45"/><feComposite in2="blur" operator="in"/><feComposite in2="SourceAlpha" operator="out" result="shadow"/><feComponentTransfer in="SourceGraphic" result="pane"><feFuncA type="linear" slope="0.94"/></feComponentTransfer><feMerge><feMergeNode in="shadow"/><feMergeNode in="pane"/></feMerge></filter>
+  </defs>
+  <g id="h-mask-preview" clip-path="url(#h-mask)">
+  <g id="h-background"><rect width="1024" height="1024" fill="url(#h-bg)"/></g>
+  <g id="h-foreground">
+    <!-- base plate: the glass layer around the whole K-Key -->
+    <rect id="h-k-glass" width="1024" height="1024" fill="#17181C" opacity="0.14" mask="url(#h-keyGlass)"/>
+    <rect id="h-k-glass-rim" width="1024" height="1024" fill="url(#h-rim)" opacity="0.55" mask="url(#h-keyGlassRim)"/>
+    <!-- back plane: the bow ring: frosted tint, cast shadow, lit rim -->
+    <g id="h-plane-ring" filter="url(#h-ringPlane)"><rect width="1024" height="1024" fill="url(#h-glass)" mask="url(#h-ringShape)"/></g>
+    <rect id="h-plane-ring-rim" width="1024" height="1024" fill="url(#h-planeRim)" opacity="0.60" mask="url(#h-ringRim)"/>
+    <!-- mid plane: the stem: frosted tint, cast shadow, lit rim -->
+    <g id="h-plane-stem" filter="url(#h-stemPlane)"><rect width="1024" height="1024" fill="url(#h-glass)" mask="url(#h-stemShape)"/></g>
+    <rect id="h-plane-stem-rim" width="1024" height="1024" fill="url(#h-planeRim)" opacity="0.60" mask="url(#h-stemRim)"/>
+    <!-- where it overlaps the plane behind, the glass brightens -->
+    <g mask="url(#h-ringShape)"><rect width="1024" height="1024" fill="#FFFFFF" opacity="0.12" mask="url(#h-stemShape)"/></g>
+    <!-- front plane: the arms: frosted tint, cast shadow, lit rim -->
+    <g id="h-plane-arms" filter="url(#h-armsPlane)"><rect width="1024" height="1024" fill="url(#h-glass)" mask="url(#h-armsShape)"/></g>
+    <rect id="h-plane-arms-rim" width="1024" height="1024" fill="url(#h-planeRim)" opacity="0.60" mask="url(#h-armsRim)"/>
+    <!-- where it overlaps the plane behind, the glass brightens -->
+    <g mask="url(#h-stemShape)"><rect width="1024" height="1024" fill="#FFFFFF" opacity="0.12" mask="url(#h-armsShape)"/></g>
+    <!-- specular highlight over the whole key -->
+    <rect id="h-k-key-specular" width="1024" height="1024" fill="url(#h-specular)" opacity="0.26" mask="url(#h-keyShape)"/>
+  </g>
+  </g>
+  </svg>
+  <rect x="64" y="64" width="136" height="136" rx="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="1.5"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="232" y="177" font-size="136" font-weight="800" letter-spacing="-4" fill="#17181C">Kadbix</text>
+    <text x="64" y="281" font-size="36" font-weight="700" fill="#3A2F00">Open-source KDBX password manager</text>
+
+    <!-- mock-up of an open vault (App/Kadbix/Views/RootView.swift), demo names only; the phone runs off the bottom edge -->
+    <g filter="url(#h-shadow)"><rect x="812" y="36" width="404" height="420" rx="56" fill="#17181C"/></g>
+    <rect x="822" y="46" width="384" height="410" rx="46" fill="#F2F2F7"/>
+    <text x="848" y="117" font-size="42" font-weight="700" letter-spacing="-0.5" fill="#000000">Passwords</text>
+    <rect x="1078" y="74" width="104" height="54" rx="27" fill="#FFFFFF"/>
+    <g fill="none" stroke="#17181C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1106 91v20M1096 101h20"/>
+      <rect x="1144" y="99" width="20" height="14" rx="3"/><path d="M1148.5 99v-5a5.5 5.5 0 0 1 11 0v5"/>
+    </g>
+    <rect x="842" y="146" width="344" height="186" rx="28" fill="#FFFFFF"/>
+    <path d="M914 208h252M914 270h252" stroke="#E3E3E8" stroke-width="2"/>
+    <use href="#h-folder" x="864" y="161"/>
+    <use href="#h-key" x="864" y="223"/>
+    <use href="#h-key" x="864" y="285"/>
+    <g font-size="29" font-weight="500" fill="#17181C">
+      <text x="914" y="187">Banking</text>
+      <text x="914" y="249">Email</text>
+      <text x="914" y="311">Home Wi-Fi</text>
+    </g>
+    <use href="#h-chevron" x="1156" y="169"/>
+    <use href="#h-chevron" x="1156" y="231"/>
+    <use href="#h-chevron" x="1156" y="293"/>
+  </g>
+  </g>
+</svg>
