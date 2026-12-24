@@ -389,7 +389,8 @@ class KeePass:
             found = {path.removeprefix(entry + "/"): value for path, value in records.items() if path.startswith(entry + "/String/")}
             expected = {"Title": "plain:Control", "Spaces": "plain:", "Tab": "plain:", "Newline": "plain:",
                         "Protected spaces": "protected:   ", "Lines": "plain:a\nb\nc", "Protected lines": "protected:a\r\nb\rc",
-                        "Token": "plain:upper", "token": "protected:lower", r"Key \u{e9}": "plain:decomposed"}
+                        "Token": "plain:upper", "token": "protected:lower", r"Key \u{e9}": "plain:decomposed",
+                        r"Stra\u{df}e": "plain:two s"}
             checks.append((found == {"String/" + key: value for key, value in expected.items()}, f"KeePass {version}: {found}"))
             kept = entry + "/PreviousParentGroup" in records
             checks.append((kept == (version == "4.1"), f"KeePass {version}: PreviousParentGroup kept: {kept}"))

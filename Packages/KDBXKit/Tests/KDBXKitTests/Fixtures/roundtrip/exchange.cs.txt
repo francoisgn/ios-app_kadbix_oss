@@ -110,6 +110,8 @@ static class Exchange
 		entry.Strings.Set("token", new ProtectedString(true, "lower"));
 		entry.Strings.Set("Key \u00e9", new ProtectedString(false, "composed"));
 		entry.Strings.Set("Key e\u0301", new ProtectedString(false, "decomposed"));
+		entry.Strings.Set("Stra\u00dfe", new ProtectedString(false, "sharp s"));
+		entry.Strings.Set("Strasse", new ProtectedString(false, "two s"));
 		db.Save(null);
 	}
 
