@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-23 | app.autofill_beta | The AutoFill placeholder is left out of the app sent to the beta until AutoFill is built (M4); its source and target stay | owner, decision sheet 2026-12-23, recorded on [#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184#issuecomment-7983067894) (answer 3) | in force |
 | 2026-12-23 | generator.default_length | The generator starts at 21 characters instead of 20, so that its default follows the ANSSI preset; options already remembered do not change | owner, decision sheet 2026-12-23, recorded on [#136](https://github.com/francoisgn/ios-app_kadbix_oss/issues/136#issuecomment-7983067903) | in force |
 | 2026-12-23 | generator.no_flag | No flag next to "ANSSI" in the generator; the README keeps its own (generator.strength_reference) | owner, decision sheet 2026-12-23, recorded on [#136](https://github.com/francoisgn/ios-app_kadbix_oss/issues/136#issuecomment-7983067903) | in force |
 | 2026-12-22 | storage.save_on_leaving | Kadbix also saves unsaved changes each time the app goes to the background, not only when the vault locks. The vault stays open | owner, cloud session 2026-12-22, option 1b, [#254](https://github.com/francoisgn/ios-app_kadbix_oss/issues/254#issuecomment-7970304927) | in force |

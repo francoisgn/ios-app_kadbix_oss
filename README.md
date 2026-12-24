@@ -119,7 +119,7 @@ What it is made of:
 | `Model/`, `Library/` | list of vaults, open vault, edits, saves | security, storage, the engine |
 | `Security/`, `Generator/` | biometrics, auto-lock, expiring clipboard, password generator | Keychain, Face ID / Touch ID |
 | `Storage/` (app) | coordinated reads and writes, one at a time for saves; the backup folder | the Files app and the storage you chose; the engine's `Storage/` |
-| `App/AutoFill/` | placeholder: it refuses every request today; planned: passwords and one-time codes (M4), then passkeys (M6, LOT-050) | nothing yet |
+| `App/AutoFill/` | placeholder: built with the app, left out of it until M4; planned: passwords and one-time codes (M4), then passkeys (M6, LOT-050) | nothing yet |
 | `Packages/KDBXKit/`: `Database/` | read, edit and write the KDBX format | `Crypto/`, `Keys/` |
 | `Storage/` (engine) | the save protocol above, and the backups | `Database/` |
 | `Crypto/`, `Keys/` | key derivation, ciphers, key files | Apple crypto on the device, swift-crypto on Linux (CI only) |
