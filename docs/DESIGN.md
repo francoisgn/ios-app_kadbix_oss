@@ -121,8 +121,9 @@ very strong length (`RandomPasswordOptions.shortestLength(for:)`) with the
 ANSSI credit, with no flag (docs/DECISIONS.md generator.no_flag, #136). Past 100 bits the gain is marginal: the owner's feedback (F13, #135), not an ANSSI statement; the bar
 still grows to 128 bits.
 
-Visible effect of the change from the former 40 / 60 / 80 bits: the default passphrase (6 EFF words, 6·log2(7776) ≈
-77.5 bits) reads Fair (it read Strong), 7 words (≈ 90.5 bits) Strong, 8 words (≈ 103.4 bits) Very Strong, 3 words (≈
-38.8 bits) Weak; the default password (21 characters, the four groups, ≈ 137.5 bits) stays Very Strong.
+The default passphrase has 8 EFF words (8·log2(7776) ≈ 103.4 bits, Very Strong; owner decision 2026-12-24, #170;
+docs/DECISIONS.md generator.default_words). It had 6 words (≈ 77.5 bits), which these thresholds read Fair; 7 words
+(≈ 90.5 bits) read Strong, 3 words (≈ 38.8 bits) Weak. Word counts already remembered do not change. The default
+password (21 characters, the four groups, ≈ 137.5 bits) is Very Strong too.
 
 The label is always written next to the bar: colour never carries it alone.

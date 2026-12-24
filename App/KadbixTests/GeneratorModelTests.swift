@@ -36,11 +36,11 @@ struct GeneratorModelTests {
         #expect(model.generated.value.count == 32)
         #expect(!model.generated.value.contains { RandomPasswordOptions.symbols.contains($0) })
         model.mode = .passphrase
-        model.passphrase.wordCount = 8
+        model.passphrase.wordCount = 9
         let value = model.generated.value
         let again = GeneratorModel(defaults: defaults)
         #expect(again.mode == .passphrase)
-        #expect(again.passphrase.wordCount == 8)
+        #expect(again.passphrase.wordCount == 9)
         #expect(again.random.length == 32)
         #expect(again.random.symbols == false)
         let stored = defaults.dictionaryRepresentation().values.map { "\($0)" }.joined()
@@ -60,6 +60,24 @@ struct GeneratorModelTests {
         #expect(model.random == RandomPasswordOptions(length: 20, uppercase: true, lowercase: true, digits: true))
         #expect(model.generated.value.count == 20)
         #expect(defaults.integer(forKey: "generator.random.length") == 20)
+    }
+
+    @Test("A first opening makes 8 words, Very Strong; a remembered 6, the default until then, stays 6 (#170)")
+    func defaultWordCount() throws {
+        let fresh = GeneratorModel(defaults: try Self.defaults())
+        fresh.mode = .passphrase
+        #expect(fresh.passphrase.wordCount == 8)
+        #expect(PasswordStrength(entropyBits: fresh.generated.entropyBits) == .veryStrong)
+        // What the version before stored as soon as any option changed: its default word count with the rest.
+        let defaults = try Self.defaults()
+        defaults.set("passphrase", forKey: "generator.mode")
+        defaults.set(6, forKey: "generator.passphrase.wordCount")
+        let model = GeneratorModel(defaults: defaults)
+        #expect(model.passphrase.wordCount == 6)
+        #expect(PasswordStrength(entropyBits: model.generated.entropyBits) == .fair)
+        // Another option changes: everything is stored again, the word count still 6.
+        model.passphrase.capitalize = true
+        #expect(defaults.integer(forKey: "generator.passphrase.wordCount") == 6)
     }
 
     @Test("No flag in the generator, in any language (docs/DECISIONS.md generator.no_flag)")

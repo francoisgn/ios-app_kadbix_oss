@@ -158,8 +158,8 @@ public struct PassphraseOptions: Sendable, Equatable {
     /// Appends one random digit to one random word.
     public var includeDigit: Bool
 
-    /// Options; see each property. Defaults: 6 words separated by "-".
-    public init(wordCount: Int = 6, separator: String = "-", capitalize: Bool = false, includeDigit: Bool = false) {
+    /// Options; see each property. Defaults: 8 words (Very Strong, #170) separated by "-".
+    public init(wordCount: Int = 8, separator: String = "-", capitalize: Bool = false, includeDigit: Bool = false) {
         self.wordCount = wordCount
         self.separator = separator
         self.capitalize = capitalize
