@@ -1781,6 +1781,16 @@
         }
       }
     },
+    "Show the value to edit it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez la valeur pour la modifier."
+          }
+        }
+      }
+    },
     "Shown": {
       "localizations": {
         "fr": {
