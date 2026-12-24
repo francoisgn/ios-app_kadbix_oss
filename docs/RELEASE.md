@@ -35,7 +35,7 @@ Guardrails:
   a ready PR ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
   branch to the next; required check = the branch-flow guard below, nothing is re-tested on a promotion. Tags `v*`
   cannot be deleted or moved.
-- `harness.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
+- `harness-pr.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
   from `beta` or `hotfix/*`; anything else fails (required check `pr / Flow, issue, changelog`). Towards `develop`, nothing is enforced automatically.
 - Signing secrets stay with Apple: Xcode Cloud holds the distribution certificate and profiles. GitHub holds none,
   and the GitHub CI builds unsigned (`CODE_SIGNING_ALLOWED=NO`).

@@ -7,10 +7,14 @@ import SwiftUI
 /// button shows them, for 30 s or until tapped again (`entry.reveal_default`); a URL opens only when it is http or https.
 /// Shared view (ADR 0008): the pasteboard is behind `SecurePasteboard`.
 struct EntryDetailView: View {
-    /// Nil once the vault is locked: the screen then shows nothing of the entry.
+    /// Nil once the vault is locked, or the entry is deleted for good: the screen then shows nothing of the entry.
     let detail: EntryDetail?
+    /// Why there is no detail.
+    var isLocked = true
     /// Makes the entry's editor for the Edit button (LOT-040); nil: no Edit button.
     var edit: (() -> EntryEditorModel?)?
+    /// Restore, Move (#213) and Delete (#299); nil: none of them.
+    var place: PlaceActions?
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
@@ -74,9 +78,29 @@ struct EntryDetailView: View {
                         if last == .tags { datesFooter(detail) }
                     }
                 }
+                // At the end of the list, as in Apple Contacts: a fourth button would not fit a narrow window's bar without a
+                // "…" menu (#193), and next to Move it would be easy to tap by mistake.
+                if let place, place.isOffered {
+                    Section {
+                        Button("Delete Entry", systemImage: KadbixSymbol.delete.name, role: .destructive, action: place.delete)
+                            .foregroundStyle(place.isSaving ? Color.secondary : DestructiveColor.label(colorScheme))
+                            .disabled(place.isSaving)
+                    }
+                }
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
             .toolbar {
+                // Visible, not in a "…" menu (#193).
+                if let place, place.isOffered {
+                    if place.isRestorable {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Restore", systemImage: KadbixSymbol.restore.name, action: place.restore).disabled(place.isSaving)
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Move…", systemImage: KadbixSymbol.move.name, action: place.move).disabled(place.isSaving)
+                    }
+                }
                 if let edit {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Edit") {
@@ -90,7 +114,7 @@ struct EntryDetailView: View {
             ContentUnavailableView {
                 Label("Entry Not Available", systemImage: KadbixSymbol.lock.name)
             } description: {
-                Text("The vault is locked.")
+                Text(isLocked ? "The vault is locked." : "This item is no longer in the vault.")
             }
         }
     }

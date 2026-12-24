@@ -11,6 +11,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
 | PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push or `converted_to_draft` cancels the running jobs; a push on a draft never cancels the ready run (harness #231) |
+| Title, body or label edited, PR closed | `harness-pr.yml` only (seconds, Linux): it re-checks the text and the merge gate. Exception: the label `compile-check` on a draft also starts `compile-check.yml`. No scan and no test starts, so their required checks keep the result of the last push (belayline#313, #292) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
 | Push to `beta` / `master` | nothing on GitHub: Xcode Cloud archives and ships ([RELEASE.md](RELEASE.md)) |
@@ -31,8 +32,8 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
 | `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
-| `harness.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
-| `harness.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, CI, PR body lines); also re-run on a PR comment (no `workflow_run` trigger: it would run on drafts, so the status may stay pending after CI until the next comment); not a required check (#150, #169). A comment on a promotion PR re-runs it too (the comment event has no base branch): its red status there is ignored |
+| `harness-pr.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
+| `harness-pr.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, latest run of each check, PR body lines); also re-run on a PR comment (no `workflow_run` trigger: it would run on drafts, so the status may stay pending after CI until the next comment); not a required check (#150). A comment on a promotion PR starts it too (the comment event has no base branch): it posts no red status there |
 | `coderabbit-trigger.yml` | Linux | posts `@coderabbitai review` (see below); not a check |
 | `intake.yml` | Linux | issue/PR opened by a non-member: labels `third-party` + `needs: review` / `status: needs-triage` |
 
@@ -44,7 +45,7 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 
 `.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out, no summary written
 into the PR description: that edit started a second Harness run that skips `security` and `docs`, and the PR stayed
-blocked (#288). Never put `@coderabbitai summary` in a PR description: it is the default placeholder, and the summary
+blocked (#288; since Belayline 1.1.0 a text edit no longer starts those two jobs, #292). Never put `@coderabbitai summary` in a PR description: it is the default placeholder, and the summary
 is then written even with the setting off
 ([schema](https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json), read 2026-12-22). The free OSS tier
 gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
