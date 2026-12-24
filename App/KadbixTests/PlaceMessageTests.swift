@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
-import KDBXKit
+@testable import KDBXKit
 import SwiftUI
 import Testing
 #if canImport(UIKit)
@@ -49,6 +49,70 @@ struct PlaceMessageTests {
         }
     }
 
+    /// Each kind of question: an entry, an empty group, a group, the bin's contents; in the bin, or with the bin off.
+    static let questions: [DeletionQuestion] = [true, false].flatMap { isInBin in
+        [asked(.object(.entry(UUID())), isInBin, 1, 0), asked(.object(.group(UUID())), isInBin, 0, 0),
+         asked(.object(.group(UUID())), isInBin, 12, 1)]
+    } + [asked(.binContents, true, 1, 2)]
+
+    static func asked(_ target: DeletionTarget, _ isInBin: Bool, _ entries: Int, _ groups: Int) -> DeletionQuestion {
+        let deletion = Deletion(outcome: .deleted, isInBin: isInBin, entries: entries, groups: groups)
+        return DeletionQuestion(target: target, name: "Item", deletion: deletion, visit: .init(open: 1, closes: 0))
+    }
+
+    @Test("The question says that it is for good, what goes and how much, and that the bin is off when it is (#299)")
+    func question() {
+        let texts = Self.questions.map(PlaceMessage.text)
+        #expect(Set(texts).count == texts.count)
+        // The words are checked in English, by their key; the simulator may be in another language.
+        for (question, text) in zip(Self.questions, texts) {
+            let loss = PlaceMessage.loss(question).key
+            #expect(loss.contains("for good") && loss.contains("cannot be undone"))
+            #expect(text.contains(String(localized: PlaceMessage.binIsOff)) == !question.deletion.isInBin)
+            #expect(text.contains("Item") == (question.target != .binContents))
+        }
+        #expect(texts[2].contains(PlaceMessage.count(entries: 12, groups: 1)))
+        #expect(texts[6].contains(PlaceMessage.count(entries: 1, groups: 2)))
+        let counts = [(12, 1), (1, 2), (1, 0), (2, 0), (0, 1)].map(PlaceMessage.count)
+        #expect(Set(counts).count == 5 && counts[0].contains("12") && !counts[2].contains("0"))
+        #expect(PlaceMessage.title(Self.questions[6]).key != PlaceMessage.title(Self.questions[0]).key)
+    }
+
+    @Test("The identifier that repeats may be the one of a group above: every text about a group says so (#300, point 7)",
+          arguments: [PlaceMessage.text(.restored(name: "a", group: "b", fallback: .repeatedUUID)), PlaceMessage.caption(.repeatedUUID),
+                      PlaceMessage.reason(.destinationShared), PlaceMessage.reason(.binShared)])
+    func groupAbove(text: LocalizedStringResource) throws {
+        #expect(text.key.contains("above it"), "\(text.key)")
+        #expect(try SaveMessageTests.french(text).contains("au-dessus"), "\(text.key)")
+    }
+
+    @Test("What went to the bin is named, counted, and said to be restorable")
+    func recycled() {
+        let entry = PlaceMessage.text(.recycled(name: "Item", entries: 0, groups: 0))
+        let group = PlaceMessage.text(.recycled(name: "Item", entries: 1, groups: 3))
+        #expect(entry.key.contains("You can restore it") && group.key.contains("You can restore it"))
+        #expect(String(localized: entry).contains("Item"))
+        #expect(String(localized: group).contains("Item"))
+        #expect(String(localized: group).contains(PlaceMessage.count(entries: 1, groups: 3)))
+    }
+
+    @Test("Every text of a delete is translated, with as many names and counts as in English")
+    func deletionTranslated() throws {
+        let one = Self.questions[0], group = Self.questions[2], bin = Self.questions[6]
+        let resources = Self.questions.map(PlaceMessage.loss) + [PlaceMessage.binIsOff]
+            + [one, bin].flatMap { [PlaceMessage.title($0), PlaceMessage.action($0), PlaceMessage.deleted($0)] }
+            + [PlaceNotice.recycled(name: "a", entries: 0, groups: 0), .recycled(name: "a", entries: 1, groups: 0)]
+                .flatMap { [PlaceMessage.text($0), PlaceMessage.title($0)] }
+        for resource in resources {
+            let french = try SaveMessageTests.french(resource)
+            #expect(french != "MISSING", "\(resource.key)")
+            #expect(french.components(separatedBy: "%@").count == resource.key.components(separatedBy: "%@").count, "\(resource.key)")
+        }
+        #expect(PlaceMessage.loss(group).key != PlaceMessage.loss(one).key)
+        let keys = try LocalizationTests.load().strings.keys
+        for key in ["1 entry", "%@ entries", "1 group", "%@ groups", "Recycle Bin"] { #expect(keys.contains(key), "\(key)") }
+    }
+
     #if canImport(UIKit)
     @Test("Whatever the names, the alert shows them as they are", arguments: SaveFailureAlertTests.names)
     func namesInTheAlert(name: String) async throws {
@@ -58,17 +122,17 @@ struct PlaceMessageTests {
         window.rootViewController = UIHostingController(rootView: Color.clear.modifier(PlacesPresentation(places: places)))
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
-        places.notice = .restored(name: name, group: name + "2", fallback: nil)
+        places.say(.restored(name: name, group: name + "2", fallback: nil))
         for _ in 0..<500 where !(window.rootViewController?.presentedViewController is UIAlertController) {
             try await Task.sleep(for: .milliseconds(20))
         }
         let alert = try #require(window.rootViewController?.presentedViewController as? UIAlertController)
         #expect(alert.message?.contains(name) == true, "\(alert.message ?? "")")
         #expect(alert.message?.contains(name + "2") == true)
-        places.notice = nil
+        places.noticeRead()
     }
 
-    @Test("The editor's way out starts once its alert has left the screen: a second alert would be dropped (review of #298)")
+    @Test("The wait for the alerts ends once the last one has left the screen (what follows it: AlertOrderTests)")
     func afterTheAlert() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
@@ -84,22 +148,40 @@ struct PlaceMessageTests {
         }
         await AlertsOnScreen.gone()
         #expect(alert.presentingViewController == nil)
-        let chrome = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/EditorChrome.swift"), encoding: .utf8)
-        let order = #"await AlertsOnScreen\.gone\(\)[^}]*\}\s*recovering = false\s*if recovery\.action\(\) \{ close\(\) \}"#
-        #expect(try DesignSystemTests.count(order, in: chrome) == 1)
-        #expect(try DesignSystemTests.count(#"recovery\.action\(\)"#, in: chrome) == 1, "never from the alert's button")
     }
     #endif
 
-    @Test("Restore and Move are buttons of the entry's screen, the top group's Edit is in the list's header: no menu hides them (#193)")
+    @Test("Restore, Move, Delete are buttons of the entry's screen, the top group's Edit is in the list's header: no menu (#193)")
     func visible() throws {
         func source(_ name: String) throws -> String {
             try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/\(name).swift"), encoding: .utf8)
         }
         let detail = try source("EntryDetailView"), outline = try source("DatabaseOutlineView")
-        for button in [#"Button("Restore", systemImage"#, #"Button("Move…", systemImage"#] { #expect(detail.contains(button)) }
+        for name in ["Restore", "Move…", "Delete Entry"] { #expect(detail.contains("Button(\"\(name)\", systemImage")) }
         #expect(!detail.contains("secondaryAction") && !detail.contains("Menu("))
         #expect(outline.contains(#"Button("Edit Top Group", systemImage"#))
+    }
+
+    /// What the views must hold, by file: the model's rules are tested where they are, and this is where the screen follows them.
+    static let screenRules: [EntryButtonContrastTests.Rule] = [
+        .init(#"if actions\.canMove \{\s*Button\("Move…""#, 1, "no Move on a bin that is off (#300, point 6)"),
+        .init(#"if actions\.isBin \{\s*EmptyBinButton\([\s\S]{0,300}?\} else \{[\s\S]{0,200}?Button\("Delete", systemImage"#, 1,
+              "the bin has Empty, not Delete"),
+        .init(#"PlaceActions\([^)]*recycleBin: actions\.recycleBin\)"#, 1, "the rows know which group is the bin"),
+        .init(#"recycleBin: places\?\.unlock\.database\?\.recycleBinGroup"#, 1, "the bin of the vault, on or off"),
+        .init(#"\.swipeActions\("#, 3, "a group's, an entry's and the bin's swipe"),
+        .init(#"\.swipeActions\(edge: \.trailing, allowsFullSwipe: false\)"#, 3, "a full swipe would delete: it does nothing"),
+        .init(#"@State[^\n]*(PlaceNotice|DeletionQuestion)"#, 0, "no name kept in the view: it would outlive a lock")
+    ]
+
+    @Test("The rows follow the rules of the bin, a full swipe deletes nothing, and no name stays in the view (review of #316)")
+    func screens() throws {
+        let text = try ["DatabaseOutlineView", "GroupPickerView"].map {
+            try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/\($0).swift"), encoding: .utf8)
+        }.joined()
+        for rule in Self.screenRules {
+            #expect(text.matches(of: try Regex(rule.pattern)).count == rule.count, "\(rule.why)")
+        }
     }
 
     @Test("Names go to the screen verbatim, never as Markdown (source scan)")
@@ -108,6 +190,7 @@ struct PlaceMessageTests {
         #expect(text.contains("Text(verbatim: UnlockModel.shownName(destination.name))"))
         #expect(text.contains("Text(verbatim: String(localized: PlaceMessage.prompt(model.name)))"))
         #expect(text.contains("Text(verbatim: String(localized: PlaceMessage.text(notice)))"))
+        #expect(text.contains("Text(verbatim: PlaceMessage.text(question))"))
         #expect(!text.contains("confirmationDialog"), "it crashed at the largest text size (#295)")
     }
 }
