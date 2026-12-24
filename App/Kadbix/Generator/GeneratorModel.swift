@@ -137,7 +137,7 @@ final class GeneratorModel {
     }
 
     /// Whether the preset is marked as chosen: the last one tapped, while the current mode's options equal it. Options
-    /// that equal a preset without a tap (the defaults equal WPA2's) mark nothing: nobody chose it.
+    /// that equal a preset without a tap (the defaults equal ANSSI's) mark nothing: nobody chose it.
     func isMarked(_ preset: GeneratorPreset) -> Bool { tapped == preset.id && matches(preset) }
 
     private func matches(_ preset: GeneratorPreset) -> Bool {

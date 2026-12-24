@@ -56,6 +56,13 @@ struct GeneratorPresetTests {
         }
     }
 
+    @Test("The generator starts from ANSSI's options, 21 characters (docs/DECISIONS.md generator.default_length)")
+    func startingPoint() throws {
+        #expect(RandomPasswordOptions.standard.length == 21)
+        #expect(RandomPasswordOptions.standard == (try Self.preset(.anssi)).random)
+        #expect(RandomPasswordOptions().length == 21, "one default length")
+    }
+
     @Test("Passphrase: the word count of the quoted text; none for a source whose quotes give no count", arguments: [
         Rule(id: .cccs, words: "at least 4 words", shortest: 4),
         Rule(id: .windowsLAPS, words: "defaults to 6 words", shortest: 6)
