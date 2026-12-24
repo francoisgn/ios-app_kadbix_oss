@@ -10,19 +10,22 @@ Update a diagram in the same PR as the change it describes. Never edit a `.excal
 overwrites it.
 
 `render.py` needs a folder that is not committed, with `excalidraw.bundle.js` (Excalidraw 0.18's `exportToSvg`, built
-with esbuild) and `fonts/Excalifont/`:
+with esbuild) and `fonts/Excalifont/`. Build it from the root of the repository:
 
 ```sh
-mkdir -p "$HOME/.cache/kadbix-diagram-tools" && cd "$HOME/.cache/kadbix-diagram-tools"
-npm init -y >/dev/null
-npm install --no-fund --no-audit --save-exact \
-  @excalidraw/excalidraw@0.18.0 react@18.3.1 react-dom@18.3.1 esbuild@0.25.12
-printf '%s\n' 'export { exportToSvg } from "@excalidraw/excalidraw";' >entry.js
-npx esbuild entry.js --bundle --minify --format=iife --global-name=ExcalidrawLib \
-  --define:process.env.NODE_ENV='"production"' --define:import.meta.env='{}' \
-  --define:import.meta.url='"http://localhost/"' --loader:.css=empty \
-  --outfile=excalidraw.bundle.js
-mkdir -p fonts && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts/Excalifont fonts/
+tools="$HOME/.cache/kadbix-diagram-tools"
+mkdir -p "$tools" && rm -rf "$tools/node_modules" "$tools/package-lock.json"
+cp tooling/diagrams/package.json "$tools/"   # same versions and overrides as the exporter
+(
+  cd "$tools" || exit
+  npm install --no-fund --no-audit
+  printf '%s\n' 'export { exportToSvg } from "@excalidraw/excalidraw";' >entry.js
+  npx esbuild entry.js --bundle --minify --format=iife --global-name=ExcalidrawLib \
+    --define:process.env.NODE_ENV='"production"' --define:import.meta.env='{}' \
+    --define:import.meta.url='"http://localhost/"' --loader:.css=empty \
+    --outfile=excalidraw.bundle.js
+  mkdir -p fonts && cp -R node_modules/@excalidraw/excalidraw/dist/prod/fonts/Excalifont fonts/
+)
 ```
 
 Then, from the root of the repository (`CHROME`: path of Chrome or Chromium, default the macOS one):
