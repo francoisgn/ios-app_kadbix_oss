@@ -116,12 +116,12 @@ struct RoundTripFixtureTests {
         #expect(changed == [])
     }
 
-    /// A field as the records write it, read by its exact key.
+    /// A field as the records write it.
     static func field(_ key: String, of entry: Entry?) -> String? {
         entry?.field(key).map { ($0.value.isProtected ? "protected:" : "plain:") + ($0.value.text ?? "<not text>") }
     }
 
-    /// KDBX-NOTES G31. Read from the model by exact bytes, not from the records' file.
+    /// KDBX-NOTES G31. Read from the model, not from the file of records.
     @Test("KeePass keeps two fields whose keys differ only in case, each with its value and protection",
           arguments: names.filter { $0.hasPrefix("kdbx4") || $0.hasPrefix("unknown") || $0.hasPrefix("upgrade31") })
     func keysThatDifferInCase(name: String) throws {
