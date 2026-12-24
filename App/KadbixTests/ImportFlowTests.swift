@@ -46,6 +46,8 @@ struct ImportFlowTests {
     @Test("The top group with the file's groups, or without them", arguments: [ImportFlow.Place.topKeepingGroups, .topFlat])
     func topGroup(place: ImportFlow.Place) async throws {
         let fixture = try await Fixture()
+        let groups = try #require(fixture.unlock.database?.root.groups.map(\.name))
+        #expect(groups.contains("Banking"), "the vault has one too: reused, not doubled")
         let flow = try await fixture.preview()
         flow.place = place
         flow.groupName = ""
@@ -54,7 +56,9 @@ struct ImportFlowTests {
         let stored = try await fixture.stored()
         #expect(flow.step == .ended(.imported(ImportReport(imported: 2, group: stored.root.name))))
         #expect(Fixture.titles(stored.root).contains("Loose"))
-        #expect(stored.root.groups.contains { $0.name == "Banking" } == (place == .topKeepingGroups))
+        #expect(stored.root.groups.map(\.name) == groups)
+        let banking = stored.root.groups.first { $0.name == "Banking" }
+        #expect(Fixture.titles(banking).contains("Card") == (place == .topKeepingGroups))
         #expect(Fixture.titles(stored.root).contains("Card") == (place == .topFlat))
     }
 

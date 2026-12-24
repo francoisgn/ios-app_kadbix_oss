@@ -2471,12 +2471,12 @@
         }
       }
     },
-    "The file still has them: keep it, and copy by hand what you need.": {
+    "The file still has them: keep it. You can import it again, or copy by hand what you need.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier les a toujours : gardez-le, et copiez à la main ce dont vous avez besoin."
+            "value": "Le fichier les a toujours : gardez-le. Vous pouvez l’importer à nouveau, ou copier à la main ce dont vous avez besoin."
           }
         }
       }

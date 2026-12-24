@@ -66,7 +66,7 @@ extension ImportFlow {
     /// "Try Again" after an import that was not saved: the choices are kept; the file is unlocked again when it was closed.
     func startOver() {
         guard case .ended(.notImported) = step else { return }
-        guard let source, let vault = unlock.database else { return step = .source }
+        guard let source, let vault = unlock.database else { return refuse(.closedOnLeaving) }
         step = .preview(vault.importPreview(of: source))
     }
 

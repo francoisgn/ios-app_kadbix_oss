@@ -147,7 +147,8 @@ final class ImportFlow: Identifiable {
         }
     }
 
-    private func refuse(_ problem: SourceProblem) {
+    /// Back to the file, with the reason.
+    func refuse(_ problem: SourceProblem) {
         self.problem = problem
         step = .source
     }

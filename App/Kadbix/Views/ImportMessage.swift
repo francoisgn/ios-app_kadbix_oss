@@ -84,7 +84,7 @@ enum ImportMessage {
         if let failure = report.retryFailure { said.append(reason(failure)) }
         said.append(canRetry
             ? "The file still has them: you can try them again."
-            : "The file still has them: keep it, and copy by hand what you need.")
+            : "The file still has them: keep it. You can import it again, or copy by hand what you need.")
         return said
     }
 

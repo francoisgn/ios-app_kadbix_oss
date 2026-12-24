@@ -61,12 +61,13 @@ struct ImportScreenTests {
     }
 
     #if os(iOS)
+    /// By its title: UIKit's item does not carry SwiftUI's accessibility label (the UI test of the PR read it).
     static func item(_ screen: VaultBackScreenTests.Screen, named name: String) -> UIBarButtonItem? {
         screen.navigation?.topViewController?.navigationItem.trailingItemGroups.flatMap(\.barButtonItems)
-            .first { $0.accessibilityLabel?.hasPrefix(name) == true || $0.title == name }
+            .first { $0.title == name }
     }
 
-    @Test("On screen: on in an open vault, off during a save and named with the reason")
+    @Test("On screen: on in an open vault, off during a save")
     func onScreen() async throws {
         let setup = try await ImportSaveTests.Setup()
         let screen = try VaultBackScreenTests.Screen(setup.session)
@@ -76,11 +77,7 @@ struct ImportScreenTests {
         try SaveStateTests.edit(setup.unlock, "Edited")
         let save = Task { await setup.session.save() }
         await setup.held.started()
-        let reason = String(localized: ImportMessage.button(.saving))
-        #expect(try await VaultBackScreenTests.reaches {
-            let item = Self.item(screen, named: name)
-            return item?.isEnabled == false && item?.accessibilityLabel == reason
-        })
+        #expect(try await VaultBackScreenTests.reaches { Self.item(screen, named: name)?.isEnabled == false })
         setup.held.end(.success(SaveStateTests.landed))
         _ = await save.value
         #expect(try await VaultBackScreenTests.reaches { Self.item(screen, named: name)?.isEnabled == true })

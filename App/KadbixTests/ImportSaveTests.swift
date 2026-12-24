@@ -21,6 +21,7 @@ struct ImportSaveTests {
           arguments: failures)
     func saveFails(error: VaultWriteError) async throws {
         let setup = try await Setup()
+        setup.readsBack()
         let before = setup.titles()
         let flow = try await setup.preview()
         flow.start()
@@ -37,7 +38,6 @@ struct ImportSaveTests {
         #expect(setup.imports.unavailable == nil)
         flow.startOver()
         #expect(flow.canImport)
-        setup.readsBack()
         flow.start()
         await setup.held.started(2)
         setup.held.end(.success(SaveStateTests.landed))

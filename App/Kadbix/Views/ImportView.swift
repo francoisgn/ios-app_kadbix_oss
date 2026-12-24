@@ -94,7 +94,7 @@ private struct ImportEndForm: View {
                 Label {
                     Text(ImportMessage.title(ending)).font(.headline)
                 } icon: {
-                    Image(systemName: isComplete ? KadbixSymbol.available.name : KadbixSymbol.warning.name)
+                    Image(systemName: KadbixSymbol.importEnding(isComplete: isComplete).name)
                         .foregroundStyle(isComplete ? .green : .red)
                 }
                 ForEach(Array(ImportMessage.text(ending, canRetry: flow.canRetry).enumerated()), id: \.offset) { _, text in

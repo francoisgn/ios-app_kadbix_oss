@@ -99,6 +99,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
         isShown ? .hide : .show
     }
 
+    /// How an import ended: every entry in the vault and checked, or something to read.
+    static func importEnding(isComplete: Bool) -> KadbixSymbol {
+        isComplete ? .available : .warning
+    }
+
     /// The symbol of a biometry.
     static func biometry(_ kind: BiometryKind) -> KadbixSymbol {
         switch kind {
