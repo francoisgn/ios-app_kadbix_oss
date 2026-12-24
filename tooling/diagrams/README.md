@@ -10,9 +10,13 @@ npm ci || npm install            # once
 npm run build                    # bundles Excalidraw's exportToSvg (bundle.js, git-ignored)
 npm run export                   # needs Playwright + Chromium (preinstalled in cloud sessions)
 cd ../..
-for n in architecture flow-unlock-autofill flow-save-sync; do python3 .harness/scripts/diagrams-render.py --stamp $n; done
+git restore docs/diagrams/functional*.svg docs/diagrams/architecture*.svg   # not made here
+for n in flow-unlock-autofill flow-save-sync; do python3 .harness/scripts/diagrams-render.py --stamp $n; done
 python3 .harness/scripts/diagrams-render.py --check
 ```
 
-Edit a diagram: change its `.json` source, run `python3 .harness/scripts/diagrams-render.py --engine builtin <name>`
+The export rewrites every scene of the folder: `functional` and `architecture` have their own generator
+([docs/diagrams/README.md](../../docs/diagrams/README.md)), so restore their SVGs.
+
+Edit a flow diagram: change its `.json` source, run `python3 .harness/scripts/diagrams-render.py --engine builtin <name>`
 to regenerate the scene, then export and stamp as above.
