@@ -58,8 +58,9 @@ rendered from the SVGs with headless Chromium (SVG masks and filters as a browse
 (`1280,640` for the social preview). `AppIcon*.png` are the same renders without the `mask-preview` clip and
 without alpha.
 
-README banner, 1280 × 360 at 2x (`docs/assets/header.png`, 2560 × 720, transparent corners), on a Mac from the repository
-root; the text takes the system font, so another system gives other letter shapes:
+README banner, 1280 × 360 at 2x (`docs/assets/header.png`, 2560 × 720, transparent corners), from the repository root (macOS
+path of Chrome; elsewhere, `google-chrome`). The text is in Inter, a Latin subset embedded in the SVG, so no font has to be
+installed (licence: `docs/assets/Inter-OFL.txt`, [THIRD-PARTY.md](THIRD-PARTY.md)):
 
 ```sh
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir="$(mktemp -d)" \
