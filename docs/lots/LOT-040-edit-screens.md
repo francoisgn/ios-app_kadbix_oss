@@ -40,7 +40,7 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 
 ## Behaviour (part 1: engine)
 `EntryDraft` (`Packages/KDBXKit/Sources/KDBXKit/Database/EntryDraft.swift`, `EntryDraft+Types.swift`,
-`EntryDraft+Build.swift`) is a value type an edit screen binds to.
+`EntryDraft+Build.swift`, `EntryDraft+EqualKeys.swift`) is a value type an edit screen binds to.
 
 - **Built**:
   - `EntryDraft(editing: uuid, in: database)` from an entry of the tree; nil when it is not there;
@@ -77,15 +77,17 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **Text compared as bytes**: a value, a key or a tag changed when its UTF-8 bytes change. `String ==` is canonical
   equivalence: a password stored as `cafe\u{301}` and retyped as `caf\u{E9}` would read as unchanged and the edit
   would be lost. Key **lookup** stays canonical, as `Entry.field` finds keys: two keys that differ only in normal form
-  are one key for `reservedKey` and `duplicateKey`.
+  are one key for `reservedKey` and `duplicateKey`. For a key added or renamed, so are two keys KeePass takes as
+  equal (`Straße`, `Strasse`; decision `entry.equal_keys`, #340, exact list in KDBX-NOTES G31).
 - **`validate()`**: returns `[EntryDraftIssue]` in field order, empty when the draft can be applied.
   - **Checked keys**: only keys the draft adds or renames. A copy of a stored field counts as added. Keys a file
-    already repeats stay as read.
+    already repeats, or that KeePass takes as equal, stay as read.
   - `emptyKey`: the key is empty or white space only.
   - `untrimmedKey`: the key starts or ends with white space (`" PIN"`, `"Title "`). Refused, not trimmed: the key
     stored is the key typed, and `"Title "` is not silently turned into a standard key.
-  - `reservedKey`: the key is a standard key. Keys are case-sensitive, as in `Entry.field`.
-  - `duplicateKey`: another field of the entry has the key (S2).
+  - `reservedKey`: the key is a standard key, or KeePass takes it as one (`Paßword`). Keys are case-sensitive, as in
+    `Entry.field`.
+  - `duplicateKey`: another field of the entry has the key (S2), or one KeePass takes as equal to it.
   - `unwritableCharacter(field)`: a value written in clear holds a character XML 1.0 cannot carry (a control
     character other than tab, LF and CR, U+FFFE, U+FFFF); `unwritableKey(id)`: a custom key does. The check is the writer's own
     (`DatabaseXMLWriter.canWrite`, the test `escape` makes), so a save never refuses what the draft accepted. A
@@ -307,6 +309,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - keys with leading or trailing white space refused.
 - **Validation**:
   - empty, reserved and duplicate keys, and expiry without a date, with nothing applied;
+  - keys KeePass takes as equal (`EqualKeyTests`, #340): refused when typed or changed, left alone when both are in the
+    file; `Token` next to `token` valid; every pair of `Fixtures/keepass-2.62-keys/pairs.tsv`, in both orders;
   - keys repeated in the file stay as read;
   - a copied field is checked as a new one;
   - a field carried from an old draft into a fresh one, after the entry lost a field (no crash), and a field from

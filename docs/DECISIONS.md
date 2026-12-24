@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-24 | entry.equal_keys | The entry editor refuses a custom field name that KeePass takes as equal to another of the entry (`Straße`/`Strasse`, `œuf`/`oeuf`) as a duplicate, only when it is typed or changed in this edit; a pair already in the file stays and is saved unchanged | owner, decision sheet 2026-12-24, recorded on [#340](https://github.com/francoisgn/ios-app_kadbix_oss/issues/340#issuecomment-8046199174) (option A) | in force |
 | 2026-12-23 | storage.vault_size | A vault file above 512 MiB, the limit already used for the decompressed content, is refused with the "too large" message before it is loaded | owner, decision sheet 2026-12-23, recorded on [#282](https://github.com/francoisgn/ios-app_kadbix_oss/issues/282#issuecomment-7983067965) (option A) | in force |
 | 2026-12-23 | app.autofill_beta | The AutoFill placeholder is left out of the app sent to the beta until AutoFill is built (M4); its source and target stay | owner, decision sheet 2026-12-23, recorded on [#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184#issuecomment-7983067894) (answer 3) | in force |
 | 2026-12-23 | generator.default_length | The generator starts at 21 characters instead of 20, so that its default follows the ANSSI preset; options already remembered do not change | owner, decision sheet 2026-12-23, recorded on [#136](https://github.com/francoisgn/ios-app_kadbix_oss/issues/136#issuecomment-7983067903) | in force |
