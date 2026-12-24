@@ -50,7 +50,8 @@ Paid account, team `6CG7VUW5Q9`: TestFlight, App Store, Xcode Cloud (25 h/month 
 ### ⬜ 2.2 App Store Connect: the app record
 **Apps → + → New App**: platform iOS, bundle id `app.kadbix` (decision `app.bundle_id`), SKU of your choice. The
 App IDs `app.kadbix` and `app.kadbix.AutoFill` (capability *AutoFill Credential Provider*) are registered by Xcode
-with automatic signing, or on developer.apple.com. Record being created by the owner.
+with automatic signing, or on developer.apple.com. Record being created by the owner. Until M4 the archive holds
+`app.kadbix` alone: Xcode still builds the AutoFill target, but one line of `App/Config/Kadbix.xcconfig` leaves it out.
 
 ### ⬜ 2.3 TestFlight: internal group
 **Apps → Kadbix → TestFlight → Internal Testing → +**: one group, **Enable automatic distribution** ticked, the owner as
