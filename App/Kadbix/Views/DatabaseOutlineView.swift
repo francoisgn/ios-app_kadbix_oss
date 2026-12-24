@@ -3,13 +3,13 @@ import KDBXKit
 import SwiftUI
 
 /// The groups and entry titles of an opened database, groups expandable in place. A group's menu adds an entry to it
-/// or edits it (LOT-040); entries and groups move and, in the recycle bin, are restored (#213); edits not saved
-/// to the file are said on top of the list.
+/// or edits it (LOT-040); entries and groups move, are deleted (#299) and, in the recycle bin, are restored (#213);
+/// edits not saved to the file are said on top of the list.
 struct DatabaseOutlineView: View {
     let outline: DatabaseOutline
     /// The edits not in the file yet, if any.
     var unsaved: UnsavedChanges?
-    /// Restore and Move; nil: neither.
+    /// Restore, Move and Delete; nil: none of them.
     var places: PlacesModel?
     /// "New Entry" in a group (by its UUID).
     var newEntry: (UUID) -> Void = { _ in }
@@ -95,8 +95,6 @@ private struct GroupRows: View {
     /// True inside the group the vault names as its bin, on or off.
     var isRestorable = false
     let actions: GroupActions
-    /// The system draws a swipe's title in white, on a pale grey without a tint: with this one it draws 5.3:1, light and dark.
-    static let swipeTint = Color(white: 0.35)
 
     var body: some View {
         ForEach(includesRecycleBin ? group.rows : group.rowsWithoutRecycleBin) { row in
@@ -108,7 +106,7 @@ private struct GroupRows: View {
                 } label: {
                     Label(child.name, systemImage: KadbixSymbol.group.name)
                         .contextMenu { groupMenu(child.id) }
-                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.group(child.id)).tint(Self.swipeTint) }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.group(child.id), isSwipe: true) }
                 }
             case .entry(let entry):
                 // Opens the entry's detail (LOT-025): the route is handled by RootView's navigation stack.
@@ -122,7 +120,7 @@ private struct GroupRows: View {
                         Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
                     }
                 }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.entry(entry.id)).tint(Self.swipeTint) }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.entry(entry.id), isSwipe: true) }
             case .recycleBin(let bin):
                 RecycleBinRow(bin: bin, actions: actions)
             }
@@ -144,25 +142,34 @@ private struct GroupRows: View {
         }
     }
 
-    @ViewBuilder private func placeButtons(_ object: DatabaseObject) -> some View {
+    @ViewBuilder private func placeButtons(_ object: DatabaseObject, isSwipe: Bool = false) -> some View {
         if let places = actions.places {
-            PlaceButtons(actions: PlaceActions(places: places, object: object, isRestorable: isRestorable))
+            PlaceButtons(
+                actions: PlaceActions(places: places, object: object, isRestorable: isRestorable, recycleBin: actions.recycleBin),
+                isSwipe: isSwipe)
         }
     }
 }
 
 /// The recycle bin, expandable like a group, with its own symbol. Nothing is added to it; what it holds can be restored or
-/// moved, the bin itself stays.
+/// moved, the bin itself stays, and can be emptied (#299).
 private struct RecycleBinRow: View {
     let bin: DatabaseOutline
     let actions: GroupActions
+    private var isEmpty: Bool { bin.entries.isEmpty && bin.groups.isEmpty }
 
     var body: some View {
         DisclosureGroup {
             GroupRows(group: bin, isDeleted: true, isRestorable: true, actions: actions)
         } label: {
             Label(bin.name, systemImage: KadbixSymbol.recycleBin.name)
-                .contextMenu { Text(PlaceMessage.reason(.recycleBin)) }
+                .contextMenu {
+                    if let places = actions.places { EmptyBinButton(places: places).disabled(isEmpty) }
+                    Text(isEmpty ? PlaceMessage.reason(.binEmpty) : PlaceMessage.reason(.recycleBin))
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if let places = actions.places, !isEmpty { EmptyBinButton(places: places, isSwipe: true) }
+                }
         }
     }
 }

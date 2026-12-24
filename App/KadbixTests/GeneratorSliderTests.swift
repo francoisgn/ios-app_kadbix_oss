@@ -45,16 +45,16 @@ struct GeneratorSliderTests {
         return slider.minimumValue + (slider.maximumValue - slider.minimumValue) * fraction
     }
 
-    @Test("Every length is reachable: the default 20 shows as 20, and 32 and 128 can be chosen")
+    @Test("Every length is reachable: the default 21 shows as 21, and 32 and 128 can be chosen")
     func everyLengthReachable() async throws {
         let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 1_400)
         defer { window.isHidden = true }
         let model = GeneratorModel(defaults: try GeneratorModelTests.defaults())
-        #expect(model.random.length == 20)
+        #expect(model.random.length == 21)
         let slider = try await Self.slider(in: window, model: model)
-        #expect(abs(slider.value - Self.position(of: 20, in: slider)) < 0.001, "the thumb must show 20, not a mark")
+        #expect(abs(slider.value - Self.position(of: 21, in: slider)) < 0.001, "the thumb must show 21, not a mark")
         let plain = try #require(slider as? LengthUISlider)
         #expect(plain.trackConfiguration == nil, "no UIKit ticks: they pull nearby lengths onto a mark")
         // The controls' tint (#221, #230): dark grey in light mode, the brand yellow in dark mode, whatever the window's.
@@ -94,11 +94,11 @@ struct GeneratorSliderTests {
         defer { window?.isHidden = true }
         let (model, slider) = try await Self.hosted(&window)
         slider.accessibilityIncrement()
+        #expect(model.random.length == 22)
+        #expect(slider.accessibilityValue == model.lengthSummary(22, spoken: true))
+        slider.accessibilityDecrement()
         #expect(model.random.length == 21)
         #expect(slider.accessibilityValue == model.lengthSummary(21, spoken: true))
-        slider.accessibilityDecrement()
-        #expect(model.random.length == 20)
-        #expect(slider.accessibilityValue == model.lengthSummary(20, spoken: true))
         #expect(slider.accessibilityValue?.contains(String(localized: PasswordStrength.veryStrong.label)) == true)
         // Down to where the level changes: the value read right after the swipe already names the new level.
         model.random.length = 16
