@@ -106,4 +106,24 @@ struct OTPEditSaveTests {
             }
         }
     }
+
+    @Test("A stored seed stays hidden and locked under another name: a stray key in the name does not show it")
+    func renamedSeedStaysHidden() throws {
+        var fixture = EntryDraftTests.fixture()
+        var entry = try #require(fixture.database.entry(fixture.entry))
+        entry.fields += [
+            EntryField(key: "otp", value: .plain("stored")), EntryField(key: "TimeOtp-Period", value: .plain("30"))
+        ]
+        try fixture.database.update(entry, now: EntryDraftTests.earlier)
+        var draft = try #require(EntryDraft(editing: fixture.entry, in: fixture.database))
+        let seed = try #require(draft.customFields.firstIndex { $0.key == "otp" })
+        draft.customFields[seed].key = "otpx"
+        #expect(draft.customFields[seed].hidesValue)
+        #expect(draft.customFields[seed].isLocked(shown: false))
+        #expect(!draft.customFields[seed].isLocked(shown: true), "its eye button still shows it")
+        #expect(!draft.customFields[seed].isProtected, "what the file gets does not change")
+        let setting = try #require(draft.customFields.firstIndex { $0.key == "TimeOtp-Period" })
+        draft.customFields[setting].key = "TimeOtp-Periodx"
+        #expect(!draft.customFields[setting].hidesValue, "a setting was never hidden")
+    }
 }

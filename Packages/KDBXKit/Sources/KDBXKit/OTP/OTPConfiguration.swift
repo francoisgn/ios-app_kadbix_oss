@@ -51,15 +51,20 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
 
     /// Reads `entry`'s one-time-password fields (`EntryField.isOneTimePassword`); nil when it has none (an `otp` field
     /// holding only white space counts as none). An `otp` value that is not a supported URI falls through to the next
-    /// convention present; a malformed value inside the convention used throws, and so does one of its fields stored
+    /// convention present; a malformed value inside the convention used throws, and so does one of its fields (those Kadbix reads) stored
     /// twice with different values or holding bytes that are not text.
     public init?(_ entry: Entry) throws(OTPError) {
         let fields = Dictionary(entry.fields.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         func text(_ key: String) -> String? { fields[key]?.value.text }
-        let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") }
-        let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") }
+        let hasTimeOtp = fields.keys.contains { $0.hasPrefix("TimeOtp-") && EntryField.isOneTimePassword($0) }
+        let hasHmacOtp = fields.keys.contains { $0.hasPrefix("HmacOtp-") && EntryField.isOneTimePassword($0) }
         let hasLegacy = fields["TOTP Seed"] != nil || fields["TOTP Settings"] != nil
-        if let otp = fields["otp"], otp.value.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != true {
+        // Any `otp` field with something in it counts, not only the first: a blank one never hides another, and beside
+        // it is a repeat with a different value (`checkFields`).
+        let hasOTP = entry.fields.contains {
+            $0.key == "otp" && $0.value.text?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != true
+        }
+        if hasOTP, let otp = fields["otp"] {
             do throws(OTPError) {
                 guard let uri = otp.value.text else { throw .unsupportedFormat }
                 try Self.checkFields(of: entry) { $0 == "otp" }
@@ -70,10 +75,10 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
             }
         }
         if hasTimeOtp {
-            try Self.checkFields(of: entry) { $0.hasPrefix("TimeOtp-") }
+            try Self.checkFields(of: entry) { Self.isRead($0, prefix: "TimeOtp-", ["Length", "Period", "Algorithm"]) }
             self = try Self.keePass(prefix: "TimeOtp-", text, kind: .totp(period: Self.period(text("TimeOtp-Period"))))
         } else if hasHmacOtp {
-            try Self.checkFields(of: entry) { $0.hasPrefix("HmacOtp-") }
+            try Self.checkFields(of: entry) { Self.isRead($0, prefix: "HmacOtp-", ["Counter"]) }
             self = try Self.keePass(prefix: "HmacOtp-", text, kind: .hotp(counter: Self.counter(text("HmacOtp-Counter"))))
         } else if hasLegacy {
             try Self.checkFields(of: entry) { $0 == "TOTP Seed" || $0 == "TOTP Settings" }
@@ -114,6 +119,11 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
         return try code(unixTime: seconds)
     }
 
+    /// Gives the same codes: same kind, digits, algorithm and secret, whatever the convention they were read from.
+    func isSame(as other: OTPConfiguration) -> Bool {
+        kind == other.kind && digits == other.digits && algorithm == other.algorithm && secret.bytes == other.secret.bytes
+    }
+
     public var description: String { "OTPConfiguration(\(kind), \(digits) digits, \(algorithm))" }
     public var debugDescription: String { description }
     public var customMirror: Mirror {
@@ -133,6 +143,12 @@ public struct OTPConfiguration: Sendable, CustomStringConvertible, CustomDebugSt
             }
             guard seen.updateValue(text, forKey: field.key) ?? text == text else { throw .ambiguousSecret }
         }
+    }
+
+    /// A KeePass field that `keePass` reads: one of the secret's encodings or of the convention's `settings`. Another name
+    /// with the same prefix (`TimeOtp-Note`) is not one of KeePass's and changes nothing.
+    private static func isRead(_ key: String, prefix: String, _ settings: [String]) -> Bool {
+        (["Secret", "Secret-Hex", "Secret-Base32", "Secret-Base64"] + settings).contains { key == prefix + $0 }
     }
 
     /// KeePass's fields (keepass.info placeholders, OTP section): exactly one of `<prefix>Secret` (UTF-8),

@@ -7,7 +7,7 @@
 - **Issue:** #26  ·  **Depends on:** #19 (closed)
 
 ## Summary
-As a user whose entries hold a two-factor secret, I see the current code in Kadbix (LOT-025 part 2 shows it). This
+As a user whose entries hold a two-factor secret, I see the current code in Kadbix (LOT-025 part 2 shows it, `OneTimeCode`). This
 lot computes the codes and reads the secret and settings from the three ways KeePass clients store them. Writing
 them is out of scope (KDBX-NOTES G11: new entries need a decision).
 
@@ -45,7 +45,8 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   entry detail uses too and search (LOT-024) will). Order when several conventions are present (no
   source defines one; Kadbix's choice): the `otp` URI, then `TimeOtp-*`, then `HmacOtp-*`, then the legacy seed.
   HOTP from KeePass fields: 6 digits, SHA-1.
-- Fall-through: an `otp` field holding only white space counts as absent; an `otp` value that is not a URI Kadbix
+- Fall-through: an `otp` field holding only white space counts as absent, unless another `otp` field holds something: the
+  two are then a repeat with different values (below), in either order; an `otp` value that is not a URI Kadbix
   reads (`.unsupportedFormat`: not `otpauth://totp|hotp`, or Steam) gives way to the next convention present. The
   URI's type is checked before its parameters, so any other type (`yaotp`, `motp`…) is `.unsupportedFormat` whatever
   its secret holds. A
@@ -53,7 +54,8 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   convention never hides a broken first one silently.
   A field of the convention used, or a URI parameter Kadbix reads, stored twice with different values throws
   `.ambiguousSecret`: KeePass's entry help says a name "must be unique (within the entry)" and no source says which one
-  counts. Bytes that are not text throw too (`.invalidSecret` for a KeePass or legacy secret, `.unsupportedFormat` for
+  counts. Only the names Kadbix reads are checked: a `TimeOtp-Note`, which KeePass does not define, changes nothing
+  and is no one-time-password field (`EntryField.isOneTimePassword`). Bytes that are not text throw too (`.invalidSecret` for a KeePass or legacy secret, `.unsupportedFormat` for
   `otp`, which gives way like any unreadable URI, or for a setting), rather than read as absent or as the default.
   `TOTP Settings` without `TOTP Seed` throws `.missingSecret`.
 - Refused with an `OTPError`, never turned into a code: no or several KeePass secret fields, a secret empty or invalid
@@ -83,9 +85,11 @@ Read 2026-12-09 (quotes kept short; vectors in `Packages/KDBXKit/Tests/KDBXKitTe
   (`EntryDraft.CustomField.isLocked`). iOS empties a secure field at the first key typed or deleted after it takes the
   focus, so one stray key would replace a seed, and it offers to save what was typed there in Apple's Passwords (both
   seen on the iOS 27.3 simulator). So a seed is never in a secure field: a new one is shown from its first character,
-  like a tap on the eye button (30 s after the last edit, or until hidden), then locked. The same loss for passwords and
+  for 30 s after the last edit whatever the mode of the eye button (`RevealState.showWhileTyped`: the user did not tap
+  it), then locked. A stored seed stays hidden and locked when its field gets another name in the editor, so a stray key
+  in the name does not show it; once saved under that name, it is an ordinary field. The same loss for passwords and
   other protected fields is #217.
-- The entry detail leaves out every field of the list until LOT-025 part 2 shows the code.
+- The entry detail lists none of these fields: it shows the code (LOT-025 part 2).
 
 ## Intended differences
 - Base32 is read leniently: either case, white space anywhere (spaces, tabs, line breaks: Unicode White_Space, so a
@@ -118,8 +122,7 @@ the draft's values fails it); a secret stored in clear is hidden in the editor a
 wiring for a seed.
 
 ## Pending
-- Writing the fields and HOTP counter updates (with LOT-040, after the G11 decision).
-- Display: LOT-025 part 2 (#34).
+- Writing the fields and HOTP counter updates (#320; with LOT-040, after the G11 decision).
 
 ## Lessons
 None yet.
