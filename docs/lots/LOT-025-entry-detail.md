@@ -18,7 +18,8 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 ## Sources
 - KeePass standard field names Title, UserName, Password, URL, Notes, and custom `String`s (XSD `TEntry/String`,
   docs/specs/README.md); protected values (`Protected`, `ProtectInMemory`): the engine's `EntryValue`.
-- TOTP field conventions `otp`, `TimeOtp-*`, `TOTP Seed`: docs/specs/KDBX-NOTES.md G11 (shown as codes in part 2).
+- One-time-password field conventions: docs/specs/KDBX-NOTES.md G11, one list in the engine,
+  `EntryField.isOneTimePassword` (shown as codes in part 2).
 - Pasteboard: `SecurePasteboard` (local-only, expiring; docs/DECISIONS.md security.clipboard_lifetime).
 - Content of the test entry: `keepassxc-2.7.6/password.expected.xml` (`keepassxc-cli export`), entry "Sample login".
 
@@ -51,14 +52,15 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
 - A URL whose host is not ASCII (`https://müller.de/`, `https://例え.jp`) is copied, not opened: the app cannot show
   which host the system would really reach, and a look-alike letter would pass for a real site. The same site written
   in punycode (`xn--…`) opens.
-- Only the TOTP names of KDBX-NOTES G11 are left out of the list; other fields that look like OTP data (for example
-  `HmacOtp-Secret`, `TOTP Settings`) are listed like any custom field, masked when the file protects them.
+- Only the one-time-password fields of KDBX-NOTES G11 are left out of the list (`otp`, `TOTP Seed`, `TOTP Settings`,
+  `TimeOtp-*`, `HmacOtp-*`); other fields that look like OTP data (for example `TOTP backup codes`) are listed like any
+  custom field, masked when the file protects them.
 
 ## Data and compatibility
 None (nothing persisted).
 
 ## Tests
-`EntryDetailTests` (11): field order and OTP exclusion, kinds and masking, values (Unicode) and tags, protected standard
+`EntryDetailTests` (17): field order and OTP exclusion, kinds and masking, values (Unicode) and tags, protected standard
 fields and empty ones, repeated keys and the G11 names, entries in sub-groups, URL policy (schemes, host, user part,
 backslash anywhere, look-alike host, encoded byte, port in the button), a non-UTF-8 password (listed, masked,
 nothing copied), entries in the recycle bin, no leak, navigation, the pop in the lock itself and from the toolbar. Seen red: any scheme;
@@ -68,6 +70,6 @@ non-UTF-8 password dropped; ids by key. The description test passes without `Ent
 description too (the engine redacts values): it guards a future field type. Screenshots: `docs/assets/screenshots/lot-025/`. On a device: copy and paste into another app, expiry; a lock (manual, auto-lock, device lock) with an entry on screen; a revealed value after a trip to the background (masked again); the masked URL's menu.
 
 ## Pending
-- Part 2 waits for the engine's TOTP (#26).
+- Part 2 uses the engine's TOTP (#26, LOT-017).
 
 ## Lessons
