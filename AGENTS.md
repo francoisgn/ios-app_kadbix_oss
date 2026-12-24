@@ -167,5 +167,5 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
   requiring the `merge-gate` status instead: it is the only guard of `beta` and `master`, and the choice for `develop`
   is the owner's (#292).
 - **`harness-pr.yml` is narrower than the harness template**: nothing on a draft, `gate` only on PRs to `develop` and
-  `hotfix/*` PRs, no `workflow_run` (`ci.baseline` in [docs/DECISIONS.md](docs/DECISIONS.md)), no `schedule` nor
+  `hotfix/*` PRs (a comment on a promotion PR starts it too, docs/CI.md), no `workflow_run` (`ci.baseline` in [docs/DECISIONS.md](docs/DECISIONS.md)), no `schedule` nor
   `workflow_dispatch` (only the doc steward, off here, uses them).
