@@ -27,6 +27,7 @@ struct ImportSaveTests {
         flow.start()
         await setup.held.started()
         #expect(flow.step == .running(.saving) && !flow.canClose)
+        #expect(setup.unlock.toldByImport == setup.unlock.opens, "no alert of this save under the sheet")
         #expect(setup.titles().contains("Three"))
         setup.held.end(.failure(error))
         await flow.task?.value
@@ -168,8 +169,12 @@ struct ImportSaveTests {
             return
         }
         #expect(report.removalUnsaved && !flow.canRetry)
-        #expect(setup.unlock.hasUnsavedChanges && setup.unlock.saveFailure != nil)
+        #expect(setup.unlock.hasUnsavedChanges && !setup.unlock.unreadFailures.isEmpty)
         #expect(!setup.titles().contains("Three"))
+        // Its alert would take the sheet away: only once the sheet is gone.
+        #expect(setup.unlock.unread == nil)
+        flow.dismiss()
+        #expect(setup.unlock.saveFailure?.problem == .write(.access(.unavailable)))
     }
 
     @Test("Saved, but the file cannot be read again: said so, and checked later")

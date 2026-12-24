@@ -201,7 +201,10 @@ final class ImportFlow: Identifiable {
 
     /// Off the screen, or the vault locked.
     func close() {
+        guard !isClosed else { return }
         isClosed = true
+        // What is left to say of a save has its alert from now on.
+        unlock.toldByImport = nil
         task?.cancel()
         checking?.cancel()
         password = ""

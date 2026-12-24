@@ -110,6 +110,7 @@ extension ImportFlow {
         // Closed, or the app left: nothing was changed yet.
         guard !Task.isCancelled else { return }
         guard let imported, unlock.editState == state, !unlock.isSaving else { return fail(.refused) }
+        unlock.toldByImport = unlock.opens
         // From here to the start of the save in one turn: nothing can come between the two.
         unlock.commit(imported.vault)
         step = .running(.saving)
