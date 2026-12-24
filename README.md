@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/header.png" width="100%" alt="Kadbix banner on yellow: the app icon (a dark glass key shaped like a k), the name, 'Open-source KDBX password manager', and a drawing of a phone with an open vault listing a Banking group and the entries Email and Home Wi-Fi">
+  <img src="docs/assets/banner.png" width="100%" alt="Kadbix banner on yellow: the app icon (a dark glass key shaped like a k), the name, 'Open-source KDBX password manager', and a drawing of a phone with an open vault listing a Banking group and the entries Email and Home Wi-Fi">
 </p>
 <!-- readme:profile app -->
 
