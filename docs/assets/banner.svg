@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="Kadbix banner: the app icon, the name, and a vault open on a phone">
   <title>Kadbix banner: the app icon, the name, and a vault open on a phone</title>
-  <!-- Source of header.png (README banner). Same palette and icon as social-preview.svg; render: docs/DESIGN.md.
+  <!-- Source of banner.png (README banner). Same palette and icon as social-preview.svg; render: docs/DESIGN.md.
        The text is set in Inter, embedded below as a Latin subset: Copyright 2016 The Inter Project Authors, SIL Open Font
        License 1.1 (Inter-OFL.txt, next to this file; docs/THIRD-PARTY.md). It is not under this repository's licence. -->
   <defs>

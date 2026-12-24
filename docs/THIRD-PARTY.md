@@ -15,4 +15,4 @@ Credit line (generator footer and Settings › About, the same string): "Words f
 
 | Item | Used for | Source | Licence | File | SHA-256 |
 |---|---|---|---|---|---|
-| Inter, variable font (weight), Latin subset | Text of the README banner | npm package `@fontsource-variable/inter` 5.3.2, `files/inter-latin-wght-normal.woff2`; the font: https://github.com/rsms/inter | SIL Open Font License 1.1, text in `docs/assets/Inter-OFL.txt` | embedded in `docs/assets/header.svg` (base64) | `7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90` (the decoded woff2) |
+| Inter, variable font (weight), Latin subset | Text of the README banner | npm package `@fontsource-variable/inter` 5.3.2, `files/inter-latin-wght-normal.woff2`; the font: https://github.com/rsms/inter | SIL Open Font License 1.1, text in `docs/assets/Inter-OFL.txt` | embedded in `docs/assets/banner.svg` (base64) | `7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90` (the decoded woff2) |
