@@ -60,8 +60,8 @@ A tap on an entry of an open vault shows its fields; a tap on a field copies it 
     any value of the entry changes (`EntryDetail.Copyable`), so it never stands next to a value that was not copied.
   - Not masked: the mask is for the password and the values the file protects, and a code is neither. It expires within
     its period, it does not give the seed, and its countdown means nothing next to dots. It hides (dots) as soon as the
-    app is not active, and goes with the entry on lock. No decision covers a code yet:
-    the owner is asked (#317), and masking it stays a change of this one row.
+    app is not active, and goes with the entry on lock. Owner decision `entry.code_shown`,
+    2026-12-24.
   - HOTP: no code in the beta (#320). The next one moves the counter in the vault, an edit Kadbix does not make yet; the
     stored counter's code may be used already. The row says so.
   - The largest text sizes have no room for "Copied" next to the name: the copy button's symbol turns into a check in
