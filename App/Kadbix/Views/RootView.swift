@@ -21,6 +21,7 @@ struct RootView: View {
                 if case .success(let url) = result { session.picked(url) }
             }
             .task { await session.vaults.checkAll() }
+            .modifier(IdleLocking(session: session))
             // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
             .onChange(of: scenePhase) {
                 session.scenePhaseChanged(scenePhase)

@@ -52,7 +52,26 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   pass while the background task (`BackgroundGrace`) still keeps the app running, so a timer could lock it in the
   background then; this is not done. How long the system lets that task run is not stated in the source
   `BackgroundGrace` cites (`beginBackgroundTask`, UIKit): to measure on a device before relying on it.
-- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. Lock after inactivity in the app: still an open question on #32.
+- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. In the app: next section.
+
+### Locking when nobody uses the app (#331, docs/DECISIONS.md `security.idle_lock`)
+- 5 minutes without a touch or a key lock the vault (`IdleLock`), as when it locks by itself: unsaved changes are saved, an
+  editor whose Done was not tapped is dropped and the unlock screen says so, and whatever is on screen (a sheet, a question, a
+  message, a shown value) goes. This is what locks an iPad window moved aside by the Home gesture, or left beside another
+  app: the system tells the app nothing there (measured on #331).
+- One clock per window, for each window has its own vault. What starts the 5 minutes again: a touch, a hardware key, the
+  pointer (its wheel, its moves), sheets and alerts included; text that changes (the system keyboard, dictation and AutoFill are outside
+  the app), the element VoiceOver or Switch Control moves to, the file picker opened or closed, a vault that opens, and the
+  return from the background. Not a timer, a save, another app, nor the end of a call or of a system alert.
+- Choices no decision covers (agent's, to confirm):
+  - A save under way does not hold the lock back: the save goes on, and the unlock screen says how it ends.
+  - Nor does an open file picker, whose touches the app cannot see: it stays up, over a locked vault.
+  - Nor does a video call beside the app or over it: that is not using Kadbix.
+  - Nor does a question or a message that waits. Only the message of a save that failed stays, as after any lock.
+  - A password typed on the unlock screen and left there is cleared too. An opening under way is not stopped; once open, the
+    vault has its 5 minutes.
+- **Known limits**: reading for 5 minutes without touching anything locks, without a warning. A move of the VoiceOver cursor
+  counts even when the system made it. A password in the generator opened from My Vaults belongs to no vault and stays.
 
 ### Leaving a vault (#253, docs/DECISIONS.md `ui.vault_back`)
 - Back at the vault's root returns to My Vaults and **does not lock**: the row says "Unlocked", has a Lock button, and a
@@ -156,6 +175,9 @@ locks that still apply, the unlocked row always listed; on the app's own stack, 
 button hidden and restored with the unsaved state, the greyed one, and a vault popped by UIKit coming back
 (iOS 26.5 and 27.3). `VaultRowWordsTests`: "Unlocked" read in the rendered row. The swipes were checked with real gestures on the simulators (PR #275).
 
+`IdleLockTests` and `IdleLockUseTests` (#331): the clock, injected; what locks and what goes with it; what counts as using the app, on a real window.
+Screenshots: `docs/assets/screenshots/idle-lock/`.
+
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
 default opener's key-file errors; the model carrying the key file (and never showing the password in description,
@@ -179,6 +201,7 @@ offer call removed; the resync removed; the deletion on removal removed; the res
 Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
 
 ## Pending
-- Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
+- The delays become a setting with #103/#87.
+- Owner: the agent's choices of "Locking when nobody uses the app" (#331).
 
 ## Lessons
