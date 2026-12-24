@@ -155,6 +155,8 @@ struct GeneratorPresetScreenTests {
         #expect(try GeneratorDesignTests.count(secondary, in: page) == 1, "WPA2's source is marked as secondary")
         let buttons = try GeneratorDesignTests.source("Kadbix/Views/GeneratorPresetsSection.swift")
         #expect(try GeneratorDesignTests.count(#"NavigationLink"#, in: buttons) == 1)
+        let link = #"NavigationLink\s*\{\s*RecommendationsView\(\)\s*\}\s*label:"#
+        #expect(try GeneratorDesignTests.count(link, in: buttons) == 1, "to the Recommendations page")
         let generator = try GeneratorDesignTests.source("Kadbix/Views/GeneratorView.swift")
         #expect(try GeneratorDesignTests.count(#"GeneratorPresetsSection\(model: model\)"#, in: generator) == 1)
     }
