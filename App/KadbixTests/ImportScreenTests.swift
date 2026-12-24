@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+import SwiftUI
+import Testing
+#if os(iOS)
+import UIKit
+#endif
+@testable import Kadbix
+
+/// #252: the Import button in the open vault's bar, and what is said of an import, in English and French.
+@MainActor
+@Suite("Import: button and words", .timeLimit(.minutes(1)))
+struct ImportScreenTests {
+    @Test("Import sits between New Entry and Save, before Lock, in the primary group, a titled system button")
+    func button() throws {
+        let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let item = #"ToolbarItem\(placement: \.primaryAction\) \{\s*(?://[^\n]*\s*)*"#
+            + #"Button\("Import", systemImage: KadbixSymbol\.importEntries\.name, action: session\.imports\.start\)\s*"#
+            + #"\.disabled\(session\.imports\.unavailable != nil\)\s*"#
+            + #"\.accessibilityLabel\(Text\(ImportMessage\.button\(session\.imports\.unavailable\)\)\)"#
+        #expect(try DesignSystemTests.count(item, in: text) == 1)
+        let places = [#"Button("New Entry","#, #"Button("Import","#, #"Button("Save","#, #"Button("Lock","#]
+            .compactMap { text.range(of: $0)?.lowerBound }
+        #expect(places.count == 4 && places == places.sorted())
+        #expect(KadbixSymbol.importEntries.name == "square.and.arrow.down")
+    }
+
+    @Test("The picker takes KDBX files only: the formats whose import is merged")
+    func types() throws {
+        #expect(ImportModel.fileTypes.count == 1)
+        let type = try #require(ImportModel.fileTypes.first)
+        #expect(type.tags[.filenameExtension]?.contains("kdbx") == true)
+        #expect(type != .data)
+    }
+
+    static let failures: [ImportFlow.Failure] = [
+        .save(.write(.conflict(found: ImportSaveTests.other))), .save(.write(.access(.notFound))), .save(.write(.access(.unavailable))),
+        .save(.timeUp), .stopped, .refused
+    ]
+
+    static var endings: [ImportFlow.Ending] {
+        let report = ImportReport(imported: 1, group: "g", missing: ["t"], removalUnsaved: true, retryFailure: .stopped)
+        return [.imported(report), .differing(report), .unchecked(report)] + failures.map { .notImported($0) }
+    }
+
+    @Test("Everything said of an import is translated, and a save that did not land says that the vault is as before")
+    func translated() throws {
+        var said = Self.endings.flatMap { [ImportMessage.title($0)] + ImportMessage.text($0, canRetry: true) }
+        said += Self.endings.flatMap { ImportMessage.text($0, canRetry: false) }
+        said += ImportFlow.Place.allCases.flatMap { [ImportMessage.place($0), ImportMessage.explanation($0)] }
+        said += [ImportFlow.Stage.importing, .saving, .checking].map(ImportMessage.stage)
+        said += ImportModel.Unavailable.allCases.map { ImportMessage.button($0) } + [ImportMessage.button(nil)]
+        for resource in said { #expect(try SaveMessageTests.french(resource) != "MISSING", "\(resource.key)") }
+        for failure in Self.failures {
+            let keys = ImportMessage.text(.notImported(failure), canRetry: false).map(\.key)
+            #expect(keys.contains("This vault is as it was before the import, and the file you chose was not changed."))
+        }
+        #expect(try SaveMessageTests.french(ImportMessage.button(nil)) == "Importer")
+        #expect(Set(ImportModel.Unavailable.allCases.map { ImportMessage.button($0).key }).count == 3)
+    }
+
+    #if os(iOS)
+    static func item(_ screen: VaultBackScreenTests.Screen, named name: String) -> UIBarButtonItem? {
+        screen.navigation?.topViewController?.navigationItem.trailingItemGroups.flatMap(\.barButtonItems)
+            .first { $0.accessibilityLabel?.hasPrefix(name) == true || $0.title == name }
+    }
+
+    @Test("On screen: on in an open vault, off during a save and named with the reason")
+    func onScreen() async throws {
+        let setup = try await ImportSaveTests.Setup()
+        let screen = try VaultBackScreenTests.Screen(setup.session)
+        defer { screen.close() }
+        let name = String(localized: "Import")
+        #expect(try await VaultBackScreenTests.reaches { Self.item(screen, named: name)?.isEnabled == true })
+        try SaveStateTests.edit(setup.unlock, "Edited")
+        let save = Task { await setup.session.save() }
+        await setup.held.started()
+        let reason = String(localized: ImportMessage.button(.saving))
+        #expect(try await VaultBackScreenTests.reaches {
+            let item = Self.item(screen, named: name)
+            return item?.isEnabled == false && item?.accessibilityLabel == reason
+        })
+        setup.held.end(.success(SaveStateTests.landed))
+        _ = await save.value
+        #expect(try await VaultBackScreenTests.reaches { Self.item(screen, named: name)?.isEnabled == true })
+    }
+
+    @Test("The import is a sheet over the vault; a lock takes it away")
+    func sheet() async throws {
+        let setup = try await ImportSaveTests.Setup()
+        let screen = try VaultBackScreenTests.Screen(setup.session)
+        defer { screen.close() }
+        #expect(try await VaultBackScreenTests.reaches { screen.depth == 2 })
+        _ = try await setup.preview()
+        #expect(try await VaultBackScreenTests.reaches { screen.host.presentedViewController != nil })
+        setup.session.deviceLocked()
+        #expect(try await VaultBackScreenTests.reaches { screen.host.presentedViewController == nil })
+    }
+    #endif
+}

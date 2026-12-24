@@ -70,6 +70,7 @@ struct VaultStack: View {
         // Inside the stack's identity: SwiftUI closes a sheet whose stack is built again, and would forget the picker. The new
         // stack shows it again.
         .modifier(PlacesPresentation(places: session.places))
+        .modifier(ImportPresentation(imports: session.imports))
         .id(session.stackID)
         .modifier(SaveFailureAlert(model: session.unlock))
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
@@ -170,6 +171,12 @@ struct VaultScreen: View {
                         // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        // Off, its name says why: a toolbar button drops an accessibility value (#252).
+                        Button("Import", systemImage: KadbixSymbol.importEntries.name, action: session.imports.start)
+                            .disabled(session.imports.unavailable != nil)
+                            .accessibilityLabel(Text(ImportMessage.button(session.imports.unavailable)))
                     }
                     // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
                     // says "save" without also saying "download" or "import".

@@ -65,6 +65,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case recycleBin
     /// Add something: a new entry, a custom field (LOT-040).
     case add
+    /// Bring the entries of another file into the open vault (#252).
+    case importEntries
     /// Edit a group (LOT-040).
     case edit
     /// Take an entry or a group out of the recycle bin (#213).
@@ -140,6 +142,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: "opticid"
         case .recycleBin: "xmark.bin"
         case .add: "plus"
+        case .importEntries: "square.and.arrow.down"
         case .edit: "pencil"
         case .restore: "arrow.uturn.backward"
         case .move: "folder"
