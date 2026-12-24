@@ -16,9 +16,8 @@ struct RootView: View {
     var body: some View {
         @Bindable var session = session
         VaultStack(session: session)
-            // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-            .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
-                if case .success(let url) = result { session.picked(url) }
+            .fileImporter(isPresented: $session.isPickingFile, allowedContentTypes: session.pickedFileTypes) { result in
+                if case .success(let url) = result { session.pickedFile(url) }
             }
             .task { await session.vaults.checkAll() }
             // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.

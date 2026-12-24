@@ -32,6 +32,32 @@ struct ImportScreenTests {
         let type = try #require(ImportModel.fileTypes.first)
         #expect(type.tags[.filenameExtension]?.contains("kdbx") == true)
         #expect(type != .data)
+        let session = try VaultSessionTests.session(VaultsModelTests.Sandbox())
+        #expect(session.pickedFileTypes == [.item], "a vault or a key file")
+        session.imports.isPicking = true
+        #expect(session.isPickingFile && session.pickedFileTypes == ImportModel.fileTypes)
+        session.isPickingFile = false
+        #expect(!session.imports.isPicking && session.pickedFileTypes == ImportModel.fileTypes, "the answer comes after")
+        session.openNew()
+        #expect(session.isPickingFile && session.pickedFileTypes == [.item])
+    }
+
+    @Test("One file picker over the vault, RootView's: on iOS 26.5 a second one below it never shows")
+    func onePicker() throws {
+        var owners: [String] = []
+        for (name, text) in try DesignSystemTests.sources() where try DesignSystemTests.count(#"\.fileImporter\("#, in: text) > 0 {
+            owners.append(URL(filePath: name).lastPathComponent)
+        }
+        // The import's sheet has its own, in a presentation of its own.
+        #expect(owners.sorted() == ["ImportSourceForm.swift", "RootView.swift"])
+    }
+
+    @Test("The chosen destination has a check mark in the controls' tint, not an inline picker's, which stays yellow on white")
+    func destinationRows() throws {
+        let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/ImportPreviewForm.swift"), encoding: .utf8)
+        #expect(try DesignSystemTests.count(#"KadbixSymbol\.chosen\.name\)[^\n]*\.foregroundStyle\(ControlTint\.color\)"#, in: text) == 1)
+        #expect(try DesignSystemTests.count(#"accessibilityAddTraits\(flow\.place == place \? \.isSelected"#, in: text) == 1)
+        #expect(try DesignSystemTests.count(#"\bPicker\("#, in: text) == 0)
     }
 
     static let failures: [ImportFlow.Failure] = [

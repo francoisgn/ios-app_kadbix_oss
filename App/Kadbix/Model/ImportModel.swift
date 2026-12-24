@@ -24,8 +24,13 @@ final class ImportModel {
     static let fileTypes: [UTType] = [UTType(filenameExtension: "kdbx") ?? .data]
 
     let unlock: UnlockModel
-    /// The file picker is up.
-    var isPicking = false
+    /// The file picker is up for an import. The app has one picker, in RootView: on iOS 26.5 a second one below it never shows.
+    var isPicking = false {
+        didSet { if isPicking { ownsPicker = true } }
+    }
+    /// The picker's answer is for an import. It stays true once the picker closed, since the answer comes then; another use of
+    /// the picker takes it back.
+    var ownsPicker = false
     /// "Save your changes first?" is up.
     var askingToSave = false
     /// The import on screen. However it goes away, its source is closed and its password forgotten.

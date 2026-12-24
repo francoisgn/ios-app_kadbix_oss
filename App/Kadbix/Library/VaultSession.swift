@@ -25,7 +25,7 @@ final class VaultSession {
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
-    var isImporting = false
+    var isImporting = false { didSet { if isImporting { imports.ownsPicker = false } } }
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault

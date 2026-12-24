@@ -2,16 +2,13 @@
 import KDBXKit
 import SwiftUI
 
-/// The import's question, file picker and sheet, over the open vault (#252).
+/// The import's question and sheet, over the open vault (#252); its file picker is RootView's.
 struct ImportPresentation: ViewModifier {
     @Bindable var imports: ImportModel
     @State private var askDropped = false
 
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: $imports.isPicking, allowedContentTypes: ImportModel.fileTypes) { result in
-                if case .success(let url) = result { imports.picked(url) }
-            }
             .alert("Save your changes before importing?", isPresented: $imports.askingToSave.unless($askDropped)) {
                 Button("Save and Continue", action: imports.saveFirst)
                 Button("Cancel", role: .cancel) {}

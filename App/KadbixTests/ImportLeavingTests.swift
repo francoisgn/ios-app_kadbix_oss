@@ -159,8 +159,10 @@ struct ImportLeavingTests {
             setup.session.path = [.vault]
         }
         try #require(setup.unlock.database != nil)
-        setup.imports.picked(try setup.sandbox.file("Old.kdbx"))
+        let file = setup.unlock.fileURL
+        setup.session.pickedFile(try setup.sandbox.file("Old.kdbx"))
         #expect(setup.flow == nil)
+        #expect(setup.unlock.fileURL == file && setup.unlock.database != nil, "nor does it open as a vault")
         try SaveStateTests.edit(setup.unlock, "Edited")
         setup.imports.saveFirst()
         await setup.imports.savingFirst?.value

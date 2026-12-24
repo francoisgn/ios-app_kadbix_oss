@@ -38,16 +38,26 @@ struct ImportPreviewForm: View {
         }
     }
 
+    private func row(_ place: ImportFlow.Place) -> some View {
+        HStack {
+            Text(ImportMessage.place(place)).foregroundStyle(Color.primary)
+            Spacer()
+            if flow.place == place {
+                Image(systemName: KadbixSymbol.chosen.name).fontWeight(.semibold).foregroundStyle(ControlTint.color)
+                    // Said as "selected".
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
     @ViewBuilder private var destination: some View {
         Section {
-            // Inline: a menu's value is cut at the largest text sizes (Mac check of #199). The check mark takes the controls'
-            // tint, never the brand yellow on a white row.
-            Picker("Destination", selection: $flow.place) {
-                ForEach(ImportFlow.Place.allCases, id: \.self) { Text(ImportMessage.place($0)) }
+            // Rows of its own: an inline picker keeps its check mark in the brand yellow, unreadable on a white row, whatever tint
+            // it is given (seen on iOS 26.5 and 27.3), and a menu's value is cut at the largest text sizes (Mac check of #199).
+            ForEach(ImportFlow.Place.allCases, id: \.self) { place in
+                Button { flow.place = place } label: { row(place) }
+                    .accessibilityAddTraits(flow.place == place ? .isSelected : [])
             }
-            .pickerStyle(.inline)
-            .labelsHidden()
-            .kadbixControlTint()
         } header: {
             Text("Destination")
         } footer: {
