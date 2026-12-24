@@ -34,6 +34,7 @@ struct GeneratorView: View {
                     .pickerStyle(.segmented)
                 }
                 valueSection
+                GeneratorPresetsSection(model: model)
                 switch model.mode {
                 case .random: randomOptions
                 case .passphrase: passphraseOptions

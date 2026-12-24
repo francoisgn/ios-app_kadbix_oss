@@ -75,10 +75,10 @@ extension Database {
     ) throws(DatabaseEditError) -> DeletionOutcome {
         let index = TreeIndex(root)
         let path = try index.path(ofGroup: uuid)
-        guard !path.isEmpty else { throw .rootGroup }
-        if let bin = binUUID(index) {
-            // The bin itself, or a group that holds it: the bin cannot go into itself.
-            if index.groupPath(bin)?.starts(with: path) == true { throw .recycleBin }
+        switch deletionRefusal(ofGroupAt: path, index: index) {
+        case nil: break
+        case .topGroup?: throw .rootGroup
+        default: throw .recycleBin
         }
         if recycles(index: index, parentPath: Array(path.dropLast())) {
             // Checked above: not the root, and the bin is not inside the group, so the move cannot fail.
@@ -138,6 +138,14 @@ extension Database {
 
     // MARK: Bin helpers
 
+    /// Why the group at `path` is never deleted: it is the root, the recycle bin, or a group that holds the bin, which cannot go
+    /// into itself. Nil: it can be.
+    func deletionRefusal(ofGroupAt path: [Int], index: TreeIndex) -> DeletionRefusal? {
+        if path.isEmpty { return .topGroup }
+        guard let bin = binUUID(index), let binPath = index.groupPath(bin), binPath.starts(with: path) else { return nil }
+        return binPath == path ? .recycleBin : .holdsRecycleBin
+    }
+
     /// The recycle bin's UUID when `RecycleBinUUID` names a group of the tree other than the root: a root bin (corrupt
     /// or crafted file) would make every delete final and emptying the bin wipe the vault, so it names no bin.
     func binUUID(_ index: TreeIndex) -> UUID? {
@@ -168,8 +176,9 @@ extension Database {
         return created.uuid
     }
 
-    /// Appends a `DeletedObject` for each group and entry of these subtrees, in document order, once per UUID (a
-    /// malformed file can repeat one, #196), and frees them one group at a time: without recursion, both for the walk
+    /// Appends a `DeletedObject` for each group and entry of these subtrees, already out of the tree, in document order, once per
+    /// UUID (a malformed file can repeat one, #196), and not for a UUID that an object of the tree still has: a merge could
+    /// delete that one (KDBX-NOTES G27). Frees them one group at a time: without recursion, both for the walk
     /// and for the release (a subtree can be 4 096 levels deep): each popped group dies at the end of its turn while
     /// `pending` still holds its children.
     /// Their pool references are released: a save drops those nothing else uses (G6).
@@ -184,7 +193,8 @@ extension Database {
             released.formUnion(Self.binaryRefs(group.entries))
             pending += group.groups.reversed()
         }
-        deletedObjects += Self.firstOccurrences(log).map { DeletedObject(uuid: $0, deletionTime: now) }
+        let live = liveUUIDs
+        deletedObjects += Self.firstOccurrences(log).filter { !live.contains($0) }.map { DeletedObject(uuid: $0, deletionTime: now) }
         release(released)
     }
 

@@ -30,8 +30,8 @@ reviews:
     - "!**/Package.resolved"
     - "!Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/**"   # synthetic binary databases (MANIFEST.md per folder)
   profile: assertive
-  # Off: CodeRabbit writes this summary into the PR description after Ready. The `edited` event then starts a new
-  # Harness run that skips `security` and `docs`: both required checks go missing and the PR stays blocked (#288).
+  # Off: CodeRabbit writes this summary into the PR description after Ready. Until Belayline 1.1.0 (#292) that edit
+  # started a Harness run that skipped `security` and `docs`, and the PR stayed blocked (#288). Kept off.
   high_level_summary: false
   poem: false
   path_instructions:

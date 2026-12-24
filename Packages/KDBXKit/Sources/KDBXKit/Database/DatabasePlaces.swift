@@ -92,15 +92,17 @@ extension Database {
 
     /// What keeps the group from taking an object, moved or restored; nil: nothing. The one rule for both.
     public func destinationProblem(_ uuid: UUID?) -> DestinationProblem? {
-        guard let uuid else { return .missing }
-        // First: the index skips what is below the second group with one UUID, and would call it missing.
+        // Over the whole tree: the index skips what is below the second group with one UUID, and would call it missing. A
+        // group, since an entry's UUID may repeat too and names no place (#300).
+        var isGroup = false
+        Self.forEachGroup(root) { if $0.uuid == uuid { isGroup = true } }
+        guard let uuid, isGroup else { return .missing }
         if uneditableUUIDs.contains(uuid) { return .repeatedUUID }
-        guard group(uuid) != nil else { return .missing }
         return isInRecycleBin(group: uuid) ? .inRecycleBin : nil
     }
 
     /// Every group as a place for `object` (nil: a new entry), in document order, the root first; the recycle bin and what
-    /// it holds are left out, since moving there is deleting.
+    /// it holds are left out: moving there is deleting (`delete`).
     public func moveDestinations(for object: DatabaseObject?) -> [MoveDestination] {
         let bin = recycleBinGroup
         let current = object.flatMap { parent(of: $0) }
@@ -132,11 +134,17 @@ extension Database {
         return list
     }
 
-    /// Moves the object to the end of the group `parent`. Returns whether it moved: not when it was there already.
+    /// Moves the object to the end of the group `parent`. Returns whether it moved: not when it was there already. A group that
+    /// cannot take it (`destinationProblem`) is refused: into the bin, an object goes by `delete`.
     @discardableResult
     public mutating func move(_ object: DatabaseObject, to parent: UUID, now: KDBXTimestamp) throws(DatabaseEditError) -> Bool {
         try checkMovable(object)
         guard self.parent(of: object) != parent else { return false }
+        switch destinationProblem(parent) {
+        case nil: break
+        case .missing?: throw .unknownGroup(parent)
+        case let problem?: throw .destination(parent, problem)
+        }
         switch object {
         case .entry(let uuid): try moveEntry(uuid, to: parent, now: now)
         case .group(let uuid): try moveGroup(uuid, to: parent, now: now)
