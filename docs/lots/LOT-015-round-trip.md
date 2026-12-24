@@ -21,7 +21,7 @@ proves it with the real apps, and fixed files keep it proven in every run of the
 |---|---|---|
 | 1 | Kadbix writes 67 vaults | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 6 special ones; 1 probe. Each is read back by Kadbix with the records of the model it saved |
 | 2 | KeePassXC opens and exports them | every record equal to Kadbix's model; every current attachment byte for byte |
-| 3 | KeePassXC edits and saves a copy | its edits are there; what it did not edit is unchanged: place in the tree, history and its attachments, deleted objects, recycle bin settings, last access times. The first new history item is the entry as it was |
+| 3 | KeePassXC edits and saves a copy | its edits are there; what it did not edit is unchanged: place in the tree, history and its attachments, deleted objects, recycle bin settings, last access times. The first new history item is the entry as it was; a later one has attachments of the entry only |
 | 4 | Kadbix opens the copy | same records as KeePassXC's own export |
 | 5 | Kadbix edits, moves and saves it, KeePassXC opens it | same records again |
 | 6 | KeePassXC saves a copy of that, Kadbix opens it | nothing changed but KeePassXC's one edit, history attachments included |
@@ -29,7 +29,8 @@ proves it with the real apps, and fixed files keep it proven in every run of the
 - The two sides are compared as flat records made by two readers written apart: `RoundTripRecords.swift` on the model,
   `records.py` (Python's XML parser) on the other app's export. They hold every element of the schema, the order of
   fields, attachments and custom data, the memory protection flag of attachments, contents nothing refers to, and
-  unknown content wherever the model keeps it.
+  unknown content wherever the model keeps it. KeePassXC sets every flag and drops what is unknown or unreferenced, so what
+  Kadbix writes there is checked by its own read-back only (step 1, and the fixed files).
 - The scenario (`RoundTripScenario.swift`) starts from a file KeePass 2.62 wrote and uses the public edit API: draft
   edits, history and its removal, group edits, custom icon, attachments (one replaced, one empty, one shared), custom and
   protected fields, one-time codes in three conventions, tags, expiry, auto-type, colours, custom data, moves, delete,
@@ -76,8 +77,8 @@ Seen on an edit: both apps add the earlier state to the history and set `LastMod
 
 KeePassXC 2.7.10 rarely refuses to save a ChaCha20 file ("cannot process data of size 0", in the application's language);
 the file is left as it was and the same command then works. Not caused by Kadbix: 2 refusals in 2 000 saves of
-`keepassxc-2.7.10/kdbx41-argon2id-chacha20`, which Kadbix never wrote, 0 in 2 000 of a file it wrote
-(`k-kdbx40-aeskdf-chacha20-pw`). The gate retries that refusal only, and says so.
+`keepassxc-2.7.10/kdbx41-argon2id-chacha20`, which Kadbix never wrote; of `k-kdbx40-aeskdf-chacha20-pw`, which it wrote,
+0 in 2 000 (author) and 1 in 2 000 (reviewer). The gate retries that refusal only, and says so.
 
 ## Data and compatibility
 None (test data only).

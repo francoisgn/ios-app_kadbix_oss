@@ -109,7 +109,7 @@ KEEPASSXC = [
     ({2, 4, 5}, r"/String/", lambda k, o, p, _: k and k.startswith("protected:") and o == re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", k) != k,
      "not in the export (steps 3 and 6): control characters of a protected value"),
     ({2, 4, 5}, r"/history/\d+/Binary/", lambda k, o, p, _: k and o == "<not exported>", "not in the export (steps 3 and 6): attachment of a history item"),
-    ({2, 4, 5}, r"/BinaryFlag/|^pool/", lambda k, o, p, _: o is None, "not in the export (steps 3 and 6): attachment flag, content nothing refers to"),
+    ({2, 4, 5}, r"/BinaryFlag/|^pool/", lambda k, o, p, _: o is None, "not in the export (Kadbix's own read-back, step 1): attachment flag, content nothing refers to"),
 ]
 
 
@@ -363,6 +363,10 @@ def edits(name, app, before, after, comparison):
             failures += comparison.compare(name + " (new history item)", 3, {**settings, **old}, {**settings, **new},
                                            ignore=lambda path: path.endswith(("/LastAccessTime", "/historyCount")))
             failures += problems(name, [(new, f"{entry} has no new history item")])
+            # A later one holds states between the app's edits: each attachment is the entry's, before or after them.
+            later = {path: value for path, value in after.items() if (at := re.match(rf"{entry}/history/(\d+)/Binary/", path)) and int(at[1]) > items}
+            failures += problems(name, [(value in (before.get(own := f"{entry}/Binary/{path.split('/Binary/', 1)[1]}"), after.get(own)),
+                                         f"{path} is not the entry's") for path, value in later.items()])
     return failures, re.compile("|".join(patterns))
 
 
