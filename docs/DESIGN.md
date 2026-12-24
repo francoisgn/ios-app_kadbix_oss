@@ -52,11 +52,23 @@ and built of three stacked glass planes** (owner, 2026-12-08, brand.icon_tilt_la
   no opacity adds up where strokes of one plane meet.
 
 Before/after and small sizes (180, 120, 87, 58 px): `docs/assets/screenshots/logo-116/`. The social preview
-(`docs/assets/social-preview.svg`) embeds the light icon. The PNGs are rendered from the SVGs with headless
-Chromium (SVG masks and filters as a browser draws them):
+(`docs/assets/social-preview.svg`) and the README banner (`docs/assets/banner.svg`) embed the light icon. The PNGs are
+rendered from the SVGs with headless Chromium (SVG masks and filters as a browser draws them):
 `google-chrome --headless=new --force-device-scale-factor=1 --window-size=1024,1024 --default-background-color=00000000 --screenshot=<out.png> <icon.svg>`
 (`1280,640` for the social preview). `AppIcon*.png` are the same renders without the `mask-preview` clip and
 without alpha.
+
+README banner, 1280 × 360 at 2x (`docs/assets/banner.png`, 2560 × 720, transparent corners), from the repository root (macOS
+path of Chrome; elsewhere, `google-chrome`). The text is in Inter, a Latin subset embedded in the SVG, so no font has to be
+installed (licence: `docs/assets/Inter-OFL.txt`, [THIRD-PARTY.md](THIRD-PARTY.md)):
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --user-data-dir="$(mktemp -d)" \
+  --force-device-scale-factor=2 --window-size=1280,360 --hide-scrollbars --default-background-color=00000000 \
+  --screenshot="$PWD/docs/assets/banner.png" "file://$PWD/docs/assets/banner.svg"
+```
+
+Look at it full size and at 390 px wide (the README on a phone). The vault in it is a drawing with demo names only.
 
 The Liquid Glass layered icon (`.icon`, Icon Composer: real-time
 specular, clear look) needs the Icon Composer app: pending (#30), see HIG
