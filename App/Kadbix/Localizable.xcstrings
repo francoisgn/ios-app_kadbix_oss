@@ -221,6 +221,16 @@
         }
       }
     },
+    "An entry shows its one-time code and the seconds left. Tap the code to copy it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée affiche son code à usage unique et les secondes restantes. Touchez le code pour le copier."
+          }
+        }
+      }
+    },
     "An expired entry stays in the vault; it is only marked as expired.": {
       "localizations": {
         "fr": {
@@ -1657,6 +1667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code à usage unique"
+          }
+        }
+      }
+    },
+    "One-Time Codes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes à usage unique"
           }
         }
       }
