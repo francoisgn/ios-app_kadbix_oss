@@ -18,8 +18,9 @@ the auditor decides.
 | `compliance-pci` | PCI DSS v4.0.1, PCI PIN, PCI P2PE | PAN, CVV, payment page, third-party scripts, keys, HSM, terminal | QSA |
 | `compliance-hds` | Hébergement de données de santé (French health data hosting; CSP L.1111-8, HDS framework) | health data, hosting provider, backups, location | HDS officer |
 
-Built-in agents: `plugins/harness/agents/compliance-*.md` (vendored into `.claude/agents/`), plus the generic
-reviewer `compliance-reviewer` for the project's specs (§2). Each agent carries its
+Built-in agents: `plugins/harness/agents/compliance-*.md`, plus the generic reviewer `compliance-reviewer` for the
+project's specs (§2). The sync vendors into `.claude/agents/` only the ones `compliance` enables (§2), so a framework
+the project does not use costs no context. Each agent carries its
 triggers, its checklist (requirement → source), the evidence expected in the repository and a fixed response
 format. Identifiers not verified against the official text are marked "(to verify)"; sources
 state the date they were consulted. **Frameworks change** (versions, amending acts, transpositions):
@@ -49,10 +50,17 @@ Full example:
     { "id": "pci", "agent": ".claude/agents/acme-pci-qsa.md", "paths": ["src/paiement/**"], "confirmed_by": "QSA ACME" },
     { "id": "dora", "spec": "docs/compliance/dora.md", "keywords": ["incident", "ict"], "confirmed_by": "CISO" },
     { "id": "iso27001", "enabled": false }
-  ],
-  "exclude": [".claude/agents/compliance-tisax.md", ".claude/agents/compliance-hds.md"]
+  ]
 }
 ```
+
+- **What the sync vendors** (`harness-sync.sh`, #132): `.claude/agents/compliance-<id>.md` for each enabled built-in
+  id (`gdpr` above), `compliance-reviewer.md` if an enabled entry has a `spec` (`dora`), and the
+  `/compliance-review` skill if any entry is enabled; nothing for a company `agent` (`pci`) or `"enabled": false`
+  (`iso27001`). No `compliance` entry, or no `.harness/config.json`: none of them, which saves ~750 tokens of
+  descriptions per session. Disabling one later removes its vendored copy at the next sync if it is unmodified,
+  otherwise the sync reports it (exit 3) and leaves it as a project file. `compliance` must be a list, or the sync
+  stops (exit 2).
 
 - Deterministic **resolution**: `.harness/scripts/compliance-plan.py --base origin/<integration>` (called by
   `/compliance-review`) says, for each entry, which agent runs, on which file, and whether the diff is in its
@@ -61,8 +69,8 @@ Full example:
   `framework`, `confirmed_by`, then "When to step in", "What I check", "Expected evidence", "Sources".
   The generic reviewer cites only what the spec cites; a gap in the spec is reported, not invented.
 - **Company agent**: an agent file (Claude Code adapter: header `name`, `description`, `tools`, `model`) in
-  the repository; the harness never syncs it. Keep the response format of §3 so that verdicts can be
-  consolidated; make it read-only.
+  the repository; the harness never syncs it. Keep the response format of §3, the verdict
+  markers and the "Private details" section included, so that verdicts can be consolidated; make it read-only.
 - A `compliance: <id>` label on an issue forces the matching review, even out of scope. These labels are
   project-local (`.github/labels.local.json`, like `compliance` itself: the harness base set has no compliance label).
 
@@ -81,7 +89,9 @@ flowchart LR
 
 - Verdicts go in the PR ("Compliance" section): agent, verdict, head reviewed, open findings.
 - A gap the team accepts (accepted risk) is traced in an ADR signed by the owner, never silently.
-- A security flaw is never detailed publicly.
+- Each agent wraps its verdict between `=====BEGIN VERDICT=====` and `=====END VERDICT=====`; only that text is posted.
+  A security flaw is never detailed publicly: its detail comes after the end marker, under "Private details", for the
+  operator; output missing a marker is not posted (REVIEW-ROUNDS §Traceability).
 
 ## 4. Adding a framework
 1. Issue on the harness (`type: feature`), with the official sources.

@@ -34,10 +34,14 @@ struct EntryDetailTests {
         #expect(EntryDetailView.lastSection(EntryDetail(some)) == .empty)
     }
 
-    static func outline() throws -> DatabaseOutline {
-        try DatabaseOpener.open(
+    static func database() throws -> Database {
+        try DatabaseOpener.openDatabase(
             DatabaseOpenerTests.fixture("keepassxc-2.7.6/password.kdbx"), password: DatabaseOpenerTests.password(),
             options: DatabaseOpener.options())
+    }
+
+    static func outline() throws -> DatabaseOutline {
+        DatabaseOutline(database: try database())
     }
 
     static func sampleLogin() throws -> EntryDetail {
@@ -88,7 +92,7 @@ struct EntryDetailTests {
         #expect(detail.fields.first { $0.key == "Notes" }?.kind == .notes, "kind kept: notes stay multi-line")
     }
 
-    @Test("Repeated keys get distinct rows; only the TOTP names of G11 are left out")
+    @Test("Repeated keys get distinct rows; only one-time-password fields (EntryField.isOneTimePassword) are left out")
     func duplicatesAndOTPNames() {
         let detail = EntryDetail(Self.entry([
             ("Dup", .plain("a")), ("Dup", .plain("b")), ("TOTP Seed", .plain("s")), ("TOTP backup codes", .plain("c")),
@@ -96,6 +100,15 @@ struct EntryDetailTests {
         ]))
         #expect(detail.fields.map(\.key) == ["Dup", "Dup", "TOTP backup codes"])
         #expect(Set(detail.fields.map(\.id)).count == detail.fields.count)
+    }
+
+    @Test("HOTP fields (HmacOtp-*) and the legacy TOTP Settings are hidden too, until LOT-025 part 2 shows a code")
+    func hotpAndSettingsHidden() {
+        let detail = EntryDetail(Self.entry([
+            ("HmacOtp-Secret-Base32", .plain("x")), ("HmacOtp-Counter", .plain("3")), ("TOTP Settings", .plain("30;6")),
+            ("Kept", .plain("k"))
+        ]))
+        #expect(detail.fields.map(\.key) == ["Kept"])
     }
 
     @Test("An entry in a sub-group or in the recycle bin is found by the session")
@@ -114,8 +127,10 @@ struct EntryDetailTests {
     @Test("Locking from the vault screen's toolbar (the unlock model directly) pops the entry screen too")
     func toolbarLockPops() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
-        let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(outline) })
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
+        let session = VaultSession(
+            vaults: VaultsModelTests.patient(sandbox.store), unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first)
@@ -181,10 +196,11 @@ struct EntryDetailTests {
     @Test("Opening an entry pushes it; locking the vault pops it (no entry stays on screen after a lock)")
     func navigationAndLock() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try Self.outline()
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
         let session = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store),
-            unlock: UnlockModel { _, _ in .success(outline) })
+            unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         let entry = try #require(outline.entries.first { $0.title == "Sample login" })

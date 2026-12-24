@@ -28,7 +28,7 @@ flowchart TD
 | 2. Configure | `.harness/config.json`: branches, language, exclusions, `compliance` (harness agent, company agent or spec) | Rules and reviewers fitted to the project; every building block is replaceable ([ADOPTION](ADOPTION.md) §Replace) |
 | 3. Labels | `.github/labels.local.json` + `labels` job of `harness.yml` | Shared taxonomy + project labels |
 | 4. CI | `harness.yml`: jobs `flow`, `security`, `review` to enable | Dashboard, SAST/SCA/secrets, AI review |
-| 5. Secrets | `ANTHROPIC_API_KEY` (AI review), `REPO_ADMIN_TOKEN` (repository settings), as GitHub secrets; nothing hard-coded ([CI-BUDGET](CI-BUDGET.md) §3) | — |
+| 5. Secrets | `ANTHROPIC_API_KEY` (AI review, doc steward; or keyless federation through repository variables, [REVIEW-SERVICE](REVIEW-SERVICE.md#keyless-auth-wif); credit that does not cover Claude Code: `engine: api`, [§4](REVIEW-SERVICE.md#credit-that-does-not-cover-claude-code-engine-api)), `REPO_ADMIN_TOKEN` (repository settings), as GitHub secrets; nothing hard-coded ([CI-BUDGET](CI-BUDGET.md) §3) | — |
 | 6. Milestones | GitHub milestones ("Milestone 1: …", due date) | Progress readable in the dashboard |
 
 ## 3. Day to day
@@ -57,9 +57,7 @@ calls to the reusable workflows of a private harness (ADR 0001); vendoring is en
 {
   "language": "en",
   "exclude": [".github/ISSUE_TEMPLATE/*", ".github/pull_request_template.md", "docs/lots/TEMPLATE.md",
-              ".markdownlint-cli2.jsonc", ".github/workflows/harness*.yml",
-              ".claude/agents/compliance-tisax.md", ".claude/agents/compliance-pci.md",
-              ".claude/agents/compliance-hds.md", ".claude/agents/compliance-soc2.md"],
+              ".markdownlint-cli2.jsonc", ".github/workflows/harness*.yml"],
   "protected_branches": ["master", "dev-swift"],
   "integration_branch": "dev-swift",
   "branch_model": "B",
@@ -72,7 +70,7 @@ the maintainer to confirm, not a legal qualification.
 **Adoption** (cloud session with `ezzz/HFRnow` and `francoisgn/belayline-agentic-harness` attached, or Mac):
 ```bash
 git fetch origin && git switch -c chore/adoption-harness origin/dev-swift
-git clone --depth 1 --branch v0.5.0 https://github.com/francoisgn/belayline-agentic-harness.git ../belayline
+git clone --depth 1 --branch v1.1.0 https://github.com/francoisgn/belayline-agentic-harness.git ../belayline
 ../belayline/scripts/harness-sync.sh --target . --dry-run && ../belayline/scripts/harness-sync.sh --target .
 ```
 
@@ -83,9 +81,9 @@ git clone --depth 1 --branch v0.5.0 https://github.com/francoisgn/belayline-agen
    `/lot-start 312 LOT-082`: it sees the claim under its id, posts its plan, branches `lot/082-reader-links` from
    `dev-swift`.
 3. TDD in `HFRKit` (engine, testable on Linux): red Swift Testing tests, then code, then green
-   (`swift test --filter`, checking that tests did run: L01). The SwiftUI UI is reviewed with a compiler's rigour
+   (`swift test --filter` through `tests-ran.py`, which fails when no test ran: L01). The SwiftUI UI is reviewed with a compiler's rigour
    (L58); the Xcode build is done on a Mac ([MAC-HANDOFF](MAC-HANDOFF.md)).
-4. `/lessons-check` (lessons of the harness **and** of HFRnow), then the `adversarial-reviewer` subagent on Opus
+4. `/lessons-check` (lessons of the harness **and** of HFRnow), then the `adversarial-reviewer` subagent on Opus (passed explicitly as `model`; the agent pins none)
    (`hfrnow.orc-0711.rev.pr340`), then `/compliance-review`: the diff touches cookie storage → `compliance-gdpr`
    (`hfrnow.orc-0711.conf-gdpr.pr340`).
 5. Frequent pushes to the draft PR (body: `LOT-082`, `Closes #312`, `Claim: hfrnow.orc-0711.lot.LOT-082`, and
@@ -99,3 +97,23 @@ git clone --depth 1 --branch v0.5.0 https://github.com/francoisgn/belayline-agen
 2. First lot: `docs/LOTS.md` (plan) and the project's ADR 0001 (architecture), produced by a frontier-tier `plan`
    agent and reviewed by another model.
 3. Enable `security` from the first commit of code: a secret or a vulnerable dependency costs less early.
+
+## 6. Auditing the harness prompts
+
+`/doctor prompt-audit` (Claude Code) flags prompt patterns that hobble a model: all-caps boosters, generic "double-check
+your work", reasoning scaffolds, standing orders to delegate, and **undersized budgets** (a fixed output size, such as
+a word cap, that makes the model cut needed content). It audits only what the session loads: run bare, it reads
+`CLAUDE.md`, `AGENTS.md` and user-level skills, not the plugin, and reports "clean". Give it the path:
+
+```sh
+claude -p "/doctor prompt-audit plugins/harness" --permission-mode plan \
+  --disallowedTools "Edit Write NotebookEdit" --no-session-persistence
+```
+
+- Path: `plugins/harness` in the harness repository, `.harness` or `.claude` in a consumer project.
+- Read-only: the flags above are what protect the tree; `git status` must be empty afterwards.
+- Prefer the main checkout with git 2.45 or later: the audit orders passages with `git blame`. A dedicated worktree
+  also works but loses that ordering (and so does an older git).
+- Reviewer prompts (`adversarial-reviewer`, `compliance-*`) are sized by what the author needs to act on a finding,
+  never by a count (words, or lines per finding); `scripts/tests/test_prompt_word_caps.py` fails if a cap comes back.
+  The audit only flags a security check, it never rewrites one.

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
+import Accessibility
 import Foundation
 import Observation
 import SwiftUI
 
 /// The app's navigation between "My Vaults" and a vault (docs/DECISIONS.md ui.home), kept out of the views so it is
-/// tested: which row an open updates (reopen, "Locate…"), the picker, and locking when the user leaves a vault.
+/// tested: which row an open updates (reopen, "Locate…"), the picker, and what leaving a vault does: it stays unlocked
+/// on its row until Lock, auto-lock or another vault (docs/DECISIONS.md ui.vault_back).
 @MainActor
 @Observable
 final class VaultSession {
@@ -16,8 +18,10 @@ final class VaultSession {
 
     let vaults: VaultsModel
     let unlock: UnlockModel
+    /// Restore, Move (#213) and Delete (#299), for the vault's screens.
+    let places: PlacesModel
     var path: [Route] = [] {
-        didSet { if path.isEmpty { leave() } }
+        didSet { if path.isEmpty { left() } }
     }
     var isImporting = false
     /// What the file picker is choosing.
@@ -46,54 +50,98 @@ final class VaultSession {
     private var generation = 0
     /// When the open vault locks by itself (LOT-023).
     private let autoLock = AutoLock()
+    /// The last open of `unlock` handled by `unlockChanged`: an edit changes the phase too, and is not a new open.
+    private var handledOpens = 0
 
-    init(vaults: VaultsModel, unlock: UnlockModel) {
+    /// "Lock and discard your unsaved changes?" is up.
+    var confirmingLock = false
+    /// The alert that says why the vault cannot be left is up.
+    var leaveRefused = false
+    /// What that alert says.
+    var leaveRefusal = LeaveRefusal.unsaved
+    /// Names the navigation stack on screen. A refused pop changes it, so SwiftUI builds a new stack from `path`: the old
+    /// one is still in the pop, where UIKit drops the update that would push the vault again (iOS 26.5: "the navigation
+    /// stack will not be updated") and the screen would stay on My Vaults for good (review of #275).
+    private(set) var stackID = 0
+
+    /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
+    var editor: Editor?
+
+    /// The save started by the last lock that was not the user's, if it had something to save (tests await it).
+    @ObservationIgnored var lockSave: Task<UnlockModel.SaveOutcome, Never>?
+    /// The same for the last time the app left the screen.
+    @ObservationIgnored var leavingSave: Task<UnlockModel.SaveOutcome, Never>?
+
+    /// What VoiceOver is told (tests listen).
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
+
+    init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil) {
         self.vaults = vaults
         self.unlock = unlock
+        places = PlacesModel(unlock: unlock)
+        vaults.journal = journal
+        unlock.journal = journal
+        unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
+        unlock.locate = { [weak self] in await self?.currentFile() }
+        places.announce = { [weak self] in self?.announce($0) }
+        places.isShown = { [weak self] in self?.path.isEmpty == false }
+        places.deleted = { [weak self] in self?.leaveDeleted($0) }
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
     func scenePhaseChanged(_ phase: ScenePhase, at now: ContinuousClock.Instant = .now) {
         // The delay is chosen when the app leaves, from the vault open then (#32): only the first background counts.
-        if phase == .background, autoLock.leftAt == nil {
+        let isLeaving = phase == .background && autoLock.leftAt == nil
+        if isLeaving {
             autoLock.delay = AutoLock.delay(canReopenWithBiometrics: canReopenWithBiometrics)
         }
-        if autoLock.handle(phase, at: now) { lockOpenVault() }
-    }
-
-    /// Whether Face ID / Touch ID can reopen the vault on screen: its password is stored behind biometrics and the
-    /// device offers biometry now. It may answer yes when the reopen will in fact need the password (biometrics
-    /// re-enrolled, which invalidates the Keychain item; the key file's bookmark lost): on purpose, as that only yields
-    /// the shorter delay, never a longer one.
-    private var canReopenWithBiometrics: Bool {
-        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return false }
-        return record.biometrics == .enabled && vaults.biometricStore.availableKind() != nil
-    }
-
-    /// The device locked (protected data about to become unavailable): the vault locks at once.
-    func deviceLocked() {
-        lockOpenVault()
-    }
-
-    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
-    var hasOpenVault: Bool {
-        switch unlock.phase {
-        case .opened, .opening: true
-        case .noFile, .locked, .failed: false
+        if autoLock.handle(phase, at: now) { lockByItself() }
+        // The open vault's file is presented only outside the background (LOT-041 part 2).
+        switch phase {
+        case .background:
+            unlock.enteredBackground()
+            if isLeaving { saveOnLeaving() }
+        case .active:
+            unlock.becameActive()
+            tellSaveCutShort()
+        default: break
         }
     }
 
     /// Locks whatever state the unlock screen is in: an open vault closes, an open in progress is cancelled, and a
     /// typed password that was never submitted is cleared too (review round 1).
-    private func lockOpenVault() {
+    func lockOpenVault() {
         // An offer still up when the vault locks (auto-lock, device lock) drops its password: nothing is stored
         // (review of #121, S1). It is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
         biometricRead?.cancel()
+        confirmingLock = false
+        leaveRefused = false
         // In the lock itself, not only through the view's onChange (review of #125).
         popEntries()
         unlock.lock()
+        // Locked from My Vaults: no vault is on screen any more, and `row` names the one that is.
+        if path.isEmpty { row = nil }
+    }
+
+    /// My Vaults is on screen again. An unlocked vault stays unlocked on its row; one that is locked, still opening, or
+    /// that the list cannot show is locked and forgotten.
+    private func left() {
+        // The back button and its swipe are blocked before this; the back button's long-press menu on an entry can
+        // still pop past the vault.
+        if refusedForUnsavedChanges() {
+            stackID += 1
+            return
+        }
+        biometricRead?.cancel()
+        // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
+        biometricOffer = nil
+        offeredPassword = nil
+        editor = nil
+        // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
+        places.close()
+        if unlockedRow == nil { lockOpenVault() }
     }
 
     /// "Open Vault": pick a new file.
@@ -126,10 +174,15 @@ final class VaultSession {
             return
         }
         generation += 1
-        row = locating
+        let located = locating
         locating = nil
-        unlock.choose(url)
-        path = [.vault]
+        // "Open Vault" on the unlocked vault's own file: back to it, as from its row. "Locate…" always reopens.
+        if located == nil, isUnlockedFile(url) {
+            path = [.vault]
+            return
+        }
+        if refusedForUnsavedChanges() { return }
+        choose(url, row: located)
         // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
         let key = url.standardizedFileURL.path(percentEncoded: false)
         // The located row first; if it has no key file, the row already listed for that file (they merge on open).
@@ -141,6 +194,14 @@ final class VaultSession {
             row = row ?? record.id
             _ = prepareBiometrics(record)
         }
+    }
+
+    /// Another vault, or the same file again: the unlocked one locks first, in the way every lock does.
+    private func choose(_ url: URL, row chosen: VaultRecord.ID?) {
+        if isOpened { lockOpenVault() }
+        row = chosen
+        unlock.choose(url)
+        path = [.vault]
     }
 
     /// Resolves the row's remembered key file without holding up the unlock screen (review round 1: a hung provider
@@ -157,19 +218,27 @@ final class VaultSession {
         }
     }
 
-    /// A row was tapped: reopen it from its bookmark, or locate it when the bookmark no longer resolves.
+    /// A row was tapped: back to the vault if it is the unlocked one, else reopen it from its bookmark, or locate it when
+    /// the bookmark no longer resolves. Choosing another vault locks the unlocked one.
     func open(_ record: VaultRecord) async {
         generation += 1
         let mine = generation
         locating = nil
+        if record.id == unlockedRow {
+            path = [.vault]
+            return
+        }
+        if refusedForUnsavedChanges() { return }
+        // Known to be out of reach. Not asked of the unlocked vault above: it is in memory.
+        if case .unreachable = vaults.reachability[record.id] { return locate(record) }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }
         switch resolution {
         case .url(let url):
-            row = record.id
-            unlock.choose(url)
-            path = [.vault]
+            // Again: an edit may have come while the bookmark resolved.
+            if refusedForUnsavedChanges() { return }
+            choose(url, row: record.id)
             lookUpKeyFile(record, for: url)
             // A tap on the row of a vault with biometric unlock asks for Face ID / Touch ID at once.
             if prepareBiometrics(record) { unlockWithBiometrics() }
@@ -180,19 +249,10 @@ final class VaultSession {
         }
     }
 
-    /// The detail of an entry of the open vault; nil when locked or not found.
-    func entryDetail(_ id: UUID) -> EntryDetail? {
-        guard case .opened(let outline) = unlock.phase, let row = outline.entry(id) else { return nil }
-        return EntryDetail(row.entry)
-    }
-
-    private var isOpened: Bool {
-        if case .opened = unlock.phase { return true }
-        return false
-    }
-
     /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
     private func popEntries() {
+        editor = nil
+        places.close()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 
@@ -202,8 +262,12 @@ final class VaultSession {
         if !isOpened { popEntries() }
         // A Face ID unlock that failed (the password changed elsewhere): the next typed password must be stored.
         if case .failed = unlock.phase { unlockedWithBiometrics = false }
-        guard case .opened = unlock.phase, let url = unlock.fileURL else { return }
+        guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
+        handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
+        // Recording saves the list, which can give the row an older id (`openRow`).
+        if row != nil { row = openRow?.id }
+        tellSaveCutShort()
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
         biometricsAfterUnlock()
@@ -227,7 +291,7 @@ final class VaultSession {
     /// Reads the vault's password behind biometrics and unlocks with it. Cancelled: the password field stays. Gone
     /// (re-enrolled, passcode removed): the vault is asked about again after its next unlock, and the screen says so.
     func unlockWithBiometrics(reason: String = String(localized: "Unlock this vault")) {
-        guard let row, unlock.biometryKind != nil, unlock.phase != .opening else { return }
+        guard let row = openRow?.id, unlock.biometryKind != nil, unlock.phase != .opening else { return }
         let vaults = vaults
         let unlock = unlock
         let vault = unlock.fileURL
@@ -280,7 +344,7 @@ final class VaultSession {
     /// "Use Face ID": the password goes behind biometrics.
     func acceptBiometricOffer() {
         guard let offer = biometricOffer, let password = offeredPassword else { return }
-        _ = vaults.enableBiometrics(password, for: offer.row)
+        _ = vaults.enableBiometrics(password, for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
     }
@@ -288,18 +352,8 @@ final class VaultSession {
     /// "Not Now": nothing stored; the user can opt in later from My Vaults.
     func declineBiometricOffer() {
         guard let offer = biometricOffer else { return }
-        vaults.declineBiometrics(for: offer.row)
+        vaults.declineBiometrics(for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
-    }
-
-    /// Leaving a vault locks it: the unlocked state must not outlive its screen.
-    private func leave() {
-        biometricRead?.cancel()
-        // An unanswered offer stores nothing (the password is dropped); it is asked again next time.
-        biometricOffer = nil
-        offeredPassword = nil
-        unlock.lock()
-        row = nil
     }
 }

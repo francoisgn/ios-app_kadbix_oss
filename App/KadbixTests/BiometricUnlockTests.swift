@@ -52,10 +52,10 @@ struct BiometricUnlockTests {
     /// A session whose opener accepts only `password`, with a fake biometric store.
     static func session(_ sandbox: VaultsModelTests.Sandbox, store: FakeStore, password: String = "right")
         throws -> VaultSession {
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let vaults = VaultsModelTests.patient(sandbox.store, biometricStore: store)
         return VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
-            credentials.password == password ? .success(outline) : .failure(.wrongPassword)
+            credentials.password == password ? .success(.inMemory(database)) : .failure(.wrongPassword)
         })
     }
 
@@ -92,12 +92,12 @@ struct BiometricUnlockTests {
         #expect(store.stored.isEmpty)
         let record = try #require(session.vaults.library.records.first)
         #expect(record.biometrics == .declined)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(record)
         await Self.unlock(session, with: "right")
         #expect(session.biometricOffer == nil, "declined: not asked again")
         session.vaults.resetBiometrics(for: record.id)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         await Self.unlock(session, with: "right")
         #expect(session.biometricOffer != nil, "opted in: asked after the next unlock")
@@ -137,7 +137,7 @@ struct BiometricUnlockTests {
         session.picked(try sandbox.file("A.kdbx"))
         await Self.unlock(session, with: "right")
         session.acceptBiometricOffer()
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(try #require(session.vaults.library.records.first))
         #expect(session.unlock.biometryKind == .faceID)
         await session.biometricRead?.value
@@ -146,7 +146,7 @@ struct BiometricUnlockTests {
         #expect(session.unlock.password.isEmpty, "the stored password never shows in the field")
         #expect(store.reads == 1)
 
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         store.nextReadFailure = .cancelled
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value
@@ -162,7 +162,7 @@ struct BiometricUnlockTests {
         session.picked(try sandbox.file("A.kdbx"))
         await Self.unlock(session, with: "right")
         session.acceptBiometricOffer()
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         store.nextReadFailure = .invalidated
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value
@@ -184,7 +184,7 @@ struct BiometricUnlockTests {
         session.acceptBiometricOffer()
         let id = try #require(session.vaults.library.records.first?.id)
         try store.save("old", for: id)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         store.nextReadFailure = .cancelled
         await session.open(try #require(session.vaults.library.records.first))
         await session.biometricRead?.value

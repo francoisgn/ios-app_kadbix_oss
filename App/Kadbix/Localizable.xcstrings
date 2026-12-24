@@ -11,6 +11,156 @@
         }
       }
     },
+    "%@ characters": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères"
+          }
+        }
+      }
+    },
+    "%@ characters · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères · %@"
+          }
+        }
+      }
+    },
+    "%@ characters, %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères, %@"
+          }
+        }
+      }
+    },
+    "%@ entries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entrées"
+          }
+        }
+      }
+    },
+    "%@ groups": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groupes"
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encore %@"
+          }
+        }
+      }
+    },
+    "%@ words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mots"
+          }
+        }
+      }
+    },
+    "1 entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entrée"
+          }
+        }
+      }
+    },
+    "1 group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 groupe"
+          }
+        }
+      }
+    },
+    "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée. Les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
+    "A group cannot go into itself or into a group that it holds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un groupe ne peut pas aller dans lui-même ni dans un groupe qu’il contient."
+          }
+        }
+      }
+    },
+    "A preset can read Weak even if its source recommends it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un préréglage peut être noté Faible même si sa source le recommande."
+          }
+        }
+      }
+    },
+    "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
+          }
+        }
+      }
+    },
+    "ANSSI (France)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (France)"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos"
+          }
+        }
+      }
+    },
     "Access refused: open it again from Files": {
       "localizations": {
         "fr": {
@@ -21,12 +171,62 @@
         }
       }
     },
+    "Add Field": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un champ"
+          }
+        }
+      }
+    },
     "Add a Digit": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ajouter un chiffre"
+          }
+        }
+      }
+    },
+    "An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée ou un groupe était en cours de modification quand le coffre s’est verrouillé. Ce que vous n’aviez pas validé avec OK n’a pas été gardé."
+          }
+        }
+      }
+    },
+    "An expired entry stays in the vault; it is only marked as expired.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée expirée reste dans le coffre ; elle est seulement marquée comme expirée."
+          }
+        }
+      }
+    },
+    "Another field of this entry has this name.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un autre champ de cette entrée porte ce nom."
+          }
+        }
+      }
+    },
+    "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 15 caractères quand c’est le seul facteur. Le NIST ne demande aucun mélange : les quatre groupes sont le choix de Kadbix."
           }
         }
       }
@@ -51,6 +251,36 @@
         }
       }
     },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
+    "Back, unavailable: changes not saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour, indisponible : modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Binary value, not shown. Clear it to type a new value.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur binaire, non affichée. Effacez-la pour saisir une nouvelle valeur."
+          }
+        }
+      }
+    },
     "Biometric unlock is not available right now (locked out or turned off). Use the password.": {
       "localizations": {
         "fr": {
@@ -67,6 +297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le déverrouillage biométrique a été réinitialisé sur cet appareil. Déverrouillez avec le mot de passe : il vous sera proposé à nouveau."
+          }
+        }
+      }
+    },
+    "CCCS (Canada)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (Canada)"
           }
         }
       }
@@ -91,6 +331,46 @@
         }
       }
     },
+    "Changed Elsewhere": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifié ailleurs"
+          }
+        }
+      }
+    },
+    "Changes Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Changes saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications enregistrées"
+          }
+        }
+      }
+    },
+    "Changes to “%@” Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications de « %@ » non enregistrées"
+          }
+        }
+      }
+    },
     "Check": {
       "localizations": {
         "fr": {
@@ -111,12 +391,62 @@
         }
       }
     },
+    "Choose Another Group…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre groupe…"
+          }
+        }
+      }
+    },
     "Choose Key File…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un fichier clé…"
+          }
+        }
+      }
+    },
+    "Choose a Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un groupe"
+          }
+        }
+      }
+    },
+    "Choose an expiry date.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez une date d’expiration."
+          }
+        }
+      }
+    },
+    "Clear": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer"
+          }
+        }
+      }
+    },
+    "Clear %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effacer « %@ »"
           }
         }
       }
@@ -161,12 +491,132 @@
         }
       }
     },
+    "Copy %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier « %@ »"
+          }
+        }
+      }
+    },
+    "Could Not Save “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n’a pas pu être enregistré"
+          }
+        }
+      }
+    },
+    "Create the new entry in:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer la nouvelle entrée dans :"
+          }
+        }
+      }
+    },
     "Created %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Créé %@"
+          }
+        }
+      }
+    },
+    "Current group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe actuel"
+          }
+        }
+      }
+    },
+    "Custom Fields": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Champs personnalisés"
+          }
+        }
+      }
+    },
+    "Date shown by the source: %@; read: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date affichée par la source : %@ ; lue : %@"
+          }
+        }
+      }
+    },
+    "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par défaut d’une fonction de Windows pour les mots de passe administrateur : 14 caractères ou 6 mots, tirés ici de la liste de Kadbix."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Delete Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’entrée"
+          }
+        }
+      }
+    },
+    "Delete for Good?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement ?"
+          }
+        }
+      }
+    },
+    "Development build": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de développement"
+          }
+        }
+      }
+    },
+    "Development build · %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version de développement · %@"
           }
         }
       }
@@ -181,6 +631,96 @@
         }
       }
     },
+    "Discard Changes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner les modifications"
+          }
+        }
+      }
+    },
+    "Discard Changes and Lock": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner et verrouiller"
+          }
+        }
+      }
+    },
+    "Discard your changes?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abandonner vos modifications ?"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Each preset sets the generator from a published text, quoted here word for word.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque préréglage règle le générateur d’après un texte publié, cité ici mot pour mot."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier"
+          }
+        }
+      }
+    },
+    "Edit Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier l’entrée"
+          }
+        }
+      }
+    },
+    "Edit Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le groupe"
+          }
+        }
+      }
+    },
+    "Edit Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le groupe principal"
+          }
+        }
+      }
+    },
     "Empty": {
       "localizations": {
         "fr": {
@@ -191,12 +731,42 @@
         }
       }
     },
+    "Empty Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffre vide"
+          }
+        }
+      }
+    },
+    "Empty the Recycle Bin?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille ?"
+          }
+        }
+      }
+    },
+    "Enter a name for this field.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un nom pour ce champ."
           }
         }
       }
@@ -221,12 +791,62 @@
         }
       }
     },
+    "Expires": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expire"
+          }
+        }
+      }
+    },
+    "Expiry Date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date d’expiration"
+          }
+        }
+      }
+    },
     "Fair": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Moyen"
+          }
+        }
+      }
+    },
+    "Field Name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du champ"
+          }
+        }
+      }
+    },
+    "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21. Les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
+    "Generate Password": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Générer un mot de passe"
           }
         }
       }
@@ -281,12 +901,32 @@
         }
       }
     },
+    "Hide %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer « %@ »"
+          }
+        }
+      }
+    },
     "Hyphen (-)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tiret (-)"
+          }
+        }
+      }
+    },
+    "If you stop, these changes are lost: the vault is locked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous arrêtez, ces modifications sont perdues : le coffre est verrouillé."
           }
         }
       }
@@ -301,12 +941,142 @@
         }
       }
     },
+    "In the Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille"
+          }
+        }
+      }
+    },
+    "In “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « %@ »"
+          }
+        }
+      }
+    },
+    "Inside the group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe à déplacer"
+          }
+        }
+      }
+    },
+    "It changed while you were editing. You now see the latest version; your changes were not applied.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément a été modifié pendant votre saisie. Vous voyez maintenant la dernière version ; vos modifications n’ont pas été appliquées."
+          }
+        }
+      }
+    },
+    "It holds an item that shares its identifier with another item: Kadbix cannot tell them apart, so it does not delete it for good.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément à l’intérieur a le même identifiant qu’un autre élément : Kadbix ne peut pas les distinguer, donc rien n’est supprimé définitivement."
+          }
+        }
+      }
+    },
+    "It is no longer in the vault, or its group is not. Nothing was changed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est plus dans le coffre, ou son groupe n’y est plus. Rien n’a été modifié."
+          }
+        }
+      }
+    },
+    "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix lit le format de ce coffre mais ne l’écrit pas : vos modifications ne restent que jusqu’à son verrouillage."
+          }
+        }
+      }
+    },
+    "Kadbix was closed during the save, so it does not know how it ended. The file should hold your last changes, or the version before them, but Kadbix could not check it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé pendant l’enregistrement et ne sait donc pas comment il s’est terminé. Le fichier devrait contenir vos dernières modifications, ou la version d’avant, mais Kadbix n’a pas pu le vérifier."
+          }
+        }
+      }
+    },
+    "Kadbix was closed since: the changes are no longer in memory.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
+    "Kadbix was closed while it was in the background, before these changes were saved. The file does not have them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a été fermé alors qu’il était en arrière-plan, avant l’enregistrement de ces modifications. Le fichier ne les contient pas."
+          }
+        }
+      }
+    },
+    "Kadbix was in the background and iOS did not give it enough time to save. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix était en arrière-plan et iOS ne lui a pas laissé assez de temps pour enregistrer. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "Keep Editing": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer la modification"
+          }
+        }
+      }
+    },
     "Key File": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Fichier clé"
+          }
+        }
+      }
+    },
+    "LAPS (Microsoft Windows)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
           }
         }
       }
@@ -341,6 +1111,16 @@
         }
       }
     },
+    "Levels at ANSSI's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niveaux aux 65, 85 et 100 bits de l’ANSSI. Très fort dès %@ caractères ; au-delà, le gain est marginal."
+          }
+        }
+      }
+    },
     "Locate…": {
       "localizations": {
         "fr": {
@@ -361,22 +1141,22 @@
         }
       }
     },
+    "Lock and discard your unsaved changes?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouiller et abandonner vos modifications non enregistrées ?"
+          }
+        }
+      }
+    },
     "Lower Case (a–z)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Minuscules (a–z)"
-          }
-        }
-      }
-    },
-    "Marks at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repères aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
           }
         }
       }
@@ -391,12 +1171,62 @@
         }
       }
     },
+    "Move “%@” to:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer « %@ » vers :"
+          }
+        }
+      }
+    },
+    "Moved to the Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placé dans la corbeille"
+          }
+        }
+      }
+    },
+    "Moved to “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement effectué vers « %@ »"
+          }
+        }
+      }
+    },
+    "Move…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer…"
+          }
+        }
+      }
+    },
     "My Vaults": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mes coffres"
+          }
+        }
+      }
+    },
+    "NIST (United States)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (États-Unis)"
           }
         }
       }
@@ -411,12 +1241,132 @@
         }
       }
     },
+    "New Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle entrée"
+          }
+        }
+      }
+    },
+    "No Longer Available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "N’est plus disponible"
+          }
+        }
+      }
+    },
     "No Vault Yet": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Aucun coffre"
+          }
+        }
+      }
+    },
+    "No code: Kadbix does not support its algorithm.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son algorithme."
+          }
+        }
+      }
+    },
+    "No code: Kadbix does not support its format.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son format."
+          }
+        }
+      }
+    },
+    "No code: it depends on a counter (HOTP), and Kadbix cannot make the next one yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : il dépend d’un compteur (HOTP), et Kadbix ne peut pas encore créer le suivant."
+          }
+        }
+      }
+    },
+    "No code: its counter is not a valid number.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : son compteur n’est pas un nombre valide."
+          }
+        }
+      }
+    },
+    "No code: its length must be 6 to 8 digits.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa longueur doit être de 6 à 8 chiffres."
+          }
+        }
+      }
+    },
+    "No code: its period is not a valid number of seconds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa période n’est pas un nombre de secondes valide."
+          }
+        }
+      }
+    },
+    "No code: the date of this device is not valid.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la date de cet appareil n’est pas valide."
+          }
+        }
+      }
+    },
+    "No code: the secret key is missing.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète est absente."
+          }
+        }
+      }
+    },
+    "No code: the secret key is not valid.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète n’est pas valide."
+          }
+        }
+      }
+    },
+    "No code: this entry holds several different secret keys or settings.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : cette entrée contient plusieurs clés secrètes ou réglages différents."
           }
         }
       }
@@ -431,12 +1381,32 @@
         }
       }
     },
+    "None of these organizations has reviewed or endorsed Kadbix.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de ces organismes n’a examiné ni approuvé Kadbix."
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Plus tard"
+          }
+        }
+      }
+    },
+    "Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non enregistré"
           }
         }
       }
@@ -461,12 +1431,52 @@
         }
       }
     },
+    "Nothing Was Changed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été modifié"
+          }
+        }
+      }
+    },
+    "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. Kadbix cannot merge the two versions yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été écrasé : le fichier n’est plus la version que vous avez ouverte. Une autre app ou un autre appareil l’a peut-être modifié. Kadbix ne sait pas encore fusionner les deux versions."
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
     "Offer %@ Next Time": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Proposer %@ la prochaine fois"
+          }
+        }
+      }
+    },
+    "One-Time Code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code à usage unique"
           }
         }
       }
@@ -487,6 +1497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
+          }
+        }
+      }
+    },
+    "Only the sources whose quoted text gives a number of words.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement les sources dont le texte cité donne un nombre de mots."
           }
         }
       }
@@ -527,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvert %@"
+          }
+        }
+      }
+    },
+    "Opening text, before the first heading": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte d’ouverture, avant le premier intertitre"
           }
         }
       }
@@ -601,6 +1631,66 @@
         }
       }
     },
+    "Presets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préréglages"
+          }
+        }
+      }
+    },
+    "Protect %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protéger « %@ »"
+          }
+        }
+      }
+    },
+    "Protected": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommandations"
+          }
+        }
+      }
+    },
+    "Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille"
+          }
+        }
+      }
+    },
+    "Recycle bin emptied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille vidée"
+          }
+        }
+      }
+    },
     "Regenerate": {
       "localizations": {
         "fr": {
@@ -641,12 +1731,122 @@
         }
       }
     },
+    "Remove the spaces at the start or end of the name.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirez les espaces au début ou à la fin du nom."
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        }
+      }
+    },
+    "Restore the Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l’entrée"
+          }
+        }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauration effectuée"
+          }
+        }
+      }
+    },
+    "Reveal Hidden Values": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichage des valeurs masquées"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        }
+      }
+    },
+    "Save of “%@” Not Confirmed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement de « %@ » non confirmé"
+          }
+        }
+      }
+    },
+    "Saving…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement…"
+          }
+        }
+      }
+    },
+    "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source secondaire : ce document cite IEEE 802.11i ; la norme elle-même n’a pas été lue."
+          }
+        }
+      }
+    },
+    "Separate tags with commas.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séparez les étiquettes par des virgules."
+          }
+        }
+      }
+    },
     "Separator": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Séparateur"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages"
           }
         }
       }
@@ -661,12 +1861,62 @@
         }
       }
     },
+    "Show %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher « %@ »"
+          }
+        }
+      }
+    },
     "Show Hidden Vaults": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Afficher les coffres masqués"
+          }
+        }
+      }
+    },
+    "Show Until Hidden": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher jusqu’au masquage"
+          }
+        }
+      }
+    },
+    "Show for 30 Seconds": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher 30 secondes"
+          }
+        }
+      }
+    },
+    "Show the value to edit it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez la valeur pour la modifier."
+          }
+        }
+      }
+    },
+    "Shown": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché"
           }
         }
       }
@@ -711,6 +1961,16 @@
         }
       }
     },
+    "Stop Saving": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’enregistrement"
+          }
+        }
+      }
+    },
     "Stop Using %@": {
       "localizations": {
         "fr": {
@@ -727,6 +1987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fort"
+          }
+        }
+      }
+    },
+    "Swipe a field to delete it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balayez un champ pour le supprimer."
           }
         }
       }
@@ -751,6 +2021,16 @@
         }
       }
     },
+    "Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app or when the vault locks by itself.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez Enregistrer pour écrire vos modifications dans le fichier. Kadbix essaie aussi de les enregistrer quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
+          }
+        }
+      }
+    },
     "Tap a field to copy it. The copy stays on this device and is cleared after %@.": {
       "localizations": {
         "fr": {
@@ -761,12 +2041,192 @@
         }
       }
     },
+    "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Centre canadien pour la cybersécurité recommande au moins 12 caractères, ou une phrase de passe d’au moins 4 mots et 15 caractères."
+          }
+        }
+      }
+    },
+    "The backup of the previous version could not be kept, and Kadbix never saves without one. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde de la version précédente n’a pas pu être gardée, et Kadbix n’enregistre jamais sans elle. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The backup of the previous version did not read back correctly. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sauvegarde de la version précédente ne s’est pas relue correctement. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The change could not be applied.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n’a pas pu être appliquée."
+          }
+        }
+      }
+    },
+    "The change could not be applied. Nothing was changed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n’a pas pu être appliquée. Rien n’a été modifié."
+          }
+        }
+      }
+    },
+    "The changes are being saved to the file. You can leave this vault once that is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications sont en cours d’enregistrement dans le fichier. Vous pourrez quitter ce coffre une fois l’enregistrement terminé."
+          }
+        }
+      }
+    },
+    "The entry, or the group it goes to, is in the recycle bin. Nothing was changed.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée, ou le groupe où elle va, est dans la corbeille. Rien n’a été modifié."
+          }
+        }
+      }
+    },
     "The file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier est illisible. Vérifiez qu’il est téléchargé et réessayez."
+          }
+        }
+      }
+    },
+    "The file could not be reached or written (%@). Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit (%@). Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file could not be reached or written. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas pu être atteint ou écrit. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file did not keep the changes: read back, it holds the previous version.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas gardé les modifications : relu, il contient la version précédente."
+          }
+        }
+      }
+    },
+    "The file does not hold what Kadbix wrote, and the previous version could not be put back. The previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete the app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier ne contient pas ce que Kadbix a écrit, et la version précédente n’a pas pu être remise. La version précédente est dans les sauvegardes de ce coffre, dans Kadbix sur cet appareil. Aucun écran ne les ouvre encore : ne supprimez pas l’app."
+          }
+        }
+      }
+    },
+    "The file is no longer where it was: moved, renamed or deleted. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’est plus où il était : déplacé, renommé ou supprimé. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file is now larger than the 512 MiB that Kadbix can open. Another app or device may have changed it. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier dépasse maintenant les 512 Mio que Kadbix peut ouvrir. Une autre app ou un autre appareil l’a peut-être modifié. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier est en lecture seule, ou son service de stockage ne laisse pas Kadbix l’utiliser. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file was replaced, but it could not be read back: Kadbix does not know whether your changes are in it. The previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete the app.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a été remplacé, mais n’a pas pu être relu : Kadbix ne sait pas si vos modifications y sont. La version précédente est dans les sauvegardes de ce coffre, dans Kadbix sur cet appareil. Aucun écran ne les ouvre encore : ne supprimez pas l’app."
+          }
+        }
+      }
+    },
+    "The group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe à déplacer"
+          }
+        }
+      }
+    },
+    "The group you chose is in the recycle bin. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi se trouve dans la corbeille. Choisissez-en un autre."
+          }
+        }
+      }
+    },
+    "The group you chose is no longer in the vault. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi n’est plus dans le coffre. Choisissez-en un autre."
           }
         }
       }
@@ -791,12 +2251,62 @@
         }
       }
     },
+    "The new file did not pass the check that Kadbix makes before it writes. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nouveau fichier n’a pas passé la vérification que Kadbix fait avant d’écrire. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "The password stays on this device, behind %@. You can turn this off in My Vaults.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Le mot de passe reste sur cet appareil, protégé par %@. Vous pouvez désactiver cette option dans Mes coffres."
+          }
+        }
+      }
+    },
+    "The recycle bin cannot be moved or deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille ne peut être ni déplacée ni supprimée."
+          }
+        }
+      }
+    },
+    "The recycle bin is empty.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille est vide."
+          }
+        }
+      }
+    },
+    "The recycle bin of this vault is turned off.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille de ce coffre est désactivée."
+          }
+        }
+      }
+    },
+    "The recycle bin, or a group above it, shares its identifier with another group: nothing can be deleted into it or from it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille, ou un groupe au-dessus d’elle, a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
           }
         }
       }
@@ -811,12 +2321,152 @@
         }
       }
     },
+    "The storage service does not answer: you may be offline. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le service de stockage ne répond pas : vous êtes peut-être hors ligne. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The stored expiry date cannot be shown. Pick a date to replace it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La date d’expiration enregistrée ne peut pas être affichée. Choisissez une date pour la remplacer."
+          }
+        }
+      }
+    },
+    "The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les niveaux de force sont ceux de Kadbix. Ils commencent à 65, 85 et 100 bits, des chiffres repris du guide de l’ANSSI."
+          }
+        }
+      }
+    },
+    "The tag %@ holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’étiquette %@ contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "The top group holds every other group. Its name is not the title of the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tous les autres groupes. Son nom n’est pas le titre du coffre."
+          }
+        }
+      }
+    },
+    "The top group holds the whole vault: it cannot be moved or deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tout le coffre : il ne peut être ni déplacé ni supprimé."
+          }
+        }
+      }
+    },
+    "The vault can be read, not edited, until its file is written and checked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre se lit mais ne se modifie pas tant que son fichier n’est pas écrit et vérifié."
+          }
+        }
+      }
+    },
+    "The vault has locked since: the changes are no longer in memory.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre s’est verrouillé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
+    "The vault is being saved. Try again once it is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est en cours d’enregistrement. Réessayez quand ce sera terminé."
+          }
+        }
+      }
+    },
     "The vault is locked.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Le coffre est verrouillé."
+          }
+        }
+      }
+    },
+    "There is no space left on this device or in the storage service. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus de place sur cet appareil ou dans le service de stockage. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "There is no space left on this device to keep a backup of the previous version. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a plus de place sur cet appareil pour garder une sauvegarde de la version précédente. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "They are not in the file, and saving cannot work now. To keep what matters, choose Keep Editing and copy it by hand. What Kadbix already saved, also when you left the app, stays in the file.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles ne sont pas dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Pour garder ce qui compte, choisissez Continuer la modification et copiez-le à la main. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
+          }
+        }
+      }
+    },
+    "They are not in the file. To keep them, choose Keep Editing, then Save. What Kadbix already saved, also when you left the app, stays in the file.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
+          }
+        }
+      }
+    },
+    "This entry, or a group above it, shares its identifier with another item: it cannot be edited here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette entrée, ou un groupe au-dessus d’elle, partage son identifiant avec un autre élément : elle ne peut pas être modifiée ici."
           }
         }
       }
@@ -841,12 +2491,152 @@
         }
       }
     },
+    "This group holds the recycle bin: it cannot be deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe contient la corbeille : il ne peut pas être supprimé."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe"
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group: it cannot be edited here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group: nothing can be moved there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : rien ne peut y être déplacé."
+          }
+        }
+      }
+    },
+    "This item is already in this group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément est déjà dans ce groupe."
+          }
+        }
+      }
+    },
+    "This item is no longer in the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est plus dans le coffre."
+          }
+        }
+      }
+    },
+    "This item is not in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est pas dans la corbeille."
+          }
+        }
+      }
+    },
+    "This item, or a group above it, shares its identifier with another item: it cannot be changed here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément, ou un groupe au-dessus de lui, partage son identifiant avec un autre élément : il ne peut pas être modifié ici."
+          }
+        }
+      }
+    },
+    "This name holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nom contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "This name is reserved for a standard field.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nom est réservé à un champ standard."
+          }
+        }
+      }
+    },
+    "This text holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce texte contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "This value holds a character the file cannot store.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette valeur contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "This value is not text. Clear it to type a new value.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette valeur n’est pas du texte. Effacez-la pour saisir une nouvelle valeur."
+          }
+        }
+      }
+    },
     "This vault is damaged.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ce coffre est endommagé."
+          }
+        }
+      }
+    },
+    "This vault is in the older KDBX 3.1 format, which Kadbix reads but does not write. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre est à l’ancien format KDBX 3.1, que Kadbix lit mais n’écrit pas. Rien n’a été écrit."
           }
         }
       }
@@ -877,6 +2667,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ce coffre utilise un format que cette version ne sait pas encore lire."
+          }
+        }
+      }
+    },
+    "This vault uses an encryption or a format version that Kadbix reads but does not write. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre utilise un chiffrement ou une version du format que Kadbix lit mais n’écrit pas. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "Title": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titre"
+          }
+        }
+      }
+    },
+    "Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        }
+      }
+    },
+    "Top group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
           }
         }
       }
@@ -931,6 +2761,16 @@
         }
       }
     },
+    "Unlock the vault and look for your last changes. If they are missing, make them again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillez le coffre et cherchez vos dernières modifications. Si elles manquent, refaites-les."
+          }
+        }
+      }
+    },
     "Unlock this vault": {
       "localizations": {
         "fr": {
@@ -947,6 +2787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouiller avec %@"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillé"
           }
         }
       }
@@ -1021,12 +2871,42 @@
         }
       }
     },
+    "Value": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur"
+          }
+        }
+      }
+    },
+    "Value of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeur de « %@ »"
+          }
+        }
+      }
+    },
     "Vaults": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffres"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ (%@)"
           }
         }
       }
@@ -1041,12 +2921,32 @@
         }
       }
     },
+    "WPA2 (Wi-Fi)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        }
+      }
+    },
     "Weak": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Faible"
+          }
+        }
+      }
+    },
+    "What it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son contenu (%@) sera supprimé définitivement. Cette action est irréversible."
           }
         }
       }
@@ -1077,6 +2977,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file, and saving cannot work now. Copy by hand what you want to keep, then tap Lock: it asks before it drops them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Copiez à la main ce que vous voulez garder, puis touchez Verrouiller : une confirmation vous sera demandée avant de les abandonner."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file. To save them, tap Save. To drop them instead, tap Lock: it asks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les enregistrer, touchez Enregistrer. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
+          }
+        }
+      }
+    },
+    "Your changes are still being saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications sont encore en cours d’enregistrement."
+          }
+        }
+      }
+    },
+    "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Kadbix essaie aussi quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
+          }
+        }
+      }
+    },
+    "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos modifications, le coffre dépasse les 512 Mio que Kadbix peut ouvrir. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications restent ici jusqu’au verrouillage de ce coffre. Avant cela, copiez à la main ce que vous voulez garder."
+          }
+        }
+      }
+    },
+    "Your changes were saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications ont été enregistrées."
+          }
+        }
+      }
+    },
+    "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » et son contenu (%@) seront supprimés définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” is an empty group. It will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » est vide. Il sera supprimé définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin with what it holds (%@). You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille avec son contenu (%@). Vous pouvez restaurer ce groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin. You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille. Vous pouvez restaurer cet élément."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant est dans la corbeille."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is not known or no longer exists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant n’est pas connu ou n’existe plus."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before, or a group above it, shares its identifier with another group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in “%@”.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans « %@ »."
+          }
+        }
+      }
+    },
+    "“%@” was deleted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » : suppression effectuée"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted for good, with its history and its attached files. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée « %@ » sera supprimée définitivement, avec son historique et ses fichiers joints. Cette action est irréversible."
           }
         }
       }

@@ -37,7 +37,9 @@ extension KDBXDatabase {
             iv: try random(settings.cipher == .aes256 ? PlatformCrypto.aesBlockLength : ChaCha20Core.nonceLength))
         let keys = try keys(key, parameters: parameters, fileSeed: layout.fileSeed, options: options)
         let file = try assemble(plaintext, layout: layout, keys: keys)
-        try verify(file, layout: layout, keys: keys, plaintext: plaintext, options: options.readBack)
+        try verify(
+            file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: DatabaseCensus(database)),
+            options: options.readBack)
         return Data(file)
     }
 
@@ -69,6 +71,13 @@ extension KDBXDatabase {
     /// The writer thread's result; written once before the semaphore is signalled, read after the wait.
     private final class ResultBox<T: Sendable>: @unchecked Sendable {
         var result: Result<T, KDBXSaveError>?
+    }
+
+    /// What the read-back of a save must find: the exact payload the writer produced, and a database with the census
+    /// of the saved model.
+    struct ReadBackExpectation {
+        let plaintext: [UInt8]
+        let census: DatabaseCensus
     }
 
     /// What the outer header of a save holds: the version, the settings (KDF already re-salted), the seed and IV.
@@ -117,8 +126,7 @@ extension KDBXDatabase {
         case 3: guard options.upgradesKDBX3 else { throw .kdbx3RequiresUpgrade }
         default: throw .versionNotWritable(source)
         }
-        let keeps41 = source.major == 4 && source.minor == 1
-        return FormatVersion(major: 4, minor: keeps41 || database.usesKDBX41Features ? 1 : 0)
+        return FormatVersion(major: 4, minor: database.writesKDBX41 ? 1 : 0)
     }
 
     /// The KDF parameters with `S` replaced by fresh random bytes of the same length (a missing or non-bytes `S` is
@@ -162,10 +170,10 @@ extension KDBXDatabase {
         return KDBX4Keys(seed: fileSeed, transformedKey: transformed)
     }
 
-    /// Inner header (fresh ChaCha20 stream, the pool deduplicated, G6) followed by the XML, written into one buffer.
+    /// Inner header (fresh ChaCha20 stream, the pool compacted, G6) followed by the XML, written into one buffer.
     private static func payload(_ database: Database, settings: KDBXSaveSettings) throws(KDBXSaveError) -> [UInt8] {
         var database = database
-        database.deduplicatePool()
+        database.compactPool()
         var streamKey = try random(InnerHeaderWriter.streamKeyLength)
         defer { PlatformCrypto.zeroize(&streamKey) }
         let stream: InnerRandomStream
@@ -214,11 +222,13 @@ extension KDBXDatabase {
 
     /// Reads the file back with the same keys (no second KDF): the header must hold what the keys were derived from
     /// (version, cipher, compression, seed, IV, KDF parameters, public custom data), its hash and HMAC must match,
-    /// block stream, cipher and compression must give back the exact payload, and the payload must parse as a
-    /// database within `options`' limits.
+    /// block stream, cipher and compression must give back the exact payload, the payload must parse as a database
+    /// within `options`' limits, and that database must have the expected census (the saved model's).
     static func verify(
-        _ file: [UInt8], layout: FileLayout, keys: KDBX4Keys, plaintext: [UInt8], options: KDBXOpenOptions
+        _ file: [UInt8], layout: FileLayout, keys: KDBX4Keys, expected: ReadBackExpectation, options: KDBXOpenOptions
     ) throws(KDBXSaveError) {
+        let plaintext = expected.plaintext
+        let reread: Database
         do throws(KDBXError) {
             let header: OuterHeader
             do {
@@ -242,9 +252,10 @@ extension KDBXDatabase {
             var decrypted = try KDBXFile.decryptPayload(from: Data(file), header: header, keys: keys, options: options)
             defer { PlatformCrypto.zeroize(&decrypted) }
             guard PlatformCrypto.constantTimeEqual(decrypted, plaintext) else { throw .payloadCorrupted }
-            _ = try Database(payload: DecryptedPayload(header: header, headerHash: headerHash, bytes: decrypted), options: options)
+            reread = try Database(payload: DecryptedPayload(header: header, headerHash: headerHash, bytes: decrypted), options: options)
         } catch {
             throw .verification(error)
         }
+        guard DatabaseCensus(reread) == expected.census else { throw .structureMismatch }
     }
 }

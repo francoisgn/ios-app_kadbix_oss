@@ -14,9 +14,9 @@ Reported, never changed ("check" lines):
   a live claim older than 24 h with no open PR; an open issue with zero or several `status:` labels, or without
   exactly one `type:` label; a `status: blocked` issue that names no blocker.
 Never moved: `status: needs-decision` (a human's) and `status: on-hold` (held by a decision).
-A claim: a comment whose first line is `/claim <id>`; `/release` or `/release <id>` hands it back; comments replay in
+A claim: a comment whose first line is `/claim <id>`; `/release` or `/release <id>` (or `/unclaim`, same rule) hands it back; comments replay in
 order, the first claim wins, only repository members' comments count (CONVENTIONS.md §GitHub comments). A PR is
-linked as in readme-progress.py (Closes/Fixes/Resolves/Refs #n in its body).
+linked by pr-issue-line.py, through readme-progress.py (Closes/Fixes/Resolves/Refs #n in its body).
 
 Usage: issue-reconcile.py [--repo owner/name] [--apply]
 Exit codes: 0 nothing to change (or every change applied); 1 changes to apply (dry run); 2 nothing done or stopped:
@@ -45,8 +45,8 @@ import urllib.request
 _spec = importlib.util.spec_from_file_location("readme_progress", pathlib.Path(__file__).with_name("readme-progress.py"))
 _rp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_rp)
-API, PER_PAGE, LINK_RE, FetchError, paged, labels_of = (_rp.API, _rp.PER_PAGE, _rp.LINK_RE, _rp.FetchError,
-                                                        _rp.paged, _rp._labels)
+API, PER_PAGE, linked_issues, FetchError, paged, labels_of = (_rp.API, _rp.PER_PAGE, _rp.linked_issues,
+                                                              _rp.FetchError, _rp.paged, _rp._labels)
 
 STATUS_PREFIX, TYPE_PREFIX = "status: ", "type: "
 TRIAGE, READY, CLAIMED, BLOCKED = "status: needs-triage", "status: ready", "status: claimed", "status: blocked"
@@ -56,8 +56,8 @@ EPIC = "type: epic"
 EXEMPT = ("dependencies",)                        # as issue-hygiene.yml (`exempt-labels`)
 MEMBERS = ("OWNER", "MEMBER", "COLLABORATOR")
 STALE = datetime.timedelta(hours=24)
-CLAIM_RE = re.compile(r"/claim[ \t]+(\S+)")
-RELEASE_RE = re.compile(r"/release(?:[ \t]+(\S+))?[ \t]*")
+CLAIM_RE = re.compile(r"^/claim[ \t]+(\S+)")
+RELEASE_RE = re.compile(r"^/(?:release|unclaim)(?:[ \t]+(\S+))?[ \t]*$")
 REF_RE = re.compile(r"(?<![\w/])#(\d+)\b")       # `#n` of this repository, not `owner/repo#n`
 
 # Same parser as issue-hygiene.yml, between `// begin blocker` and `// end blocker` (a test feeds both the same bodies)
@@ -79,11 +79,11 @@ def github(token):
     """HTTP function `http(path, method="GET", data=None) -> JSON` on the REST API (the tests inject their own)."""
     def http(path, method="GET", data=None):
         body = None if data is None else json.dumps(data).encode()
-        req = urllib.request.Request(API + path, data=body, method=method,
-                                     headers={"Authorization": f"Bearer {token}",
-                                              "Accept": "application/vnd.github+json",
-                                              "X-GitHub-Api-Version": "2022-11-28",
-                                              "User-Agent": "belayline-issue-reconcile"})
+        headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json",
+                   "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "belayline-issue-reconcile"}
+        if body is not None:  # urllib would send a form type, which an agent proxy refuses (415)
+            headers["Content-Type"] = "application/json"
+        req = urllib.request.Request(API + path, data=body, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 return json.loads(resp.read() or b"null")
@@ -138,7 +138,7 @@ def live_claim(comments):
             continue
         first = (c.get("body") or "").strip().splitlines()[:1]
         first = first[0].strip() if first else ""
-        claim, release = CLAIM_RE.fullmatch(first), RELEASE_RE.fullmatch(first)
+        claim, release = CLAIM_RE.match(first), RELEASE_RE.match(first)
         if claim and holder is None:
             holder = (claim.group(1), c.get("created_at") or "")
         elif release and holder and release.group(1) in (None, holder[0]):
@@ -177,7 +177,7 @@ def plan(items, comments, now):
                 changes.append({"issue": n, "add": None, "remove": statuses, "reason": "closed issue"})
             continue
         open_issues += 1
-        prs = sorted(p["number"] for p in open_prs if n in {int(x) for x in LINK_RE.findall(p.get("body") or "")})
+        prs = sorted(p["number"] for p in open_prs if n in linked_issues(p.get("body")))
         if EPIC in names:
             prs = []
         claim = live_claim(comments.get(n, []))
@@ -206,7 +206,7 @@ def plan(items, comments, now):
             checks.append((n, "no `status:` label"))
         if target == CLAIMED and not prs and claim is None and _old(issue.get("updated_at"), now):
             checks.append((n, f"{_q(CLAIMED)} with no open PR, no live claim and no activity for more than 24 h: "
-                              "stale (ask the claimant, then `/release`)"))
+                              "stale (ask the claimant, then `/release` or `/unclaim`)"))
         if claim and not prs and _old(claim[1], now) and len(statuses) <= 1 and target not in (DECISION, ON_HOLD):
             checks.append((n, f"claim by {claim[0]} older than 24 h, no open PR"))
         if not any(x in EXEMPT for x in names):

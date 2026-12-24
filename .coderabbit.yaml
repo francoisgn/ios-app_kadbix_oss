@@ -20,6 +20,8 @@ reviews:
   # Generated, vendored or binary files: nothing to review.
   path_filters:
     - "!.harness/**"            # vendored copy of the Belayline harness (harness-sync.sh)
+    - "!.claude/skills/**"      # vendored harness skills (every skill here comes from the harness)
+    - "!.claude/agents/**"      # vendored harness agents
     - "!**/*.png"
     - "!**/*.jpg"
     - "!**/*.svg"
@@ -28,7 +30,9 @@ reviews:
     - "!**/Package.resolved"
     - "!Packages/KDBXKit/Tests/KDBXKitTests/Fixtures/**"   # synthetic binary databases (MANIFEST.md per folder)
   profile: assertive
-  high_level_summary: true
+  # Off: CodeRabbit writes this summary into the PR description after Ready. Until Belayline 1.1.0 (#292) that edit
+  # started a Harness run that skipped `security` and `docs`, and the PR stayed blocked (#288). Kept off.
+  high_level_summary: false
   poem: false
   path_instructions:
     - path: "Packages/KDBXKit/Sources/**"

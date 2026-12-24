@@ -6,8 +6,8 @@ end becomes an issue only after the operator's go.
 
 ## Summary
 
-- **Lessons**: 92 rows; 3 are not `judgment` (L07 and L53 enforced, L75 "check to write"); **89 `judgment` rows**
-  inventoried below: **7 yes**, **41 partly**, **41 no**. Strict reading: "yes" only when a deterministic check
+- **Lessons**: 93 rows; 3 are not `judgment` (L07 and L53 enforced, L75 "check to write"); **90 `judgment` rows**
+  inventoried below: **7 yes**, **41 partly**, **42 no**. Strict reading: "yes" only when a deterministic check
   catches the failure the lesson describes with few false positives; a check that catches one clause, or a tool
   that only lists for a human to decide, is "partly". Column "Overlap" (input for #114): **19 rows** look like a
   duplicate or special case of another row or of a rule already in ESSENTIALS or CONVENTIONS; 31 more name a
@@ -26,9 +26,9 @@ end becomes an issue only after the operator's go.
      with a config switch for a repository that has the licence.
 - **Context cost**: an adopted project's Claude Code session starts with about **15.5 kB, ~3,900 tokens** (chars/4)
   from the harness: `docs/ESSENTIALS.md` 35 %, agent descriptions 25 %, skill descriptions 23 %, the `CLAUDE.md`
-  block 12 %, the SessionStart hook 4 %. The 9 compliance agents' descriptions (~650 tokens, 17 %) load in **every**
-  session whatever `.harness/config.json` › `compliance` says. Proposals below save up to **~1,125 tokens per
-  session** (~29 %).
+  block 12 %, the SessionStart hook 4 %. The 9 compliance agents' descriptions (~650 tokens, 17 %) loaded in **every**
+  session whatever `.harness/config.json` › `compliance` said (vendored only when enabled since #132). Proposals
+  below save up to **~1,070 tokens per session** (~27 %).
 
 ## 1. Inventory of the `judgment` rows
 
@@ -81,7 +81,7 @@ of that check; **Overlap** a row or rule it duplicates or is a special case of (
 | L43 | partly | Script listing branches not merged into the integration branch | Listing only; the decision per branch stays judgment | |
 | L44 | partly | Largely enforced by `merge-gate.py` (CI green on head, adversarial APPROVED naming the head, body lines); "has tests" and "spec" quality stay judgment | None new; row could cite the gate | ESSENTIALS Quality, merge-gate |
 | L45 | partly | `merge-gate.py` refuses open threads; grouping fixes stays judgment | | special case of L20 |
-| L46 | partly | Gate: the review bot's latest review `commit_id` equals the head sha | One API call; the `@mention` clause is an environment fact | L20 |
+| L46 | partly | Gate: the review bot's latest review `commit_id` equals the head sha | One API call; the `@mention` clause depends on the posting path (read the stored body back) | L20 |
 | L47 | partly | Dashboard signal (`flow-metrics.py`, #101) for jobs red in seconds with no log; one-rerun limit is judgment | Signal exists partly | L90, L91 |
 | L48 | partly | Workflow lint: a `runs-on: macos*` job must be guarded by a draft or label condition | Cheap; layouts vary (allow-list); the other clauses are habits | ESSENTIALS CI budget, CI-BUDGET §2 |
 | L49 | partly | Workflow lint: jobs gated by a change-detection job run when it did not succeed (`always()` and result test) | Many valid spellings of the condition | |
@@ -126,8 +126,9 @@ of that check; **Overlap** a row or rule it duplicates or is a special case of (
 | L90 | partly | Warn when a diff adds skip or disable markers (`@skip`, `XCTSkip`, `.disabled`, `xit`) or deletes a test | Legitimate skips exist: warning with a reason line | special case of L47 |
 | L91 | partly | Dashboard already flags a red base (#101); a rerun guard on PRs red on that job is possible | API calls per rerun | L47 |
 | L92 | partly | Dashboard already flags runs queued with zero jobs (#101); the response stays judgment | None new | |
+| L93 | no | Whether a user can reach a change is judgment (needs the product's entry point); the wording is checked by `test_entry_point.py` | | |
 
-Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 41; total 89.
+Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 42; total 90.
 
 ## 2. Context cost per session
 
@@ -151,17 +152,21 @@ Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 41; total 
 - **Skills: descriptions at start, body on invocation**: "skill descriptions are loaded into context so Claude
   knows what's available, but full skill content only loads when invoked"; the body then "stays there across later
   turns". `disable-model-invocation: true` gives "Description not in context, full skill loads when invoked", and
-  only the operator can then start the skill ([skills](https://code.claude.com/docs/en/skills)).
+  only the operator can then start the skill ([skills](https://code.claude.com/docs/en/skills)). The same flag "also
+  prevents the skill from being preloaded into subagents and from running when a session-scoped scheduled task fires
+  with the skill as its prompt" (frontmatter reference, read 2026-12-02).
 - **Subagents: descriptions in the main session, body only in the subagent**: "Those descriptions take up context,
   so keep them short" (warning above 15,000 tokens of custom descriptions); the body "becomes the system prompt"
   of the subagent and "only loads when that subagent runs"
   ([sub-agents](https://code.claude.com/docs/en/sub-agents)). `permissions.deny` with `Agent(<name>)` blocks a
   subagent; the page does not say whether that removes its description from context (to verify).
-- **How the harness enables compliance agents**: `harness.manifest` vendors `plugins/harness/agents` as a whole
-  tree into `.claude/agents/`; `.harness/config.json` › `compliance` only drives `compliance-plan.py` (which agent
-  `/compliance-review` runs). The only way not to load a framework's description is the manual `exclude` list
-  ([COMPLIANCE](COMPLIANCE.md) §2, [ADOPTION](ADOPTION.md)). So by default all 9 compliance descriptions load in
-  every session of every adopted project, including projects with no compliance entry.
+- **How the harness enabled compliance agents** (at `e8b5f03`): `harness.manifest` vendors `plugins/harness/agents`
+  as a whole tree into `.claude/agents/`; `.harness/config.json` › `compliance` only drove `compliance-plan.py`
+  (which agent `/compliance-review` runs). The only way not to load a framework's description was the manual
+  `exclude` list. So all 9 compliance descriptions loaded in every session of every adopted project, including
+  projects with no compliance entry. Since #132 the sync vendors only the enabled ones
+  ([COMPLIANCE](COMPLIANCE.md) §2) (measured with this method: 9 agent descriptions 2,588 chars + the `compliance-review`
+  skill 406 = 2,994 chars, **~750 tokens** saved per session with no compliance entry).
 
 ### Measured: every session
 
@@ -176,16 +181,18 @@ Count check: yes 7 (L50, L52, L59, L64, L72, L74, L83); partly 41; no 41; total 
 | **Total** | **~15,508** | **~15,535** | **~3,877** |
 
 If the operator also has the Belayline plugin installed at user scope in an adopted project, its skills are listed
-again under `belayline:<name>` (+~900 tokens); its agents share names with the vendored ones, which win by priority.
-The hook already silences the plugin's copy. Whether the duplicate skill listing appears is to verify in a session.
+again under `belayline:<name>`, and so are its agents (+~1,900 tokens: the plugin ships all 12 skills and 13 agents).
+The hook already silences the plugin's copy. Verified in a session (#135, 2026-12-02, Claude Code 2.1.334): the skills
+**and the agents** are listed twice (bare and `belayline:<name>`); `enabledPlugins` set to `false` for the project
+removes the plugin's copy. Documented in ADOPTION §Optional: the plugin for local sessions.
 
 ### Measured: per skill and agent
 
 | Item | Desc chars | ~Tok | Body chars | ~Tok on use | Proposal | Saving per session |
 |---|---|---|---|---|---|---|
 | skill `compliance-review` | 406 | 102 | 1,590 | 398 | Shorten (drop the framework list); vendor only when `compliance` is set | ~50, or 102 without compliance |
-| skill `feedback-triage` | 237 | 59 | 2,091 | 523 | Operator-started: `disable-model-invocation` | 59 |
-| skill `harness-update` | 233 | 58 | 1,483 | 371 | Operator-started: `disable-model-invocation` | 58 |
+| skill `feedback-triage` | 237 | 59 | 2,091 | 523 | Keep invocable (operator decision, #134: the orchestrator may triage "Fork change:" issues itself) | 0 |
+| skill `harness-update` | 233 | 58 | 1,483 | 371 | Operator-started: `disable-model-invocation` (done, #134) | 58 |
 | skill `intent` | 260 | 65 | 1,184 | 296 | Keep | 0 |
 | skill `lesson-propose` | 270 | 68 | 1,789 | 447 | Keep (agents start it after review rounds) | 0 |
 | skill `lessons-check` | 224 | 56 | 1,313 | 328 | Keep | 0 |
@@ -194,7 +201,7 @@ The hook already silences the plugin's copy. Whether the duplicate skill listing
 | skill `lot-start` | 264 | 66 | 3,784 | 946 | Shorten ("following the Belayline harness", step list) | ~20 |
 | skill `readme-update` | 359 | 90 | 2,424 | 606 | Shorten (drop the item list) | ~40 |
 | skill `review-round` | 251 | 63 | 2,736 | 684 | Shorten slightly | ~15 |
-| skill `status-report` | 294 | 74 | 933 | 233 | Operator-started: `disable-model-invocation` | 74 |
+| skill `status-report` | 294 | 74 | 933 | 233 | Operator-started: `disable-model-invocation` (done, #134) | 74 |
 | agent `adversarial-reviewer` | 302 | 76 | 3,213 | 803 | Keep (the "give it only…" clause guides delegation) | 0 |
 | agent `compliance-reviewer` | 299 | 75 | 1,757 | 439 | Vendor only when a `spec` entry exists | 75 if none |
 | agent `compliance-eu-ai-act` | 298 | 74 | 3,882 | 970 | Vendor only when enabled | 74 if not enabled |
@@ -211,10 +218,12 @@ The hook already silences the plugin's copy. Whether the duplicate skill listing
 
 Savings, for a project with no compliance entry: compliance gating ~750 (9 agents 647 + the skill 102); shortening
 ~140 (five skills other than `compliance-review`, whose shortening overlaps its gating) + ~45 (`doc-steward`) ≈
-185; operator-only skills 191. Total **up to ~1,125 tokens per session (~29 %)**; a project with compliance enabled
+185; operator-only skills 132 (`harness-update`, `status-report`; `feedback-triage` stays invocable, #134).
+Total **up to ~1,070 tokens per session (~27 %)**; a project with compliance enabled
 saves less (about 60 to 80 per framework it keeps). `disable-model-invocation` has a cost: Claude
-can no longer start those three skills from a plain-language request ("update the harness"); the operator types the
-command. `ESSENTIALS.md` (35 % of the load) is already capped by `check-framework.py` and is out of this issue.
+can no longer start those two skills from a plain-language request ("update the harness"); the operator types the
+command (`/harness-update`, `/status-report`). The same flag also blocks preloading them into subagents and firing
+them as the prompt of a session-scoped scheduled task. `ESSENTIALS.md` (35 % of the load) is already capped by `check-framework.py` and is out of this issue.
 
 ## 3. Proposed follow-ups (for the orchestrator to file after the operator's go)
 
@@ -236,10 +245,10 @@ Context cost (`type: feature` unless noted):
 1. `harness-sync.sh`: vendor a compliance agent (and `/compliance-review`, `compliance-reviewer`) only when
    `.harness/config.json` › `compliance` enables it; up to ~750 tokens per session.
 2. Shorten the five longest descriptions (`compliance-review`, `readme-update`, `local-check`, `lot-finish`,
-   `doc-steward`), and add a description length limit to `check-framework.py` (`type: chore`); ~200 tokens.
-3. `disable-model-invocation: true` on `harness-update`, `feedback-triage`, `status-report` (operator decision on
-   the trade-off above); ~190 tokens.
+   `doc-steward`), and add a description length limit to `check-framework.py` (`type: chore`); ~80 tokens (done, #133).
+3. `disable-model-invocation: true` on `harness-update` and `status-report` (operator decision, #134; `feedback-triage`
+   stays invocable); ~132 tokens. Done (#134).
 4. Verify in a session whether the user-scope plugin duplicates the skill listing in an adopted project; if so,
-   document disabling it per project in ADOPTION (`type: chore`).
+   document disabling it per project in ADOPTION (`type: chore`). Done (#135): duplicated, documented.
 
 The "Overlap" column goes to #114 as input, unchanged.

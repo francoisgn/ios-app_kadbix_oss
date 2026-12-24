@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import KDBXKit
 import Testing
 @testable import Kadbix
 
@@ -10,10 +11,14 @@ import Testing
 struct UnlockModelTests {
     static let file = URL(filePath: "/fixture.kdbx")
 
-    static func outline() throws -> DatabaseOutline {
-        try DatabaseOpener.open(
+    static func database() throws -> Database {
+        try DatabaseOpener.openDatabase(
             DatabaseOpenerTests.fixture("pykeepass/kdbx40-argon2d-aes.kdbx"), password: DatabaseOpenerTests.password(),
             options: DatabaseOpener.options())
+    }
+
+    static func outline() throws -> DatabaseOutline {
+        DatabaseOutline(database: try database())
     }
 
     /// Records what the opener was given and whether its task was cancelled.
@@ -29,11 +34,12 @@ struct UnlockModelTests {
 
     @Test("Choosing a file locks it; unlock hands the password to the opener and clears the field")
     func unlockClearsPassword() async throws {
-        let outline = try Self.outline()
+        let database = try Self.database()
+        let outline = DatabaseOutline(database: database)
         let probe = Probe()
         let model = UnlockModel { _, credentials in
             probe.record(credentials.password)
-            return .success(outline)
+            return .success(.inMemory(database))
         }
         #expect(model.phase == .noFile)
         model.choose(Self.file)
@@ -58,7 +64,7 @@ struct UnlockModelTests {
 
     @Test("Lock during an open cancels the open, and its late result does not overwrite the locked state")
     func lockCancels() async throws {
-        let outline = try Self.outline()
+        let database = try Self.database()
         let probe = Probe()
         let (started, startedContinuation) = AsyncStream<Void>.makeStream()
         let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
@@ -66,7 +72,7 @@ struct UnlockModelTests {
             startedContinuation.yield()
             for await _ in gate { break }
             probe.cancelled(Task.isCancelled)
-            return .success(outline)
+            return .success(.inMemory(database))
         }
         model.choose(Self.file)
         model.unlock()
@@ -82,7 +88,7 @@ struct UnlockModelTests {
 
     @Test("Choosing another file during an open cancels it; the late result does not land under the new file")
     func chooseCancels() async throws {
-        let outline = try Self.outline()
+        let database = try Self.database()
         let probe = Probe()
         let (started, startedContinuation) = AsyncStream<Void>.makeStream()
         let (gate, gateContinuation) = AsyncStream<Void>.makeStream()
@@ -90,7 +96,7 @@ struct UnlockModelTests {
             startedContinuation.yield()
             for await _ in gate { break }
             probe.cancelled(Task.isCancelled)
-            return .success(outline)
+            return .success(.inMemory(database))
         }
         model.choose(Self.file)
         model.unlock()
@@ -126,8 +132,16 @@ struct UnlockModelTests {
     func defaultOpener() async throws {
         let url = DatabaseOpenerTests.fixtures.appending(path: "pykeepass/kdbx40-argon2d-aes.kdbx")
         let result = await UnlockModel.openFile(url, credentials: .init(password: try DatabaseOpenerTests.password()))
-        #expect(result == .success(try Self.outline()))
+        #expect(result.map { DatabaseOutline(database: $0.database) } == .success(try Self.outline()))
         let missing = await UnlockModel.openFile(url.appending(path: "missing"), credentials: .init(password: ""))
-        #expect(missing == .failure(.unreadable))
+        #expect(missing.failureValue == .unreadable)
+    }
+}
+
+extension Result {
+    /// The error of a failed result, else nil: lets a test compare the failure of a `Result<Database, …>`, whose
+    /// success type is not `Equatable`.
+    var failureValue: Failure? {
+        if case .failure(let error) = self { error } else { nil }
     }
 }

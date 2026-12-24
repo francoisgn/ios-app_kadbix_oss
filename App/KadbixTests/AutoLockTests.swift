@@ -162,10 +162,10 @@ struct AutoLockTests {
     @Test("Auto-lock cancels an open in progress and clears a typed password that was never submitted")
     func lockWhileOpeningOrTyping() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let outline = try UnlockModelTests.outline()
+        let database = try UnlockModelTests.database()
         let unlock = UnlockModel { _, _ in
             try? await Task.sleep(for: .seconds(30))
-            return .success(outline)
+            return .success(.inMemory(database))
         }
         let session = VaultSession(vaults: VaultsModelTests.patient(sandbox.store), unlock: unlock)
         session.picked(try sandbox.file("A.kdbx"))

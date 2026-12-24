@@ -1,6 +1,6 @@
 ---
 name: doc-steward
-description: Keeps the documentation true, up to date and readable (Belayline, STEWARDS.md §2): compares docs with merged code, keeps the README to the standard (badges, Excalidraw architecture diagram, lot progress), repairs links and tables, opens a draft docs PR. Started by doc-steward.yml after a merge (only the files the `Docs:` lines name), or on demand for a full review.
+description: Keeps the documentation true and readable (STEWARDS.md §2): compares docs with merged code, keeps the README to the standard, repairs links and tables, opens a draft docs PR. Started by doc-steward.yml after a merge (only the files the `Docs:` lines name), or on demand for a full review.
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: sonnet
 ---
@@ -28,7 +28,7 @@ audit only files issues).
    `.harness/scripts/diagrams-render.py` for the README and overviews, Mermaid for a short inline flow.
 5. **Repository identity** (CONVENTIONS §Repository identity): description (one sentence, not the template's) and
    topics (5 to 15, lowercase with hyphens) in `.github/repo-settings.json`: fix them in the docs PR;
-   `docs/assets/banner.*` shown at the top of the README, `docs/assets/social-preview.png` at 1280×640 with its
+   `docs/assets/header.*` (or `banner.*`) shown at the top of the README, `docs/assets/social-preview.png` at 1280×640 with its
    source: missing, or no longer stating the project's intent → an issue; never touch the repository settings (the
    operator uploads the social preview).
 6. Deliver: a branch `docs/<date>`, one commit, a **draft** PR, `Direct-PR: docs upkeep` or

@@ -34,8 +34,10 @@ struct DesignSystemTests {
         return try files.map { ($0.path(percentEncoded: false), try String(contentsOf: $0, encoding: .utf8)) }
     }
 
+    /// Matches of `pattern`, with `\b` at every letter/non-letter edge: Swift's default (Unicode) boundary sees no
+    /// edge in `x.navigationBarItems` or `Button.init` (#223 review).
     static func count(_ pattern: String, in text: String) throws -> Int {
-        text.matches(of: try Regex(pattern)).count
+        text.matches(of: try Regex(pattern).wordBoundaryKind(.simple)).count
     }
 
     @Test("The logo of the app-switcher cover and the empty My Vaults screen ships in the app (#111, #116)")
@@ -55,18 +57,141 @@ struct DesignSystemTests {
         }
     }
 
-    @MainActor
-    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131)")
+    @Test("My Vaults keeps its toolbar buttons visible: no secondary placement, so no \"…\" overflow (#131, #193)")
     func myVaultsToolbarVisible() throws {
         let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
         #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
-        // One group in the primary placement holds the three, each a ToolbarIcon drawn larger (owner F9: "plus gros").
-        // The font is what the bar honours; `.imageScale` had no visible effect (Fable review of #141, measured).
+        // One group in the primary placement holds the four (owner F9, #131; Settings, #198), each at the system size
+        // (#222), and no other placement that could push one into a menu.
         #expect(try Self.count(#"ToolbarItemGroup\(placement: \.primaryAction\)"#, in: text) == 1)
-        #expect(try Self.count(#"ToolbarIcon\(title: "[^"]+", symbol: \.(sort|openVault|generator)\)"#, in: text) == 3)
-        // The body applies it: without `.font(Self.font)` the glyphs fall back to the bar's size (review round 2).
-        #expect(try Self.count(#"\.font\(Self\.font\)"#, in: text) == 1)
-        #expect(ToolbarIcon.font == .title2)
+        #expect(try Self.count(#"ToolbarItem\(placement:"#, in: text) == 0)
+        let item = #"(Button|Menu)\("(Sort|Open Vault|Generator|Settings)", systemImage: KadbixSymbol\."#
+            + #"(sort|openVault|generator|settings)\.name"#
+        #expect(try Self.count(item, in: text) == 4)
+    }
+
+    /// A source as code only: line ends made `\n`, comments removed, every string literal emptied to `""`, in one
+    /// left-to-right pass, so a brace, a `//` or a modifier name inside a string never counts (#223 review).
+    static func code(_ text: String) throws -> String {
+        let lines = text.replacing("\r\n", with: "\n").replacing("\r", with: "\n")
+        let token = try Regex(#""{3}[\s\S]*?"{3}|"(?:\\.|[^"\\\n])*"|//[^\n]*|/\*[\s\S]*?\*/"#)
+        return lines.replacing(token) { $0.output[0].substring?.first == "/" ? "" : #""""# }
+    }
+
+    /// Every `.toolbar { … }` of a source's code: its body, braces matched, and what follows its closing brace.
+    static func toolbars(in code: String) throws -> [(body: Substring, after: Substring)] {
+        try code.matches(of: Regex(#"\.toolbar\s*\{"#)).map { match in
+            var depth = 1
+            var end = match.range.upperBound
+            while depth > 0, end < code.endIndex {
+                if code[end] == "{" { depth += 1 } else if code[end] == "}" { depth -= 1 }
+                end = code.index(after: end)
+            }
+            return (code[match.range.upperBound..<end], code[end...])
+        }
+    }
+
+    @Test("Every toolbar symbol takes the system's default size: a titled button, no size override (owner, #222)")
+    func toolbarSymbolsSystemSize() throws {
+        // Owner decision ui.toolbar_symbol_size (docs/DECISIONS.md), reversing F9's "plus gros" (#131): one size on every
+        // screen, the bar's own. Toolbars are only written `.toolbar { … }`, so the scan reads them all; inside, only the
+        // listed types (a new one is a reviewed change here), every control built from its title (no custom label,
+        // where a size could hide: ToolbarIcon, #141), and no modifier that sizes, on an item or on the toolbar.
+        let otherForms = #"\.toolbar\s*\(\s*(content|id)\s*:|\bToolbarContent(Builder)?\b|\bnavigationBarItems\b"#
+        let size = #"\.(font|fontWeight|bold|imageScale|controlSize|dynamicTypeSize|scaleEffect|frame|resizable"#
+            + #"|environment|buttonStyle|labelStyle|menuStyle)\s*\("#
+        let untitled = #"\b(Button|Menu|Toggle|Picker)\b(?!\s*\(\s*")"#
+        // Controls and their menu rows, plus the model types the actions build (My Vaults: the generator sheet).
+        // The progress of a save takes the place of its button (ui.save_button, #254): the system's own indicator.
+        let allowed: Set = ["ToolbarItem", "ToolbarItemGroup", "Button", "Menu", "Toggle", "Picker", "Text", "Binding",
+                            "GeneratorModel", "ProgressView"]
+        let typeUse = try Regex(#"\b([A-Z]\w*)\s*(?:\.init\s*)?[({]"#).wordBoundaryKind(.simple)
+        var seen: [String] = []
+        for (name, text) in try Self.sources() {
+            let code = try Self.code(text)
+            #expect(try Self.count(otherForms, in: code) == 0, "\(name): a toolbar the scan does not read")
+            for toolbar in try Self.toolbars(in: code) {
+                seen.append(name)
+                let body = String(toolbar.body)
+                #expect(try Self.count(size, in: body) == 0, "\(name): a size modifier in a toolbar")
+                #expect(try Self.count(untitled, in: body) == 0, "\(name): a control without its title in a toolbar")
+                let types = Set(body.matches(of: typeUse).compactMap { $0.output[1].substring.map(String.init) })
+                #expect(types.isSubset(of: allowed), "\(name): \(types.subtracting(allowed).sorted()) in a toolbar")
+                #expect(try toolbar.after.prefixMatch(of: Regex(#"\s*"# + size)) == nil, "\(name): a size on the toolbar")
+            }
+        }
+        for screen in ["Views/MyVaultsView.swift", "Views/RootView.swift", "Views/GeneratorView.swift"] {
+            #expect(seen.contains { $0.hasSuffix(screen) }, "the scan reads the toolbar of \(screen)")
+        }
+    }
+
+    @Test("The open vault: Save, only with unsaved changes, between New Entry and Lock, a progress named for VoiceOver while saving (#254)")
+    func vaultSaveButton() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let save = #"if model\.hasUnsavedChanges \{\s*ToolbarItem\(placement: \.primaryAction\) \{\s*if model\.isSaving \{\s*"#
+            + #"ProgressView\(\)\.accessibilityLabel\(Text\("Saving…"\)\)\s*\} else \{\s*"#
+            + #"Button\("Save", action: session\.startSave\)"#
+        #expect(try Self.count(save, in: text) == 1)
+        #expect(try Self.count(#"Button\("Save""#, in: text) == 1)
+        let places = [#"Button("New Entry","#, #"Button("Save","#, #"Button("Lock","#].compactMap { text.range(of: $0)?.lowerBound }
+        #expect(places.count == 3 && places == places.sorted())
+        // No placement that could push one into a "…" menu (#193).
+        #expect(try Self.count(#"\.secondaryAction"#, in: text) == 0)
+    }
+
+    @Test("While saving: Lock is off, Stop is off once the replace starts; Save answers to ⌘S")
+    func whileSaving() throws {
+        let root = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
+        let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name, action: session\.requestLock\)"#
+            + #"[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
+        #expect(try Self.count(lock, in: root) == 1)
+        // An alert, not a confirmation dialog: with this much text at the largest size, the dialog's popover made UIKit lay it
+        // out for ever, and the app crashed with the unsaved changes (iOS 27.3). And the dialog hides "Keep Editing".
+        #expect(try Self.count(#"\.alert\(Text\("Lock and discard your unsaved changes\?"\)"#, in: root) == 1)
+        #expect(try Self.count(#"confirmationDialog"#, in: root) == 0)
+        #expect(try Self.count(#"Button\("Save", action: session\.startSave\)\.keyboardShortcut\("s"\)"#, in: root) == 1)
+        let section = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnsavedChangesSection.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Button\("Stop Saving", action: changes\.stop\)\.disabled\(!changes\.canStop\)"#, in: section) == 1)
+        // The lock's save, from the unlock screen (#254).
+        let unlock = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
+        let stop = #"Button\("Stop Saving", action: model\.stopSaving\)[^}]*?\.disabled\(!model\.canStopSaving\)"#
+        #expect(try Self.count(stop, in: unlock) == 1)
+        // There a stop loses the changes: offered only after the time in which a storage service is said not to answer.
+        #expect(try Self.count(#"\.takesLong\(save == \.saving, after: VaultProbe\.timeout, \$takesLong\)"#, in: unlock) == 1)
+    }
+
+    @Test("My Vaults opens Settings from a gear among its toolbar buttons, read \"Settings\" by VoiceOver (#198, #222)")
+    func myVaultsSettingsButton() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/MyVaultsView.swift"), encoding: .utf8)
+        // A titled system button (ui.toolbar_symbol_size, #222): the title is what VoiceOver reads.
+        let gear = #"Button\("Settings", systemImage: KadbixSymbol\.settings\.name\) \{ showsSettings = true \}"#
+        #expect(try Self.count(gear, in: text) == 1)
+        #expect(try Self.count(#"SettingsView\(version: \.current\)"#, in: text) == 1)
+        #expect(KadbixSymbol.settings.name == "gearshape")
+    }
+
+    @Test("Settings › About: the version is selectable, Debug builds are marked with their commit, the word list is credited (#198, #200)")
+    func settingsAbout() throws {
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
+        #expect(try Self.count(#"Text\(version\.summary\)\s*\.textSelection\(\.enabled\)"#, in: text) == 1)
+        // The development mark, with the commit (#200), selectable too.
+        let development = #"if version\.isDevelopmentBuild \{\s*(?://[^\n]*\s*)*Text\(version\.developmentLabel\)"#
+            + #"\s*\.foregroundStyle\(\.secondary\)\s*\.textSelection\(\.enabled\)"#
+        #expect(try Self.count(development, in: text) == 1)
+        #expect(try Self.count(#"Text\("Words from the EFF large word list \(eff\.org, CC BY 4\.0\)\."\)"#, in: text) == 1)
+    }
+
+    @Test("Settings: inline reveal choices that wrap, under the section header, check in the controls' tint (#167)")
+    func settingsRevealInline() throws {
+        // Mac check of #199 at AX5 on an iPhone SE: the menu-style value truncated ("Sho…onds"). Inline rows wrap. The
+        // header shows the title; the picker's own label is hidden so it is not shown twice. The check mark, the only
+        // sign of the chosen mode, takes the controls' tint, not the brand yellow (unreadable on a white row).
+        let text = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/SettingsView.swift"), encoding: .utf8)
+        let inline = #"Picker\("Reveal Hidden Values", selection: \$revealMode\) \{[^}]*\}\s*"#
+            + #"\.pickerStyle\(\.inline\)\s*\.labelsHidden\(\)\s*\.kadbixControlTint\(\)"#
+        #expect(try Self.count(inline, in: text) == 1)
+        #expect(try Self.count(#"\} header: \{\s*Text\("Reveal Hidden Values"\)\s*\} footer: \{"#, in: text) == 1)
+        #expect(try Self.count(#"\.pickerStyle\("#, in: text) == 1, "no other style on the picker")
     }
 
     @Test("My Vaults: modified, opened and size are the smallest text of a row (#144), every line of them uses it")

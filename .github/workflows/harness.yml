@@ -6,6 +6,13 @@ name: Harness
 # Budget: Linux jobs of a few seconds (1 min billed each); nothing on macOS.
 # `issues` events only trigger the copy of this file present on the repository's default branch.
 # Integration branch that is not the default branch: harness-relay.yml on the default branch runs `issue` and `flow`.
+#
+# This file owns the jobs that produce the required checks `docs / …` and `security / …`, so its `pull_request` trigger
+# lists code actions ONLY: no `edited`, `labeled`, `unlabeled` or `closed` (belayline#313, #292). GitHub judges a
+# required context against the latest check suite of the workflow that produces it, and `skipped` counts as success: a
+# run started by a label or a body edit would take the context away (the PR stays `blocked` with every check green) or
+# hand it a green that hides a red scan. The jobs that need those actions (`pr`, `gate`) are in harness-pr.yml.
+# Do not add a job here that must see a label or a body edit, and do not add those actions below.
 on:
   push:
     branches: [develop]   # the project's default and integration branch (model A)
@@ -13,12 +20,12 @@ on:
   issues:
     types: [opened, edited, labeled, unlabeled, reopened, closed]
   schedule:
-    # These two strings are repeated verbatim in the conditions of the `flow`, `settings`/`security` and `steward` jobs
+    # These two strings are repeated verbatim in the conditions of the `flow` and `settings`/`security` jobs
     # (github.event.schedule): changing one here without changing it there silently disables the job.
     - cron: "17 5 * * *"   # daily dashboard
-    - cron: "47 5 * * 1"   # weekly: settings drift, security (CVE without a commit), doc audit, if those jobs are enabled
+    - cron: "47 5 * * 1"   # weekly: settings drift, security (gitleaks on the whole history)
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review, labeled, unlabeled, closed]   # labels: ledger check; closed: doc steward
+    types: [opened, reopened, synchronize, ready_for_review]   # code actions only: see the header
   workflow_dispatch:
 
 permissions: {}
@@ -29,7 +36,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/labels-sync.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/labels-sync.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
     with:
       apply-aliases: false   # true to rename old labels (e.g. `P1 🔴` → `priority: high`), once the project's workflows and docs use the new names
 
@@ -38,33 +45,19 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/issue-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/issue-hygiene.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
 
-  pr:
-    # Branch-flow guard (required check of the beta and master rulesets: `pr / Flow, issue, changelog`) + issue link.
-    # Nothing on a draft: it runs on the switch to "Ready for review" (a draft cannot be merged anyway).
-    if: github.event_name == 'pull_request' && github.event.action != 'closed' && !github.event.pull_request.draft
-    permissions:
-      contents: read
-      issues: write
-      pull-requests: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/pr-hygiene.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
-    with:
-      # Model A (develop → beta → master). Model B (one integration branch): leave empty.
-      flow: "beta:develop beta:hotfix/* master:beta master:hotfix/*"   # model A (docs/RELEASE.md)
-      # Ledger (CONVENTIONS.md §Ledger): "ledger" if the project keeps one, otherwise empty. The `### Ledger` section
-      # is the entry; this label is never asked of the author (the steward writes `ledger: done`).
-      ledger-label: ""
-      # Integration branch of .harness/config.json: warns if it is not the default branch.
-      integration-branch: "develop"
+  # PR hygiene (`pr`) and the merge gate (`gate`) are in harness-pr.yml: they must see `edited`, `labeled`,
+  # `unlabeled` and `closed`, and no workflow started by those actions may own a scan (belayline#313).
 
   # Repository settings "as code" (.github/repo-settings.json): applied on push, drift checked on Monday.
-  # Secret REPO_ADMIN_TOKEN (fine-grained, this repository only, "Administration: write"); missing → warning only.
+  # Secret REPO_ADMIN_TOKEN (fine-grained, this repository only, "Administration: write"); missing → the job fails
+  # (harness 0.6.0: the settings would silently never apply).
   settings:
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/repo-settings.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/repo-settings.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
     with:
       apply: ${{ github.event_name != 'schedule' }}
     secrets:
@@ -78,17 +71,17 @@ jobs:
       issues: write
       pull-requests: read
       actions: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/flow-report.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
 
   # Docs + security baseline, if the project does not have it already (otherwise delete these jobs: do not pay twice).
   # Ready PR to develop or hotfix PR only: a promotion (develop → beta, beta → master) reruns nothing (docs/CI.md).
   docs:
     if: >-
-      github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+      github.event_name == 'pull_request'
       && !github.event.pull_request.draft && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/'))
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/docs-security.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
     with:
       gitleaks: false   # already in the security job
   # Secrets (gitleaks): the one gitleaks run of the CI, on ready PRs (PR commits) and weekly (whole history).
@@ -96,12 +89,12 @@ jobs:
   # review (ci.yml) + Dependabot alerts, so Semgrep and Trivy are off here (no double analysis).
   security:
     if: >-
-      (github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+      (github.event_name == 'pull_request'
        && !github.event.pull_request.draft && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/')))
       || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
     permissions:
       contents: read
-    uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+    uses: francoisgn/belayline-agentic-harness/.github/workflows/security.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
     with:
       semgrep: false
       trivy: false
@@ -109,41 +102,23 @@ jobs:
   # Rules check (ADOPTION.md §Plugging a step; needs a harness version that has rules-check.yml): the project's
   # mechanical rules in stele.md, checked by stele on the PR's changed files; without stele.md, a notice and green.
   # rules:
-  #   if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+  #   if: github.event_name == 'pull_request'
   #   permissions:
   #     contents: read
-  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/rules-check.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/rules-check.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
 
   # AI review service (REVIEW-SERVICE.md): secret ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN; never required.
   # review:
-  #   if: github.event_name == 'pull_request' && !contains(fromJSON('["edited", "labeled", "unlabeled", "closed"]'), github.event.action)
+  #   if: github.event_name == 'pull_request'
   #   permissions:
   #     contents: read
   #     pull-requests: write
   #     issues: read
   #     id-token: write
-  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/ai-review.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
+  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/ai-review.yml@0f2a27143adce97bf659bf1a9492bc13e8c5d04b # v1.1.0
   #   secrets:
   #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
   #   with:
   #     model: claude-sonnet-5-5
 
-  # Doc steward (STEWARDS.md §2; needs a harness version that has doc-steward.yml): after each merge into the
-  # integration branch, ONE draft docs PR (branch docs/steward) that folds the ledger and updates the files the merged
-  # PRs' `Docs:` lines name; nothing to fold → one short job, no agent. Monday: audit only (README, links, diagrams,
-  # progress block), one issue per gap. Merge pass: secret ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN, skipped with
-  # a notice without it; the audit needs none. Never required. Settings → Actions → General: "Allow GitHub Actions to
-  # create and approve pull requests".
-  # steward:
-  #   if: (github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.merged) || github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '47 5 * * 1')
-  #   permissions:
-  #     contents: write
-  #     pull-requests: write
-  #     issues: write
-  #     id-token: write
-  #   uses: francoisgn/belayline-agentic-harness/.github/workflows/doc-steward.yml@33b3c106b8f034c4cb392003f6b60043e8aaf0f2 # v0.5.0
-  #   with:
-  #     mode: ${{ github.event_name == 'schedule' && 'audit' || 'merge' }}
-  #     model: claude-sonnet-5-5
-  #   secrets:
-  #     ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+  # Doc steward (STEWARDS.md §2), off: in harness-pr.yml — it runs after a merge (`closed`) and on the weekly audit.

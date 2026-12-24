@@ -10,7 +10,8 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
-| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR, a new push or `converted_to_draft` cancels the running jobs |
+| PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push or `converted_to_draft` cancels the running jobs; a push on a draft never cancels the ready run (harness #231) |
+| Title, body or label edited, PR closed | `harness-pr.yml` only (seconds, Linux): it re-checks the text and the merge gate. Exception: the label `compile-check` on a draft also starts `compile-check.yml`. No scan and no test starts, so their required checks keep the result of the last push (belayline#313, #292) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
 | Push to `beta` / `master` | nothing on GitHub: Xcode Cloud archives and ships ([RELEASE.md](RELEASE.md)) |
@@ -23,15 +24,16 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|---|
 | `ci.yml` › Ready PR gate + changes | Linux | gate of every `ci.yml` job (ready PR to `develop` or `hotfix/*`), and which code the PR touches |
 | `ci.yml` › SwiftLint | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/xcresult-failures.py`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
-| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time); only if the PR touches `App/` or `Packages/` |
+| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
 | `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
 | `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
 | `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
-| `harness.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
+| `harness-pr.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
+| `harness-pr.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, latest run of each check, PR body lines); also re-run on a PR comment (no `workflow_run` trigger: it would run on drafts, so the status may stay pending after CI until the next comment); not a required check (#150). A comment on a promotion PR starts it too (the comment event has no base branch): it posts no red status there |
 | `coderabbit-trigger.yml` | Linux | posts `@coderabbitai review` (see below); not a check |
 | `intake.yml` | Linux | issue/PR opened by a non-member: labels `third-party` + `needs: review` / `status: needs-triage` |
 
@@ -41,12 +43,20 @@ gitleaks only (Semgrep and Trivy off: no double analysis).
 
 ## CodeRabbit
 
-`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out. The free OSS tier
+`.coderabbit.yaml`: never a draft, no incremental review, vendored and binary files filtered out, no summary written
+into the PR description: that edit started a second Harness run that skips `security` and `docs`, and the PR stayed
+blocked (#288; since Belayline 1.1.0 a text edit no longer starts those two jobs, #292). Never put `@coderabbitai summary` in a PR description: it is the default placeholder, and the summary
+is then written even with the setting off
+([schema](https://storage.googleapis.com/coderabbit_public_assets/schema.v2.json), read 2026-12-22). The free OSS tier
 gives no automatic review to a repository under 10 stars, so `coderabbit-trigger.yml` posts `@coderabbitai review`
 **once, when a PR becomes ready** (opened ready, marked ready, reopened) to `develop` or as a hotfix; never on later
 commits, to stay within the free quota (owner, 2026-12-11). Ask again by hand with a `@coderabbitai review` comment.
-Dependabot and fork PRs are skipped. It needs the secret `CODERABBIT_TRIGGER_TOKEN` (fine-grained token of the owner,
-"Pull requests: write"): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
+Dependabot and fork PRs are skipped. The free tier allows about 1 review per hour (CodeRabbit's review footer): the
+allowance, like the chat-message limit, is shared by all the owner's repositories, and a request over it is dropped,
+not queued; ask again with `@coderabbitai review` after the time CodeRabbit gives.
+It needs the secret `CODERABBIT_TRIGGER_TOKEN` (one fine-grained token of the owner, shared by the owner's public
+repositories that use the trigger, "Pull requests: read and write" only; owner's keychain service
+`github-coderabbit-trigger`, and KeePass): CodeRabbit ignores a comment from `github-actions[bot]` (seen on #178), so without the
 secret the job only prints a notice.
 
 ## Runners and minutes
@@ -63,7 +73,7 @@ secret the job only prints a notice.
 
 ## Locally
 
-`scripts/local-check.sh` replays the Linux checks; `swift test --package-path Packages/KDBXKit` is the engine
+`scripts/local-check.sh` replays the Linux checks (the pre-commit step also runs the tests of `scripts/xcresult-failures.py`, `python3 -m unittest discover -s scripts/tests`); `swift test --package-path Packages/KDBXKit` is the engine
 suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read the engine's fixtures in place
 (`#filePath`), so they run on a simulator, not on a device.
 

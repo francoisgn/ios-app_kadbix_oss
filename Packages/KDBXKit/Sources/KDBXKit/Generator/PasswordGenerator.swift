@@ -39,7 +39,17 @@ public struct GeneratedPassword: Sendable, CustomStringConvertible, CustomDebugS
     public let value: String
     /// Entropy of the generator's output distribution, in bits (exact: every output is equally likely).
     public let entropyBits: Double
+    /// The value as the generator's value area draws it: the same characters, with word joiners where a line must
+    /// not break, so that it wraps like the area's template (#219, `GeneratorLayout`). Display only: copy, fill and
+    /// VoiceOver use `value`.
+    public let display: String
     public var strength: PasswordStrength { PasswordStrength(entropyBits: entropyBits) }
+
+    init(value: String, entropyBits: Double, display: String) {
+        self.value = value
+        self.entropyBits = entropyBits
+        self.display = display
+    }
 
     public var description: String { "GeneratedPassword(\(value.count) characters, \(Int(entropyBits)) bits)" }
     public var debugDescription: String { description }
@@ -64,12 +74,13 @@ public struct RandomPasswordOptions: Sendable, Equatable {
     public var symbols: Bool
     public var excludeLookAlikes: Bool
 
-    /// The app's starting point: 20 characters, every group.
-    public static let standard = RandomPasswordOptions(length: 20, uppercase: true, lowercase: true, digits: true, symbols: true)
+    /// The app's starting point: every group, and the ANSSI preset's 21 characters (docs/DECISIONS.md
+    /// `generator.default_length`).
+    public static let standard = RandomPasswordOptions(uppercase: true, lowercase: true, digits: true, symbols: true)
 
     /// Options; see each property. No group is on by default: the caller says which.
     public init(
-        length: Int = 20, uppercase: Bool = false, lowercase: Bool = false, digits: Bool = false, symbols: Bool = false,
+        length: Int = 21, uppercase: Bool = false, lowercase: Bool = false, digits: Bool = false, symbols: Bool = false,
         excludeLookAlikes: Bool = false
     ) {
         self.length = length
@@ -104,15 +115,20 @@ public struct RandomPasswordOptions: Sendable, Equatable {
         Self.validStringsLog2(groupSizes: groups.map(\.count), length: clampedLength)
     }
 
-    /// The shortest length in `lengthRange` whose entropy, with these groups, reaches `strength` (the slider's
-    /// landmarks, #135); nil when no group is chosen or no length reaches it. Entropy grows with the length.
+    /// The level of the output at `length` with these groups (the length used being clamped as `clampedLength` does):
+    /// the level the generator names next to its length (#220), the strength meter's for a value of that length.
+    public func strength(atLength length: Int) -> PasswordStrength {
+        var options = self
+        options.length = length
+        return PasswordStrength(entropyBits: options.entropyBits)
+    }
+
+    /// The shortest length in `lengthRange` whose level, with these groups, reaches `strength` (where each level
+    /// starts, #135; the footer's very strong length); nil when no group is chosen or no length reaches it. Entropy
+    /// grows with the length.
     public func shortestLength(for strength: PasswordStrength) -> Int? {
         guard !groups.isEmpty else { return nil }
-        var options = self
-        return Self.lengthRange.first { length in
-            options.length = length
-            return options.entropyBits >= strength.minimumBits
-        }
+        return Self.lengthRange.first { self.strength(atLength: $0) >= strength }
     }
 
     /// log2 of the count of strings of `length` over disjoint groups of these sizes holding each group at least once:
@@ -185,7 +201,9 @@ public enum PasswordGenerator {
         while true {
             let candidate = (0..<length).map { _ in alphabet[pick(alphabet.count, using: &generator)] }
             if groups.allSatisfy({ group in candidate.contains(where: group.contains) }) {
-                return GeneratedPassword(value: String(candidate), entropyBits: options.entropyBits)
+                let value = String(candidate)
+                return GeneratedPassword(
+                    value: value, entropyBits: options.entropyBits, display: GeneratorLayout.withoutLineBreaks(value))
             }
         }
     }
@@ -210,7 +228,8 @@ public enum PasswordGenerator {
             words[position] += String(pick(10, using: &generator))
         }
         return GeneratedPassword(
-            value: words.joined(separator: options.separator), entropyBits: options.entropyBits(listSize: list.words.count))
+            value: words.joined(separator: options.separator), entropyBits: options.entropyBits(listSize: list.words.count),
+            display: GeneratorLayout.passphraseDisplay(words, separator: options.separator))
     }
 
     /// A uniform index in 0..<count.

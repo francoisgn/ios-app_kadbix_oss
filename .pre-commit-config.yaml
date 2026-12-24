@@ -40,3 +40,14 @@ repos:
     hooks:
       - id: swiftlint
         args: [lint, --strict]
+
+  - repo: local
+    hooks:
+      - id: xcresult-failures-tests
+        # The CI parser of failing app tests (scripts/xcresult-failures.py, #235): it only runs on macOS after a
+        # failure, so its tests run here, on every commit that touches it and in the CI pre-commit job.
+        name: xcresult-failures tests
+        entry: python3 -m unittest discover -s scripts/tests
+        language: system
+        files: ^scripts/(xcresult-failures\.py|tests/)
+        pass_filenames: false
