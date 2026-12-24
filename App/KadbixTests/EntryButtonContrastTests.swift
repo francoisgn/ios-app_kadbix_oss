@@ -104,6 +104,11 @@ struct EntryButtonContrastTests {
             Rule(#"func extraActions\(_ field: EntryDetail\.Field\) -> some View \{[\s\S]*?Button\(String\(localized: "Open "#, 1,
                  "Open: in extraActions, a swipe action and context-menu item only")
         ]),
+        ("OneTimeCodeRow.swift", [
+            Rule(#"Button\(action: copy\) \{[\s\S]*?\.foregroundStyle\(\.primary\)\s*\.accessibilityHint"#, 1,
+                 "the code's tap: the label colour"),
+            Rule(#"\.contextMenu \{\s*if case \.code = [^\n]*\n\s*Button\("Copy""#, 1, "Copy: a context-menu item")
+        ]),
         ("GroupEditorView.swift", []),
         ("DatabaseOutlineView.swift", [
             Rule(#"Button\("Edit Top Group"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#, 1,

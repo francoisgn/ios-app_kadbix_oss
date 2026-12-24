@@ -109,4 +109,33 @@ extension OneTimePasswordTests {
             try OTPConfiguration(entry([("TOTP Seed", .plain(Seed.base32)), ("TOTP Settings", binary)]))
         }
     }
+
+    @Test("A blank otp beside another otp counts as a repeat, in either order; blank ones only count as none")
+    func blankRepeatedOTP() throws {
+        let uri = "otpauth://totp/a?secret=\(Seed.base32)&digits=8"
+        for fields in [[("otp", " "), ("otp", uri)], [("otp", uri), ("otp", " ")],
+                       [("otp", ""), ("otp", uri), ("TOTP Seed", Seed.short)]] {
+            #expect(throws: OTPError.ambiguousSecret, "\(fields.map(\.0))") { try OTPConfiguration(Self.entry(fields)) }
+        }
+        #expect(try OTPConfiguration(Self.entry([("otp", " "), ("otp", "\n")])) == nil)
+        let legacy = try OTPConfiguration(Self.entry([("otp", " "), ("otp", ""), ("TOTP Seed", Seed.base32)]))
+        #expect(legacy?.kind == .totp(period: 30), "blank ones give way to the other convention")
+    }
+
+    @Test("A TimeOtp-* or HmacOtp-* field Kadbix does not read changes nothing, repeated or not text")
+    func unreadNamesIgnored() throws {
+        let binary = EntryValue.protected(SecretBytes([0xFF, 0xFE]))
+        for (prefix, code) in [("TimeOtp-", "287082"), ("HmacOtp-", "755224")] {
+            let secret = EntryField(key: prefix + "Secret", value: .plain(Seed.ascii))
+            let repeated = ["a", "b"].map { EntryField(key: prefix + "Note", value: .plain($0)) }
+            for extra in [repeated, [EntryField(key: prefix + "Note", value: binary)]] {
+                let config = try #require(try OTPConfiguration(Entry(fields: [secret] + extra)))
+                #expect(try config.code(unixTime: 59) == code, "\(prefix)")
+            }
+        }
+        #expect(throws: OTPError.ambiguousSecret, "a name Kadbix reads is still checked") {
+            try OTPConfiguration(Self.entry([("TimeOtp-Secret", Seed.ascii), ("TimeOtp-Algorithm", "HMAC-SHA-1"),
+                                             ("TimeOtp-Algorithm", "HMAC-SHA-256")]))
+        }
+    }
 }
