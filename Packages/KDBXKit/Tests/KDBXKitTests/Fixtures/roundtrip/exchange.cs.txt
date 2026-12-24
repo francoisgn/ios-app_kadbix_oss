@@ -97,12 +97,13 @@ static class Exchange
 	{
 		PwGroup group = new PwGroup(true, true, "Group", PwIcon.Folder);
 		db.RootGroup.AddGroup(group, true);
-		if (uses41) group.Tags.Add("tag"); // a 4.1 feature
+		if (uses41) group.Tags.Add("tag"); // makes KeePass write 4.1; PreviousParentGroup alone does not
 		PwEntry entry = NewEntry(group, "Control");
 		entry.PreviousParentGroup = db.RootGroup.Uuid;
 		entry.Strings.Set("Spaces", new ProtectedString(false, "   "));
 		entry.Strings.Set("Tab", new ProtectedString(false, "\t"));
 		entry.Strings.Set("Newline", new ProtectedString(false, "\n"));
+		entry.Strings.Set("Return", new ProtectedString(false, " \r\n "));
 		entry.Strings.Set("Protected spaces", new ProtectedString(true, "   "));
 		entry.Strings.Set("Lines", new ProtectedString(false, "a\r\nb\rc"));
 		entry.Strings.Set("Protected lines", new ProtectedString(true, "a\r\nb\rc"));

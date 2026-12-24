@@ -122,7 +122,7 @@ enum RoundTripCase {
     /// Vaults outside the matrix: almost nothing in the file (every optional element absent, #24), content no KeePass
     /// schema knows (G4), values at the limits, an attachment of several HMAC blocks, a KDBX 3.1 file upgraded.
     static let specialNames = [
-        "minimal-pw", "unknown-pw", "probesecret-pw", "edge-pw", "large-pw", "upgrade31-pw", "settings-unipw"
+        "minimal-pw", "unknown-pw", "probesecret-pw", "edge-pw", "large-pw", "upgrade31-pw", "settings-unipw", "keepass-pw"
     ]
 
     /// The special vault with this name; nil for a name of the matrix.
@@ -135,6 +135,7 @@ enum RoundTripCase {
         case "large-pw": try large()
         case "upgrade31-pw": try upgrade()
         case "settings-unipw": try settings()
+        case "keepass-pw": try keepass()
         default: nil
         }
     }
@@ -203,6 +204,26 @@ enum RoundTripCase {
         ])
         entry.uuid = UUID(uuid: (0x4B, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 3))
         try database.add(entry, to: database.root.uuid, now: KDBXTimestamp(secondsSinceYearOne: 63_918_000_000))
+        return database
+    }
+
+    /// What KeePass 2.62 changes by itself (KDBX-NOTES G33, G34): unprotected values of white space only, and a 4.1 file
+    /// whose only 4.1 content is a `PreviousParentGroup`, which Kadbix keeps at 4.1 (G8).
+    static func keepass() throws -> Database {
+        var database = try open(seed: cheapKDF)
+        database.formatVersion = FormatVersion(major: 4, minor: 1)
+        let now = KDBXTimestamp(secondsSinceYearOne: 63_918_000_000)
+        var entry = Entry(fields: [EntryField(key: "Title", value: .plain("White space"))])
+        for (key, text) in [("CR", "\r"), ("CRLF", "\r\n"), ("Mixed", " \r\n "), ("Tab", "\t"), ("LF", "\n")] {
+            entry.fields.append(EntryField(key: key, value: .plain(text)))
+            entry.fields.append(EntryField(key: "Protected " + key, value: .secret(text)))
+        }
+        entry.uuid = UUID(uuid: (0x4B, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 6))
+        var group = Group(name: "Moved to")
+        group.uuid = UUID(uuid: (0x4B, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 7))
+        try database.add(entry, to: database.root.uuid, now: now)
+        try database.add(group, to: database.root.uuid, now: now)
+        try database.move(.entry(entry.uuid), to: group.uuid, now: now)
         return database
     }
 

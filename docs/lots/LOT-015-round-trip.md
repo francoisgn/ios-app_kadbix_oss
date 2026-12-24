@@ -20,7 +20,7 @@ KeePassXC's place:
 
 | Step | Who | Check |
 |---|---|---|
-| 1 | Kadbix writes 67 vaults | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 6 special ones; 1 probe. Each is read back by Kadbix with the records of the model it saved |
+| 1 | Kadbix writes 68 vaults | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 7 special ones; 1 probe. Each is read back by Kadbix with the records of the model it saved |
 | 2 | KeePassXC opens and exports them | every record equal to Kadbix's model; every current attachment byte for byte |
 | 3 | KeePassXC edits and saves a copy | its edits are there; what it did not edit is unchanged: place in the tree, history and its attachments, deleted objects, recycle bin settings, last access times. The first new history item is the entry as it was |
 | 4 | Kadbix opens the copy | same records as KeePassXC's own export |
@@ -40,7 +40,8 @@ KeePassXC's place:
 - Special vaults: `minimal` (every optional element absent), `unknown` (elements and header fields no schema knows),
   `edge` (control characters, composed and decomposed letters in keys and values, 11 000-character value), `large`
   (1.2 MB attachment, two HMAC blocks), `upgrade31` (a KeePassXC 2.7.6 KDBX 3.1 file saved as 4.x), `settings` (every
-  setting of the vault and of a group away from its default, another Argon2 cost, no compression, field references).
+  setting of the vault and of a group away from its default, another Argon2 cost, no compression, field references),
+  `keepass` (values of white space only, `PreviousParentGroup` as the only 4.1 content; not run with KeePassXC 2.7.10 yet).
 - KeePassXC's edits, on every vault: group and entry added, entry edited and moved, attachment added, an entry and a group
   deleted to the bin then for good; where the scenario ran, also an attachment removed and an entry deleted for good from
   Kadbix's bin.
@@ -77,13 +78,13 @@ reading may differ from .NET on Windows: not checked there.
 | Absent elements get a default (icon 0 or 48, `UsageCount` 0, times "now"…) | read, save | the element is optional (KDBX-NOTES G30) |
 | Fields and attachments sorted by key | read, save | the order carries no meaning in the schema |
 | `Meta/MemoryProtection` back to its defaults | read, save | the XSD says so; each value keeps its flag (G26) |
-| `Generator` empty | read, save | KeePassLib alone; the application writes its name there |
+| `Generator` empty | read, save | seen with KeePassLib used outside its application, as in `keepass-2.62/MANIFEST.md`; the application was not run |
 | Unknown elements, and attachment contents nothing refers to, dropped | read, save | G4, G6; Kadbix keeps them |
 | Unknown header fields dropped | save | G4; Kadbix keeps them |
-| An unprotected value of white space only becomes empty | read, save, control | KeePass's reading; Kadbix keeps it (G33) |
-| Of two keys it takes as equal (`é` composed and decomposed; `ß` and `ss`), one field is left | read, save, control | KeePass cannot hold both; Kadbix keeps them (G31, #340) |
+| An unprotected value of white space only becomes empty | read, save, control | KeePass's reading; Kadbix keeps it (G33, #345) |
+| Of two keys it takes as equal (`é` composed and decomposed; `ß` and `ss`; `œ` and `oe`), one field is left | read, save, control | KeePass cannot hold both; Kadbix keeps them (G31, #340) |
 | `\r\n` becomes `\n` in unprotected text | save, control | G32; Kadbix keeps it |
-| `PreviousParentGroup` dropped from a 4.0 file | read, save, control | KeePass writes it in 4.1 only (G34) |
+| `PreviousParentGroup` dropped when no other 4.1 feature is there; a 4.1 file then comes back as 4.0 | read, save, control | KeePass does not count it as a 4.1 feature (G34) |
 
 KeePass reads the protected values after an unknown protected element right (the "probe"), and an edit there also adds one
 to the `UsageCount` of the entry and of the groups above it, which the gate checks.
