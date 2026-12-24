@@ -56,6 +56,8 @@ struct VaultStack: View {
     @Bindable var session: VaultSession
     /// What's New and Languages, in the app; nil in a test of something else.
     var launchWindows: LaunchWindows?
+    /// This window of the app, for `LaunchWindows`. Outside the stack's identity: a stack built again is the same window.
+    @State private var windowID = UUID()
     @State private var refusalDropped = false
 
     var body: some View {
@@ -68,8 +70,9 @@ struct VaultStack: View {
                 locate: session.locate,
                 lock: session.requestLock,
                 remove: session.remove,
-                holdsLaunchWindows: session.holdsLaunchWindows,
-                launchWindows: launchWindows)
+                launch: launchWindows.map { windows in
+                    .init(windows: windows, window: windowID, isHeld: { session.holdsLaunchWindows })
+                })
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)

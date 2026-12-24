@@ -17,15 +17,11 @@ struct MyVaultsView: View {
     let lock: () -> Void
     /// Removes a vault from the list; the session does it, as the unlocked one locks with its row.
     let remove: (VaultRecord.ID) -> Void
-    /// The launch windows wait (`VaultSession.holdsLaunchWindows`).
-    var holdsLaunchWindows = false
-    /// Nil: this screen opens none (a test of something else).
-    var launchWindows: LaunchWindows?
+    /// What's New and Languages, opened over this screen; nil: none (a test of something else).
+    var launch: LaunchWindowsPresentation.Host?
 
     @State private var generator: GeneratorModel?
     @State private var showsSettings = false
-    /// Its own sheets too: a launch window asked for then takes their place under the user's eyes.
-    private var isBusy: Bool { holdsLaunchWindows || showsSettings || generator != nil }
     /// The logo of the empty state follows Dynamic Type, as the symbol it replaced did (AGENTS.md §3.7).
     @ScaledMetric(relativeTo: .largeTitle) private var emptyLogoSize: CGFloat = 72
 
@@ -65,7 +61,8 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
-        .modifier(LaunchWindowsPresentation(windows: launchWindows, isHeld: isBusy))
+        // Held by its own sheets too: a launch window asked for then takes their place under the user's eyes.
+        .modifier(LaunchWindowsPresentation(host: launch, isBusy: { showsSettings || generator != nil }))
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {

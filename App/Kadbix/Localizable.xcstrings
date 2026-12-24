@@ -101,12 +101,32 @@
         }
       }
     },
+    "A Clipboard That Forgets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un presse-papiers qui oublie"
+          }
+        }
+      }
+    },
     "A group cannot go into itself or into a group that it holds.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Un groupe ne peut pas aller dans lui-même ni dans un groupe qu’il contient."
+          }
+        }
+      }
+    },
+    "A password you copy stays on this device, and leaves the clipboard after a while.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mot de passe copié reste sur cet appareil et quitte le presse-papiers au bout d’un moment."
           }
         }
       }
@@ -911,6 +931,26 @@
         }
       }
     },
+    "Go Back Without Locking": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir sans verrouiller"
+          }
+        }
+      }
+    },
+    "Go back to My Vaults and your vault stays unlocked. It locks when you tap Lock, open another vault, or leave Kadbix for a while.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez à Mes coffres : votre coffre reste déverrouillé. Il se verrouille quand vous touchez Verrouiller, ouvrez un autre coffre ou quittez Kadbix un moment."
+          }
+        }
+      }
+    },
     "Help on GitHub": {
       "localizations": {
         "fr": {
@@ -1241,16 +1281,6 @@
         }
       }
     },
-    "Locked When You Leave": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verrouillé quand vous partez"
-          }
-        }
-      }
-    },
     "Lower Case (a–z)": {
       "localizations": {
         "fr": {
@@ -1261,12 +1291,12 @@
         }
       }
     },
-    "Make passwords and passphrases, and see how strong they are.": {
+    "Make passwords and passphrases, see how strong they are, or start from presets that follow published texts.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créez des mots de passe et des phrases de passe, et voyez leur force."
+            "value": "Créez des mots de passe et des phrases de passe, voyez leur force, ou partez de préréglages tirés de textes publiés."
           }
         }
       }
@@ -1281,12 +1311,32 @@
         }
       }
     },
+    "Move entries and groups, or delete them. What you delete goes to the recycle bin, where you can restore it, unless the bin of the vault is turned off.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacez des entrées et des groupes, ou supprimez-les. Ce que vous supprimez va dans la corbeille, d’où vous pouvez le restaurer, sauf si la corbeille du coffre est désactivée."
+          }
+        }
+      }
+    },
     "Move “%@” to:": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Déplacer « %@ » vers :"
+          }
+        }
+      }
+    },
+    "Move, Delete, Restore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer, supprimer, restaurer"
           }
         }
       }
@@ -2967,16 +3017,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Coffres"
-          }
-        }
-      }
-    },
-    "Vaults lock by themselves, and what you copy leaves the clipboard after a while.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les coffres se verrouillent d’eux-mêmes, et ce que vous copiez quitte le presse-papiers au bout d’un moment."
           }
         }
       }

@@ -27,11 +27,23 @@ struct ReleaseNotes: Sendable {
                 symbol: .edit, title: "Edit and Save",
                 text: "Change entries and groups, then save. Kadbix checks each save and keeps a backup of the previous version."),
             Item(
-                symbol: .generator, title: "Password Generator",
-                text: "Make passwords and passphrases, and see how strong they are."),
+                symbol: .recycleBin, title: "Move, Delete, Restore",
+                text: """
+                    Move entries and groups, or delete them. What you delete goes to the recycle bin, where you can restore it, \
+                    unless the bin of the vault is turned off.
+                    """),
             Item(
-                symbol: .lock, title: "Locked When You Leave",
-                text: "Vaults lock by themselves, and what you copy leaves the clipboard after a while.")
+                symbol: .generator, title: "Password Generator",
+                text: "Make passwords and passphrases, see how strong they are, or start from presets that follow published texts."),
+            Item(
+                symbol: .lock, title: "Go Back Without Locking",
+                text: """
+                    Go back to My Vaults and your vault stays unlocked. It locks when you tap Lock, open another vault, or leave \
+                    Kadbix for a while.
+                    """),
+            Item(
+                symbol: .copy, title: "A Clipboard That Forgets",
+                text: "A password you copy stays on this device, and leaves the clipboard after a while.")
         ])
     ]
 

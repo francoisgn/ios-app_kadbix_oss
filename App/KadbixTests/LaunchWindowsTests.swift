@@ -99,18 +99,14 @@ struct LaunchWindowsTests {
         try FileManager.default.removeItem(at: folder)
     }
 
-    @Test("The windows open from My Vaults, never from the vault's screens, and wait for what must be said of a save")
+    @Test("The windows open from My Vaults, never from the vault's screens, held by the session and by My Vaults' own sheets")
     func homeOnly() throws {
+        // Settings and the generator, sheets of My Vaults: the launch window would take their place (review of #312, F2).
+        let modifier = #"LaunchWindowsPresentation\(host: launch, isBusy: \{ showsSettings \|\| generator != nil \}\)"#
         for (name, text) in try DesignSystemTests.sources() where name.contains("/Views/") {
-            let modifier = #"\.modifier\(LaunchWindowsPresentation\(windows: launchWindows, isHeld: isBusy\)\)"#
-            let uses = try DesignSystemTests.count(modifier, in: text)
-            #expect(uses == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
-            let holds = try DesignSystemTests.count(#"holdsLaunchWindows: session\.holdsLaunchWindows,"#, in: text)
+            #expect(try DesignSystemTests.count(modifier, in: text) == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
+            let holds = try DesignSystemTests.count(#"isHeld: \{ session\.holdsLaunchWindows \}"#, in: text)
             #expect(holds == (name.hasSuffix("/RootView.swift") ? 1 : 0), "\(name)")
-            // Settings and the generator, sheets of My Vaults: the launch window would take their place (review of #312, F2).
-            let condition = #"isBusy: Bool \{ holdsLaunchWindows \|\| showsSettings \|\| generator != nil \}"#
-            let busy = try DesignSystemTests.count(condition, in: text)
-            #expect(busy == (name.hasSuffix("/MyVaultsView.swift") ? 1 : 0), "\(name)")
         }
     }
 }
