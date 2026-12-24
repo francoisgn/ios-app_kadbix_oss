@@ -2,31 +2,44 @@
 import KDBXKit
 import SwiftUI
 
-/// An entry of the open vault (LOT-025 part 1, #34): tap a field to copy it (local-only, expiring pasteboard,
+/// An entry of the open vault (LOT-025, #34): tap a field to copy it (local-only, expiring pasteboard,
 /// docs/DECISIONS.md `entry.tap_action`), or its copy button on the right (#167); secrets stay masked until the eye
 /// button shows them, for 30 s or until tapped again (`entry.reveal_default`); a URL opens only when it is http or https.
 /// Shared view (ADR 0008): the pasteboard is behind `SecurePasteboard`.
 struct EntryDetailView: View {
-    /// Nil once the vault is locked: the screen then shows nothing of the entry.
+    /// Nil once the vault is locked, or the entry is deleted for good: the screen then shows nothing of the entry.
     let detail: EntryDetail?
+    /// Why there is no detail.
+    var isLocked = true
     /// Makes the entry's editor for the Edit button (LOT-040); nil: no Edit button.
     var edit: (() -> EntryEditorModel?)?
+    /// Restore, Move (#213) and Delete (#299); nil: none of them.
+    var place: PlaceActions?
 
     @Environment(\.openURL) private var openURL
     @Environment(\.colorScheme) private var colorScheme
     /// The values shown in clear (by field id), hidden again on time, on lock, when the screen goes and when the app
     /// leaves the foreground (`revealLifetime`).
     @State private var reveal = RevealState<Int>()
-    @State private var copied: Int?
+    @State private var copied: CopiedRow?
     /// The editor while editing: it takes the screen's place, with Cancel and Done instead of Back and Edit, as in
     /// Apple Contacts and Passwords (docs/DECISIONS.md `entry.edit_entry_point`). A tap on a value still copies it.
     @State private var editor: EntryEditorModel?
+
+    /// The row that says "Copied".
+    enum CopiedRow: Equatable {
+        case field(Int)
+        /// The one-time code of a time step: the mark goes with that code, never next to the one that follows.
+        case code(step: UInt64)
+    }
 
     var body: some View {
         content
             .revealLifetime($reveal)
             // The vault locked or closed: nothing stays shown for when it opens again.
             .onChange(of: detail == nil) { if detail == nil { reveal.hideAll() } }
+            // "Copied" is about the value that was on screen: another one never takes it over.
+            .onChange(of: detail?.copyable) { copied = nil }
     }
 
     @ViewBuilder private var content: some View {
@@ -38,10 +51,12 @@ struct EntryDetailView: View {
                 // The dates are information about the entry, not fields: they close the footer of the last section,
                 // under its card like the copy note, so they never read as rows (owner feedback F23, #165).
                 let last = Self.lastSection(detail)
-                if !detail.fields.isEmpty {
+                if !detail.fields.isEmpty || detail.oneTimeCode != nil {
                     Section {
                         // Filled fields on top, slightly accented (owner feedback F5, #127).
-                        ForEach(detail.fields) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
+                        ForEach(detail.fieldsBeforeCode) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
+                        if let code = detail.oneTimeCode { codeRow(code) }
+                        ForEach(detail.fieldsAfterCode) { row($0).listRowBackground(Self.filledBackground(colorScheme)) }
                     } footer: {
                         VStack(alignment: .leading, spacing: 8) {
                             let lifetime = SecurePasteboard.lifetimeText()
@@ -74,13 +89,34 @@ struct EntryDetailView: View {
                         if last == .tags { datesFooter(detail) }
                     }
                 }
+                // At the end of the list, as in Apple Contacts: a fourth button would not fit a narrow window's bar without a
+                // "…" menu (#193), and next to Move it would be easy to tap by mistake.
+                if let place, place.isOffered {
+                    Section {
+                        Button("Delete Entry", systemImage: KadbixSymbol.delete.name, role: .destructive, action: place.delete)
+                            .foregroundStyle(place.isSaving ? Color.secondary : DestructiveColor.label(colorScheme))
+                            .disabled(place.isSaving)
+                    }
+                }
             }
             .navigationTitle(detail.title.isEmpty ? String(localized: "Untitled") : detail.title)
             .toolbar {
+                // Visible, not in a "…" menu (#193).
+                if let place, place.isOffered {
+                    if place.isRestorable {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Restore", systemImage: KadbixSymbol.restore.name, action: place.restore).disabled(place.isSaving)
+                        }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Move…", systemImage: KadbixSymbol.move.name, action: place.move).disabled(place.isSaving)
+                    }
+                }
                 if let edit {
                     ToolbarItem(placement: .primaryAction) {
                         Button("Edit") {
                             reveal.hideAll()
+                            copied = nil
                             editor = edit()
                         }
                     }
@@ -90,7 +126,7 @@ struct EntryDetailView: View {
             ContentUnavailableView {
                 Label("Entry Not Available", systemImage: KadbixSymbol.lock.name)
             } description: {
-                Text("The vault is locked.")
+                Text(isLocked ? "The vault is locked." : "This item is no longer in the vault.")
             }
         }
     }
@@ -101,7 +137,7 @@ struct EntryDetailView: View {
     static func lastSection(_ detail: EntryDetail) -> LastSection {
         if !detail.tags.isEmpty { return .tags }
         if !detail.emptyStandard.isEmpty { return .empty }
-        return detail.fields.isEmpty ? .none : .fields
+        return detail.fields.isEmpty && detail.oneTimeCode == nil ? .none : .fields
     }
 
     /// Modified and created, as footer text (#165).
@@ -139,7 +175,7 @@ struct EntryDetailView: View {
                 RevealButton(shown: reveal.isShown(field.id), name: label(field)) { reveal.toggle(field.id) }
             }
             if field.canCopy {
-                CopyButton(name: label(field)) { copy(field) }
+                CopyButton(name: label(field), isCopied: isCopied(field)) { copy(field) }
             }
         }
         .swipeActions(edge: .leading) { extraActions(field) }
@@ -153,17 +189,19 @@ struct EntryDetailView: View {
         }
     }
 
+    /// The one-time code (part 2): one more filled row, copied like the others.
+    private func codeRow(_ code: OneTimeCode) -> some View {
+        let copy = { copied = OneTimeCodeRow.copy(code).map { .code(step: $0) } }
+        var copiedStep: UInt64?
+        if case .code(let step) = copied { copiedStep = step }
+        return OneTimeCodeRow(code: code, copiedStep: copiedStep, copy: copy)
+            .listRowBackground(Self.filledBackground(colorScheme))
+    }
+
     /// The field's name above its value, and "Copied" after a copy.
     private func rowText(_ field: EntryDetail.Field) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                label(field).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                if copied == field.id {
-                    Label("Copied", systemImage: KadbixSymbol.copied.name)
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            FieldCaption(name: label(field), isCopied: isCopied(field))
             value(field)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,10 +219,12 @@ struct EntryDetailView: View {
         }
     }
 
+    private func isCopied(_ field: EntryDetail.Field) -> Bool { copied == .field(field.id) }
+
     /// The row's tap and its copy button: copies the value; a refused copy clears the "Copied" mark and changes nothing
     /// else (a hidden value stays hidden).
     private func copy(_ field: EntryDetail.Field) {
-        copied = Self.copy(field) ? field.id : nil
+        copied = Self.copy(field) ? .field(field.id) : nil
     }
 
     /// Copies a value through the secure pasteboard (local-only, expiring after the stored lifetime,

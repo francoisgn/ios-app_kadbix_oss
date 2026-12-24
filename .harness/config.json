@@ -1,7 +1,8 @@
 {
   "language": "en",
   "exclude": [
-    ".claude/agents/compliance-*"
+    ".claude/agents/compliance-*",
+    "docs/diagrams/architecture.json"
   ],
   "protected_branches": ["develop", "beta", "master"],
   "integration_branch": "develop",

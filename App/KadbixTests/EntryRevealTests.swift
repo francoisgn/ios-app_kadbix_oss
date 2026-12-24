@@ -223,7 +223,8 @@ struct EntryRevealTests {
         Wiring(file: "EntryDetailView.swift",
                pattern: #"if field\.canReveal \{\s*RevealButton\(shown: reveal\.isShown\(field\.id\), name: label\(field\)\) "#
                    + #"\{ reveal\.toggle\(field\.id\) \}"#, count: 1, why: "detail eye button"),
-        Wiring(file: "EntryDetailView.swift", pattern: #"if field\.canCopy \{\s*CopyButton\(name: label\(field\)\) \{ copy\(field\) \}"#,
+        Wiring(file: "EntryDetailView.swift",
+               pattern: #"if field\.canCopy \{\s*CopyButton\(name: label\(field\), isCopied: isCopied\(field\)\) \{ copy\(field\) \}"#,
                count: 1, why: "detail copy button"),
         Wiring(file: "EntryDetailView.swift",
                pattern: #"if field\.canCopy \{\s*// A tap on the value copies it[^\n]*\n\s*Button \{\s*copy\(field\)"#, count: 1,
@@ -246,6 +247,20 @@ struct EntryRevealTests {
         Wiring(file: "EntryEditorView.swift",
                pattern: #"\.onChange\(of: text\.wrappedValue\) \{ self\.reveal\.edited\(reveal, at: \.now\) \}"#, count: 1,
                why: "each edit is reported, so a focused value is spared only while edited"),
+        // One-time-password secrets (#26): an eye button even when stored in clear, locked while hidden, never in a
+        // secure field; a new one is shown from its first character.
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"if field\.hidesValue \{ revealButton\(\.custom\(field\.id\), name: name\) \}"#, count: 1,
+               why: "a hidden custom field has its eye button"),
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"else if field\.isLocked\(shown: reveal\.isShown\(\.custom\(field\.id\)\)\) \{\s*lockedSeed\("#,
+               count: 1, why: "a hidden seed that holds a value has no text field"),
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"text: customText\(\$field\),\s*secure: field\.hidesValue && !field\.isOneTimePasswordSecret, "#,
+               count: 1, why: "a seed is never in a secure field"),
+        Wiring(file: "EntryEditorView.swift",
+               pattern: #"isOneTimePasswordSecret, !text\.isEmpty \{ reveal\.showWhileTyped\(key, at: \.now\) \}"#,
+               count: 1, why: "a new seed is shown while typed, always for 30 s"),
         // The value as `display(revealed:)` says: "Empty" (the existing key), dots, or the text.
         Wiring(file: "EntryDetailView.swift", pattern: #"switch field\.display\(revealed: reveal\.isShown\(field\.id\)\) \{"#, count: 1,
                why: "the detail shows what the model decides"),

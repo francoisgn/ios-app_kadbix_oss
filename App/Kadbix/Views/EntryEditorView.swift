@@ -51,7 +51,18 @@ struct EntryEditorView: View {
         .navigationTitle(model.isNew ? "New Entry" : "Edit Entry")
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
-            save: { model.save() }, close: { model.closed(); close() })
+            save: { model.save() },
+            recovery: EditorRecovery(title: model.isNew ? "Choose Another Group…" : "Restore the Entry") { model.leaveRecycleBin() },
+            close: { model.closed(); close() })
+        .sheet(item: $model.groupPicker) { picker in
+            NavigationStack {
+                GroupPickerView(model: picker) { chosen in
+                    model.groupPicker = nil
+                    // Done was tapped before: it goes on.
+                    if chosen, model.save() { close() }
+                }
+            }
+        }
         .sheet(item: $generator) { generator in
             // The existing generator, its one action "Use Password" (#97; #39, comment of 2026-12-07).
             GeneratorView(model: generator, purpose: .use { password in model.usePassword(password) })
@@ -114,13 +125,16 @@ struct EntryEditorView: View {
                         .font(.caption)
                     if field.isNotText {
                         binaryValue(name: name) { model.clearCustomField(field.id) }
+                    } else if field.isLocked(shown: reveal.isShown(.custom(field.id))) {
+                        lockedSeed(.custom(field.id), name: name)
                     } else {
                         HStack {
-                            textInput("Value", text: $field.text, secure: field.isProtected, reveal: .custom(field.id),
+                            textInput("Value", text: customText($field),
+                                      secure: field.hidesValue && !field.isOneTimePasswordSecret, reveal: .custom(field.id),
                                       multiline: true)
                                 .noAutocapitalization()
                                 .accessibilityLabel(Text("Value of \(name)"))
-                            if field.isProtected { revealButton(.custom(field.id), name: name) }
+                            if field.hidesValue { revealButton(.custom(field.id), name: name) }
                         }
                     }
                     Toggle("Protected", isOn: $field.isProtected)
@@ -206,6 +220,32 @@ struct EntryEditorView: View {
                 .buttonStyle(.bordered)
                 .foregroundStyle(.primary)
                 .accessibilityLabel(Text("Clear \(name)"))
+        }
+    }
+
+    /// The text of a custom field. A one-time-password secret typed into an empty field is shown from its first
+    /// character, for 30 s whatever the mode of its eye button (`RevealState.showWhileTyped`), so it is never in a secure
+    /// field (`CustomField.isLocked`).
+    private func customText(_ field: Binding<EntryDraft.CustomField>) -> Binding<String> {
+        Binding(get: { field.wrappedValue.text }, set: { text in
+            let key = Reveal.custom(field.wrappedValue.id)
+            if field.wrappedValue.isOneTimePasswordSecret, !text.isEmpty { reveal.showWhileTyped(key, at: .now) }
+            field.wrappedValue.text = text
+        })
+    }
+
+    /// A hidden one-time-password secret: no text field, so no stray key replaces it (`CustomField.isLocked`); the eye
+    /// button shows it, and it is then edited.
+    private func lockedSeed(_ key: Reveal, name: Text) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: "••••••••").font(.body.monospaced())
+                    .accessibilityLabel(Text("Value of \(name)")).accessibilityValue(Text("Hidden"))
+                Text("Show the value to edit it.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            Spacer()
+            revealButton(key, name: name)
         }
     }
 

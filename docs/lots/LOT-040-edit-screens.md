@@ -127,9 +127,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   `hasUnsavedChanges`. Reopening an open vault is refused, so it never drops the edits. The session handles each open
   once (`opens`), so an edit does not re-record the vault as opened.
 - **Not saved, said**: the vault's list opens with a "Not Saved" section, and the toolbar has Save (LOT-041 part 3).
-  Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault still
-  drops them without asking (#253). Leaving the app, and a vault that locks by itself, save them (LOT-041); an editor
-  whose Done was not tapped is not saved, and the unlock screen says so.
+  Lock with unsaved edits asks first ("Discard Changes and Lock" / "Keep Editing"). Leaving the vault
+  for My Vaults is refused while there are any (#253, `ui.vault_back`). Leaving the app, and a vault that locks by itself,
+  save them (LOT-041); an editor whose Done was not tapped is not saved, and the unlock screen says so.
 - **Entry point** (decision `entry.edit_entry_point`, #167):
   - an **Edit** button (`.primaryAction`) in the navigation bar of the entry detail. The editor then takes the
     detail's place in the same screen, with Cancel and Done and no Back button, as in Apple Contacts and Passwords;
@@ -150,7 +150,9 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     under the user's fingers would swap the text field for a secure one, drop the focus, and a secure field can clear
     its content at the next keystroke (review round 1 of #216). Leaving the editor, the lock and the background still
     hide it at once.
-  - custom fields: add, rename, swipe to delete, protect; multi-line values;
+  - custom fields: add, rename, swipe to delete, protect; multi-line values. A one-time-password secret is a hidden
+    value with its eye button even when the file stores it unprotected (`CustomField.hidesValue`, LOT-017), and is
+    edited only once shown (`CustomField.isLocked`): iOS empties a secure field at the first key (#217 for the other fields);
   - tags typed as text, split by the engine's `TagList`; expiry as a toggle and a date picker. Expiry turned on with
     no date starts at now; turned off again, that seeded date goes, so on then off is no change;
   - no automatic capitalisation on the user name, the password, the URL, custom keys and values, and tags;
@@ -164,8 +166,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 - **When Done is refused** (`EditorNotice`, an alert):
   - `.entryChanged`, or a group changed elsewhere: the editor reloads and says so. It never overwrites;
   - entry or group gone: nothing changed, the editor closes;
-  - `.inRecycleBin`: nothing changed, the editor closes. Nothing is retried. Restoring from the bin, or moving the
-    entry to another group, waits for #213;
+  - `.inRecycleBin`: nothing changed, and the editor stays with what was typed. The alert offers "Restore the Entry"
+    (then Done goes on), or "Choose Another Group…" for a new entry (#213);
   - anything else: nothing changed, the editor stays.
 - **Generator**: a button next to the password opens `GeneratorView(model:purpose: .use { … })` in a sheet. "Use
   Password" sets `draft.password.text` (#97, comment of 2026-12-07 on #39).
@@ -178,8 +180,52 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
   - Text the file cannot store (`Group.unwritableFields`, the writer's `canWrite`, #212) is shown under its field
     and keeps Done disabled.
   - No group draft: these three fields need none.
-  - The top group has no row, so it cannot be edited yet (#213).
-- **Recycle bin**: no menu inside it, so no new entry and no group edit there.
+  - The top group has no row: the header over the list shows its name with an Edit button (#213). The editor says that
+    this name is not the vault's title (#114).
+- **Recycle bin**: inside it no new entry and no group edit; its items have Restore and Move (#213).
+- **Restore** (#213): on an entry or a group inside the bin, at any depth, through LOT-014 `restoreEntry` and
+  `restoreGroup`. The item goes to its `PreviousParentGroup` when that group exists outside the bin, otherwise to the
+  top group. An alert says where it went and, for the top group, what was wrong with the other: not known or gone, in the
+  bin, or a repeated UUID.
+  - A group whose UUID repeats (or one below it) takes nothing, restored or moved: the item would be read-only there and
+    could not leave. One rule for both, `Database.destinationProblem` (review of #298), which `Database.move` checks itself
+    (#300).
+  - The alert does not say "original group": an entry restored out of a deleted group goes to the group it was in before
+    that one, the only one the file records for it.
+  - "Restore the Entry" in the editor says the place too, once the editor's own notice is read.
+  - A bin that is turned off (G23) is listed as any group; what it holds can still be restored.
+    That group itself has "Empty Recycle Bin", and no Move or Delete (#300).
+- **Move** (#213): "Move…" on any entry or group, in the bin or not, opens a group picker; a tap on a group moves
+  (`moveEntry`, `moveGroup`).
+  - The picker lists every group in document order (`Database.moveDestinations`). A group that cannot be chosen is
+    shown with its reason: the current one, the moved group, what it holds, a repeated UUID.
+  - The recycle bin and what it holds are not listed: moving there is deleting (below).
+  - The top group and the recycle bin do not move; a destination that is gone, and a move during a save, are refused.
+    Each refusal has its text (`PlaceMessage`); nothing is written.
+- **Delete** (#299): "Delete" on any entry or group, and "Empty Recycle Bin" on the bin. The engine says what it would do
+  before it does it (`Database.deletion(of:)`: to the bin or for good, how many entries and groups), and does just that
+  (`Database.delete`), through LOT-014's edits.
+  - **To the bin** (the bin is on and does not hold the item yet): done at once, since Restore undoes it, and said, with how
+    much a group took along. A vault without a bin gets one, named in the user's language.
+  - **For good** (the item is in the bin, or the bin is off): asked first, in an alert with how much goes, and with why when
+    the bin is off. An answer is to what was asked: if that changed meanwhile, it is asked again.
+  - **Refused**, with its text, and nothing written: the top group; the bin (it is emptied); a group that holds the bin; an
+    item that is gone; a bin that is empty; anything during a save; an item whose UUID repeats; for good, what holds such an
+    item (a screen shows one object for both, so the user cannot have seen what goes); a delete to a bin whose UUID repeats
+    (the item could not come back).
+  - From the entry's own screen, the list comes back. An editor or a picker on something deleted meanwhile says so and
+    writes nothing.
+- **Where they are** (#213, #299): a row's menu and its swipe; on an entry's screen, visible toolbar buttons for Restore and
+  Move, and Delete Entry at the end of the list (no "…" menu, #193).
+  The picker's sheet and the alerts are on the navigation stack, so they show over the list and over an entry.
+- **Nothing of a vault is asked, done or said once it is locked, or left unlocked for My Vaults** (#300, `ui.vault_back`):
+  Restore, Move and Delete do nothing while it is not on screen. The messages that
+  name an entry or a group go through `PlacesModel.say`, which drops them unless the vault they are about is still open and was
+  not left. What waits (after an editor's notice, after a question), and the answer to a question, keep the visit they are
+  about, so they do not reach another vault, nor the same one shown again.
+- **Leaving after a delete** (#275): a delete is an unsaved change, so My Vaults is refused until it is saved or discarded.
+- **Edits like the others**: a restore, a move or a delete is in memory and marked as not saved, until Save (LOT-041). A lock closes
+  the picker; no draft is lost with it.
 - **Repeated UUIDs** (a file where two groups, or two entries, share a UUID; `Database.uneditableUUIDs`): such a
   group or entry, and every group and entry below such a group, is shown but read-only (no New Entry, no Edit Group,
   no Edit; a line says why), since an edit by UUID could change the other one or miss. Entries are read over the
@@ -300,6 +346,19 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     accepted on a binary value, `Value ==` canonical, stored tags not normalised, a key issue reported as a value
     one): all killed but the equivalent one.
 
+### Restore, move, top group (#213)
+- Engine: `DatabasePlacesTests` (what can be restored, bin on and off; what cannot move; destinations with their
+  refusals, repeated UUIDs, a tree 4 096 levels deep; where a restored item went; a new-entry draft sent elsewhere).
+- App: `PlacesModelTests` (from the session to the open vault, refusals, save, lock, a round trip through the file, the
+  editor's way out of the bin), `PlaceMessageTests` (words in both languages, names as written).
+
+### Delete, empty the bin (#299), messages after a lock (#300)
+- Engine: `DatabaseDeletionTests` (to the bin, for good, the bin's contents, each with its count; refusals with the model
+  unchanged; repeated UUIDs; what is logged; a tree 4 096 levels deep).
+- App: `DeleteModelTests` (from the session to the open vault: done, asked, asked again, refused, during a save, across a
+  lock; the file read back after Save, a device lock and leaving), `PlacesLockTests`, `PlaceMessageTests`, and
+  `AlertOrderTests` (a second alert shows after the first, on a real window).
+
 ### Part 2 (app, Swift Testing; run on the Mac)
 - `EntryEditorTests`:
   - Done and Cancel enablement; a change set back;
@@ -335,7 +394,6 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
 
 ## Pending
 - **Part 2**: the Mac build, the app tests and screenshots (PR #211, `compile-check`).
-- **Top group editing, restore from the bin, moving an entry**: #213.
 - **Case and normal form of custom keys**: whether KeePass refuses a key that differs from another only in case or in
   Unicode normal form (black-box, LOT-015 #24).
 - **New entry defaults KeePass sets**: the icon and auto-type are not set by the draft (the password is decided:
