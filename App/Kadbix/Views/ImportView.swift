@@ -46,7 +46,11 @@ struct ImportView: View {
                 // One item from start to end. Changed for a "Done" on the other side, it left the iPhone Duo (iOS 27.3) with no bar
                 // at all, so no way out but a swipe. The end has its own Done, in the form.
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(isEnded ? "Close" : "Cancel", action: flow.dismiss).disabled(!flow.canClose)
+                    if isEnded {
+                        Button("Close", action: flow.dismiss)
+                    } else {
+                        Button("Cancel", action: flow.dismiss).disabled(!flow.canClose)
+                    }
                 }
             }
             .interactiveDismissDisabled(!flow.canClose)
