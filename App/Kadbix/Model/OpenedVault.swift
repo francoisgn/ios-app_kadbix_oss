@@ -48,7 +48,7 @@ extension VaultFileSnapshot {
         do throws(VaultStorageError) {
             try self.init(coordinated: url)
         } catch {
-            throw .unreadable
+            throw error == .tooLarge ? .tooLarge : .unreadable
         }
     }
 }

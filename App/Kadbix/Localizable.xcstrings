@@ -2171,6 +2171,16 @@
         }
       }
     },
+    "The file is now larger than the 512 MiB that Kadbix can open. Another app or device may have changed it. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier dépasse maintenant les 512 Mio que Kadbix peut ouvrir. Une autre app ou un autre appareil l’a peut-être modifié. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written.": {
       "localizations": {
         "fr": {
@@ -3007,6 +3017,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Kadbix essaie aussi quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
+          }
+        }
+      }
+    },
+    "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos modifications, le coffre dépasse les 512 Mio que Kadbix peut ouvrir. Rien n’a été écrit."
           }
         }
       }

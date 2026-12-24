@@ -7,7 +7,7 @@ import Testing
 /// LOT-041 part 3: what the user is told when a save does not land, in English and French.
 @Suite("Save messages")
 struct SaveMessageTests {
-    static let storage: [VaultStorageError] = [.notFound, .noSpace, .notPermitted, .unavailable, .failed("NSPOSIXErrorDomain 5")]
+    static let storage: [VaultStorageError] = [.notFound, .noSpace, .notPermitted, .unavailable, .tooLarge, .failed("NSPOSIXErrorDomain 5")]
     static let fingerprint = VaultFingerprint(contents: Data(), modificationDate: nil)
     /// One of each case a user can meet.
     static let errors: [VaultWriteError] = storage.map { .access($0) } + storage.map { .currentFileUnreadable($0) }
@@ -36,6 +36,7 @@ struct SaveMessageTests {
         func key(_ error: VaultWriteError) -> String { SaveMessage.reason(error).key }
         let apart: [VaultWriteError] = [
             .access(.notFound), .access(.noSpace), .access(.notPermitted), .access(.unavailable), .access(.failed("x")),
+            .replace(.tooLarge), .currentFileUnreadable(.tooLarge),
             .backup(.noSpace), .backupNotVerified, .conflict(found: Self.fingerprint), .serialization(.kdbx3RequiresUpgrade),
             .serialization(.noSettings), .serialization(.structureMismatch), .readBack(.unreadable(.unavailable)),
             .readBack(.mismatch(previousIntact: true)), .readBack(.mismatch(previousIntact: false))]
@@ -74,12 +75,24 @@ struct SaveMessageTests {
         switch error {
         // After these two read-backs the file may hold bytes that are not the version opened: a conflict (#284).
         case .conflict, .serialization, .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)),
-             .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound):
+             .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .access(.tooLarge), .currentFileUnreadable(.tooLarge), .replace(.tooLarge):
             #expect(!suggests, "\(error)")
         default:
             #expect(suggests, "\(error)")
         }
         #expect(!SaveMessage.consequence(.write(error), lockedMeanwhile: true).key.contains("save again"))
+    }
+
+    @Test("Too large: the limit is named, in both languages; a file that grew elsewhere is told apart from our own changes (#301)")
+    func tooLarge() throws {
+        let limit = "\(DatabaseOpener.maximumFileBytes >> 20)"
+        for error in [VaultWriteError.replace(.tooLarge), .currentFileUnreadable(.tooLarge)] {
+            #expect(SaveMessage.reason(error).key.contains(limit + " MiB"), "\(error)")
+            #expect(try Self.french(SaveMessage.reason(error)).contains(limit + " Mio"), "\(error)")
+        }
+        #expect(SaveMessage.reason(.replace(.tooLarge)).key.contains("Your changes"))
+        #expect(SaveMessage.reason(.currentFileUnreadable(.tooLarge)).key.contains("Another app or device"))
     }
 
     @Test("The time that iOS gave ran out: said with the state of the file and what became of the edits, in both languages")
