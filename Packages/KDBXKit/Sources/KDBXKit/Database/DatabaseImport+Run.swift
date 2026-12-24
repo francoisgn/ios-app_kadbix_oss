@@ -45,15 +45,14 @@ extension Database {
         // Checks done: nothing below throws.
         let skipped = tree.entries.map(\.entry.uuid).filter(skip.contains)
         tree.entries.removeAll { skip.contains($0.entry.uuid) }
-        let iconsBefore = meta.customIcons.count
+        let added = addedNodes(of: tree, destination: options.destination)
         var context = ImportContext(target: self)
         // A retry (import.retry_uuid, 2026-12-19): every retried entry gets a new UUID, whatever became of its failed
         // copy (removed and logged as deleted, or missing from the re-read vault).
         context.reserve(options.onlySourceEntries ?? [])
-        context.mapReferences(of: tree, from: source, into: &self)
-        let imported = context.transform(&tree, from: source)
+        context.mapReferences(of: tree, addedGroups: added, from: source, into: &self)
+        let imported = context.transform(&tree, addedGroups: added, from: source)
         let group = place(tree, destination: options.destination, dedicatedName: dedicatedName, context: &context, now: now)
-        dropUnusedIcons(after: iconsBefore)
         return ImportResult(group: group, entries: imported, skipped: skipped, recycleBinEntries: tree.binEntries,
                             sourceItems: tree.sourceEntries.map { entry in
                                 ImportSourceItem(key: .entry(entry.uuid), content: source.digest(of: entry, includingUUID: false).bytes)
@@ -124,17 +123,6 @@ extension Database {
         }
     }
 
-    /// Removes the custom icons this import appended (from `Meta/CustomIcons` index `start`) that nothing uses: an icon
-    /// of a source group the destination did not add (the source root, a folder merged by name or flattened). Never
-    /// saved, so not logged as deleted; an unused icon would only make the next save write 4.1 (G8).
-    private mutating func dropUnusedIcons(after start: Int) {
-        guard meta.customIcons.count > start else { return }
-        let used = usedIcons
-        let added = meta.customIcons[start...].filter { used.contains($0.uuid) }
-        meta.customIcons.removeSubrange(start...)
-        meta.customIcons += added
-    }
-
     /// The custom icon UUIDs the groups, entries and history items refer to, dangling ones included.
     var usedIcons: Set<UUID> {
         var used = Set<UUID>()
@@ -155,6 +143,25 @@ extension Database {
             uuids.formUnion(group.entries.map(\.uuid))
         }
         return uuids
+    }
+
+    /// The nodes of `tree` that `destination` adds to the vault as groups, in document order: not the source root, not a
+    /// folder merged by name, none when flat. Only they take a UUID and an icon (#269).
+    private func addedNodes(of tree: ImportSourceTree, destination: ImportDestination) -> [Int] {
+        let path: [Int]
+        switch destination {
+        case .rootFlat: return []
+        case .dedicatedGroup: return tree.keptNodes.filter { $0 != 0 }
+        case .rootKeepingFolders: path = []
+        case .group(let uuid): path = TreeIndex(root).groupPath(uuid) ?? []
+        }
+        // A dry run of the placement, on a copy, says which folders merge. The groups it adds there get UUIDs of no
+        // vault object, as the real ones will: none can then pass for the recycle bin.
+        var shadow = tree
+        for node in shadow.nodes.indices { shadow.nodes[node].group.uuid = UUID() }
+        var vault = self
+        let merged = vault.keepingFolders(shadow, at: path)
+        return tree.keptNodes.filter { $0 != 0 && !merged.contains($0) }
     }
 
     /// Puts the transformed tree in place; returns the group that received it.
@@ -191,7 +198,10 @@ extension Database {
     }
 
     /// Source groups into the first same-name group at the same place (never the recycle bin), or added there.
-    private mutating func keepingFolders(_ tree: ImportSourceTree, at path: [Int]) {
+    /// Returns the nodes merged into a group that was already there.
+    @discardableResult
+    private mutating func keepingFolders(_ tree: ImportSourceTree, at path: [Int]) -> Set<Int> {
+        var merged = Set<Int>()
         let bin = binUUID(TreeIndex(root))
         var pending: [(node: Int, path: [Int])] = [(0, path)]
         while let (node, path) = pending.popLast() {
@@ -203,6 +213,7 @@ extension Database {
                 let name = tree.nodes[child].group.name
                 if let index = existing.groups.firstIndex(where: { $0.name == name && $0.uuid != bin }) {
                     matched.append((child, path + [index]))
+                    merged.insert(child)
                 } else {
                     added.append(tree.assembled(child))
                 }
@@ -213,6 +224,7 @@ extension Database {
             }
             pending += matched.reversed()
         }
+        return merged
     }
 }
 
@@ -243,9 +255,11 @@ struct ImportContext {
         return given
     }
 
-    /// Adds to the vault the pool binaries and custom icons the imported entries and the kept groups use.
-    mutating func mapReferences(of tree: ImportSourceTree, from source: Database, into target: inout Database) {
-        var icons = Set(tree.keptNodes.compactMap { tree.nodes[$0].group.customIconUUID })
+    /// Adds to the vault the pool binaries and custom icons the imported entries and the added groups use.
+    mutating func mapReferences(
+        of tree: ImportSourceTree, addedGroups: [Int], from source: Database, into target: inout Database
+    ) {
+        var icons = Set(addedGroups.compactMap { tree.nodes[$0].group.customIconUUID })
         Database.forEachItem(tree.nodes.flatMap(\.entries)) { item in
             if let icon = item.customIconUUID { icons.insert(icon) }
             for binary in item.binaries where binaryMap[binary.ref] == nil && source.binaries.indices.contains(binary.ref) {
@@ -274,14 +288,19 @@ struct ImportContext {
         return icon.uuid
     }
 
-    /// Gives the tree's groups and entries their UUIDs in the vault and their mapped references; returns the
+    /// Gives the tree's added groups and its entries their UUIDs in the vault and their mapped references; returns the
     /// imported entries in document order.
-    mutating func transform(_ tree: inout ImportSourceTree, from source: Database) -> [ImportedEntry] {
+    mutating func transform(
+        _ tree: inout ImportSourceTree, addedGroups: [Int], from source: Database
+    ) -> [ImportedEntry] {
         var imported: [ImportedEntry] = []
-        // Kept nodes only: a group left out takes no UUID from a copied object.
+        let added = Set(addedGroups)
+        // Kept nodes only: a group left out, or not added, takes no UUID from a copied object.
         for node in tree.keptNodes {
-            tree.nodes[node].group.uuid = fresh(tree.nodes[node].group.uuid)
-            tree.nodes[node].group.customIconUUID = mapped(icon: tree.nodes[node].group.customIconUUID)
+            if added.contains(node) {
+                tree.nodes[node].group.uuid = fresh(tree.nodes[node].group.uuid)
+                tree.nodes[node].group.customIconUUID = mapped(icon: tree.nodes[node].group.customIconUUID)
+            }
             tree.nodes[node].entries = tree.nodes[node].entries.map { entry in
                 let uuid = fresh(entry.uuid)
                 imported.append(ImportedEntry(sourceUUID: entry.uuid, uuid: uuid, recordIndex: nil,

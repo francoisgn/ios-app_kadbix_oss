@@ -74,12 +74,13 @@ public struct RandomPasswordOptions: Sendable, Equatable {
     public var symbols: Bool
     public var excludeLookAlikes: Bool
 
-    /// The app's starting point: 20 characters, every group.
-    public static let standard = RandomPasswordOptions(length: 20, uppercase: true, lowercase: true, digits: true, symbols: true)
+    /// The app's starting point: every group, and the ANSSI preset's 21 characters (docs/DECISIONS.md
+    /// `generator.default_length`).
+    public static let standard = RandomPasswordOptions(uppercase: true, lowercase: true, digits: true, symbols: true)
 
     /// Options; see each property. No group is on by default: the caller says which.
     public init(
-        length: Int = 20, uppercase: Bool = false, lowercase: Bool = false, digits: Bool = false, symbols: Bool = false,
+        length: Int = 21, uppercase: Bool = false, lowercase: Bool = false, digits: Bool = false, symbols: Bool = false,
         excludeLookAlikes: Bool = false
     ) {
         self.length = length
