@@ -10,14 +10,16 @@ Update a diagram in the same PR as the change it describes. Never edit a `.excal
 overwrites it.
 
 `render.py` needs a folder that is not committed, with `excalidraw.bundle.js` (Excalidraw 0.18's `exportToSvg`, built
-with esbuild) and `fonts/Excalifont/`. Build it from the root of the repository:
+with esbuild) and `fonts/Excalifont/`. Build it from the root of the repository, with the versions and `overrides` of
+[the exporter](../../tooling/diagrams/package.json):
 
 ```sh
 tools="$HOME/.cache/kadbix-diagram-tools"
-mkdir -p "$tools" && rm -rf "$tools/node_modules" "$tools/package-lock.json"
-cp tooling/diagrams/package.json "$tools/"   # same versions and overrides as the exporter
+mkdir -p "$tools" && rm -rf "$tools/node_modules" "$tools/package-lock.json" &&
+cp tooling/diagrams/package.json "$tools/" &&
 (
-  cd "$tools" || exit
+  set -e
+  cd "$tools"
   npm install --no-fund --no-audit
   printf '%s\n' 'export { exportToSvg } from "@excalidraw/excalidraw";' >entry.js
   npx esbuild entry.js --bundle --minify --format=iife --global-name=ExcalidrawLib \
