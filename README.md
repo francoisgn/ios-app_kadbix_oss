@@ -65,7 +65,7 @@
 - 🟢 Free KeePass manager (engine: KDBX 4.x read/write, 3.1 read) for iPhone, iPad and iPhone Duo, MPL-2.0, no ads, no analytics.
 - 🟢 Opens your `.kdbx` through the Files app (iCloud Drive, Dropbox, OneDrive, Google Drive, Nextcloud…): no account, no server.
 - 🟢 Written clean-room from the official specs, test first.
-- 🟠 Early development: edits cannot be saved to the file yet, no public build, see [Progress](#progress).
+- 🟠 Early development: editing and saving work, but are not tried on real devices and storage services yet; no public build, see [Progress](#progress).
 
 ## Why
 
@@ -76,12 +76,12 @@ subscription, evolve slowly, or are open source in name only. Kadbix is the oppo
 |---|---|
 | **Free, for real** | Every feature, no subscription, no ads, no analytics. MPL-2.0. |
 | **Your files** | Opens `.kdbx` on iCloud Drive, Dropbox, OneDrive, Google Drive, Nextcloud… through the Files app. No account, no server. |
-| **Standard** | From the [official specification](docs/specs/README.md): the app opens KDBX 4.1, 4.0 and 3.1; the engine writes 4.1 and 4.0, saving from the app is planned ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)). A 3.1 vault will be upgraded to a 4.x copy, never in place (planned, [#107](https://github.com/francoisgn/ios-app_kadbix_oss/issues/107)). Tested on files written by KeePass and KeePassXC ([#75](https://github.com/francoisgn/ios-app_kadbix_oss/pull/75), [#78](https://github.com/francoisgn/ios-app_kadbix_oss/pull/78)); the round trip back into them is still to check ([#24](https://github.com/francoisgn/ios-app_kadbix_oss/issues/24)). |
+| **Standard** | From the [official specification](docs/specs/README.md): the app opens KDBX 4.1, 4.0 and 3.1; it saves 4.1 and 4.0 to the same file ([#281](https://github.com/francoisgn/ios-app_kadbix_oss/pull/281)). A 3.1 vault cannot be saved yet: it will be upgraded to a 4.x copy, never in place (planned, [#107](https://github.com/francoisgn/ios-app_kadbix_oss/issues/107)). Tested on files written by KeePass and KeePassXC ([#75](https://github.com/francoisgn/ios-app_kadbix_oss/pull/75), [#78](https://github.com/francoisgn/ios-app_kadbix_oss/pull/78)); the round trip back into them is still to check ([#24](https://github.com/francoisgn/ios-app_kadbix_oss/issues/24)). |
 | **Clean room** | Written from the specs, not from other apps' code ([ADR 0002](docs/adr/0002-clean-room.md)); other clients are [audited critically](docs/research/AUDIT.md). |
 | **Native** | Swift 6 and SwiftUI with Liquid Glass, on iPhone and iPad; layouts for iPad windows and iPhone Duo folded or open are planned ([#33](https://github.com/francoisgn/ios-app_kadbix_oss/issues/33)). |
 | **Generator** | Passwords and passphrases (EFF word list) with their strength, from My Vaults or from the entry editor; a copy stays on the device and expires. |
 | **🇫🇷 ANSSI-aligned** | Password strength follows the French cybersecurity agency: fair, strong and very strong start at the ≈ 65, ≈ 85 and ≥ 100 bits of [ANSSI's guide ANSSI-PG-078](https://messervices.cyber.gouv.fr/documents-guides/anssi-guide-authentification_multifacteur_et_mots_de_passe.pdf) (table 3), the level named next to the generator's length ([sources and quotes](docs/research/PASSWORD-RECOMMENDATIONS.md)). |
-| **Safe saves** | The rule for saving, not in the app yet: every save is verified before it replaces your file (engine part merged, [#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208)); conflicts are merged, never overwritten (planned, [#25](https://github.com/francoisgn/ios-app_kadbix_oss/issues/25) and [#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)). |
+| **Safe saves** | Every save is verified before it replaces your file, then read back; a backup of the previous version stays on the device ([#208](https://github.com/francoisgn/ios-app_kadbix_oss/pull/208), [#281](https://github.com/francoisgn/ios-app_kadbix_oss/pull/281)), with no screen to list or restore it yet ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)). A file changed elsewhere is never overwritten: the save is refused and says so; merging the two versions is planned ([#25](https://github.com/francoisgn/ios-app_kadbix_oss/issues/25), [#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)). |
 
 ## How it works
 
@@ -91,9 +91,9 @@ Details and functional flows (unlock, AutoFill, save): [docs/ARCHITECTURE.md](do
 
 | Part | Role |
 |---|---|
-| SwiftUI app | unlock, browse, edit (in memory until saving lands, [#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), settings; search in review ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); uses `KDBXKit` and the storage layer |
+| SwiftUI app | unlock, browse, edit, save, settings; search in review ([#149](https://github.com/francoisgn/ios-app_kadbix_oss/pull/149)); uses `KDBXKit` and the storage layer |
 | AutoFill extension | planned: will fill passwords and one-time codes (M4), then passkeys (M6, LOT-050), from the same storage and engine code; today it cancels every request |
-| Storage layer | reads the vault through the Files app providers (bookmarks, security-scoped access, file coordination); the coordinated write and the backup folder exist, no screen calls them yet ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)); planned: merging conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) |
+| Storage layer | reads the vault through the Files app providers (bookmarks, security-scoped access, file coordination) and saves it back: verified, coordinated write, read back, with a backup of the previous version in the app's private folder; planned: a screen for the backups ([#40](https://github.com/francoisgn/ios-app_kadbix_oss/issues/40)), merging conflicts ([#41](https://github.com/francoisgn/ios-app_kadbix_oss/issues/41)) |
 | `KDBXKit` (Swift package) | format, crypto and model; implements the official specs, uses Apple frameworks on device |
 
 Dependencies point inward: app → storage → `KDBXKit`.
