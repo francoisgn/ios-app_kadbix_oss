@@ -22,6 +22,16 @@ struct ImportPresentation: ViewModifier {
     }
 }
 
+/// Whether the bar of the open vault has room for Import (#252).
+enum ImportButtonRoom {
+    /// Save is a word (docs/DECISIONS.md ui.save_button). Next to it in a narrow bar, a fourth button makes the system put Save
+    /// and Lock into a "…" menu, against #193. Import gives way: it needs the changes saved first in any case, and is back once
+    /// they are. Seen on a 375 pt screen in French at the largest text size, on iOS 26.5; the widths leave a margin.
+    static func hasRoom(width: CGFloat, isLargeText: Bool, showsSave: Bool) -> Bool {
+        !showsSave || width >= (isLargeText ? 430 : 350)
+    }
+}
+
 /// One import, step after step. Shared view (ADR 0008).
 struct ImportView: View {
     let flow: ImportFlow

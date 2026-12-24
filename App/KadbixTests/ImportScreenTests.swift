@@ -26,6 +26,19 @@ struct ImportScreenTests {
         #expect(KadbixSymbol.importEntries.name == "square.and.arrow.down")
     }
 
+    @Test("Import leaves the bar only when Save shows and there is no room: Save and Lock never go into a menu for it")
+    func room() {
+        for width in [320.0, 375, 402, 744] {
+            for large in [true, false] {
+                #expect(ImportButtonRoom.hasRoom(width: width, isLargeText: large, showsSave: false))
+            }
+        }
+        #expect(!ImportButtonRoom.hasRoom(width: 320, isLargeText: false, showsSave: true))
+        #expect(ImportButtonRoom.hasRoom(width: 375, isLargeText: false, showsSave: true))
+        #expect(!ImportButtonRoom.hasRoom(width: 375, isLargeText: true, showsSave: true))
+        #expect(ImportButtonRoom.hasRoom(width: 744, isLargeText: true, showsSave: true))
+    }
+
     @Test("The picker takes KDBX files only: the formats whose import is merged")
     func types() throws {
         #expect(ImportModel.fileTypes.count == 1)

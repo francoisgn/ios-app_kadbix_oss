@@ -137,9 +137,12 @@ struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
     @State private var askDropped = false
+    @State private var width = CGFloat.infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Asked once, after a vault first opens with its password (docs/DECISIONS.md security.biometrics).
             .alert(
                 Text(offerTitle), isPresented: Binding(
@@ -173,11 +176,13 @@ struct VaultScreen: View {
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
                     }
-                    ToolbarItem(placement: .primaryAction) {
-                        // Off, its name says why: a toolbar button drops an accessibility value (#252).
-                        Button("Import", systemImage: KadbixSymbol.importEntries.name, action: session.imports.start)
-                            .disabled(session.imports.unavailable != nil)
-                            .accessibilityLabel(Text(ImportMessage.button(session.imports.unavailable)))
+                    if hasRoomForImport {
+                        ToolbarItem(placement: .primaryAction) {
+                            // Off, its name says why: a toolbar button drops an accessibility value (#252).
+                            Button("Import", systemImage: KadbixSymbol.importEntries.name, action: session.imports.start)
+                                .disabled(session.imports.unavailable != nil)
+                                .accessibilityLabel(Text(ImportMessage.button(session.imports.unavailable)))
+                        }
                     }
                     // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
                     // says "save" without also saying "download" or "import".
@@ -216,6 +221,10 @@ struct VaultScreen: View {
                     }
                 }
             }
+    }
+
+    private var hasRoomForImport: Bool {
+        ImportButtonRoom.hasRoom(width: width, isLargeText: typeSize.isAccessibilitySize, showsSave: model.hasUnsavedChanges)
     }
 
     private var offerTitle: String {
