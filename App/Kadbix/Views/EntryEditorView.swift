@@ -51,7 +51,18 @@ struct EntryEditorView: View {
         .navigationTitle(model.isNew ? "New Entry" : "Edit Entry")
         .editorChrome(
             canSave: model.canSave, confirmsCancel: model.confirmsCancel, notice: $model.notice,
-            save: { model.save() }, close: { model.closed(); close() })
+            save: { model.save() },
+            recovery: EditorRecovery(title: model.isNew ? "Choose Another Group…" : "Restore the Entry") { model.leaveRecycleBin() },
+            close: { model.closed(); close() })
+        .sheet(item: $model.groupPicker) { picker in
+            NavigationStack {
+                GroupPickerView(model: picker) { chosen in
+                    model.groupPicker = nil
+                    // Done was tapped before: it goes on.
+                    if chosen, model.save() { close() }
+                }
+            }
+        }
         .sheet(item: $generator) { generator in
             // The existing generator, its one action "Use Password" (#97; #39, comment of 2026-12-07).
             GeneratorView(model: generator, purpose: .use { password in model.usePassword(password) })

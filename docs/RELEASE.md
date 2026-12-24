@@ -35,7 +35,7 @@ Guardrails:
   a ready PR ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
   branch to the next; required check = the branch-flow guard below, nothing is re-tested on a promotion. Tags `v*`
   cannot be deleted or moved.
-- `harness.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
+- `harness-pr.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
   from `beta` or `hotfix/*`; anything else fails (required check `pr / Flow, issue, changelog`). Towards `develop`, nothing is enforced automatically.
 - Signing secrets stay with Apple: Xcode Cloud holds the distribution certificate and profiles. GitHub holds none,
   and the GitHub CI builds unsigned (`CODE_SIGNING_ALLOWED=NO`).
@@ -50,7 +50,8 @@ Paid account, team `6CG7VUW5Q9`: TestFlight, App Store, Xcode Cloud (25 h/month 
 ### ⬜ 2.2 App Store Connect: the app record
 **Apps → + → New App**: platform iOS, bundle id `app.kadbix` (decision `app.bundle_id`), SKU of your choice. The
 App IDs `app.kadbix` and `app.kadbix.AutoFill` (capability *AutoFill Credential Provider*) are registered by Xcode
-with automatic signing, or on developer.apple.com. Record being created by the owner.
+with automatic signing, or on developer.apple.com. Record being created by the owner. Until M4 the archive holds
+`app.kadbix` alone: Xcode still builds the AutoFill target, but one line of `App/Config/Kadbix.xcconfig` leaves it out.
 
 ### ⬜ 2.3 TestFlight: internal group
 **Apps → Kadbix → TestFlight → Internal Testing → +**: one group, **Enable automatic distribution** ticked, the owner as

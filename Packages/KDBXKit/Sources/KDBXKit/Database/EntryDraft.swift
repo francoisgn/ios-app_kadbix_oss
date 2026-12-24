@@ -20,7 +20,7 @@ import Foundation
 /// custom data, history, unknown XML) is kept as stored.
 public struct EntryDraft: Sendable {
     /// What `apply` writes to.
-    public let target: Target
+    public private(set) var target: Target
     /// `Title`.
     public var title: Value
     /// `UserName`.
@@ -53,7 +53,7 @@ public struct EntryDraft: Sendable {
     public init?(editing uuid: UUID, in database: Database) {
         guard let entry = database.entry(uuid) else { return nil }
         self.init(target: .existing(uuid), base: entry, meta: database.meta,
-                  inRecycleBin: Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database))
+                  inRecycleBin: database.canRestore(.entry(uuid)))
     }
 
     /// A blank draft for a new entry in the group `parent`, with a fresh UUID: the five standard fields, the vault's
@@ -91,6 +91,11 @@ public struct EntryDraft: Sendable {
         tags = base.tagList
         expires = base.times?.expires ?? false
         expiryTime = base.times?.expiry
+    }
+
+    /// Sends a new entry to another group; the draft of an existing entry does not change (`Database.move` moves it).
+    public mutating func setGroup(_ parent: UUID) {
+        if case .new(_, let uuid) = target { target = .new(parent: parent, uuid: uuid) }
     }
 
     // MARK: Reading
@@ -169,7 +174,7 @@ public struct EntryDraft: Sendable {
         case .existing(let uuid):
             guard let current = database.entry(uuid) else { throw .edit(.unknownEntry(uuid)) }
             // Deleted into the bin since the draft was made: an edit there would be silent; restoring comes first.
-            if !baseInRecycleBin, Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database) {
+            if !baseInRecycleBin, database.canRestore(.entry(uuid)) {
                 throw .inRecycleBin(uuid)
             }
             // Another edit of what the draft edits since it was made: writing the draft would undo it. Anything else
@@ -184,7 +189,7 @@ public struct EntryDraft: Sendable {
                 throw .edit(error)
             }
         case .new(let parent, _):
-            if Self.isInRecycleBin(group: parent, of: database) { throw .inRecycleBin(parent) }
+            if database.isInRecycleBin(group: parent) { throw .inRecycleBin(parent) }
             do throws(DatabaseEditError) {
                 try database.add(build(onto: base).entry, to: parent, now: now)
             } catch {
