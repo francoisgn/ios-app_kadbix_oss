@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
-// The KeePass 2.62 side of the round-trip gate (LOT-015, gate.py keepass). NOT RUN YET: written on a Mac without Mono,
-// to be compiled and corrected by the Linux session that runs it (docs/lots/LOT-015-round-trip.md, Pending).
+// The KeePass 2.62 side of the round-trip gate (LOT-015, gate.py keepass). Run on Mono 6.8.0.105.
 //
 // Our own code (MPL-2.0) that calls the public API of KeePassLib in the official KeePass.exe as a black box (ADR 0002
 // §1, ADR 0007), like ../keepass-2.62/generate.cs.txt, whose calls it reuses: KeePass opens, edits and writes the files.
 // No KeePass source read or decompiled. Deleting, the recycle bin and the entry editor belong to KeePass's windows: what
 // is done here is what a plugin can do with the lists KeePassLib exposes, so it shows how KeePass's reader and writer treat
-// the vault, not what its windows would write. Calls no program of this repository has run yet, whose signatures are to be
-// checked first (System.Reflection on public members, as for LOT-011): GetEntries, FindGroup, Entries.Remove,
-// Groups.Remove, AddEntry and AddGroup with three arguments, PreviousParentGroup, PwDeletedObject, RecycleBinUuid,
-// RecycleBinChanged.
+// the vault, not what its windows would write.
 //
 // Build: mcs -out:exchange.exe -r:KeePass.exe -r:System.Drawing.dll exchange.cs
 // Usage: mono exchange.exe export FILE OUT.xml KEY...      KeePass opens FILE and writes its plain XML export
 //        mono exchange.exe edit FILE TITLE KEY...          KeePass makes gate.py's edits, on the entry TITLE; saves FILE
 //        mono exchange.exe touch FILE NAME KEY...          KeePass adds the group NAME and saves FILE
+//        mono exchange.exe control FILE 4.0|4.1 KEY...     KeePass makes a vault of its own, without Kadbix; saves FILE
+//        mono exchange.exe version
+//   export also writes OUT.xml.memory, what KeePass holds and its XML does not say, one line each, tab separated:
+//   "String" path key value (Base64 of UTF-8), and "BinaryFlag" path name (Base64) 0|1.
 //   KEY: password:TEXT (may be empty) and keyfile:PATH, one or both.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 
@@ -31,7 +32,8 @@ static class Exchange
 	{
 		try
 		{
-			if (args.Length < 4) { Console.Error.WriteLine("usage: export FILE OUT KEY... | edit FILE TITLE KEY..."); return 2; }
+			if (args.Length == 1 && args[0] == "version") { Console.WriteLine(PwDefs.VersionString); return 0; }
+			if (args.Length < 4) { Console.Error.WriteLine("usage: see the head of exchange.cs.txt"); return 2; }
 			CompositeKey key = new CompositeKey();
 			for (int i = 3; i < args.Length; ++i)
 			{
@@ -40,12 +42,23 @@ static class Exchange
 				else throw new ArgumentException(args[i]);
 			}
 			PwDatabase db = new PwDatabase();
+			if (args[0] == "control")
+			{
+				db.New(IOConnectionInfo.FromPath(args[1]), key);
+				Control(db, args[2] == "4.1");
+				db.Close();
+				return 0;
+			}
 			db.Open(IOConnectionInfo.FromPath(args[1]), key, null);
 			if (args[0] == "export")
 			{
 				using (FileStream fs = new FileStream(args[2], FileMode.Create, FileAccess.Write))
 				{
 					new KdbxFile(db).Save(fs, null, KdbxFormat.PlainXml, null);
+				}
+				using (StreamWriter memory = new StreamWriter(args[2] + ".memory", false, new ASCIIEncoding()))
+				{
+					foreach (PwEntry entry in db.RootGroup.GetEntries(true)) Memory(memory, entry, "entry/" + Hex(entry.Uuid));
 				}
 			}
 			else if (args[0] == "edit") Edit(db, args[2]);
@@ -63,6 +76,44 @@ static class Exchange
 			Console.Error.WriteLine("error: " + e);
 			return 1;
 		}
+	}
+
+	static string Hex(PwUuid uuid) { return BitConverter.ToString(uuid.UuidBytes).Replace("-", ""); }
+
+	static string Base64(string text) { return Convert.ToBase64String(new UTF8Encoding(false).GetBytes(text)); }
+
+	static void Memory(TextWriter output, PwEntry entry, string path)
+	{
+		foreach (KeyValuePair<string, ProtectedString> field in entry.Strings)
+			output.WriteLine("String\t" + path + "\t" + Base64(field.Key) + "\t" + Base64(field.Value.ReadString()));
+		foreach (KeyValuePair<string, ProtectedBinary> binary in entry.Binaries)
+			output.WriteLine("BinaryFlag\t" + path + "\t" + Base64(binary.Key) + "\t" + (binary.Value.IsProtected ? "1" : "0"));
+		int index = 0;
+		foreach (PwEntry item in entry.History) Memory(output, item, path + "/history/" + index++);
+	}
+
+	/// The values gate.py's rules say KeePass changes by itself (`KeePass.control` checks them).
+	static void Control(PwDatabase db, bool uses41)
+	{
+		PwGroup group = new PwGroup(true, true, "Group", PwIcon.Folder);
+		db.RootGroup.AddGroup(group, true);
+		if (uses41) group.Tags.Add("tag"); // makes KeePass write 4.1; PreviousParentGroup alone does not
+		PwEntry entry = NewEntry(group, "Control");
+		entry.PreviousParentGroup = db.RootGroup.Uuid;
+		entry.Strings.Set("Spaces", new ProtectedString(false, "   "));
+		entry.Strings.Set("Tab", new ProtectedString(false, "\t"));
+		entry.Strings.Set("Newline", new ProtectedString(false, "\n"));
+		entry.Strings.Set("Return", new ProtectedString(false, " \r\n "));
+		entry.Strings.Set("Protected spaces", new ProtectedString(true, "   "));
+		entry.Strings.Set("Lines", new ProtectedString(false, "a\r\nb\rc"));
+		entry.Strings.Set("Protected lines", new ProtectedString(true, "a\r\nb\rc"));
+		entry.Strings.Set("Token", new ProtectedString(false, "upper"));
+		entry.Strings.Set("token", new ProtectedString(true, "lower"));
+		entry.Strings.Set("Key \u00e9", new ProtectedString(false, "composed"));
+		entry.Strings.Set("Key e\u0301", new ProtectedString(false, "decomposed"));
+		entry.Strings.Set("Stra\u00dfe", new ProtectedString(false, "sharp s"));
+		entry.Strings.Set("Strasse", new ProtectedString(false, "two s"));
+		db.Save(null);
 	}
 
 	static PwEntry Entry(PwDatabase db, string title)

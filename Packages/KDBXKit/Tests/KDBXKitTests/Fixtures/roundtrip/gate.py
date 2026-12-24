@@ -15,22 +15,27 @@ Mono), black boxes (ADR 0002).
    an attachment of a history item is seen as the app read it from Kadbix's second save.
 
 A difference fails the gate unless a rule of the app's list accepts it, in that step and that direction. Nothing but the
-files of the given folder is opened. `--update` copies the files of `names.txt` here once everything passed (then update
-MANIFEST.md). Needs `swift`, Python 3 and the app (KEEPASSXC_CLI, or the macOS application); throwaway passwords only.
+files of the given folder is opened (KeePass also reads the fixed `k-*` files here, on copies). `--update` copies the files
+of `names.txt` here once everything passed (then update MANIFEST.md): `k-*` and `x-*` with KeePassXC, `p-*` (its `x-*`)
+with KeePass. Needs `swift`, Python 3 and the app (KEEPASSXC_CLI, or the macOS application); throwaway passwords only.
 """
+import base64
 import collections
+import concurrent.futures
 import hashlib
 import json
 import os
 import pathlib
 import re
 import shutil
+import struct
 import subprocess
 import sys
+import unicodedata
 import xml.etree.ElementTree as ElementTree
 
 sys.dont_write_bytecode = True  # this folder is copied into the test bundle
-from records import Records, hex_uuid, pool  # noqa: E402
+from records import Records, escaped, hex_uuid, pool  # noqa: E402
 
 HERE = pathlib.Path(__file__).resolve().parent
 PACKAGE = HERE.parents[3]
@@ -113,6 +118,65 @@ KEEPASSXC = [
 ]
 
 
+def same_keys(path, records):
+    """The keys of this entry that are the same text as the path's once composed (NFC), itself included, in file order."""
+    def composed(key):
+        return unicodedata.normalize("NFC", re.sub(r"\\u\{([0-9a-f]+)\}", lambda code: chr(int(code[1], 16)), key))
+    entry, key = path.split("/String/")
+    return [other for other in keys_of(records.get(entry + "/order/String")) if composed(other) == composed(key)]
+
+
+def one_of_same_keys(_k, o, p, records):
+    """Of two such fields KeePass has one: the first key, with the last value."""
+    entry, key = p.split("/String/")
+    same = same_keys(p, records)
+    return len(same) > 1 and o == (records[f"{entry}/String/{same[-1]}"] if key == same[0] else None)
+
+
+def sorted_by_keepass(k, o, p, records, added=()):
+    """The same keys in KeePass's order, less the one it cannot hold (`one_of_same_keys`), plus those the edit adds."""
+    entry, kind = p.rsplit("/order/", 1)
+    before, after = keys_of(k), keys_of(o)
+    if kind == "String":
+        before = [key for key in before if same_keys(f"{entry}/String/{key}", records)[0] == key]
+    return sorted(before) == sorted(key for key in after if key in before or key not in added)
+
+
+def only_previous_group(records):
+    """Nothing in the file makes KeePass write 4.1 (docs/specs/README.md, "When KeePass writes it"): it then writes 4.0.
+    False when the records are not those of a whole file."""
+    features = r"^group/\w+/Tags$|/CustomDataTime/|^icon/\w+/(Name|LastModificationTime)$"
+    return "file/Version" in records and not any(
+        re.search(features, path) or (path.endswith("/QualityCheck") and value == "false") for path, value in records.items())
+
+
+# Rules of KeePass 2.62, as above. What it does to a value of its own, without Kadbix, is checked by `KeePass.control`.
+KEEPASS_PROTECTS = {"Title": "false", "UserName": "false", "Password": "true", "URL": "false", "Notes": "false"}
+KEEPASS = [
+    ({2, 3}, r"/(" + "|".join(DEFAULTS) + r")$", lambda k, o, p, _: k is None and o in DEFAULTS[p.rsplit("/", 1)[1]],
+     "absent in Kadbix's file: KeePass gives its default"),
+    ({2, 3}, r"/(\w+Time|\w+Changed)$", lambda k, o, p, _: k is None and o, "absent time in Kadbix's file: KeePass gives the time it opened it"),
+    ({2, 3}, r"^meta/Protect", lambda k, o, p, _: o == KEEPASS_PROTECTS[p.removeprefix("meta/Protect")],
+     "Meta/MemoryProtection: reset to its defaults by KeePass when it opens a vault"),
+    ({2, 3}, r"^meta/Generator$", lambda k, o, p, _: o is None, "Generator: empty from KeePassLib used outside its application"),
+    ({2}, r"/order/(String|Binary)$", sorted_by_keepass, "KeePass sorts fields and attachments by key"),
+    ({3}, r"/order/(String|Binary)$", lambda *it: sorted_by_keepass(*it, added=("UserName", "Password")),
+     "KeePass sorts fields and attachments by key"),
+    ({2, 3}, r"/unknown/", lambda k, o, p, _: o is None, "content no KDBX schema knows: dropped by KeePass"),
+    ({2, 3}, r"^pool/", lambda k, o, p, _: o is None, "attachment content nothing refers to: dropped by KeePass"),
+    ({3}, r"^file/(Outer|Inner)Field/", lambda k, o, p, _: o is None, "header field no specification knows: dropped by KeePass"),
+    ({2, 3}, r"/String/", lambda k, o, p, _: k and re.fullmatch(r"plain:[ \t\r\n]+", k) and o == "plain:",
+     "unprotected value of white space only: empty once KeePass opened the file"),
+    ({2, 3}, r"/String/", one_of_same_keys, "two keys that differ only by Unicode normalisation: KeePass holds one field"),
+    ({3}, r"/String/", lambda k, o, p, _: k and "\r" in k and k.startswith("plain:") and o == lines(k),
+     "carriage returns of an unprotected value: line feeds after KeePass's save"),
+    ({2, 3, 5, 6}, r"/PreviousParentGroup$", lambda k, o, p, records: o is None and only_previous_group(records),
+     "PreviousParentGroup: KeePass writes it only in a file that another 4.1 feature makes 4.1"),
+    ({3}, r"^file/Version$", lambda k, o, p, records: (k, o) == ("4.1", "4.0") and only_previous_group(records),
+     "a 4.1 file with no feature that makes KeePass write 4.1: saved as 4.0"),
+]
+
+
 class Comparison:
     """Compares records under one app's rules; counts what each rule accepted, by step."""
 
@@ -137,7 +201,7 @@ class Comparison:
                 self.tally[step, reason] += 1
                 continue
             count += 1
-            kind = step, re.sub(r"[0-9A-F]{32}|/\d+", "*", path)
+            kind = step, re.sub(r"(?<=/)([0-9A-F]{32}|\d+)(?=/|$)", "*", path)
             self.shown[kind] += 1
             if self.shown[kind] <= 3:
                 print(f"KO step {step} {name}: {path}\n     kadbix {left!r:.150}\n     other  {right!r:.150}")
@@ -173,6 +237,9 @@ class KeePassXC:
     """KeePassXC through its command line."""
     name = "KeePassXC"
     rules = KEEPASSXC
+    fixed = "x-"  # its files among the fixed ones
+    workers = 1
+    counts_uses = False
 
     def __init__(self):
         self.refused = []
@@ -262,23 +329,29 @@ class KeePassXC:
 
 
 class KeePass:
-    """KeePass 2.62 through our own program on its public KeePassLib API. Not run yet. No rule: every difference is
-    printed, to be classified (a bug, a gap for KDBX-NOTES, or a rule with its steps and its reason)."""
+    """KeePass 2.62 through our own program on its public KeePassLib API."""
     name = "KeePass"
-    rules = []
+    rules = KEEPASS
+    fixed = "p-"
+    workers = os.cpu_count() or 1  # a process and a file of its own for each call
+    counts_uses = True  # `PwEntry.Touch`, an edit, adds one to UsageCount, of the groups above too
     refused = ()
 
     def __init__(self, folder):
         source = pathlib.Path(os.environ["KEEPASS_DIR"]) / "KeePass.exe"
-        self.program = folder / "keepass" / "exchange.exe"
-        self.program.parent.mkdir()
-        shutil.copyfile(source, self.program.with_name("KeePass.exe"))
+        self.folder = folder / "keepass"
+        self.program = self.folder / "exchange.exe"
+        self.folder.mkdir()
+        shutil.copyfile(source, self.folder / "KeePass.exe")
         shutil.copyfile(HERE / "exchange.cs.txt", self.program.with_suffix(".cs"))
         subprocess.run(["mcs", "-nologo", "-out:exchange.exe", "-r:KeePass.exe", "-r:System.Drawing.dll", "exchange.cs"],
-                       cwd=self.program.parent, check=True)
+                       cwd=self.folder, check=True)
 
     def version(self):
-        return "2.62 (check the SHA-256 of the zip, ../keepass-2.62/MANIFEST.md)"
+        version = subprocess.run(["mono", str(self.program), "version"], capture_output=True, text=True, check=True).stdout.strip()
+        if version != "2.62":
+            raise SystemExit(f"KO KeePass 2.62 expected, not {version}")
+        return version + " (check the SHA-256 of the zip, ../keepass-2.62/MANIFEST.md)"
 
     def run(self, command, database, argument, key):
         password, key_file = KEYS[key]
@@ -289,18 +362,54 @@ class KeePass:
             raise SystemExit(f"KO {command} {database.name}: {done.stderr.strip()}")
 
     def export(self, database, key):
+        """The records of KeePass's XML export, completed with what it holds in memory and the export cannot say: carriage
+        returns and control characters of a value, the protection flag of an attachment."""
         target = database.with_suffix(".export.xml")
         self.run("export", database, target, key)
         xml = target.read_bytes()
         contents = pool(xml)
         # Every attachment is in KeePass's export: one it does not have is lost, never "not exported".
-        return Records(xml, lambda value, path, name: contents.get(value.get("Ref"), b"<missing in KeePass's export>")).records
+        records = Records(xml, lambda value, path, name: contents.get(value.get("Ref"), b"<missing in KeePass's export>")).records
+        for line in target.with_suffix(".xml.memory").read_text(encoding="ascii").splitlines():
+            kind, path, name, value = line.split("\t")
+            name = escaped(base64.b64decode(name).decode("utf-8"))
+            if kind == "BinaryFlag":
+                records[f"{path}/BinaryFlag/{name}"] = value
+                continue
+            field, text = f"{path}/String/{name}", base64.b64decode(value).decode("utf-8")
+            flag, shown = records[field].split(":", 1)
+            if shown == lines(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)):
+                records[field] = f"{flag}:{text}"
+        return records
 
     def edit(self, database, key, before):
         self.run("edit", database, edited_title(before), key)
 
     def touch(self, database, key):
         self.run("touch", database, LAST_GROUP, key)
+
+    def control(self):
+        """What the rules accept as KeePass's own doing, on a vault Kadbix never touched: KeePass makes these values, saves
+        and opens the file again. The number of results that are not what the rules say."""
+        checks = []
+        for version in ("4.0", "4.1"):
+            database = self.folder / f"control-{version}.kdbx"
+            self.run("control", database, version, "pw")
+            minor, major = struct.unpack("<HH", database.read_bytes()[8:12])  # kdbx.html, "Signatures and version"
+            checks.append((f"{major}.{minor}" == version, f"KeePass wrote {major}.{minor}, not {version}"))
+            records = self.export(database, "pw")
+            entry = titled(records, "Control")
+            found = {path.removeprefix(entry + "/"): value for path, value in records.items() if path.startswith(entry + "/String/")}
+            expected = {"Title": "plain:Control", "Spaces": "plain:", "Tab": "plain:", "Newline": "plain:", "Return": "plain:",
+                        "Protected spaces": "protected:   ", "Lines": "plain:a\nb\nc", "Protected lines": "protected:a\r\nb\rc",
+                        "Token": "plain:upper", "token": "protected:lower", r"Key \u{e9}": "plain:decomposed",
+                        r"Stra\u{df}e": "plain:two s"}
+            checks.append((found == {"String/" + key: value for key, value in expected.items()}, f"KeePass {version}: {found}"))
+            kept = entry + "/PreviousParentGroup" in records
+            checks.append((kept == (version == "4.1"), f"KeePass {version}: PreviousParentGroup kept: {kept}"))
+        failures = problems("control", checks)
+        print(f"{'KO' if failures else 'ok'} control: KeePass does the same to its own values")
+        return failures
 
 
 ATTACHMENT = bytes(range(255, -1, -1))
@@ -310,8 +419,20 @@ LAST_GROUP = "Last group"
 def problems(name, checks):
     """Prints each message whose check is false; their number."""
     failed = [message for passed, message in checks if not passed]
-    print(*[f"KO step 3 {name}: {message}" for message in failed], sep="\n", end="\n" if failed else "")
+    print(*[f"KO {name}: {message}" for message in failed], sep="\n", end="\n" if failed else "")
     return len(failed)
+
+
+def uses(before, entries):
+    """How many of these entries are in, or are, each entry and group."""
+    parents = {f"{kind}/{uuid}": path.rsplit("/", 1)[0] for path, value in before.items() if path.startswith("group/")
+               for kind, children in (("entry", "/entries"), ("group", "/groups")) if path.endswith(children) for uuid in value.split(",")}
+    count = collections.Counter()
+    for path in entries:
+        while path:
+            count[path] += 1
+            path = parents.get(path)
+    return count
 
 
 def edits(name, app, before, after, comparison):
@@ -347,6 +468,11 @@ def edits(name, app, before, after, comparison):
         made = "group/" + after.get("meta/RecycleBinUUID", ZERO)
         checks.append((made + "/Name" in after, "the recycle bin made is not there"))
         patterns += [r"^meta/RecycleBin(UUID|Changed)$", f"^{made}/"]
+    if app.counts_uses:
+        for path, count in uses(before, filter(None, (target, rich))).items():
+            old, new = (int(records.get(path + "/UsageCount", 0)) for records in (before, after))
+            checks.append((new == old + count, f"{path}/UsageCount: {old} became {new} after {count} edits"))
+            patterns.append(f"^{path}/UsageCount$")
     failures = problems(name, checks)
     for entry, changed in ((target, "String/(UserName|Password)|Binary(Flag)?/from xc.bin|order/Binary|PreviousParentGroup|LocationChanged"),
                            (rich, "Binary(Flag)?/same content.bin|order/Binary")):
@@ -402,8 +528,10 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def misread(kadbix, other):
-    return len([path for path, value in kadbix.items() if "/String/" in path and other.get(path) != value])
+def misread(comparison, step, kadbix, other):
+    """The number of field values that are wrong, for no reason the rules know."""
+    return len([path for path, value in kadbix.items() if "/String/" in path and other.get(path) != value
+                and not comparison.reason(step, path, kadbix, value, other.get(path))])
 
 
 def gate(app, folder):
@@ -420,14 +548,20 @@ def gate(app, folder):
     def database(prefix, name):
         return folder / f"{prefix}{name}.kdbx"
 
+    def each(work):
+        with concurrent.futures.ThreadPoolExecutor(app.workers) as workers:
+            return list(workers.map(lambda file: work(*file), files))
+
     def step(number, title, check):
         failures = sum(check(name, key) for name, key in files)
         print(f"{'KO' if failures else 'ok'} step {number}, {title}: {len(files)} files, {failures} differences")
         return failures
 
     def exported(number, prefix):
+        exports = dict(zip(files, each(lambda name, key: app.export(database(prefix, name), key))))
+
         def check(name, key):
-            other = app.export(database(prefix, name), key)
+            other = exports[name, key]
             (folder / f"{prefix}{name}.export.json").write_text(json.dumps(other, ensure_ascii=False), encoding="utf-8")
             return comparison.compare(prefix + name, number, records(prefix, name), other, ignore=lambda path: path.startswith("file/"))
         return check
@@ -449,11 +583,12 @@ def gate(app, folder):
         return int(wrong) + comparison.compare("y" + name, 6, before, after, ignore=allowed.search)
 
     def probed():
-        """A protected element no schema knows: an app that does not unmask it reads the protected values that follow
-        wrong (KDBX-NOTES G10), and saves them so. Reported, never a failure: no Kadbix edit makes such an element."""
+        """A protected element no schema knows: an app that does not unmask it (KeePassXC; KeePass does) reads the
+        protected values that follow wrong (KDBX-NOTES G10), and saves them so. Reported, never a failure: no Kadbix edit
+        makes such an element."""
         name, key = probe
         try:
-            wrong = misread(records("k", name), app.export(database("k", name), key))
+            wrong = misread(comparison, 2, records("k", name), app.export(database("k", name), key))
             shutil.copyfile(database("k", name), database("x", name))
             app.touch(database("x", name), key)
         except SystemExit as refusal:
@@ -461,23 +596,29 @@ def gate(app, folder):
             return f"refused by {app.name}: {refusal}"
         return f"{wrong} values misread by {app.name}"
 
-    total = step(2, f"{app.name} reads what Kadbix wrote", exported(2, "k"))
-    said = probed()
-    for name, key in files:
+    def edit(name, key):
         shutil.copyfile(database("k", name), database("x", name))
         app.edit(database("x", name), key, records("k", name))
+
+    def touch(name, key):
+        shutil.copyfile(database("kk", name), database("y", name))
+        app.touch(database("y", name), key)
+
+    total = step(2, f"{app.name} reads what Kadbix wrote", exported(2, "k"))
+    said = probed()
+    each(edit)
     swift("reread", folder)
     if database("x", probe[0]).exists():
-        said += f", {misread(records('k', probe[0]), records('x', probe[0]))} wrong in the file it then saved"
+        said += f", {misread(comparison, 3, records('k', probe[0]), records('x', probe[0]))} wrong in the file it then saved"
     print(f"probe{probe[0]} (an unknown protected element): {said}")
     total += step(3, f"what {app.name} did not edit is unchanged after its save", edited)
     total += step(4, f"Kadbix reads what {app.name} saved", exported(4, "x"))
     total += step(5, f"{app.name} reads it again after Kadbix edited and saved it", exported(5, "kk"))
-    for name, key in files:
-        shutil.copyfile(database("kk", name), database("y", name))
-        app.touch(database("y", name), key)
+    each(touch)
     swift("lastread", folder)
     total += step(6, f"it is unchanged after {app.name} saved it again", touched)
+    if isinstance(app, KeePass):
+        total += app.control() + fixed_files(app, folder, comparison)
     for refusal in app.refused:
         print(f"warn {app.name} refused a write, its file unchanged; done again: {refusal}")
     for (number, reason), count in sorted(comparison.tally.items()):
@@ -485,14 +626,32 @@ def gate(app, folder):
     return total
 
 
-def update(folder):
-    """The fixed files and their records as Kadbix has them, which the gate has just compared with the other app's."""
-    names = [prefix + name for name in (HERE / "names.txt").read_text(encoding="utf-8").split() for prefix in ("k-", "x-")]
-    for name in names:
-        shutil.copyfile(folder / f"{name}.kdbx", HERE / f"{name}.kdbx")
-        text = json.dumps(load(folder / f"{name}.records.json"), ensure_ascii=False, indent=0, sort_keys=True) + "\n"
-        (HERE / f"{name}.json").write_text(text, encoding="utf-8")
-    print(f"ok {len(names)} fixed files updated: update MANIFEST.md")
+def fixed_names():
+    return ["-" + name for name in (HERE / "names.txt").read_text(encoding="utf-8").split()]
+
+
+def fixed_files(app, folder, comparison):
+    """The fixed `k-*` files, which KeePassXC read: the app must read the same records in these very files."""
+    failures = 0
+    for name in fixed_names():
+        copy = folder / f"fixed{name}.kdbx"
+        shutil.copyfile(HERE / f"k{name}.kdbx", copy)
+        failures += comparison.compare("fixed k" + name, 2, load(HERE / f"k{name}.json"), app.export(copy, name.rsplit("-", 1)[1]),
+                                       ignore=lambda path: path.startswith("file/"))
+    print(f"{'KO' if failures else 'ok'} {app.name} reads the fixed files: {len(fixed_names())} files, {failures} differences")
+    return failures
+
+
+def update(app, folder):
+    """The fixed files and their records as Kadbix has them, which the gate has just compared with the other app's. The
+    `k-*` ones are KeePassXC's run's: `fixed_files` has KeePass read those."""
+    prefixes = {"x": app.fixed[0]} if isinstance(app, KeePass) else {"k": "k", "x": app.fixed[0]}
+    for name in fixed_names():
+        for source, prefix in prefixes.items():
+            shutil.copyfile(folder / f"{source}{name}.kdbx", HERE / f"{prefix}{name}.kdbx")
+            text = json.dumps(load(folder / f"{source}{name}.records.json"), ensure_ascii=False, indent=0, sort_keys=True) + "\n"
+            (HERE / f"{prefix}{name}.json").write_text(text, encoding="utf-8")
+    print(f"ok {len(prefixes) * len(fixed_names())} fixed files updated: update MANIFEST.md")
 
 
 def main():
@@ -506,7 +665,7 @@ def main():
     app = KeePassXC() if sys.argv[1] == "keepassxc" else KeePass(work)
     failures = gate(app, work)
     if not failures and sys.argv[3:]:
-        update(work)
+        update(app, work)
     raise SystemExit(1 if failures else 0)
 
 

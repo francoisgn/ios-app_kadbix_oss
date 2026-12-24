@@ -4,18 +4,21 @@ import Testing
 @testable import KDBXKit
 
 /// The round-trip gate without the other apps (LOT-015, docs/lots/LOT-015-round-trip.md), on the fixed files of
-/// Fixtures/roundtrip (MANIFEST.md), made and checked by `gate.py` with KeePassXC 2.7.10:
-/// - `k-…`: written by Kadbix, read by KeePassXC with the same records (`k-….json`);
-/// - `x-…`: the same file edited and saved by KeePassXC; `x-….json`: its records, equal to KeePassXC's own export.
+/// Fixtures/roundtrip (MANIFEST.md), made and checked by `gate.py` with KeePassXC 2.7.10 and KeePass 2.62:
+/// - `k-…`: written by Kadbix, read by both apps with the same records (`k-….json`);
+/// - `x-…`: the same vault edited and saved by KeePassXC; `x-….json`: its records, equal to KeePassXC's own export;
+/// - `p-…`: the same with KeePass.
 /// "Equal": but for the differences `gate.py` accepts, each with its reason.
-/// The writer is held to what KeePassXC read: today's scenario must give the same records and the same XML.
+/// The writer is held to what the apps read: today's scenario must give the same records and the same XML.
 /// A failure here after a change of the writer, the reader or the edits means: run `gate.py` again before anything else.
-@Suite("Round trip with KeePassXC 2.7.10: fixed files", .timeLimit(.minutes(5)))
+@Suite("Round trip with KeePassXC 2.7.10 and KeePass 2.62: fixed files", .timeLimit(.minutes(5)))
 struct RoundTripFixtureTests {
     /// Every KDF × cipher once, both versions, every key type, and the special vaults.
     /// The list is a file so that `gate.py --update` makes the same ones.
     static let names = (try? String(contentsOf: KeyFileTests.fixture("roundtrip/names.txt"), encoding: .utf8))?
         .split(separator: "\n").map(String.init) ?? []
+    /// The files the other apps saved.
+    static let saved = ["x", "p"].flatMap { app in names.map { "\(app)-\($0)" } }
 
     static func data(_ name: String) throws -> Data {
         try Data(contentsOf: KeyFileTests.fixture("roundtrip/\(name).kdbx"))
@@ -83,15 +86,15 @@ struct RoundTripFixtureTests {
         #expect(changed == nil, "first changed line of the XML")
     }
 
-    @Test("A file KeePassXC edited and saved opens to the same records", arguments: names)
+    @Test("A file another app edited and saved opens to the same records", arguments: saved)
     func edited(name: String) throws {
-        #expect(Self.differences(RoundTripRecords.of(try Self.open("x-\(name)")), try Self.expected("x-\(name)")) == [])
+        #expect(Self.differences(RoundTripRecords.of(try Self.open(name)), try Self.expected(name)) == [])
     }
 
-    @Test("Kadbix edits a file KeePassXC saved: only the edited entry changes", arguments: names)
+    @Test("Kadbix edits a file another app saved: only the edited entry changes", arguments: saved)
     func editedAgain(name: String) throws {
         let key = try RoundTripCase.KeyType.of(name).key()
-        var database = try Self.open("x-\(name)")
+        var database = try Self.open(name)
         let before = RoundTripRecords.of(database)
         let uuid = try RoundTripCase.secondEdit(&database)
         let after = RoundTripRecords.of(try KDBXDatabase.open(KDBXDatabase.save(database, key: key), key: key))
@@ -111,5 +114,43 @@ struct RoundTripFixtureTests {
             !allowed.contains { line.hasPrefix($0) } && !(line.hasPrefix("group/") && line.contains("/entries: "))
         }
         #expect(changed == [])
+    }
+
+    /// A field as the records write it.
+    static func field(_ key: String, of entry: Entry?) -> String? {
+        entry?.field(key).map { ($0.value.isProtected ? "protected:" : "plain:") + ($0.value.text ?? "<not text>") }
+    }
+
+    /// KDBX-NOTES G31. Read from the model, not from the file of records.
+    @Test("KeePass keeps two fields whose keys differ only in case, each with its value and protection",
+          arguments: names.filter { $0.hasPrefix("kdbx4") || $0.hasPrefix("unknown") || $0.hasPrefix("upgrade31") })
+    func keysThatDifferInCase(name: String) throws {
+        var rich: Entry?
+        Database.forEachGroup(try Self.open("p-\(name)").root) { group in
+            rich = rich ?? group.entries.first { $0.field("Title")?.value.text == "Rich entry" }
+        }
+        let entry = try #require(rich)
+        #expect(Self.field("Token", of: entry) == "plain:upper")
+        #expect(Self.field("token", of: entry) == "protected:lower")
+        // KeePass's edit put the same two in a new history item.
+        #expect(Self.field("Token", of: entry.history.last) == "plain:upper")
+        #expect(Self.field("token", of: entry.history.last) == "protected:lower")
+    }
+
+    /// KDBX-NOTES G30: KeePass opened `k-minimal-pw`, which has no `DeletedObjects`, recycle bin or history.
+    @Test("KeePass edits, moves and deletes in a vault without the empty elements")
+    func minimalVaultInKeePass() throws {
+        let before = try Self.open("k-minimal-pw")
+        #expect(before.deletedObjects.isEmpty && before.meta.recycleBinUUID == nil)
+        let after = try Self.open("p-minimal-pw")
+        #expect(Set(after.deletedObjects.map(\.uuid)).count == 2)
+        let bin = try #require(after.root.groups.first { $0.uuid == after.meta.recycleBinUUID })
+        #expect(bin.entries.isEmpty && bin.groups.isEmpty, "deleted for good")
+        let group = try #require(after.root.groups.first { $0.name == "XC group" })
+        let uuid = try #require(before.root.entries.first).uuid
+        let moved = try #require(group.entries.first { $0.uuid == uuid })
+        #expect(Self.field("Password", of: moved) == "protected:changed in xc ü")
+        #expect(moved.history.map { Self.field("Title", of: $0) } == ["plain:Bare entry"])
+        #expect(after.root.entries.isEmpty)
     }
 }
