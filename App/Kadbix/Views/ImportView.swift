@@ -43,15 +43,18 @@ struct ImportView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                if case .ended = flow.step {
-                    ToolbarItem(placement: .confirmationAction) { Button("Done", action: flow.dismiss) }
-                } else {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel", action: flow.dismiss).disabled(!flow.canClose)
-                    }
+                // One item from start to end. Changed for a "Done" on the other side, it left the iPhone Duo (iOS 27.3) with no bar
+                // at all, so no way out but a swipe. The end has its own Done, in the form.
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(isEnded ? "Close" : "Cancel", action: flow.dismiss).disabled(!flow.canClose)
                 }
             }
             .interactiveDismissDisabled(!flow.canClose)
+    }
+
+    private var isEnded: Bool {
+        if case .ended = flow.step { return true }
+        return false
     }
 
     @ViewBuilder private var content: some View {
@@ -124,6 +127,12 @@ private struct ImportEndForm: View {
             case .unchecked: again("Check Again", flow.checkAgain)
             case .notImported: again("Try Again", flow.startOver)
             case .imported, .differing: EmptyView()
+            }
+            Section {
+                Button(action: flow.dismiss) { Text("Done").frame(maxWidth: .infinity) }
+                    .kadbixPrimaryAction()
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
         }
     }

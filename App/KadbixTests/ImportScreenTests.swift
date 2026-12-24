@@ -65,6 +65,13 @@ struct ImportScreenTests {
         #expect(owners.sorted() == ["ImportSourceForm.swift", "RootView.swift"])
     }
 
+    @Test("The sheet's bar keeps one item from start to end, and the end has its own Done: on the iPhone Duo the bar went away")
+    func wayOut() throws {
+        let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/ImportView.swift"), encoding: .utf8)
+        #expect(try DesignSystemTests.count(#"ToolbarItem\("#, in: text) == 1)
+        #expect(try DesignSystemTests.count(#"Button\(action: flow\.dismiss\) \{ Text\("Done"\)"#, in: text) == 1)
+    }
+
     @Test("The chosen destination has a check mark in the controls' tint, not an inline picker's, which stays yellow on white")
     func destinationRows() throws {
         let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/ImportPreviewForm.swift"), encoding: .utf8)
