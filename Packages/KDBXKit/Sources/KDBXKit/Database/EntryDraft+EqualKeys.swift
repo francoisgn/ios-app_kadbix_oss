@@ -31,11 +31,11 @@ extension EntryDraft {
         "\u{FB00}": "ff", "\u{FB01}": "fi", "\u{FB02}": "fl", "\u{FB03}": "ffi", "\u{FB04}": "ffl", "\u{FB05}": "st", "\u{FB06}": "st"
     ]
 
-    /// The invisible characters KeePass ignores: joiners, direction marks, the Mongolian vowel separator and U+FEFF.
+    /// The invisible characters KeePass ignores: joiners, direction and format marks, U+FEFF.
     /// Not every invisible one: it keeps a key with U+200B or a soft hyphen apart.
     private static func isIgnoredInKeys(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.value {
-        case 0x180E, 0x200C...0x200F, 0x202A...0x202E, 0x206A...0x206F, 0xFEFF: true
+        case 0x180E, 0x200C...0x200F, 0x202A...0x202E, 0x206A...0x206F, 0xFEFF, 0xFFF9...0xFFFB: true
         default: false
         }
     }

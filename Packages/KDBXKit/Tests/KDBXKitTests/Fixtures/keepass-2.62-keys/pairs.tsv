@@ -45,6 +45,9 @@ FB05	FB06	1	refused
 0053 0074 0072 0061 00DF 0308 0065	0053 0074 0072 0061 0073 0073 0308 0065	1	refused	
 FB01 0301 006E	0066 0069 0301 006E	1	refused	
 00DF FE0F	0073 0073 FE0F	1	refused	
+00DF 00DF	00DF 0073 0073	1	refused	
+00DF 0062 00DF	0073 0073 0062 0073 0073	1	refused	
+01C6 FE0F	0064 017E FE0F	1	refused	
 # Canonically equal letters
 00E9	0065 0301	1	refused	
 00C5	0041 030A	1	refused	
@@ -84,6 +87,12 @@ FB01 0301 006E	0066 0069 0301 006E	1	refused
 0078 206F	0078	1	refused	
 0078 FEFF 0079	0078 0079	1	refused	
 0078 FEFF	0078	1	refused	
+0078 FFF9 0079	0078 0079	1	refused	
+0078 FFF9	0078	1	refused	
+0078 FFFA 0079	0078 0079	1	refused	
+0078 FFFA	0078	1	refused	
+0078 FFFB 0079	0078 0079	1	refused	
+0078 FFFB	0078	1	refused	
 # Two fields for KeePass, two valid names
 0054 006F 006B 0065 006E	0074 006F 006B 0065 006E	2	accepted	
 0053 0074 0072 0061 00DF 0065	0053 0054 0052 0041 0053 0053 0045	2	accepted	
@@ -136,6 +145,13 @@ AC00	1100 1161	2	refused	canonically equal
 01E2	0041 0045 0304	2	refused	canonically equal once spelled out
 0153 0301	006F 00E9	2	refused	canonically equal once spelled out
 0065 200D 0301	00E9	2	refused	an invisible character inside a letter
+00DF 00DF	0073 0073 0073 0073	2	refused	two letters of the table side by side, both spelled out
+FB01 FB02	0066 0069 0066 006C	2	refused	two letters of the table side by side, both spelled out
+0153 00E6	006F 0065 0061 0065	2	refused	two letters of the table side by side, both spelled out
+0046 0075 00DF 00E6	0046 0075 0073 0073 0061 0065	2	refused	two letters of the table side by side, both spelled out
+01C4 0301	0044 017D 0301	2	refused	an accent after a digraph with a caron
+01C5 0308	0044 017E 0308	2	refused	an accent after a digraph with a caron
+01C6 0301	0064 017E 0301	2	refused	an accent after a digraph with a caron
 # One field for KeePass on Mono, not refused: letters taken as another one, or ignored (KDBX-NOTES G31)
 017F	0073	1	accepted	
 01DD	0065	1	accepted	
@@ -146,3 +162,5 @@ AC00	1100 1161	2	refused	canonically equal
 0061 021B	0061	1	accepted	
 062A	0629	1	accepted	
 0078 202F 0079	0078 0079	1	accepted	
+0078 1680 0079	0078 0079	1	accepted	
+0046 FE0F	0046 FE0E	1	accepted	
