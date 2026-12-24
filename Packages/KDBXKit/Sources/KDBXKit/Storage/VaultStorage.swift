@@ -16,6 +16,8 @@ public enum VaultStorageError: Error, Equatable, Sendable {
     case notPermitted
     /// The provider could not be reached or did not answer in time (offline, not downloaded, timed out).
     case unavailable
+    /// The file, or what would replace it, is above the size the app accepts: it was neither loaded nor written.
+    case tooLarge
     /// Any other failure: the error's domain and code only.
     case failed(String)
 }

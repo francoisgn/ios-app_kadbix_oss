@@ -43,8 +43,8 @@ struct ImportView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                // One item from start to end. Changed for a "Done" on the other side, it left the iPhone Duo (iOS 27.3) with no bar
-                // at all, so no way out but a swipe. The end has its own Done, in the form.
+                // At the end, not the only way out: the iPhone Duo then shows no bar at all (iOS 27.3 simulator, cause not found).
+                // The form has its own Done.
                 ToolbarItem(placement: .cancellationAction) {
                     if isEnded {
                         Button("Close", action: flow.dismiss)

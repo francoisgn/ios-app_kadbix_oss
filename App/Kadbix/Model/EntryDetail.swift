@@ -6,7 +6,8 @@ import KDBXKit
 /// document order; secrets masked until revealed (the view decides), never in descriptions (AGENTS.md §3.8).
 /// Field keys: KeePass's standard strings Title, UserName, Password, URL, Notes (docs/specs/README.md, XSD
 /// `TEntry/String`); one-time-password fields (`otp`, `TOTP Seed`, `TOTP Settings`, `TimeOtp-*`, `HmacOtp-*`: the
-/// engine's `EntryField.isOneTimePassword`, docs/specs/KDBX-NOTES.md G11) are hidden until part 2 shows a code.
+/// engine's `EntryField.isOneTimePassword`, docs/specs/KDBX-NOTES.md G11) are not listed: they give the one row
+/// of the code (`oneTimeCode`, part 2).
 struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     enum Kind: Equatable, Sendable {
         case text
@@ -59,6 +60,8 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
     let fields: [Field]
     /// Standard fields that are empty, in KeePass order: always listed, dimmed, below (owner feedback F5, #127).
     let emptyStandard: [String]
+    /// The one-time code's row; nil for an entry without one.
+    let oneTimeCode: OneTimeCode?
     let tags: [String]
     let modified: Date?
     let created: Date?
@@ -91,15 +94,39 @@ struct EntryDetail: CustomStringConvertible, CustomDebugStringConvertible, Custo
         }
         self.fields = fields
         emptyStandard = empty
+        oneTimeCode = OneTimeCode(entry)
         tags = entry.tagList
         modified = entry.times?.lastModification?.date
         created = entry.times?.creation?.date
     }
 
+    /// The fields above the code's row: the user name and the password, which a sign-in asks for just before the code.
+    var fieldsBeforeCode: ArraySlice<Field> {
+        fields.prefix { $0.isStandard && ($0.key == "UserName" || $0.key == "Password") }
+    }
+    /// The fields below it.
+    var fieldsAfterCode: ArraySlice<Field> { fields.dropFirst(fieldsBeforeCode.count) }
+
+    /// What a copy can take from the screen: another value anywhere in it, and a "Copied" mark may no longer be true.
+    struct Copyable: Equatable {
+        fileprivate let fields: [Field]
+        fileprivate let code: OneTimeCode?
+
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            let sameFields = lhs.fields.elementsEqual(rhs.fields) { $0.key == $1.key && $0.value.hasSameBytes(as: $1.value) }
+            switch (lhs.code, rhs.code) {
+            case (nil, nil): return sameFields
+            case (let left?, let right?): return sameFields && left.isSame(as: right)
+            default: return false
+            }
+        }
+    }
+    var copyable: Copyable { Copyable(fields: fields, code: oneTimeCode) }
+
     static func isStandard(_ key: String) -> Bool { key == "Title" || standardOrder.contains(key) }
 
-    /// One-time-password fields (the engine's `EntryField.isOneTimePassword`, KDBX-NOTES G11): shown as a code in
-    /// part 2, not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
+    /// One-time-password fields (the engine's `EntryField.isOneTimePassword`, KDBX-NOTES G11): shown as a code
+    /// (`oneTimeCode`), not as raw fields. Any other custom field, "TOTP backup codes" included, is listed.
     static func isOTP(_ key: String) -> Bool {
         EntryField.isOneTimePassword(key)
     }

@@ -132,10 +132,14 @@ extension EntryDraft {
         public var isProtected: Bool
         /// True while the value is the stored protected bytes that are not UTF-8, as `Value.isNotText`.
         public fileprivate(set) var isNotText = false
+        /// The file holds this value as a one-time-password secret: it stays one for the editor under another name, so a
+        /// stray key in the name does not show the seed.
+        private let isStoredSecret: Bool
 
         /// A new field.
         public init(key: String, text: String, isProtected: Bool) {
             id = UUID()
+            isStoredSecret = false
             self.key = key
             self.text = text
             self.isProtected = isProtected
@@ -143,6 +147,7 @@ extension EntryDraft {
 
         init(_ stored: EntryField) {
             id = UUID()
+            isStoredSecret = EntryField.isOneTimePasswordSecret(stored.key)
             key = stored.key
             text = stored.value.text ?? ""
             isProtected = stored.value.isProtected
@@ -164,8 +169,9 @@ extension EntryDraft {
         /// stores it in clear (`isProtected`, what the file gets, is left as stored).
         public var hidesValue: Bool { isProtected || isOneTimePasswordSecret }
 
-        /// The field holds a one-time-password secret (`EntryField.isOneTimePasswordSecret`).
-        public var isOneTimePasswordSecret: Bool { EntryField.isOneTimePasswordSecret(key) }
+        /// The field holds a one-time-password secret (`EntryField.isOneTimePasswordSecret`), by its name or by the name
+        /// the file gave it.
+        public var isOneTimePasswordSecret: Bool { isStoredSecret || EntryField.isOneTimePasswordSecret(key) }
 
         /// Whether an editor locks the value, `shown` in clear or not: a hidden one-time-password secret is edited
         /// once shown. In a secure field, iOS replaces the whole value at the first key after focus, and offers to

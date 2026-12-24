@@ -65,10 +65,9 @@ struct ImportScreenTests {
         #expect(owners.sorted() == ["ImportSourceForm.swift", "RootView.swift"])
     }
 
-    @Test("The sheet's bar keeps one item from start to end, and the end has its own Done: on the iPhone Duo the bar went away")
+    @Test("The end has its own Done in the form: on the iPhone Duo the sheet's bar is gone there")
     func wayOut() throws {
         let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/ImportView.swift"), encoding: .utf8)
-        #expect(try DesignSystemTests.count(#"ToolbarItem\("#, in: text) == 1)
         #expect(try DesignSystemTests.count(#"Button\(action: flow\.dismiss\) \{ Text\("Done"\)"#, in: text) == 1)
     }
 

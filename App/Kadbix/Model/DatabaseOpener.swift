@@ -152,7 +152,7 @@ enum DatabaseOpenError: Error, Equatable, Sendable {
     case unsupported
     /// The KDF asks for more memory than this device gives the app (lesson K1).
     case kdfMemoryAboveLimit
-    /// The decrypted database exceeds a limit the app sets for this device (payload size, XML size or depth).
+    /// The file, or the decrypted database, exceeds a limit the app sets for this device (size, XML size or depth).
     case tooLarge
     /// Opening was cancelled (the user locked or chose another file: the screen already shows that state).
     case cancelled
@@ -181,6 +181,9 @@ enum DatabaseOpener {
     /// Largest decompressed payload: 512 MiB, far above any KeePass database with attachments people keep on a phone,
     /// far below what would exhaust memory (GZip bomb).
     static let maximumDecompressedBytes = 512 << 20
+
+    /// Largest vault file loaded or written: the same limit (owner decision on #282, docs/DECISIONS.md storage.vault_size).
+    static let maximumFileBytes = maximumDecompressedBytes
     /// Deepest XML nesting: the engine's default, what libxml2 accepts without its "huge" option (KDBXOpenOptions).
     static let maximumXMLDepth = 256
 
