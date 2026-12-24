@@ -80,6 +80,13 @@ struct GeneratorModelTests {
         #expect(defaults.integer(forKey: "generator.passphrase.wordCount") == 6)
     }
 
+    @Test("A stored word count outside 3…20 opens at the default (#170)", arguments: [0, 50])
+    func storedWordCountOutOfRange(stored: Int) throws {
+        let defaults = try Self.defaults()
+        defaults.set(stored, forKey: "generator.passphrase.wordCount")
+        #expect(GeneratorModel(defaults: defaults).passphrase.wordCount == 8)
+    }
+
     @Test("No flag in the generator, in any language (docs/DECISIONS.md generator.no_flag)")
     func noFlag() throws {
         func hasFlag(_ text: String) -> Bool { text.unicodeScalars.contains { (0x1F1E6...0x1F1FF).contains($0.value) } }

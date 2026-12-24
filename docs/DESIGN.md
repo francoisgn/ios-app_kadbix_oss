@@ -123,7 +123,8 @@ still grows to 128 bits.
 
 The default passphrase has 8 EFF words (8·log2(7776) ≈ 103.4 bits, Very Strong; owner decision 2026-12-24, #170;
 docs/DECISIONS.md generator.default_words). It had 6 words (≈ 77.5 bits), which these thresholds read Fair; 7 words
-(≈ 90.5 bits) read Strong, 3 words (≈ 38.8 bits) Weak. Word counts already remembered do not change. The default
-password (21 characters, the four groups, ≈ 137.5 bits) is Very Strong too.
+(≈ 90.5 bits) read Strong, 3 words (≈ 38.8 bits) Weak. Word counts already remembered do not change: every option is
+stored as soon as one changes, so whoever changed any option before #170 keeps 6 words. A stored count outside 3…20 is
+read as the default. The default password (21 characters, the four groups, ≈ 137.5 bits) is Very Strong too.
 
 The label is always written next to the bar: colour never carries it alone.

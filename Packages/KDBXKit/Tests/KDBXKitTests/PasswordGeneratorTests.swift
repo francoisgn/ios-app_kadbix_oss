@@ -167,6 +167,13 @@ struct PasswordGeneratorTests {
         #expect(PasswordStrength(entropyBits: generated.entropyBits) == .veryStrong)
     }
 
+    @Test("A stored word count is kept within 3…20; missing or outside reads as the default (#170)", arguments: [
+        (nil, 8), (-1, 8), (0, 8), (2, 8), (3, 3), (6, 6), (20, 20), (21, 8), (50, 8)
+    ] as [(Int?, Int)])
+    func storedWordCount(stored: Int?, read: Int) {
+        #expect(PassphraseOptions.wordCount(stored: stored) == read)
+    }
+
     @Test("Passphrase options: capitalised words, one digit appended to one word, entropy counts the digit")
     func passphraseOptions() throws {
         var rng = SplitMix64(state: 8)

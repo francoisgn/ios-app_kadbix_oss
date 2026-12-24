@@ -166,6 +166,12 @@ public struct PassphraseOptions: Sendable, Equatable {
         self.includeDigit = includeDigit
     }
 
+    /// A remembered word count as read back: itself within `wordCountRange`; missing or outside, the default (#170).
+    public static func wordCount(stored: Int?) -> Int {
+        if let stored, wordCountRange.contains(stored) { return stored }
+        return PassphraseOptions().wordCount
+    }
+
     /// The word count used, within `wordCountRange`.
     public var clampedWordCount: Int {
         min(max(wordCount, Self.wordCountRange.lowerBound), Self.wordCountRange.upperBound)
