@@ -42,7 +42,7 @@ KeePassXC's place:
   `edge` (control characters, composed and decomposed letters in keys and values, 11 000-character value), `large`
   (1.2 MB attachment, two HMAC blocks), `upgrade31` (a KeePassXC 2.7.6 KDBX 3.1 file saved as 4.x), `settings` (every
   setting of the vault and of a group away from its default, another Argon2 cost, no compression, field references),
-  `keepass` (values of white space only, `PreviousParentGroup` as the only 4.1 content; not run with KeePassXC 2.7.10 yet).
+  `keepass` (values of white space only, `PreviousParentGroup` as the only 4.1 content).
 - KeePassXC's edits, on every vault: group and entry added, entry edited and moved, attachment added, an entry and a group
   deleted to the bin then for good; where the scenario ran, also an attachment removed and an entry deleted for good from
   Kadbix's bin.
