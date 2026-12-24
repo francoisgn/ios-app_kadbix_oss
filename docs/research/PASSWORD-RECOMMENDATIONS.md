@@ -26,7 +26,8 @@ dernière mise à jour)" (page 1).
 
 ## NIST (United States): SP 800-63B-4
 
-https://pages.nist.gov/800-63-4/sp800-63b.html (page timestamp 26 Aug 2025; read 2026-12-09), section "Password
+https://pages.nist.gov/800-63-4/sp800-63b.html (the page shows "Tue, 26 Aug 2025"; read 2026-12-09), titled
+"NIST Special Publication 800-63B", section "Password
 Authenticators" (§3.1.1.1, first quote) and "Password Verifiers" (§3.1.1.2, the others; subsection numbers inferred from
 the headings' order), which NIST scopes to centrally verified passwords:
 
@@ -44,7 +45,7 @@ https://www.cyber.gc.ca/en/guidance/best-practices-passphrases-and-passwords-its
 
 | Section | Quote |
 |---|---|
-| Introduction | "For passwords, we recommend that you use a minimum of 12 characters." |
+| Opening text, before the first heading | "For passwords, we recommend that you use a minimum of 12 characters." |
 | Use passphrases | "Your passphrase should be at least 4 words and 15 characters in length." |
 | Use passphrases | "A passphrase is a memorized phrase consisting of a sequence of mixed words with or without spaces." |
 | Create complex passwords | "A password made up of lowercase and uppercase letters, as well as numbers and special characters, is more complex than a password containing only lowercase letters." |
@@ -55,9 +56,11 @@ Not stated: a maximum length, a word list, how a password should be drawn at ran
 
 ## Microsoft Windows LAPS: policy settings
 
-"Configure Policy Settings for Windows LAPS", Microsoft Learn,
-https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-policy-settings (page metadata updated
-2026-07-06; read 2026-12-09). Settings of the local administrator password that Windows LAPS generates.
+"Configure policy settings for Windows LAPS", Microsoft Learn,
+https://learn.microsoft.com/en-us/windows-server/identity/laps/laps-management-policy-settings (read 2026-12-09).
+The page shows "Last updated on" 2025-07-01 (seen 2026-12-23); its hidden metadata says otherwise: `ms.date` 2025-06-26,
+`updated_at` 2026-07-06. The app shows the displayed date only. Settings of the local administrator password that
+Windows LAPS generates.
 
 | Setting | Quote |
 |---|---|
@@ -113,6 +116,36 @@ not random ones.
   strength labels.
 - The "128 bits" figure in the guide is the salt length (R28), not a password target; for a password, ANSSI's highest
   level is ≥ 100 bits.
+
+## Titles and dates shown in the app
+
+As each document shows them itself, compared again with copies downloaded on 2026-12-23 (`GeneratorPresetTests` checks
+the app against this table).
+
+| Preset | Title | Date shown | Licence | Where the date is shown |
+|---|---|---|---|---|
+| ANSSI | Recommandations relatives à l'authentification multifacteur et aux mots de passe | 2021-10-08 | Licence Ouverte v2.0 | Cover, « 08/10/2021 » |
+| NIST | NIST Special Publication 800-63B | 2025-08-26 | none stated | Top of the page, "Tue, 26 Aug 2025": a page stamp, not a publication date |
+| CCCS | Best practices for passphrases and passwords (ITSAP.30.032) | 2024-02-19 | none stated | "Date modified", foot of the page |
+| LAPS | Configure policy settings for Windows LAPS | 2025-07-01 | none stated | "Last updated on", top of the page (not the hidden metadata) |
+| WPA2 | 802.11i Authentication and Key Management (AKM) White Paper | 2005-05 | none stated | Cover, "May 2005" |
+
+## Generator presets (#136)
+
+The options each preset button sets (`GeneratorPreset` in KDBXKit; `GeneratorPresetTests` compares them with this table
+and every quote shown in the app with the quotes above). "4 groups" = upper case, lower case, digits, symbols, at least
+one character of each, look-alikes kept. The hyphen between words is
+Kadbix's choice; so is the EFF word list for the passphrases. The 4 groups are Kadbix's choice too for ANSSI (for a
+password not memorised the guide gives a length only; the set it quotes, 90 characters, fixes table 3's examples), for
+NIST, which forbids composition rules, and for WPA2, which allows them all.
+
+| Preset | Password | Passphrase | Why these figures |
+|---|---|---|---|
+| ANSSI | 21 characters, 4 groups | none | §4.2, not memorised: « supérieure à 20 caractères par exemple », so the first length above 20; no word count in the quotes |
+| NIST | 15 characters, 4 groups | none | Minimum for a single-factor password; no word count in the quotes |
+| CCCS | 12 characters, 4 groups | 4 words, `-` | Minimums; four EFF words of 3 letters and three hyphens already make the 15 characters asked |
+| LAPS | 14 characters, 4 groups | 6 words, `-` | Windows LAPS defaults, with the complexity (4) Microsoft recommends: settings of a product, not a general recommendation |
+| WPA2 | 20 characters, 4 groups | none | Not a recommended length: 20 comes from the warning on pass-phrases "of less than about 20 characters" (802.11i, through CWNP). Within 8 to 63, and the 94 characters of the 4 groups are all within 32 to 126: none left out. Secondary source, said so in the app; #148 still has to quote the standard |
 
 ## Not read yet (to read before a preset cites them)
 The pass-phrase annex of IEEE 802.11-2024 (free through IEEE GET with an IEEE account; the owner can download it), to

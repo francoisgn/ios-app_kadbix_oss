@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ characters": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères"
+          }
+        }
+      }
+    },
     "%@ characters · %@": {
       "localizations": {
         "fr": {
@@ -31,6 +41,26 @@
         }
       }
     },
+    "%@ entries": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entrées"
+          }
+        }
+      }
+    },
+    "%@ groups": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groupes"
+          }
+        }
+      }
+    },
     "%@ left": {
       "localizations": {
         "fr": {
@@ -41,12 +71,82 @@
         }
       }
     },
+    "%@ words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mots"
+          }
+        }
+      }
+    },
+    "1 entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entrée"
+          }
+        }
+      }
+    },
+    "1 group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 groupe"
+          }
+        }
+      }
+    },
+    "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée. Les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
+    "A group cannot go into itself or into a group that it holds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un groupe ne peut pas aller dans lui-même ni dans un groupe qu’il contient."
+          }
+        }
+      }
+    },
+    "A preset can read Weak even if its source recommends it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un préréglage peut être noté Faible même si sa source le recommande."
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Une valeur affichée est masquée à nouveau quand l’entrée se ferme, que le coffre se verrouille ou que Kadbix passe en arrière-plan."
+          }
+        }
+      }
+    },
+    "ANSSI (France)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (France)"
           }
         }
       }
@@ -121,6 +221,16 @@
         }
       }
     },
+    "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 15 caractères quand c’est le seul facteur. Le NIST ne demande aucun mélange : les quatre groupes sont le choix de Kadbix."
+          }
+        }
+      }
+    },
     "At least one character of each chosen group. One group always stays on.": {
       "localizations": {
         "fr": {
@@ -137,6 +247,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disponible"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        }
+      }
+    },
+    "Back, unavailable: changes not saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour, indisponible : modifications non enregistrées"
           }
         }
       }
@@ -171,6 +301,16 @@
         }
       }
     },
+    "CCCS (Canada)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (Canada)"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "fr": {
@@ -197,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifié ailleurs"
+          }
+        }
+      }
+    },
+    "Changes Not Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
           }
         }
       }
@@ -241,12 +391,32 @@
         }
       }
     },
+    "Choose Another Group…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre groupe…"
+          }
+        }
+      }
+    },
     "Choose Key File…": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Choisir un fichier clé…"
+          }
+        }
+      }
+    },
+    "Choose a Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un groupe"
           }
         }
       }
@@ -341,6 +511,16 @@
         }
       }
     },
+    "Create the new entry in:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer la nouvelle entrée dans :"
+          }
+        }
+      }
+    },
     "Created %@": {
       "localizations": {
         "fr": {
@@ -351,12 +531,72 @@
         }
       }
     },
+    "Current group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe actuel"
+          }
+        }
+      }
+    },
     "Custom Fields": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Champs personnalisés"
+          }
+        }
+      }
+    },
+    "Date shown by the source: %@; read: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date affichée par la source : %@ ; lue : %@"
+          }
+        }
+      }
+    },
+    "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par défaut d’une fonction de Windows pour les mots de passe administrateur : 14 caractères ou 6 mots, tirés ici de la liste de Kadbix."
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Delete Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’entrée"
+          }
+        }
+      }
+    },
+    "Delete for Good?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement ?"
           }
         }
       }
@@ -431,6 +671,16 @@
         }
       }
     },
+    "Each preset sets the generator from a published text, quoted here word for word.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque préréglage règle le générateur d’après un texte publié, cité ici mot pour mot."
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "fr": {
@@ -461,6 +711,16 @@
         }
       }
     },
+    "Edit Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le groupe principal"
+          }
+        }
+      }
+    },
     "Empty": {
       "localizations": {
         "fr": {
@@ -471,12 +731,32 @@
         }
       }
     },
+    "Empty Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Coffre vide"
+          }
+        }
+      }
+    },
+    "Empty the Recycle Bin?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille ?"
           }
         }
       }
@@ -547,6 +827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom du champ"
+          }
+        }
+      }
+    },
+    "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21. Les quatre groupes sont le choix de Kadbix."
           }
         }
       }
@@ -661,12 +951,42 @@
         }
       }
     },
+    "In “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « %@ »"
+          }
+        }
+      }
+    },
+    "Inside the group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe à déplacer"
+          }
+        }
+      }
+    },
     "It changed while you were editing. You now see the latest version; your changes were not applied.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Cet élément a été modifié pendant votre saisie. Vous voyez maintenant la dernière version ; vos modifications n’ont pas été appliquées."
+          }
+        }
+      }
+    },
+    "It holds an item that shares its identifier with another item: Kadbix cannot tell them apart, so it does not delete it for good.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément à l’intérieur a le même identifiant qu’un autre élément : Kadbix ne peut pas les distinguer, donc rien n’est supprimé définitivement."
           }
         }
       }
@@ -747,6 +1067,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fichier clé"
+          }
+        }
+      }
+    },
+    "LAPS (Microsoft Windows)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
           }
         }
       }
@@ -841,12 +1171,62 @@
         }
       }
     },
+    "Move “%@” to:": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer « %@ » vers :"
+          }
+        }
+      }
+    },
+    "Moved to the Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placé dans la corbeille"
+          }
+        }
+      }
+    },
+    "Moved to “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement effectué vers « %@ »"
+          }
+        }
+      }
+    },
+    "Move…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer…"
+          }
+        }
+      }
+    },
     "My Vaults": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Mes coffres"
+          }
+        }
+      }
+    },
+    "NIST (United States)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (États-Unis)"
           }
         }
       }
@@ -1001,6 +1381,16 @@
         }
       }
     },
+    "None of these organizations has reviewed or endorsed Kadbix.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de ces organismes n’a examiné ni approuvé Kadbix."
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "fr": {
@@ -1037,6 +1427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes"
+          }
+        }
+      }
+    },
+    "Nothing Was Changed": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été modifié"
           }
         }
       }
@@ -1101,6 +1501,16 @@
         }
       }
     },
+    "Only the sources whose quoted text gives a number of words.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement les sources dont le texte cité donne un nombre de mots."
+          }
+        }
+      }
+    },
     "Open %@": {
       "localizations": {
         "fr": {
@@ -1137,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvert %@"
+          }
+        }
+      }
+    },
+    "Opening text, before the first heading": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte d’ouverture, avant le premier intertitre"
           }
         }
       }
@@ -1211,6 +1631,16 @@
         }
       }
     },
+    "Presets": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préréglages"
+          }
+        }
+      }
+    },
     "Protect %@": {
       "localizations": {
         "fr": {
@@ -1227,6 +1657,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommandations"
+          }
+        }
+      }
+    },
+    "Recycle Bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille"
+          }
+        }
+      }
+    },
+    "Recycle bin emptied": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille vidée"
           }
         }
       }
@@ -1281,6 +1741,36 @@
         }
       }
     },
+    "Restore": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        }
+      }
+    },
+    "Restore the Entry": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l’entrée"
+          }
+        }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauration effectuée"
+          }
+        }
+      }
+    },
     "Reveal Hidden Values": {
       "localizations": {
         "fr": {
@@ -1317,6 +1807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrement…"
+          }
+        }
+      }
+    },
+    "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source secondaire : ce document cite IEEE 802.11i ; la norme elle-même n’a pas été lue."
           }
         }
       }
@@ -1541,6 +2041,16 @@
         }
       }
     },
+    "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Centre canadien pour la cybersécurité recommande au moins 12 caractères, ou une phrase de passe d’au moins 4 mots et 15 caractères."
+          }
+        }
+      }
+    },
     "The backup of the previous version could not be kept, and Kadbix never saves without one. Nothing was written.": {
       "localizations": {
         "fr": {
@@ -1561,12 +2071,32 @@
         }
       }
     },
+    "The change could not be applied.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n’a pas pu être appliquée."
+          }
+        }
+      }
+    },
     "The change could not be applied. Nothing was changed.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "La modification n’a pas pu être appliquée. Rien n’a été modifié."
+          }
+        }
+      }
+    },
+    "The changes are being saved to the file. You can leave this vault once that is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications sont en cours d’enregistrement dans le fichier. Vous pourrez quitter ce coffre une fois l’enregistrement terminé."
           }
         }
       }
@@ -1661,6 +2191,36 @@
         }
       }
     },
+    "The group being moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe à déplacer"
+          }
+        }
+      }
+    },
+    "The group you chose is in the recycle bin. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi se trouve dans la corbeille. Choisissez-en un autre."
+          }
+        }
+      }
+    },
+    "The group you chose is no longer in the vault. Choose another one.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi n’est plus dans le coffre. Choisissez-en un autre."
+          }
+        }
+      }
+    },
     "The key file cannot be read. Check that it is downloaded and try again.": {
       "localizations": {
         "fr": {
@@ -1701,6 +2261,46 @@
         }
       }
     },
+    "The recycle bin cannot be moved or deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille ne peut être ni déplacée ni supprimée."
+          }
+        }
+      }
+    },
+    "The recycle bin is empty.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille est vide."
+          }
+        }
+      }
+    },
+    "The recycle bin of this vault is turned off.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille de ce coffre est désactivée."
+          }
+        }
+      }
+    },
+    "The recycle bin, or a group above it, shares its identifier with another group: nothing can be deleted into it or from it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille, ou un groupe au-dessus d’elle, a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
+          }
+        }
+      }
+    },
     "The storage provider did not answer": {
       "localizations": {
         "fr": {
@@ -1731,12 +2331,42 @@
         }
       }
     },
+    "The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les niveaux de force sont ceux de Kadbix. Ils commencent à 65, 85 et 100 bits, des chiffres repris du guide de l’ANSSI."
+          }
+        }
+      }
+    },
     "The tag %@ holds a character the file cannot store.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "L’étiquette %@ contient un caractère que le fichier ne peut pas enregistrer."
+          }
+        }
+      }
+    },
+    "The top group holds every other group. Its name is not the title of the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tous les autres groupes. Son nom n’est pas le titre du coffre."
+          }
+        }
+      }
+    },
+    "The top group holds the whole vault: it cannot be moved or deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tout le coffre : il ne peut être ni déplacé ni supprimé."
           }
         }
       }
@@ -1757,6 +2387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le coffre s’est verrouillé depuis : les modifications ne sont plus en mémoire."
+          }
+        }
+      }
+    },
+    "The vault is being saved. Try again once it is done.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est en cours d’enregistrement. Réessayez quand ce sera terminé."
           }
         }
       }
@@ -1841,12 +2481,82 @@
         }
       }
     },
+    "This group holds the recycle bin: it cannot be deleted.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe contient la corbeille : il ne peut pas être supprimé."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe"
+          }
+        }
+      }
+    },
     "This group, or one above it, shares its identifier with another group: it cannot be edited here.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : il ne peut pas être modifié ici."
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group: nothing can be moved there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : rien ne peut y être déplacé."
+          }
+        }
+      }
+    },
+    "This item is already in this group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément est déjà dans ce groupe."
+          }
+        }
+      }
+    },
+    "This item is no longer in the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est plus dans le coffre."
+          }
+        }
+      }
+    },
+    "This item is not in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est pas dans la corbeille."
+          }
+        }
+      }
+    },
+    "This item, or a group above it, shares its identifier with another item: it cannot be changed here.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément, ou un groupe au-dessus de lui, partage son identifiant avec un autre élément : il ne peut pas être modifié ici."
           }
         }
       }
@@ -1971,6 +2681,26 @@
         }
       }
     },
+    "Top Group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        }
+      }
+    },
+    "Top group": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "fr": {
@@ -2047,6 +2777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Déverrouiller avec %@"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillé"
           }
         }
       }
@@ -2171,12 +2911,32 @@
         }
       }
     },
+    "WPA2 (Wi-Fi)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        }
+      }
+    },
     "Weak": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Faible"
+          }
+        }
+      }
+    },
+    "What it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son contenu (%@) sera supprimé définitivement. Cette action est irréversible."
           }
         }
       }
@@ -2207,6 +2967,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mot de passe ou fichier clé incorrect, ou fichier modifié."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file, and saving cannot work now. Copy by hand what you want to keep, then tap Lock: it asks before it drops them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Copiez à la main ce que vous voulez garder, puis touchez Verrouiller : une confirmation vous sera demandée avant de les abandonner."
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file. To save them, tap Save. To drop them instead, tap Lock: it asks first.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les enregistrer, touchez Enregistrer. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
           }
         }
       }
@@ -2247,6 +3027,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications ont été enregistrées."
+          }
+        }
+      }
+    },
+    "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » et son contenu (%@) seront supprimés définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” is an empty group. It will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » est vide. Il sera supprimé définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin with what it holds (%@). You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille avec son contenu (%@). Vous pouvez restaurer ce groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin. You can restore it from there.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille. Vous pouvez restaurer cet élément."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant est dans la corbeille."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is not known or no longer exists.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant n’est pas connu ou n’existe plus."
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before, or a group above it, shares its identifier with another group.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe."
+          }
+        }
+      }
+    },
+    "“%@” is now in “%@”.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans « %@ »."
+          }
+        }
+      }
+    },
+    "“%@” was deleted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » : suppression effectuée"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted for good, with its history and its attached files. This cannot be undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée « %@ » sera supprimée définitivement, avec son historique et ses fichiers joints. Cette action est irréversible."
           }
         }
       }

@@ -94,8 +94,12 @@ struct EntryButtonContrastTests {
         ]),
         ("EntryDetailView.swift", [
             Rule(#"ToolbarItem\(placement: \.primaryAction\) \{\s*Button\("Edit"\)"#, 1, "Edit: a toolbar button"),
+            Rule(#"ToolbarItem\(placement: \.primaryAction\) \{\s*Button\("(Restore|Move…)", systemImage"#, 2,
+                 "Restore and Move: toolbar buttons (#213)"),
             Rule(#"Button \{\s*copy\(field\)\s*\} label: \{\s*rowText\(field\)\s*\}\s*(//[^\n]*\n\s*)*"#
                  + #"\.foregroundStyle\(\.primary\)"#, 1, "the value's tap: the label colour"),
+            Rule(#"Button\("Delete Entry"[^\n]*\n\s*\.foregroundStyle\(place\.isSaving \? Color\.secondary : "#
+                 + #"DestructiveColor\.label\(colorScheme\)\)"#, 1, "Delete Entry: the app's own red, dimmed during a save (#299)"),
             Rule(#"\.contextMenu \{\s*if field\.canCopy \{\s*Button\("Copy""#, 1, "Copy: a context-menu item"),
             Rule(#"func extraActions\(_ field: EntryDetail\.Field\) -> some View \{[\s\S]*?Button\(String\(localized: "Open "#, 1,
                  "Open: in extraActions, a swipe action and context-menu item only")
@@ -105,7 +109,27 @@ struct EntryButtonContrastTests {
                  "the code's tap: the label colour"),
             Rule(#"\.contextMenu \{\s*if case \.code = [^\n]*\n\s*Button\("Copy""#, 1, "Copy: a context-menu item")
         ]),
-        ("GroupEditorView.swift", [])
+        ("GroupEditorView.swift", []),
+        ("DatabaseOutlineView.swift", [
+            Rule(#"Button\("Edit Top Group"[^\n]*\n\s*\.buttonStyle\(CardIconButtonStyle\(\)\)"#, 1,
+                 "Edit Top Group, in the list's header: the card style (#213)"),
+            Rule(#"func groupMenu\([\s\S]*?Button\("New Entry""#, 1, "New Entry: a context-menu item"),
+            Rule(#"func groupMenu\([\s\S]*?Button\("Edit Group""#, 1, "Edit Group: a context-menu item")
+        ]),
+        ("GroupPickerView.swift", [
+            Rule(#"label: \{\s*name\(destination\)\s*\}\s*(//[^\n]*\n\s*)*\.foregroundStyle\(model\.isSaving \? \.secondary : \.primary\)"#,
+                 1, "a group's row: the label colour, dimmed during a save"),
+            Rule(#"ToolbarItem\(placement: \.cancellationAction\) \{\s*Button\("Cancel"\)"#, 1, "Cancel: a toolbar button"),
+            Rule(#"\) \{ refusal in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the refusal's alert"),
+            Rule(#"\) \{ _ in\s*Button\("OK", role: \.cancel\)"#, 1, "OK: the notice's alert"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Restore""#, 1, "Restore: a menu and swipe item only"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Move…""#, 1, "Move: a menu and swipe item only"),
+            Rule(#"struct PlaceButtons: View[\s\S]*?Button\("Delete", systemImage"#, 1, "Delete: a menu and swipe item only (#299)"),
+            Rule(#"struct EmptyBinButton: View[\s\S]*?Button\("Empty Recycle Bin""#, 1, "Empty Recycle Bin: a menu and swipe item only"),
+            Rule(#"\) \{ question in\s*Button\(role: \.destructive\)[^\n]*\n\s*Button\("Cancel", role: \.cancel\)"#, 1,
+                 "Delete and Cancel: the question's alert"),
+            Rule(#"Button\(role: \.destructive\) \{ places\.deleteForGood"#, 1, "Delete, counted with the line above")
+        ])
     ]
 
     @Test("Every button of the entry and group screens is classified, and each one in a row draws the label colour")
@@ -151,6 +175,17 @@ struct EntryButtonContrastTests {
             let ratio = Self.contrast(CardIconButtonStyle.glyph, on: EntryDetailView.filledBackground(scheme), scheme)
             #expect(ratio >= 4.5, "\(scheme): \(ratio):1")
         }
+    }
+
+    @Test("Deleting is written at 4.5:1: red on a card, white on a swipe's button, light and dark (#299)")
+    func deleteContrast() {
+        let cards: [(ColorScheme, Color)] = [(.light, .white), (.dark, Color(red: 0.11, green: 0.11, blue: 0.118))]
+        for (scheme, card) in cards {
+            #expect(Self.contrast(DestructiveColor.label(scheme), on: card, scheme) >= 4.5, "\(scheme)")
+            #expect(Self.contrast(.white, on: SwipeTint.delete, scheme) >= 4.5, "\(scheme)")
+            #expect(Self.contrast(.white, on: SwipeTint.action, scheme) >= 4.5, "\(scheme)")
+        }
+        #expect(Self.contrast(Color(red: 1, green: 0.22, blue: 0.235), on: .white, .light) < 4.5, "the system's red would not do")
     }
 
     @Test("The old yellow glyph fails the same measure (the test can see the bug)")

@@ -346,7 +346,7 @@ final class UnlockModel {
     }
 
     /// An edit was applied: the outline shows it and the vault is marked as not saved.
-    private func commit(_ database: Database) {
+    func commit(_ database: Database) {
         self.database = database
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true

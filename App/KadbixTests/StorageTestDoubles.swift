@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
 import KDBXKit
+import Observation
 import Testing
 @testable import Kadbix
 
@@ -11,6 +12,22 @@ enum StorageTests {
     static let patience = 30.0
     /// How long to watch for something that must not happen.
     static let pause = 0.3
+
+    /// Waits until `condition`, which reads observed state only, holds: read again each time that state changes, with no loop on
+    /// `Task.yield()` (`TestEvent`). Cancelled first (the test's time limit), it records what never came.
+    @MainActor
+    static func until(_ what: String, _ condition: @MainActor () -> Bool) async {
+        while !condition() {
+            let (changed, change) = AsyncStream<Void>.makeStream()
+            // Told just before the change, on the main actor: this wait goes on after it.
+            withObservationTracking { _ = condition() } onChange: { change.finish() }
+            for await _ in changed {}
+            if Task.isCancelled, !condition() {
+                Issue.record("never came: \(what)")
+                return
+            }
+        }
+    }
 }
 
 /// Counts the starts and stops of security-scoped access.
@@ -164,6 +181,34 @@ final class Meeting: @unchecked Sendable {
     func signal() { semaphore.signal() }
     func wait() {
         if semaphore.wait(timeout: .now() + StorageTests.patience) == .timedOut { Issue.record("nobody came: \(name)") }
+    }
+}
+
+/// Something a test waits for, that any thread signals, before or after the wait and as often as it happens. The signal wakes
+/// the waits; a loop on `Task.yield()` instead keeps the main thread and the task pool busy until then (#313).
+final class TestEvent: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    private var waits: [(count: Int, wake: AsyncStream<Void>.Continuation)] = []
+
+    func signal() {
+        lock.withLock {
+            count += 1
+            for wait in waits where wait.count <= count { wait.wake.finish() }
+            waits.removeAll { $0.count <= count }
+        }
+    }
+
+    /// Waits until it was signalled `wanted` times; false when the test was cancelled first (its time limit).
+    @MainActor
+    func wait(for wanted: Int = 1) async -> Bool {
+        let (signalled, wake) = AsyncStream<Void>.makeStream()
+        lock.withLock {
+            if count >= wanted { wake.finish() } else { waits.append((wanted, wake)) }
+        }
+        // A stream ends with the task that reads it.
+        for await _ in signalled {}
+        return lock.withLock { count >= wanted }
     }
 }
 
