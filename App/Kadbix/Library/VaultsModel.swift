@@ -158,7 +158,9 @@ final class VaultsModel {
 
     func pin(_ id: VaultRecord.ID) { change { $0.pin(id) } }
     func unpin(_ id: VaultRecord.ID) { change { $0.unpin(id) } }
-    func movePinned(from source: IndexSet, to destination: Int) { change { $0.movePinned(from: source, to: destination) } }
+    func movePinned(from source: IndexSet, to destination: Int, keeping unlocked: VaultRecord.ID? = nil) {
+        change { $0.movePinned(from: source, to: destination, keeping: unlocked) }
+    }
     func setHidden(_ hidden: Bool, _ id: VaultRecord.ID) { change { $0.setHidden(hidden, id) } }
     /// Stores the vault's password behind biometrics and records the choice; a failed save records nothing.
     func enableBiometrics(_ password: String, for id: VaultRecord.ID) -> Bool {

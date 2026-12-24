@@ -17,6 +17,7 @@ struct SaveStateTests {
         private var _controls: [SaveControl] = []
         var requests: [VaultSaveRequest] { lock.withLock { _requests } }
         var controls: [SaveControl] { lock.withLock { _controls } }
+        private let begun = TestEvent()
         private let gate = AsyncStream<Result<VaultFingerprint, VaultWriteError>>.makeStream()
 
         func run(_ request: VaultSaveRequest, _ control: SaveControl) async -> Result<VaultFingerprint, VaultWriteError> {
@@ -24,14 +25,18 @@ struct SaveStateTests {
                 _requests.append(request)
                 _controls.append(control)
             }
+            begun.signal()
             for await result in gate.stream { return result }
             return .failure(.access(.failed("the test ended")))
         }
 
         func end(_ result: Result<VaultFingerprint, VaultWriteError>) { gate.continuation.yield(result) }
 
+        /// Waits until `count` saves have started.
         @MainActor
-        func started(_ count: Int = 1) async { while requests.count < count { await Task.yield() } }
+        func started(_ count: Int = 1) async {
+            if await !begun.wait(for: count) { Issue.record("save number \(count) never started") }
+        }
     }
 
     static let file = URL(filePath: "/tmp/kadbix-save-state.kdbx")
@@ -152,8 +157,8 @@ struct SaveStateTests {
         let save = Task { await model.save(for: Self.row) }
         await held.started()
         #expect(model.canStopSaving)
-        #expect(held.controls[0].beginReplace())
-        for _ in 0..<1_000 where model.canStopSaving { await Task.yield() }
+        #expect(try #require(held.controls.first).beginReplace())
+        await StorageTests.until("the replace is known") { !model.canStopSaving }
         #expect(!model.canStopSaving)
         #expect(model.isSaving)
         held.end(.success(Self.landed))

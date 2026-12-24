@@ -5,7 +5,7 @@ import SwiftUI
 /// starts on My Vaults with no vault open, so nothing covers an unlock screen or a vault, and the app-switcher cover is
 /// a window above every sheet. What must be said of a save (`SaveFailureAlert`, #286) comes first.
 struct LaunchWindowsPresentation: ViewModifier {
-    let windows: LaunchWindows
+    let windows: LaunchWindows?
     let isHeld: Bool
     @Environment(\.scenePhase) private var scenePhase
     @State private var id = UUID()
@@ -29,7 +29,7 @@ struct LaunchWindowsPresentation: ViewModifier {
     }
 
     private func show() {
-        current = windows.next(for: id, isHeld: isHeld)
+        current = windows?.next(for: id, isHeld: isHeld)
     }
 }
 

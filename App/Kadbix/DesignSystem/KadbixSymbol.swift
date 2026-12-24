@@ -8,6 +8,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case openVault
     /// The action that locks the open vault.
     case lock
+    /// The vault is unlocked (its row in My Vaults, #253).
+    case unlocked
+    /// Back, greyed while the vault has unsaved changes (#253): the system's own back symbol.
+    case back
     /// A group of entries.
     case group
     /// An entry.
@@ -68,12 +72,17 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case restore
     /// Move an entry or a group to another group (#213).
     case move
+    /// Delete an entry or a group, empty the recycle bin (#299).
+    case delete
     /// The open vault has edits that are not saved to its file (LOT-040).
     case unsaved
     /// The app's settings (#198).
     case settings
     /// Write to the developer (#304).
     case mail
+    /// The generator preset the user tapped, while the options are still its own (#136): a radio button's dot, not the
+    /// check mark of a copied value or an available vault.
+    case chosenPreset
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -108,6 +117,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         switch self {
         case .openVault: "folder"
         case .lock: "lock"
+        case .unlocked: "lock.open"
+        case .back: "chevron.backward"
         case .group: "folder"
         case .entry: "key"
         case .emptyVault: "tray"
@@ -140,9 +151,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .edit: "pencil"
         case .restore: "arrow.uturn.backward"
         case .move: "folder"
+        case .delete: "trash"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
         case .mail: "envelope"
+        case .chosenPreset: "circle.inset.filled"
         }
     }
 }
