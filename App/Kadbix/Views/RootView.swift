@@ -95,7 +95,9 @@ struct EntryScreen: View {
         let edit: (() -> EntryEditorModel?)? = editable ? { session.entryEditor(id) } : nil
         let object = DatabaseObject.entry(id)
         let isRestorable = session.unlock.database?.canRestore(object) == true
-        EntryDetailView(detail: detail, edit: edit, place: PlaceActions(places: session.places, object: object, isRestorable: isRestorable))
+        EntryDetailView(
+            detail: detail, isLocked: !session.isOpened, edit: edit,
+            place: PlaceActions(places: session.places, object: object, isRestorable: isRestorable))
             .safeAreaInset(edge: .bottom) {
                 // A file that repeats this entry's UUID, or a group's above it: shown, never edited (review of #211).
                 if detail != nil && !session.unlock.hasOwnIdentifier(id) {

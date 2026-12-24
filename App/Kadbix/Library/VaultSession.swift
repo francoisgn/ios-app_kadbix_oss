@@ -18,7 +18,7 @@ final class VaultSession {
 
     let vaults: VaultsModel
     let unlock: UnlockModel
-    /// Restore and Move, for the vault's screens (#213).
+    /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
@@ -84,6 +84,8 @@ final class VaultSession {
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
         places.announce = { [weak self] in self?.announce($0) }
+        places.isShown = { [weak self] in self?.path.isEmpty == false }
+        places.deleted = { [weak self] in self?.leaveDeleted($0) }
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -137,7 +139,8 @@ final class VaultSession {
         biometricOffer = nil
         offeredPassword = nil
         editor = nil
-        places.picker = nil
+        // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
+        places.close()
         if unlockedRow == nil { lockOpenVault() }
     }
 

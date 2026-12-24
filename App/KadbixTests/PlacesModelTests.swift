@@ -201,7 +201,7 @@ struct PlacesModelTests {
         fixture.places.startMove(.entry(twin.uuid))
         #expect(fixture.places.notice == .refused(.sharedIdentifier))
         #expect(fixture.places.picker == nil)
-        fixture.places.notice = nil
+        fixture.places.noticeRead()
         fixture.places.restore(.entry(twin.uuid))
         #expect(fixture.places.notice == .refused(.sharedIdentifier))
         fixture.places.startMove(.entry(fixture.top))
@@ -242,7 +242,7 @@ extension PlacesModelTests {
         fixture.places.startMove(.entry(fixture.top))
         let picker = try #require(fixture.places.picker)
         let row = try Self.row(fixture.groupB, picker)
-        fixture.places.notice = .restored(name: "Known", group: "B", fallback: nil)
+        fixture.places.say(.restored(name: "Known", group: "B", fallback: nil))
         if byItself { fixture.session.deviceLocked() } else { fixture.session.requestLock() }
         #expect(fixture.places.picker == nil)
         #expect(fixture.places.notice == nil)
@@ -250,7 +250,7 @@ extension PlacesModelTests {
         #expect(!picker.choose(row))
         #expect(picker.refusal == .gone)
         fixture.places.restore(.entry(fixture.known))
-        #expect(fixture.places.notice == .refused(.gone))
+        #expect(fixture.places.notice == nil, "nothing is said over a locked vault (#300)")
     }
 
     @Test("A move and a restore reach the file with Save: read back from it, each item is in its new group")
