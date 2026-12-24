@@ -1,5 +1,6 @@
 # Pairs of field names, for KDBX-NOTES G31 (#340). Tab separated, names as code points in hexadecimal.
-# Column 3: the fields KeePass 2.62 keeps of the two (probe.cs.txt pairs, on Mono 6.8.0.105). Column 4: whether
+# Column 3: the fields KeePass 2.62 keeps of the two (probe.cs.txt pairs, on Mono 6.8.0.105); three numbers when the
+# order counts: set first then second, set second then first, read from a file in that order. Column 4: whether
 # Kadbix's editor refuses the second name typed next to the first, and the first next to the second.
 # One letter KeePass reads as several
 0078 00DF 0079	0078 0073 0073 0079	1	refused	
@@ -164,3 +165,13 @@ FB01 FB02	0066 0069 0066 006C	2	refused	two letters of the table side by side, b
 0078 202F 0079	0078 0079	1	accepted	
 0078 1680 0079	0078 0079	1	accepted	
 0046 FE0F	0046 FE0E	1	accepted	
+0078 215F 0079	0078 0031 0079	1	accepted	
+0061 309D	0061 0061	1	accepted	
+0061 01F9	0061	1	accepted	
+004D 0061 0073 00DF 0065	004D 0061 00DF 0065	1	accepted	
+0053 0074 006F 0066 FB00 0065	0053 0074 006F FB00 0065	1	accepted	
+# One field for KeePass on Mono in one order only, not refused: the second stops where the first goes on
+0053 0074 0072 0061 00DF 0065	0053 0074 0072 0061 0073 0073	1 2 1	accepted	
+0153 0075 0066	006F 0065	1 2 1	accepted	
+0046 0075 00DF 0062 0061 006C 006C	0046 0075 0073 0073	1 2 1	accepted	
+004D 0061 00DF 0065	004D 0061 0073 0073	1 2 1	accepted	

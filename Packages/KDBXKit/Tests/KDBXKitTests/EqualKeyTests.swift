@@ -102,7 +102,8 @@ struct EqualKeyTests {
     struct Pair: Sendable {
         let first: String
         let second: String
-        let keepassFields: Int
+        /// The third column: "1", "2", or one number per order.
+        let keepassFields: String
         let refused: Bool
     }
 
@@ -111,7 +112,7 @@ struct EqualKeyTests {
         return try String(contentsOf: url, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }.map { line in
             let columns = line.split(separator: "\t", omittingEmptySubsequences: false)
             try #require(columns.count == 5 && ["refused", "accepted"].contains(columns[3]), "\(line)")
-            return try Pair(first: text(columns[0]), second: text(columns[1]), keepassFields: #require(Int(columns[2])),
+            return try Pair(first: text(columns[0]), second: text(columns[1]), keepassFields: String(columns[2]),
                             refused: columns[3] == "refused")
         }
     }
@@ -127,8 +128,8 @@ struct EqualKeyTests {
     @Test("Each pair measured with KeePass 2.62 is refused or accepted as pairs.tsv says, in both orders")
     func measured() throws {
         let pairs = try Self.measuredPairs()
-        #expect(pairs.filter { $0.refused && $0.keepassFields == 1 }.count > 70)
-        #expect(pairs.filter { !$0.refused && $0.keepassFields == 2 }.count > 30)
+        #expect(pairs.filter { $0.refused && $0.keepassFields == "1" }.count > 70)
+        #expect(pairs.filter { !$0.refused && $0.keepassFields == "2" }.count > 30)
         for pair in pairs {
             for (stored, typed) in [(pair.first, pair.second), (pair.second, pair.first)] {
                 let (issues, id) = try Self.issues(typing: typed, nextTo: stored)

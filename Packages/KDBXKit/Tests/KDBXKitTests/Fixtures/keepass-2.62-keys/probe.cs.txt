@@ -40,7 +40,7 @@ static class Probe
 			string a = Text(columns[0]), b = Text(columns[1]);
 			string seen = Set(a, b) + " " + Set(b, a) + " " + Open(a, b), n = columns[2];
 			++count;
-			if (seen == n + " " + n + " " + n) continue;
+			if (seen == (n.Contains(" ") ? n : n + " " + n + " " + n)) continue;
 			++wrong;
 			Console.WriteLine("differs: " + line + " -> " + seen);
 		}
