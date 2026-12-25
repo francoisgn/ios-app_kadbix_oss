@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: MPL-2.0
+// Which field names KeePass 2.62 takes as one (KDBX-NOTES G31, #340). Run on Mono 6.8.0.105.
+//
+// Our own code (MPL-2.0) that calls the public API of KeePassLib in the official KeePass.exe as a black box (ADR 0002
+// §1), like ../roundtrip/exchange.cs.txt. No KeePass source read or decompiled.
+//
+// Build: mcs -out:probe.exe -r:KeePass.exe probe.cs
+// Usage: mono probe.exe pairs < pairs.tsv    checks the third column of pairs.tsv: each pair of names is given to an
+//                                            entry in both orders, and read from a plain XML file; exit 1 on a difference
+//        mono probe.exe sweep < names.txt    one name per line, as in pairs.tsv; each is put between "x" and "y" and set on
+//                                            one entry; prints the names that fell on an earlier one, and that one
+using System;
+using System.IO;
+using System.Security;
+using System.Text;
+
+using KeePassLib;
+using KeePassLib.Keys;
+using KeePassLib.Security;
+using KeePassLib.Serialization;
+
+static class Probe
+{
+	static int Main(string[] args)
+	{
+		if (args.Length == 1 && args[0] == "pairs") return Pairs();
+		if (args.Length == 1 && args[0] == "sweep") return Sweep();
+		Console.Error.WriteLine("usage: see the head of probe.cs.txt");
+		return 2;
+	}
+
+	static int Pairs()
+	{
+		int count = 0, wrong = 0;
+		string line;
+		while ((line = Console.ReadLine()) != null)
+		{
+			if (line == "" || line[0] == '#') continue;
+			string[] columns = line.Split('\t');
+			string a = Text(columns[0]), b = Text(columns[1]);
+			string seen = Set(a, b) + " " + Set(b, a) + " " + Open(a, b), n = columns[2];
+			++count;
+			if (seen == (n.Contains(" ") ? n : n + " " + n + " " + n)) continue;
+			++wrong;
+			Console.WriteLine("differs: " + line + " -> " + seen);
+		}
+		Console.WriteLine("KeePass " + PwDefs.VersionString + ": " + count + " pairs, " + wrong + " differ");
+		return count > 0 && wrong == 0 ? 0 : 1;
+	}
+
+	static int Sweep()
+	{
+		PwEntry entry = Empty();
+		string line;
+		while ((line = Console.ReadLine()) != null)
+		{
+			string key = "x" + Text(line) + "y";
+			ProtectedString earlier = entry.Strings.Get(key);
+			if (earlier != null) Console.WriteLine(line + "\t" + earlier.ReadString());
+			else entry.Strings.Set(key, new ProtectedString(false, line));
+		}
+		return 0;
+	}
+
+	/// The fields an entry has after it is given both names, one after the other.
+	static uint Set(string first, string second)
+	{
+		PwEntry entry = Empty();
+		entry.Strings.Set(first, new ProtectedString(false, "1"));
+		entry.Strings.Set(second, new ProtectedString(false, "2"));
+		return entry.Strings.UCount;
+	}
+
+	/// The fields left when KeePass reads a file whose one entry has both names.
+	static int Open(string first, string second)
+	{
+		string xml = "<KeePassFile><Meta/><Root><Group><UUID>AAAAAAAAAAAAAAAAAAAAAQ==</UUID><Name>Group</Name>"
+			+ "<Entry><UUID>AAAAAAAAAAAAAAAAAAAAAg==</UUID>" + Field(first) + Field(second)
+			+ "</Entry></Group></Root></KeePassFile>";
+		PwDatabase db = new PwDatabase();
+		db.New(new IOConnectionInfo(), new CompositeKey());
+		using (MemoryStream stream = new MemoryStream(new UTF8Encoding(false).GetBytes(xml)))
+			new KdbxFile(db).Load(stream, KdbxFormat.PlainXml, null);
+		int fields = 0;
+		foreach (PwEntry entry in db.RootGroup.GetEntries(true))
+			foreach (var field in entry.Strings)
+				if (field.Key == first || field.Key == second) ++fields;
+		return fields;
+	}
+
+	static string Field(string key)
+	{
+		return "<String><Key>" + SecurityElement.Escape(key) + "</Key><Value>v</Value></String>";
+	}
+
+	static PwEntry Empty()
+	{
+		PwEntry entry = new PwEntry(true, true);
+		foreach (string key in entry.Strings.GetKeys()) entry.Strings.Remove(key);
+		return entry;
+	}
+
+	/// Code points in hexadecimal, separated by spaces.
+	static string Text(string points)
+	{
+		StringBuilder text = new StringBuilder();
+		foreach (string point in points.Split(' '))
+			if (point != "") text.Append(char.ConvertFromUtf32(Convert.ToInt32(point, 16)));
+		return text.ToString();
+	}
+}
