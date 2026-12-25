@@ -61,8 +61,7 @@ struct DatabaseXMLWriterTests {
     func longTexts() throws {
         // The writer checks in debug builds that the room it reserved for a text was enough at each byte.
         for unit in ["plain text ", "&amp;&lt;&gt;", "é&#xD;"] {
-            let text = String(repeating: unit, count: 20_000)
-            try Self.roundTrip(Reader.document(meta: "<DatabaseDescription>\(text)</DatabaseDescription>"))
+            try Self.roundTrip(Reader.document(meta: "<Generator>" + String(repeating: unit, count: 20_000) + "</Generator>"))
         }
     }
 
