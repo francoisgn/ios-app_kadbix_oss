@@ -20,10 +20,12 @@ final class VaultSession {
     let unlock: UnlockModel
     /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
+    /// Import into the open vault (#252, `VaultSession+Import.swift`).
+    let imports: ImportModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
-    var isImporting = false
+    var isImporting = false { didSet { if isImporting { imports.ownsPicker = false } } }
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
@@ -79,6 +81,7 @@ final class VaultSession {
         self.vaults = vaults
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
+        imports = ImportModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
@@ -86,6 +89,7 @@ final class VaultSession {
         places.announce = { [weak self] in self?.announce($0) }
         places.isShown = { [weak self] in self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
+        connectImports()
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -100,6 +104,7 @@ final class VaultSession {
         switch phase {
         case .background:
             unlock.enteredBackground()
+            imports.appLeft()
             if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()
@@ -138,9 +143,8 @@ final class VaultSession {
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
-        editor = nil
         // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
-        places.close()
+        closeSheets()
         if unlockedRow == nil { lockOpenVault() }
     }
 
@@ -251,8 +255,7 @@ final class VaultSession {
 
     /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
     private func popEntries() {
-        editor = nil
-        places.close()
+        closeSheets()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 

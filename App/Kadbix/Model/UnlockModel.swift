@@ -73,6 +73,8 @@ final class UnlockModel {
     var isSaving = false
     /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
     var unreadFailures: [UnreadFailure] = []
+    /// The open whose failures an import on screen tells itself (#252): no alert of them until it is gone; nil: none.
+    var toldByImport: Int?
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.

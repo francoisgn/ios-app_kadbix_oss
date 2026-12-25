@@ -16,9 +16,8 @@ struct RootView: View {
     var body: some View {
         @Bindable var session = session
         VaultStack(session: session)
-            // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-            .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
-                if case .success(let url) = result { session.picked(url) }
+            .fileImporter(isPresented: $session.isPickingFile, allowedContentTypes: session.pickedFileTypes) { result in
+                if case .success(let url) = result { session.pickedFile(url) }
             }
             .task { await session.vaults.checkAll() }
             // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
@@ -70,6 +69,7 @@ struct VaultStack: View {
         // Inside the stack's identity: SwiftUI closes a sheet whose stack is built again, and would forget the picker. The new
         // stack shows it again.
         .modifier(PlacesPresentation(places: session.places))
+        .modifier(ImportPresentation(imports: session.imports))
         .id(session.stackID)
         .modifier(SaveFailureAlert(model: session.unlock))
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
@@ -137,9 +137,12 @@ struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
     @State private var askDropped = false
+    @State private var width = CGFloat.infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Asked once, after a vault first opens with its password (docs/DECISIONS.md security.biometrics).
             .alert(
                 Text(offerTitle), isPresented: Binding(
@@ -172,6 +175,14 @@ struct VaultScreen: View {
                         // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
+                    }
+                    if hasRoomForImport {
+                        ToolbarItem(placement: .primaryAction) {
+                            // Off, its name says why: a toolbar button drops an accessibility value (#252).
+                            Button("Import", systemImage: KadbixSymbol.importEntries.name, action: session.imports.start)
+                                .disabled(session.imports.unavailable != nil)
+                                .accessibilityLabel(Text(ImportMessage.button(session.imports.unavailable)))
+                        }
                     }
                     // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
                     // says "save" without also saying "download" or "import".
@@ -210,6 +221,10 @@ struct VaultScreen: View {
                     }
                 }
             }
+    }
+
+    private var hasRoomForImport: Bool {
+        ImportButtonRoom.hasRoom(width: width, isLargeText: typeSize.isAccessibilitySize, showsSave: model.hasUnsavedChanges)
     }
 
     private var offerTitle: String {

@@ -65,6 +65,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case recycleBin
     /// Add something: a new entry, a custom field (LOT-040).
     case add
+    /// Bring the entries of another file into the open vault (#252).
+    case importEntries
+    /// The chosen one of a few choices (#252).
+    case chosen
     /// Edit a group (LOT-040).
     case edit
     /// Take an entry or a group out of the recycle bin (#213).
@@ -95,6 +99,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
     /// The action on a hidden value: show it, or hide it again once shown.
     static func revealAction(isShown: Bool) -> KadbixSymbol {
         isShown ? .hide : .show
+    }
+
+    /// How an import ended: every entry in the vault and checked, or something to read.
+    static func importEnding(isComplete: Bool) -> KadbixSymbol {
+        isComplete ? .available : .warning
     }
 
     /// The symbol of a biometry.
@@ -142,6 +151,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: "opticid"
         case .recycleBin: "xmark.bin"
         case .add: "plus"
+        case .importEntries: "square.and.arrow.down"
+        case .chosen: "checkmark"
         case .edit: "pencil"
         case .restore: "arrow.uturn.backward"
         case .move: "folder"

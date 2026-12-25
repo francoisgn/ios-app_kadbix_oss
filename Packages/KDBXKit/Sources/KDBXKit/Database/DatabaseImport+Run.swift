@@ -230,8 +230,8 @@ extension Database {
 
 /// The state of one import: UUIDs taken in the vault, and the source's pool binaries and custom icons mapped into it.
 struct ImportContext {
-    /// Live group and entry UUIDs of the vault, the UUIDs it logged as deleted, the zero UUID, those reserved for a
-    /// retry (`reserve`), and those given so far.
+    /// Live group and entry UUIDs of the vault, the UUIDs it logged as deleted, its `RecycleBinUUID`, the zero UUID, those
+    /// reserved for a retry (`reserve`), and those given so far.
     private var taken: Set<UUID>
     private var binaryMap: [Int: Int] = [:]
     /// Source custom icon UUID → the vault's; nil: the reference is dropped (dangling, and its UUID names another icon).
@@ -240,6 +240,8 @@ struct ImportContext {
     init(target: Database) {
         taken = target.liveUUIDs.union(target.deletedObjects.map(\.uuid))
         taken.insert(zeroUUID)
+        // It may name no group (G24): an imported one with that UUID would become the bin, and be emptied with it (#252).
+        if let bin = target.meta.recycleBinUUID { taken.insert(bin) }
     }
 
     /// Marks `uuids` as taken: an entry carrying one gets a new UUID.
