@@ -24,6 +24,8 @@ final class VaultSession {
         didSet { if path.isEmpty { left() } }
     }
     var isImporting = false
+    /// The rows being opened: their bookmarks still resolve, and My Vaults is on screen until then.
+    private(set) var opening = 0
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
@@ -231,6 +233,8 @@ final class VaultSession {
         if refusedForUnsavedChanges() { return }
         // Known to be out of reach. Not asked of the unlocked vault above: it is in memory.
         if case .unreachable = vaults.reachability[record.id] { return locate(record) }
+        opening += 1
+        defer { opening -= 1 }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }

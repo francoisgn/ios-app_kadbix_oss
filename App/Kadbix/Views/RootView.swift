@@ -6,16 +6,22 @@ import UniformTypeIdentifiers
 /// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var session = VaultSession.app()
+    @State private var session: VaultSession
+    private let launchWindows: LaunchWindows
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
     @State private var grace = BackgroundGrace()
     #endif
 
+    init(session: VaultSession = .app(), launchWindows: LaunchWindows = .shared) {
+        _session = State(initialValue: session)
+        self.launchWindows = launchWindows
+    }
+
     var body: some View {
         @Bindable var session = session
-        VaultStack(session: session)
+        VaultStack(session: session, launchWindows: launchWindows)
             // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
             .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
                 if case .success(let url) = result { session.picked(url) }
@@ -48,6 +54,10 @@ struct RootView: View {
 /// "My Vaults" and the vault's screens on it, with what follows the session's state; the tests host it as the app does.
 struct VaultStack: View {
     @Bindable var session: VaultSession
+    /// What's New and Languages, in the app; nil in a test of something else.
+    var launchWindows: LaunchWindows?
+    /// This window of the app, for `LaunchWindows`. Outside the stack's identity: a stack built again is the same window.
+    @State private var windowID = UUID()
     @State private var refusalDropped = false
 
     var body: some View {
@@ -59,7 +69,10 @@ struct VaultStack: View {
                 openNew: session.openNew,
                 locate: session.locate,
                 lock: session.requestLock,
-                remove: session.remove)
+                remove: session.remove,
+                launch: launchWindows.map { windows in
+                    .init(windows: windows, window: windowID, isHeld: { session.holdsLaunchWindows })
+                })
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)

@@ -7,7 +7,7 @@ Ways to help, from the lightest:
 - ⭐ try the TestFlight build when it opens, report what breaks (issue form "Bug");
 - 🔎 join an [open issue](https://github.com/francoisgn/ios-app_kadbix_oss/issues): a reproduction, a device or
   cloud provider test, a question on the spec;
-- 🌍 translate (from LOT-026);
+- 🌍 correct a translation or add a language ([Translations](#translations));
 - 🧪 review a PR labelled `needs: review` (a different model or a human);
 - 🛠 take an issue labelled [`external: ready`](https://github.com/francoisgn/ios-app_kadbix_oss/issues?q=is%3Aissue+is%3Aopen+label%3A%22external%3A+ready%22).
 
@@ -39,6 +39,16 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
    CodeRabbit run. Fix or answer every finding, then resolve the conversation.
 7. **Merge** into `develop`: squash, when the checks are green and every conversation is resolved. PRs from outside the
    maintainers are labelled `third-party` and merged by the owner.
+
+## Translations
+
+Kadbix is in French and English; Spanish, Simplified Chinese, Hindi and Arabic are on their way (#305). The developer
+speaks French natively and English well, none of the others: a correction from someone who speaks the language is worth
+a lot, even one word.
+
+- The strings are in [`Localizable.xcstrings`](App/Kadbix/Localizable.xcstrings) (Xcode opens it as a table).
+- No GitHub account: write to kadbix@francois-g.com with the sentence you saw and the one you would write.
+- Say it as a native speaker would in an iPhone app, not word for word; keep `%@` (a name or a number goes there).
 
 ## Rules that matter most here
 
