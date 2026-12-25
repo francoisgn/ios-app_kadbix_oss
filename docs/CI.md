@@ -11,6 +11,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
 | PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push or `converted_to_draft` cancels the running jobs; a push on a draft never cancels the ready run (harness #231) |
+| The last of CI, CodeQL and Harness ends on a ready PR (each one does) | the merge gate again (`harness-pr.yml` › gate, seconds, Linux), so that the `merge-gate` status follows the CI (#349) |
 | Title, body or label edited, PR closed | `harness-pr.yml` only (seconds, Linux): it re-checks the text and the merge gate. Exception: the label `compile-check` on a draft also starts `compile-check.yml`. No scan and no test starts, so their required checks keep the result of the last push (belayline#313, #292) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
@@ -24,7 +25,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 |---|---|---|
 | `ci.yml` › Ready PR gate + changes | Linux | gate of every `ci.yml` job (ready PR to `develop` or `hotfix/*`), and which code the PR touches |
 | `ci.yml` › SwiftLint | Linux container | style, `--strict` |
-| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/xcresult-failures.py`), SwiftLint and gitleaks skipped (own jobs) |
+| `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/tests`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
 | `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
@@ -33,7 +34,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
 | `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
 | `harness-pr.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
-| `harness-pr.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, latest run of each check, PR body lines); also re-run on a PR comment (no `workflow_run` trigger: it would run on drafts, so the status may stay pending after CI until the next comment); not a required check (#150). A comment on a promotion PR starts it too (the comment event has no base branch): it posts no red status there |
+| `harness-pr.yml` › gate | Linux | harness merge gate (`.harness/scripts/merge-gate.py`): sets the commit status `merge-gate` (latest adversarial verdict on the head, latest run of each check, PR body lines); runs after `pr`, on a PR comment, and when CI, CodeQL or Harness ends (`workflow_run`; a draft's or a promotion's run ends `skipped` and starts nothing). Required on `develop` ([below](#the-merge-gate-as-a-required-status)). A comment on a promotion PR starts it too (the comment event has no base branch): it posts no red status there |
 | `coderabbit-trigger.yml` | Linux | posts `@coderabbitai review` (see below); not a check |
 | `intake.yml` | Linux | issue/PR opened by a non-member: labels `third-party` + `needs: review` / `status: needs-triage` |
 
@@ -73,7 +74,7 @@ secret the job only prints a notice.
 
 ## Locally
 
-`scripts/local-check.sh` replays the Linux checks (the pre-commit step also runs the tests of `scripts/xcresult-failures.py`, `python3 -m unittest discover -s scripts/tests`); `swift test --package-path Packages/KDBXKit` is the engine
+`scripts/local-check.sh` replays the Linux checks (the pre-commit step also runs `python3 -m unittest discover -s scripts/tests`); `swift test --package-path Packages/KDBXKit` is the engine
 suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read the engine's fixtures in place
 (`#filePath`), so they run on a simulator, not on a device.
 
@@ -84,9 +85,42 @@ Rulesets in `.github/repo-settings.json`, applied by `.harness/scripts/repo-sett
 - `develop (integration)`: every job of a ready PR above, gates included (a failed gate must not pass by skipping
   everything): Ready PR gate + changes, SwiftLint, pre-commit, KDBXKit tests (Linux), KDBXKit tests (macOS) + iOS
   build, App build + tests, Dependency review, CodeQL gate, CodeQL (actions), CodeQL (swift),
-  `security / SAST · SCA · secrets`, `docs / Docs · gitleaks · workflows`, `pr / Flow, issue, changelog`.
-- `beta (TestFlight)`, `master (App Store)`: `pr / Flow, issue, changelog` only.
+  `security / SAST · SCA · secrets`, `docs / Docs · gitleaks · workflows`, and the commit status `merge-gate` (owner, #349), which
+  replaces `pr / Flow, issue, changelog`: the gate reads that check too, a red one still blocks.
+- `beta (TestFlight)`, `master (App Store)`: `pr / Flow, issue, changelog` only. Never `merge-gate`: the gate does not
+  judge a promotion, so the status would be missing and block it.
 - `release tags (immutable)`: `v*` tags cannot be deleted or moved.
+
+Merging a change of that file applies nothing while the secret `REPO_ADMIN_TOKEN` is missing: the `settings` job fails
+and the owner applies the file by hand (`GH_TOKEN=$(gh auth token) python3 .harness/scripts/repo-settings.py --repo
+francoisgn/ios-app_kadbix_oss` prints the gaps, `--apply` applies them). Applying a ruleset sends all its rules: copy a
+parameter found live into the file first. What is live: `gh api repos/francoisgn/ios-app_kadbix_oss/rules/branches/develop`.
+
+### The merge gate as a required status
+
+GitHub refuses a merge into `develop` until `merge-gate` is green on the PR's head: every check green (required or
+not), an adversarial APPROVED that names the head, no open review thread, no `type: security` label, and the body lines
+(`Closes`/`Refs`, `Claim:`, `Docs:`, `Author model: … · reviewer: …`).
+
+| PR | What happens |
+|---|---|
+| Docs only | the CI is short, the gate asks the same as for code |
+| Label `review: bypass`, human docs only (`README.md`, `docs/*.md`, images of `docs/`) | no verdict needed; body lines and checks still are |
+| Dependabot | red: no verdict, no body lines. The owner reads it, then comments `/merge-override <sha> <reason>` (again after each rebase: the sha changes) |
+| Fork | its own runs have a read-only token and `workflow_run` does not name the PR: the status comes from a PR comment made after the CI |
+| `hotfix/*` to `develop` | like any PR to `develop` |
+| `hotfix/*` to `beta` or `master` | the status is posted for information; required there: `pr / Flow, issue, changelog` |
+| `develop → beta`, `beta → master` | unchanged: `pr / Flow, issue, changelog` |
+
+`/merge-override <sha> <reason>`, by a repository admin, turns the status green for that head only; the other required
+checks still apply. The admin bypass of the ruleset (AGENTS.md §6) stays for the day the gate itself is broken.
+
+**Status not green while everything looks done**: nothing starts the gate when a review thread is resolved, when a
+verdict is given as a PR review rather than a comment, when a run of the CI is cancelled, or when GitHub had not finished
+computing `mergeable` (status `error`). Any comment on the PR starts it again. To read what is missing without posting:
+`python3 .harness/scripts/merge-gate.py <pr> --repo francoisgn/ios-app_kadbix_oss`, or the status's link.
+
+### Outside the script
 
 Set with `gh api`, outside the script (state on 2026-12-11): secret scanning + push protection, private
 vulnerability reporting, Dependabot alerts + security updates, CodeQL default setup **off** (advanced workflow),

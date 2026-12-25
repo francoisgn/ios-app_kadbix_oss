@@ -32,7 +32,7 @@ hotfix/* (from master) ──PR──▶ master, then carried to beta and develo
 Guardrails:
 - Rulesets (`.github/repo-settings.json`): on all three branches, PR required, no force-push, no deletion (admin
   bypass through a PR only, AGENTS.md §6). `develop`: squash only, linear history, required checks = every job of
-  a ready PR ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
+  a ready PR and the `merge-gate` status ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
   branch to the next; required check = the branch-flow guard below, nothing is re-tested on a promotion. Tags `v*`
   cannot be deleted or moved.
 - `harness-pr.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
