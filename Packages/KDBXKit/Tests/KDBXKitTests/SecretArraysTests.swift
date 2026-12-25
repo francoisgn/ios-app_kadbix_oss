@@ -70,8 +70,9 @@ struct SecretArraysTests {
         #expect(secret == [UInt8](repeating: 1, count: 100) + [UInt8](repeating: 2, count: added))
     }
 
-    #if DEBUG
-    // The check is an `assert`: absent from a release build (the benchmarks run in release).
+    #if DEBUG && (os(macOS) || os(Linux))
+    // The check is an `assert`: absent from a release build (the benchmarks run in release). Exit tests do not exist on
+    // iOS, for which `compile-check.yml` builds these tests.
     @Test("A size that does not match what is written stops a debug build, so every test that derives a key checks its sizes")
     func wrongSizeIsCaught() async {
         await #expect(processExitsWith: .failure) {
