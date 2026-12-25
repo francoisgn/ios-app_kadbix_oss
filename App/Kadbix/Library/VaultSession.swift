@@ -162,6 +162,8 @@ final class VaultSession {
 
     /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
     func chooseKeyFile() {
+        // The unlock screen stays visible around the picker on iPad (#318).
+        unlock.reveal.hideAll()
         importTarget = .keyFile
         isImporting = true
     }

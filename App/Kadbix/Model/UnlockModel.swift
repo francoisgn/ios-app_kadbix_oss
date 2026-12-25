@@ -114,6 +114,18 @@ final class UnlockModel {
     /// open and after each edit, so a screen asks without walking the tree.
     private(set) var uneditableUUIDs: Set<UUID> = []
     var password = ""
+    /// What the unlock screen shows in clear (#318). Here and not in the view, so that every unlock, lock and change of
+    /// vault hides it, however it came about.
+    var reveal = RevealState<Reveal>()
+    /// The one hidden value of that screen.
+    enum Reveal: Hashable, Sendable { case password }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (agent's choice, to confirm: #318).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
+    }
+
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
@@ -213,6 +225,7 @@ final class UnlockModel {
         let chosen = url
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
+        reveal.hideAll()
         phase = .opening
         let open = open
         openTask = Task {
@@ -255,6 +268,7 @@ final class UnlockModel {
         openTask?.cancel()
         openTask = nil
         password = ""
+        reveal.hideAll()
         biometricCandidate = nil
         // Unsaved edits go with the database: the vault screen says so before the user locks. A save under way goes on.
         if isSaving { lateSave = .saving }

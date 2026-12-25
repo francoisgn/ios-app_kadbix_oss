@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 
 /// Password entry for the chosen file, with the reason of the last failure.
@@ -18,8 +19,7 @@ struct UnlockView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Password", text: $model.password)
-                    .textContentType(.password)
+                UnlockPasswordField(model: model)
                     .focused($passwordFocused)
                     .onSubmit { model.unlock() }
                     .disabled(model.phase == .opening)
@@ -131,7 +131,52 @@ struct UnlockView: View {
                 }
             }
         }
+        // On the form, not on the row: a row scrolled away at a large text size is not the screen going. The 30 s are not
+        // extended while typing: hiding takes nothing from the field, so nothing is spared.
+        .revealLifetime($model.reveal)
         .onAppear { passwordFocused = true }
+    }
+}
+
+/// The master password, with an eye button that shows what was typed (#318). The text appears under the field, which
+/// stays a secure field: swapped for a plain one, as in the entry editor, it would lose the keyboard and the cursor, and
+/// iOS would open the password to autocorrection, dictation and third-party keyboards.
+struct UnlockPasswordField: View {
+    @Bindable var model: UnlockModel
+
+    /// The typed text while it is shown.
+    struct Shown: Equatable {
+        /// With word joiners, or a line that ends inside a word shows a hyphen nobody typed (seen at the largest text
+        /// size).
+        let drawn: String
+        /// What VoiceOver reads: the text itself.
+        let spoken: String
+    }
+
+    /// Nil while hidden, or when nothing is typed.
+    var shown: Shown? {
+        guard model.reveal.isShown(.password), !model.password.isEmpty else { return nil }
+        return Shown(drawn: GeneratorLayout.withoutLineBreaks(model.password), spoken: model.password)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                SecureField("Password", text: $model.password)
+                    .textContentType(.password)
+                RevealButton(shown: model.reveal.isShown(.password), name: Text("Password")) { model.toggleReveal() }
+            }
+            if let shown {
+                // Spelled out and named, as the generated password is.
+                Text(verbatim: shown.drawn)
+                    .privacySensitive()
+                    .speechSpellsOutCharacters()
+                    .accessibilityLabel(Text("Password"))
+                    .accessibilityValue(Text(verbatim: shown.spoken))
+                    .font(.body.monospaced())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
