@@ -11,7 +11,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | Push to a work branch | nothing |
 | PR to `develop`, **draft** | nothing (every job reports skipped); label `compile-check` opts in to a compile-only macOS run |
 | PR to `develop`, **ready** (opened ready, `ready_for_review`, push or reopen while ready) | everything in the table below; one concurrency group per PR and draft state: a new push or `converted_to_draft` cancels the running jobs; a push on a draft never cancels the ready run (harness #231) |
-| The last of CI, CodeQL and Harness ends on a ready PR (each one does) | the merge gate again (`harness-pr.yml` › gate, seconds, Linux), so that the `merge-gate` status follows the CI (#349) |
+| The last of CI, CodeQL and Harness ends on a ready PR (each one does) | the merge gate again (`harness-pr.yml` › gate, seconds, Linux), so that the `merge-gate` status follows the CI (#349). The end of any other run of these workflows (issue events, drafts, promotions) shows in Actions as a skipped `Harness PR` run, no minute used |
 | Title, body or label edited, PR closed | `harness-pr.yml` only (seconds, Linux): it re-checks the text and the merge gate. Exception: the label `compile-check` on a draft also starts `compile-check.yml`. No scan and no test starts, so their required checks keep the result of the last push (belayline#313, #292) |
 | Push to `develop` (merge) | CodeQL only (code-scanning alerts need a base on the default branch); docs-only merges skip it |
 | PR `develop → beta`, `beta → master` | the branch-flow guard only (`pr / Flow, issue, changelog`): the code was verified on `develop` |
@@ -99,7 +99,8 @@ parameter found live into the file first. What is live: `gh api repos/francoisgn
 ### The merge gate as a required status
 
 GitHub refuses a merge into `develop` until `merge-gate` is green on the PR's head: every check green (required or
-not), an adversarial APPROVED that names the head, no open review thread, no `type: security` label, and the body lines
+not), no conflict, an adversarial APPROVED that names the head, no open review thread, no question left in an
+`Open questions` section, no `type: security` label, and the body lines
 (`Closes`/`Refs`, `Claim:`, `Docs:`, `Author model: … · reviewer: …`).
 
 | PR | What happens |
@@ -108,7 +109,7 @@ not), an adversarial APPROVED that names the head, no open review thread, no `ty
 | Label `review: bypass`, human docs only (`README.md`, `docs/*.md`, images of `docs/`) | no verdict needed; body lines and checks still are |
 | Dependabot | red: no verdict, no body lines. The owner reads it, then comments `/merge-override <sha> <reason>` (again after each rebase: the sha changes) |
 | Fork | its own runs have a read-only token and `workflow_run` does not name the PR: the status comes from a PR comment made after the CI |
-| `hotfix/*` to `develop` | like any PR to `develop` |
+| `hotfix/*` to `develop` | like any PR to `develop`, but from its own branch, cut from `develop` ([RELEASE.md](RELEASE.md) §Hotfix): a status belongs to a commit, so PRs that share a head share it, and the green of the `master` PR would let the `develop` one through |
 | `hotfix/*` to `beta` or `master` | the status is posted for information; required there: `pr / Flow, issue, changelog` |
 | `develop → beta`, `beta → master` | unchanged: `pr / Flow, issue, changelog` |
 

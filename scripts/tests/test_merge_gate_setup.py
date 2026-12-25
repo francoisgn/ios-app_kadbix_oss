@@ -61,17 +61,22 @@ class GateFollowsTheChecks(unittest.TestCase):
                  for f in ("ci.yml", "codeql.yml", "harness.yml")}
         self.assertEqual({n.strip() for n in listed.group(1).split(",")}, names)
 
-    def test_a_draft_or_a_promotion_does_not_run_the_gate_through_workflow_run(self):
-        # Every job is skipped there, so the run's conclusion is `skipped`.
-        gate = job(harness_pr(), "gate")
-        self.assertIn("github.event.workflow_run.event == 'pull_request'", gate)
-        self.assertIn("""contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)""", gate)
+    def test_the_gate_starts_only_on_ready_prs_comments_and_runs_that_did_something(self):
+        # Whole expression: a wrong operator would run the gate on drafts and promotions, where every job of the three
+        # workflows is skipped and the run's conclusion is `skipped`. `pr` is skipped on a comment, hence `!cancelled()`.
+        condition = re.search(r"^    if: >-\n((?:      .*\n)+)", job(harness_pr(), "gate") + "\n", re.M).group(1)
+        self.assertEqual(" ".join(condition.split()), " ".join("""
+            !cancelled() && (
+            (github.event_name == 'pull_request' && !github.event.pull_request.draft
+            && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/')))
+            || (github.event_name == 'issue_comment' && github.event.issue.pull_request && !github.event.issue.draft)
+            || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+            && contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)))
+            """.split()))
 
     def test_the_gate_waits_for_the_pr_job_of_its_own_run(self):
         # Side by side, the gate reads `pr` as still running after a body edit, and nothing starts it again.
-        gate = job(harness_pr(), "gate")
-        self.assertRegex(gate, r"(?m)^    needs: pr$")
-        self.assertIn("!cancelled()", gate)   # `pr` is skipped on a comment
+        self.assertRegex(job(harness_pr(), "gate"), r"(?m)^    needs: pr$")
 
 
 if __name__ == "__main__":
