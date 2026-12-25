@@ -57,6 +57,15 @@ struct DatabaseXMLWriterTests {
         }
     }
 
+    @Test("Texts longer than the buffer's first capacity (64 KiB), with and without entities, read back the same (#363)")
+    func longTexts() throws {
+        // The writer checks in debug builds that the room it reserved for a text was enough at each byte.
+        for unit in ["plain text ", "&amp;&lt;&gt;", "é&#xD;"] {
+            let text = String(repeating: unit, count: 20_000)
+            try Self.roundTrip(Reader.document(meta: "<DatabaseDescription>\(text)</DatabaseDescription>"))
+        }
+    }
+
     // MARK: - Whole model
 
     /// Every modelled element of `Meta`.
