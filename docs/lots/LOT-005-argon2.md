@@ -22,10 +22,10 @@ file whose memory cost the caller cannot afford before it allocates anything.
 - `Argon2Parameters(variant:version:salt:iterations:memoryBytes:parallelism:memoryCeilingBytes:)` checks the KDBX
   ranges (version 0x10/0x13, salt 8…0x3FFFFFFF bytes, I 1…0xFFFFFFFF, M 8192…0x7FFFFFFF bytes and a whole number of
   KiB (G13), P 1…0x00FFFFFF), then compares the memory to allocate (max(m', 8p) KiB, LOT-005b below) with the
-  caller's ceiling. Each refusal is a typed `Argon2Error` and happens before anything is allocated. The default ceiling is the
-  KDBX maximum, so by default no legitimate value is refused (lesson K9). That default lets a file allocate up to
-  2 GiB: every real caller (unlock, AutoFill LOT-031) must pass the memory it can afford as the ceiling (lesson K1).
-- `deriveKey(from:)` returns the 32-byte tag. The matrix is one 64-byte-aligned buffer. The lanes of each slice
+  caller's ceiling. Each refusal is a typed `Argon2Error` and happens before anything is allocated. The ceiling
+  and `shouldCancel` have no default (#363): a file can ask for up to 2 GiB, so every caller (unlock, AutoFill LOT-031)
+  states the memory it can afford (lesson K1); the KDBX maximum refuses no legitimate value (lesson K9).
+- `deriveKey(from:shouldCancel:)` returns the 32-byte tag. The matrix is one 64-byte-aligned buffer. The lanes of each slice
   run in parallel (`DispatchQueue.concurrentPerform`), and per-segment scratch is on the stack, so the block loop
   never allocates. The matrix is zeroed and then freed before returning.
 - Cancellation: `deriveKey(from:shouldCancel:)` asks the closure before each slice of each pass (the API is

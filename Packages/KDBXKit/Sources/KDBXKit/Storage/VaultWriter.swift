@@ -30,7 +30,7 @@ public struct VaultWriter {
     /// fingerprint recorded at open, or the one the previous save returned). `options.readBack` must be the options the
     /// vault was opened with (#40, LOT-013 note), so that what opened also saves.
     public func save(
-        _ database: Database, key: CompositeKey, options: KDBXSaveOptions = .init(), expected: VaultFingerprint
+        _ database: Database, key: CompositeKey, options: KDBXSaveOptions, expected: VaultFingerprint
     ) throws(VaultWriteError) -> VaultWriteResult {
         // (a) serialise and (b) verify in memory: `KDBXDatabase.save` reads its bytes back (header, HMAC, exact
         // payload, parse, census) before it returns them. The KDF runs here, before the file is locked.

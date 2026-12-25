@@ -43,7 +43,7 @@ enum XMLPreScan {
     static let maximumAttributes = 64
 
     /// The first problem of the document, or nil. `shouldCancel` is asked at every 8 MiB boundary.
-    static func check(_ bytes: UnsafeBufferPointer<UInt8>, shouldCancel: @escaping () -> Bool = { false }) -> Problem? {
+    static func check(_ bytes: UnsafeBufferPointer<UInt8>, shouldCancel: @escaping () -> Bool) -> Problem? {
         if let offset = XMLText.firstInvalidUTF8(bytes) { return .notUTF8(offset: offset) }
         var lexer = Lexer(bytes: bytes, shouldCancel: shouldCancel)
         return lexer.run()

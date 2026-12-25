@@ -68,7 +68,7 @@ public final class InnerRandomStream {
     /// masked copy is zeroed once encoded; an empty value consumes nothing and gives "".
     func protect(_ plaintext: [UInt8]) throws(InnerRandomStreamError) -> String {
         var bytes = plaintext
-        defer { for index in bytes.indices { bytes[index] = 0 } }
+        defer { PlatformCrypto.zeroize(&bytes) }
         do {
             try cipher.xor(&bytes)
         } catch {

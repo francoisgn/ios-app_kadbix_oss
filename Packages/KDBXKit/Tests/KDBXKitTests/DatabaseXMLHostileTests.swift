@@ -10,7 +10,7 @@ struct DatabaseXMLHostileTests {
     typealias Reader = DatabaseXMLReaderTests
 
     /// The error of reading `xml`, and a check that it took less than `seconds`.
-    static func error(_ xml: String, options: KDBXOpenOptions = .init(), seconds: Int = 5) -> KDBXError? {
+    static func error(_ xml: String, options: KDBXOpenOptions = .tests(), seconds: Int = 5) -> KDBXError? {
         let started = ContinuousClock.now
         defer { #expect(ContinuousClock.now - started < .seconds(seconds), "no hang") }
         return Reader.error(xml, options: options)
@@ -56,7 +56,7 @@ struct DatabaseXMLHostileTests {
             return
         }
         #expect(path.split(separator: "/").count == 257)
-        guard case .xml(.depthLimitExceeded(let custom)) = Self.error(xml, options: KDBXOpenOptions(maximumXMLDepth: 10)) else {
+        guard case .xml(.depthLimitExceeded(let custom)) = Self.error(xml, options: KDBXOpenOptions.tests(maximumXMLDepth: 10)) else {
             Issue.record("custom depth limit ignored")
             return
         }
@@ -69,7 +69,7 @@ struct DatabaseXMLHostileTests {
 
     @Test("Text longer than the limit: typed error with the path")
     func textLimit() {
-        #expect(Self.error(Self.withName(length: 2_000), options: KDBXOpenOptions(maximumXMLTextBytes: 1_024))
+        #expect(Self.error(Self.withName(length: 2_000), options: KDBXOpenOptions.tests(maximumXMLTextBytes: 1_024))
             == .xml(.textLimitExceeded(path: "KeePassFile/Meta/DatabaseName")))
     }
 
@@ -93,7 +93,7 @@ struct DatabaseXMLHostileTests {
     func elementLimit() {
         let many = String(repeating: "<x/>", count: 100)
         let xml = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>\(many)")
-        #expect(Self.error(xml, options: KDBXOpenOptions(maximumXMLElements: 50))
+        #expect(Self.error(xml, options: KDBXOpenOptions.tests(maximumXMLElements: 50))
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/x")))
     }
 
@@ -110,16 +110,16 @@ struct DatabaseXMLHostileTests {
     @Test("Unknown budget: items (elements and attributes) and bytes, defaults derived from the XML length")
     func unknownBudget() {
         let elements = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 20))
-        #expect(Self.error(elements, options: KDBXOpenOptions(maximumUnknownXMLItems: 10))
+        #expect(Self.error(elements, options: KDBXOpenOptions.tests(maximumUnknownXMLItems: 10))
             == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/a")))
         let attributes = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator a=\"1\" b=\"2\" c=\"3\">G</Generator>")
-        #expect(Self.error(attributes, options: KDBXOpenOptions(maximumUnknownXMLItems: 2))
+        #expect(Self.error(attributes, options: KDBXOpenOptions.tests(maximumUnknownXMLItems: 2))
             == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/Generator")))
         let text = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><X>" + String(repeating: "t", count: 100) + "</X>")
-        #expect(Self.error(text, options: KDBXOpenOptions(maximumUnknownXMLBytes: 50))
+        #expect(Self.error(text, options: KDBXOpenOptions.tests(maximumUnknownXMLBytes: 50))
             == .xml(.unknownContentLimitExceeded(path: "KeePassFile/Meta/X")))
-        #expect(Self.error(text, options: KDBXOpenOptions(maximumUnknownXMLBytes: 200)) == nil)
-        let limits = DatabaseXMLReader.Limits(.init(), xmlLength: 6_000_000)
+        #expect(Self.error(text, options: KDBXOpenOptions.tests(maximumUnknownXMLBytes: 200)) == nil)
+        let limits = DatabaseXMLReader.Limits(.tests(), xmlLength: 6_000_000)
         #expect(limits.elements == 1_004_096 && limits.textBytes == 6_000_000)
         #expect(limits.unknownItems == 197_500 && limits.unknownBytes == (1 << 20) + 3_000_000)
     }
@@ -129,7 +129,7 @@ struct DatabaseXMLHostileTests {
         let known = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<Color/>", count: 3))
         // The duplicate is refused only if the element limit lets the parse reach it.
         #expect(Self.error(known) == .xml(.duplicateElement(path: "KeePassFile/Meta/Color")))
-        #expect(Self.error(known, options: KDBXOpenOptions(maximumXMLElements: 3))
+        #expect(Self.error(known, options: KDBXOpenOptions.tests(maximumXMLElements: 3))
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/Color")))
     }
 
@@ -147,8 +147,8 @@ struct DatabaseXMLHostileTests {
     func cancellation() {
         let many = String(repeating: "<x/>", count: 5_000)
         let xml = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>\(many)")
-        #expect(Self.error(xml, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
-        #expect(Self.error(Self.minimal, options: KDBXOpenOptions(shouldCancel: { true })) == nil)
+        #expect(Self.error(xml, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
+        #expect(Self.error(Self.minimal, options: KDBXOpenOptions.tests(shouldCancel: { true })) == nil)
     }
 
     @Test("Malformed documents: typed error, also where Linux XMLParser.parse() reports success (LOT-007)",
@@ -167,7 +167,7 @@ struct DatabaseXMLHostileTests {
         var bytes = Array(Self.minimal.utf8)
         let offset = bytes.firstRange(of: Array("</Meta>".utf8))?.lowerBound ?? 0
         bytes.insert(contentsOf: inserted, at: offset)
-        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .init())
+        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .tests())
         do {
             _ = try DatabaseXMLReader.read(bytes[...], configuration: configuration)
             return (nil, offset)
@@ -188,7 +188,7 @@ struct DatabaseXMLHostileTests {
         #expect(Self.insertingBeforeMetaEnd(Array("<X>é 日本 🔐</X>".utf8)).error == nil)
         var bytes = Array(Self.minimal.utf8)
         bytes.insert(contentsOf: [0x3C, 0x41, 0xDC, 0x67, 0x2F, 0x3E], at: bytes.firstRange(of: Array("</Meta>".utf8))?.lowerBound ?? 0)
-        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .init())
+        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .tests())
         #expect(throws: KDBXError.xml(.notUTF8(offset: 21))) { try DatabaseXMLReader.read(bytes[...], configuration: configuration) }
     }
 
@@ -255,7 +255,7 @@ struct DatabaseXMLHostileTests {
                 default: bytes.insert(contentsOf: Self.tokens[Int(generator.next() % UInt64(Self.tokens.count))], at: index)
                 }
             }
-            let configuration = DatabaseXMLReader.Configuration(stream: try Reader.stream(), options: .init())
+            let configuration = DatabaseXMLReader.Configuration(stream: try Reader.stream(), options: .tests())
             _ = try? DatabaseXMLReader.read(bytes[...], configuration: configuration)
         }
     }

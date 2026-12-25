@@ -50,14 +50,15 @@ public enum KDBXError: Error, Equatable, Sendable {
 
 /// Limits and cancellation for opening a file.
 ///
-/// The defaults (2 GiB − 1 for the Argon2 matrix and for the GZip output; AES-KDF rounds never bounded) refuse nothing
-/// KeePass may write (lesson K9): they are for files the caller trusts, such as tests and tools. The app and the AutoFill
-/// extension must pass the memory they can really afford and a `shouldCancel` wired to the user or to a deadline
-/// (lesson K1: an AutoFill extension is killed above its memory limit). Before the key is checked, a file can cost
+/// The Argon2 memory ceiling and `shouldCancel` have no default (#363): each caller states the memory it can really
+/// afford and what stops the open, the user or a deadline (lesson K1: an AutoFill extension is killed above its memory
+/// limit). AES-KDF rounds and Argon2 iterations are never bounded, and the other defaults (2 GiB − 1 for the GZip output)
+/// refuse nothing KeePass may write (lesson K9). Before the key is checked, a file can cost
 /// whatever these limits allow: the header SHA-256 is unkeyed, so anyone can write a valid header with a huge KDF
 /// cost; that denial of service is accepted under K9 (KDBX-NOTES G18) and bounded only by these options.
 public struct KDBXOpenOptions: Sendable {
-    /// Largest Argon2 memory matrix to allocate, in bytes (default: the KDBX maximum, 2 GiB - 1).
+    /// Largest Argon2 memory matrix to allocate, in bytes. The KDBX maximum is
+    /// `Argon2Parameters.maximumMemoryBytes` (2 GiB - 1).
     public var argon2MemoryCeilingBytes: UInt64
     /// Largest GZip output to produce, in bytes (default: 2 GiB - 1): protection against compression bombs.
     public var maximumDecompressedBytes: Int
@@ -89,14 +90,14 @@ public struct KDBXOpenOptions: Sendable {
 
     /// Options; see each property.
     public init(
-        argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
+        argon2MemoryCeilingBytes: UInt64,
         maximumDecompressedBytes: Int = Int(Int32.max),
         maximumXMLDepth: Int = 256,
         maximumXMLElements: Int? = nil,
         maximumXMLTextBytes: Int? = nil,
         maximumUnknownXMLItems: Int? = nil,
         maximumUnknownXMLBytes: Int? = nil,
-        shouldCancel: @escaping @Sendable () -> Bool = { false }
+        shouldCancel: @escaping @Sendable () -> Bool
     ) {
         self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes
         self.maximumDecompressedBytes = maximumDecompressedBytes
@@ -148,7 +149,7 @@ public enum KDBXFile {
     /// header; check the header's SHA-256; check the cipher, IV and KDF parameters; run the KDF; check the header HMAC
     /// in constant time; authenticate every block, then decrypt and decompress. KDBX 3.1: `KDBX3Payload`.
     public static func decryptPayload(
-        from data: Data, key: CompositeKey, options: KDBXOpenOptions = .init()
+        from data: Data, key: CompositeKey, options: KDBXOpenOptions
     ) throws(KDBXError) -> DecryptedPayload {
         // Offsets below are from the first byte: a slice of a larger `Data` is rebased first.
         let data = data.startIndex == 0 ? data : Data(data)
@@ -237,7 +238,7 @@ public enum KDBXFile {
             throw .blockStream(error)
         }
         try decrypt(&plaintext, header: header, keys: keys)
-        return try decompress(plaintext, header: header, options: options)
+        return try decompress(consume plaintext, header: header, options: options)
     }
 
     /// The payload as field 3 says (§1.2, same flag in 3.1): as is, or GZip-inflated under the caller's ceiling, the
@@ -249,7 +250,7 @@ public enum KDBXFile {
         case .none:
             return plaintext
         case .gzip:
-            defer { PlatformCrypto.zeroize(&plaintext) }
+            defer { PlatformCrypto.zeroizeUnshared(&plaintext) }
             if options.shouldCancel() { throw .cancelled }
             do {
                 return try GZip.decompress(

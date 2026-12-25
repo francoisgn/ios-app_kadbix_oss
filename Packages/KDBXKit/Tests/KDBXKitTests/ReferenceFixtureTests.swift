@@ -52,9 +52,9 @@ struct ReferenceFixtureTests {
     static func open(_ file: File) throws -> Database? {
         let data = try data(file, file.string("file"))
         let key = try key(file)
-        guard file.string("cipher") == "twofish" else { return try KDBXDatabase.open(data, key: key) }
+        guard file.string("cipher") == "twofish" else { return try KDBXDatabase.open(data, key: key, options: .tests()) }
         try withKnownIssue("Twofish is not wired into KDBXFile yet (#64)") {
-            _ = try KDBXDatabase.open(data, key: key)
+            _ = try KDBXDatabase.open(data, key: key, options: .tests())
         } matching: { issue in
             // Only the expected refusal is known: any other error on a Twofish file is a real failure.
             guard case .unknownCipher? = issue.error as? KDBXError else { return false }
@@ -119,7 +119,7 @@ struct ReferenceFixtureTests {
         }
         #expect(String(header.compression.rawValue) == file.string("compression"))
         let dictionary = try #require(header.kdfParameters)
-        switch try KDFParameters(dictionary: dictionary) {
+        switch try KDFParameters(dictionary: dictionary, argon2MemoryCeilingBytes: Argon2Parameters.maximumMemoryBytes) {
         case .aesKDF(_, let rounds):
             #expect(file.string("kdf") == "aeskdf")
             #expect(String(rounds) == file.string("rounds"))
@@ -182,7 +182,7 @@ struct ReferenceFixtureTests {
     @Test("Inner random stream ID: the one manifest.py decrypted independently (#66, KDBX-NOTES G19)",
           arguments: files.filter { !$0.string("innerStreamID").isEmpty })
     func innerStream(file: File) throws {
-        let payload = try KDBXFile.decryptPayload(from: Self.data(file, file.string("file")), key: Self.key(file))
+        let payload = try KDBXFile.decryptPayload(from: Self.data(file, file.string("file")), key: Self.key(file), options: .tests())
         let inner = try InnerHeader(bytes: payload.bytes)
         #expect(String(inner.streamAlgorithm.rawValue) == file.string("innerStreamID"))
     }

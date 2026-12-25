@@ -48,7 +48,7 @@ struct KDBX3FileTests {
         static let empty = derive(KDBX3FileTests.empty)
 
         static func derive(_ fixture: Fixture) -> [UInt8]? {
-            try? KDBX3Payload.transformedKey(header: OuterHeader(bytes: fixture.data()), key: fixture.key(), options: .init())
+            try? KDBX3Payload.transformedKey(header: OuterHeader(bytes: fixture.data()), key: fixture.key(), options: .tests())
         }
     }
 
@@ -66,7 +66,7 @@ struct KDBX3FileTests {
 
     /// The stages after the KDF, with the fixture's cached T (the header of `data` is parsed again: tampering shows).
     static func open(
-        _ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .init()
+        _ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .tests()
     ) throws -> Result<DecryptedPayload, KDBXError> {
         let transformed = try transformedKey(fixture)
         do {
@@ -79,13 +79,13 @@ struct KDBX3FileTests {
         }
     }
 
-    static func error(_ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .init()) throws -> KDBXError? {
+    static func error(_ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .tests()) throws -> KDBXError? {
         guard case .failure(let error) = try open(data, fixture: fixture, options: options) else { return nil }
         return error
     }
 
     /// The public entry point with a throwaway key: for the refusals that must come before the KDF.
-    static func errorBeforeKDF(_ data: Data, options: KDBXOpenOptions = .init()) throws -> KDBXError? {
+    static func errorBeforeKDF(_ data: Data, options: KDBXOpenOptions = .tests()) throws -> KDBXError? {
         let started = ContinuousClock.now
         defer { #expect(ContinuousClock.now - started < .seconds(1), "the KDF ran") }
         do {
@@ -113,7 +113,7 @@ struct KDBX3FileTests {
         // One KDF per fixture: the public entry point, or the cached T for the fixtures the tamper tests share.
         let payload = Self.cached.contains { $0.name == fixture.name }
             ? try Self.open(data, fixture: fixture).get()
-            : try KDBXFile.decryptPayload(from: data, key: fixture.key())
+            : try KDBXFile.decryptPayload(from: data, key: fixture.key(), options: .tests())
         let header = try OuterHeader(bytes: data)
         #expect(payload.header == header)
         let text = Self.xmlText(payload)
@@ -165,7 +165,7 @@ struct KDBX3FileTests {
         // One KDF; any other wrong key only changes T, which `wrongTransformedKey` covers without a KDF.
         let data = try Self.passwordAndKeyFile.data()
         let passwordOnly = try CompositeKey(password: CompositeKeyTests.password(), keyFile: nil)
-        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly) }
+        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly, options: .tests()) }
     }
 
     @Test("Any other transformed key (what a wrong password gives): wrongKeyOrCorrupted", arguments: cached)
@@ -174,7 +174,7 @@ struct KDBX3FileTests {
         var transformed = try Self.transformedKey(fixture)
         transformed[0] ^= 0x01
         #expect(throws: KDBXError.wrongKeyOrCorrupted) {
-            try KDBX3Payload.decryptPayload(from: data, header: OuterHeader(bytes: data), transformedKey: transformed, options: .init())
+            try KDBX3Payload.decryptPayload(from: data, header: OuterHeader(bytes: data), transformedKey: transformed, options: .tests())
         }
     }
 
@@ -292,8 +292,8 @@ struct KDBX3FileTests {
     @Test("Cancellation: during the KDF, and in the block stream stage")
     func cancellation() throws {
         let data = try Self.password.data()
-        #expect(try Self.errorBeforeKDF(data, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
-        #expect(try Self.error(data, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
+        #expect(try Self.errorBeforeKDF(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
+        #expect(try Self.error(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
     }
 
 }
@@ -333,7 +333,7 @@ extension KDBX3FileTests {
         let notGZip = HashedBlockStreamTests.encode(Array(utf8: "<KeePassFile/>"), blockSize: 1 << 20)
         #expect(try Self.error(Self.rebuilt(plaintext: start + notGZip)) == .decompression(.corrupted))
         let bomb = HashedBlockStreamTests.encode(try GZip.compress([UInt8](repeating: 0, count: 32 << 20)), blockSize: 1 << 20)
-        let options = KDBXOpenOptions(maximumDecompressedBytes: 1 << 20)
+        let options = KDBXOpenOptions.tests(maximumDecompressedBytes: 1 << 20)
         #expect(try Self.error(Self.rebuilt(plaintext: start + bomb), options: options) == .decompression(.outputAboveCeiling(1 << 20)))
     }
 }

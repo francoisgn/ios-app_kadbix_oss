@@ -187,7 +187,7 @@ enum DatabaseOpener {
     /// Deepest XML nesting: the engine's default, what libxml2 accepts without its "huge" option (KDBXOpenOptions).
     static let maximumXMLDepth = 256
 
-    /// Explicit open limits (lesson K1): never the engine's defaults, which are the format's maxima.
+    /// Explicit open limits (lesson K1): the engine has no default for the memory and the cancellation.
     static func options(
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
         shouldCancel: @escaping @Sendable () -> Bool = { Task.isCancelled }

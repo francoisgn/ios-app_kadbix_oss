@@ -23,7 +23,7 @@ struct EntryDigestTests {
     func roundTrip() throws {
         let (database, uuid) = try Self.database()
         let key = try KDBXSaveTests.key()
-        let reread = try KDBXDatabase.open(KDBXDatabase.save(database, key: key), key: key)
+        let reread = try KDBXDatabase.open(KDBXDatabase.save(database, key: key, options: .tests()), key: key, options: .tests())
         let before = try Self.digest(database, uuid)
         #expect(before.bytes.count == 32)
         #expect(Set(before.families.keys) == Set(EntryDigestFamily.allCases))

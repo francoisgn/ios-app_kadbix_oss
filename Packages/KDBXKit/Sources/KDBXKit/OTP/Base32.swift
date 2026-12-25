@@ -10,6 +10,8 @@ public enum Base32 {
     /// The bytes `text` encodes, or nil when it is not Base32. The 5-bit symbols decoded on the way are wiped.
     public static func decode(_ text: String) -> [UInt8]? {
         var symbols: [UInt8] = []
+        // At most one symbol per byte of text: reserved, so the symbols of a secret never move.
+        symbols.reserveCapacity(text.utf8.count)
         defer { PlatformCrypto.zeroize(&symbols) }
         var padding = false
         for scalar in text.unicodeScalars where !scalar.properties.isWhitespace {
@@ -18,7 +20,7 @@ public enum Base32 {
                 continue
             }
             guard !padding, let value = value(of: scalar) else { return nil }
-            symbols.append(value)
+            symbols.appendReserved(value)
         }
         guard [0, 2, 4, 5, 7].contains(symbols.count % 8) else { return nil }
         var bytes: [UInt8] = []

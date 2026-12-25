@@ -226,7 +226,7 @@ struct TwofishFixtureTests {
             return
         }
         let composite = try CompositeKey(password: CompositeKeyTests.password(), keyFile: nil)
-        let transformed = try Backend.aesKDF(key: composite.rawKey, seed: seed, rounds: rounds)
+        let transformed = try Backend.aesKDF(key: composite.rawKey, seed: seed, rounds: rounds, shouldCancel: { false })
         let cipherKey = Backend.sha256(header.masterSeed + transformed)
         let hmacBase = Backend.sha512(header.masterSeed + transformed + [1])
         func blockKey(_ index: UInt64) -> [UInt8] {

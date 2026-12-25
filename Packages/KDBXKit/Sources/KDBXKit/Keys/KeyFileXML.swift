@@ -47,7 +47,8 @@ enum KeyFileXMLScan: Equatable {
     /// Linux `XMLParser`, so it is never parsed (KDBX-NOTES G3). False: an arbitrary
     /// file (no `KeyFile` element), to hash; with a `KeyFile` element, an error.
     private static func passesPreScan(_ bytes: [UInt8], body: ArraySlice<UInt8>) throws(KeyFileError) -> Bool {
-        guard let problem = bytes.withUnsafeBufferPointer({ XMLPreScan.check($0) }) else { return true }
+        // Never cancelled: a key file is at most `KeyFile.maximumByteCount`.
+        guard let problem = bytes.withUnsafeBufferPointer({ XMLPreScan.check($0, shouldCancel: { false }) }) else { return true }
         guard containsKeyFileTag(body) else { return false }
         switch problem {
         case .doctype: throw .dtdNotAllowed

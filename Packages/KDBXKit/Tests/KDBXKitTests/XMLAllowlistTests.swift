@@ -9,7 +9,7 @@ import Testing
 struct XMLAllowlistTests {
     static let minimal = DatabaseXMLReaderTests.document()
 
-    static func error(_ bytes: [UInt8], options: KDBXOpenOptions = .init(), seconds: Int = 5) -> KDBXError? {
+    static func error(_ bytes: [UInt8], options: KDBXOpenOptions = .tests(), seconds: Int = 5) -> KDBXError? {
         let started = ContinuousClock.now
         defer { #expect(ContinuousClock.now - started < .seconds(seconds), "no stall") }
         do {
@@ -20,7 +20,7 @@ struct XMLAllowlistTests {
         }
     }
 
-    static func error(_ text: String, options: KDBXOpenOptions = .init(), seconds: Int = 5) -> KDBXError? {
+    static func error(_ text: String, options: KDBXOpenOptions = .tests(), seconds: Int = 5) -> KDBXError? {
         error(Array(text.utf8), options: options, seconds: seconds)
     }
 
@@ -119,7 +119,7 @@ struct XMLAllowlistTests {
     @Test("The pre-scan asks shouldCancel at every 8 MiB boundary")
     func cancellation() {
         let long = "<!--" + String(repeating: "x", count: 20 << 20) + "-->" + Self.minimal
-        #expect(Self.error(long, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
+        #expect(Self.error(long, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
     }
 
     @Test("More than 64 attributes on one start tag are refused before libxml2 (300 000 cost it 49 s); 64 pass")

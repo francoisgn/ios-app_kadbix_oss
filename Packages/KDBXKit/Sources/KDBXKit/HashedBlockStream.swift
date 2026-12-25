@@ -36,12 +36,16 @@ enum HashedBlockStream {
     ///
     /// Hostile input: a size is checked against the bytes that remain before anything is read, so nothing is
     /// allocated from an unchecked length and the output never exceeds the input. `shouldCancel` is asked before each
-    /// block. The output is the (possibly compressed) XML: the caller wipes it.
+    /// block. The output is the (possibly compressed) XML: reserved for the input's size, so it never moves, and wiped
+    /// when the stream is refused; otherwise the caller wipes it.
     static func decode<Bytes: RandomAccessCollection<UInt8>>(
-        _ bytes: Bytes, shouldCancel: () -> Bool = { false }
+        _ bytes: Bytes, shouldCancel: () -> Bool
     ) throws(HashedBlockStreamError) -> [UInt8] where Bytes.Index == Int {
         var reader = ByteReader(bytes)
         var output = [UInt8]()
+        output.reserveCapacity(bytes.count)
+        var isComplete = false
+        defer { if !isComplete { PlatformCrypto.zeroize(&output) } }
         var index: UInt64 = 0
         while true {
             if shouldCancel() { throw .cancelled }
@@ -59,11 +63,12 @@ enum HashedBlockStream {
             guard PlatformCrypto.constantTimeEqual(PlatformCrypto.sha256(block), storedHash) else {
                 throw .hashMismatch(blockIndex: index)
             }
-            output.append(contentsOf: block)
+            output.appendReserved(contentsOf: block)
             // Cannot overflow: every block takes at least 40 input bytes.
             index += 1
         }
         guard reader.remaining == 0 else { throw .trailingBytes }
+        isComplete = true
         return output
     }
 

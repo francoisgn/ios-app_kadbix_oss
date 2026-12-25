@@ -29,7 +29,7 @@ struct DatabaseXMLWriterTests {
 
     /// Reads a written document back with a stream of the writer's key.
     static func reread(_ xml: [UInt8]) throws -> Database {
-        let configuration = DatabaseXMLReader.Configuration(stream: try writeStream(), options: .init())
+        let configuration = DatabaseXMLReader.Configuration(stream: try writeStream(), options: .tests())
         return database(try DatabaseXMLReader.read(xml[...], configuration: configuration))
     }
 
@@ -54,6 +54,14 @@ struct DatabaseXMLWriterTests {
         return text.split(separator: "<").compactMap { piece -> String? in
             guard let first = piece.first, first != "/", first != "?" else { return nil }
             return String(piece.prefix { $0 != ">" && $0 != " " && $0 != "/" })
+        }
+    }
+
+    @Test("Texts longer than the buffer's first capacity (64 KiB), with and without entities, read back the same (#363)")
+    func longTexts() throws {
+        // The writer checks in debug builds that the room it reserved for a text was enough at each byte.
+        for unit in ["plain text ", "&amp;&lt;&gt;", "é&#xD;"] {
+            try Self.roundTrip(Reader.document(meta: "<Generator>" + String(repeating: unit, count: 20_000) + "</Generator>"))
         }
     }
 
@@ -314,7 +322,7 @@ struct DatabaseXMLWriterFixtureTests {
     @Test("Every fixture's model is written and read back to the same model, twice to the same bytes",
           arguments: DatabaseFixtureTests.fixtures)
     func fixtureRoundTrip(fixture: DatabaseFixtureTests.Fixture) throws {
-        var original = try Database(payload: fixture.payload())
+        var original = try Database(payload: fixture.payload(), options: .tests())
         let written = try Writer.write(original)
         let again = try Writer.reread(written)
         original.meta.headerHash = nil // KDBX 3.1 only, never written
