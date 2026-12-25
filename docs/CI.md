@@ -109,7 +109,7 @@ not), no conflict, an adversarial APPROVED that names the head, no open review t
 | Label `review: bypass`, human docs only (`README.md`, `docs/*.md`, images of `docs/`) | no verdict needed; body lines and checks still are |
 | Dependabot | red: no verdict, no body lines. The owner reads it, then comments `/merge-override <sha> <reason>` (again after each rebase: the sha changes) |
 | Fork | its own runs have a read-only token and `workflow_run` does not name the PR: the status comes from a PR comment made after the CI |
-| `hotfix/*` to `develop` | like any PR to `develop`, but from its own branch, cut from `develop` ([RELEASE.md](RELEASE.md) §Hotfix): a status belongs to a commit, so PRs that share a head share it, and the green of the `master` PR would let the `develop` one through |
+| Hotfix carried to `develop` | an ordinary PR, from its own `fix/…` branch cut from `develop`, never from the `hotfix/*` one ([RELEASE.md](RELEASE.md) §Hotfix): a status belongs to a commit, so PRs that share a head share it, and the green of the `master` PR would let the `develop` one through |
 | `hotfix/*` to `beta` or `master` | the status is posted for information; required there: `pr / Flow, issue, changelog` |
 | `develop → beta`, `beta → master` | unchanged: `pr / Flow, issue, changelog` |
 

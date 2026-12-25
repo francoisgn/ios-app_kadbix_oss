@@ -93,6 +93,6 @@ At M6: a second Xcode Cloud workflow on `master` and the submission (as in the o
 2. Carry the fix over to `beta`: a PR from the same branch (`master → beta` is not in the flow). The merge deletes the
    head branch (`delete_branch_on_merge`): open this PR before merging the `master` one, or cherry-pick the fix into a
    new `hotfix/<subject>-beta` branch.
-3. Carry it over to `develop`: cherry-pick the fix into `hotfix/<subject>-carry`, cut from `develop`. Never a PR from the
+3. Carry it over to `develop`: cherry-pick the fix into an ordinary `fix/<subject>-carry` branch, cut from `develop`. Never a PR from the
    `master` or `beta` one's branch: the `merge-gate` status belongs to the commit, so that PR would go through on the
    other's review ([CI.md](CI.md)).
