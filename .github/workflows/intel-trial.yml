@@ -1,0 +1,84 @@
+name: Intel trial (temporary)
+
+# Trial of the macos-26-intel runner, never merged. The steps are copied from ci.yml (app) and codeql.yml (swift).
+on:
+  push:
+    branches: [chore/macos-intel-trial]
+
+permissions: {}
+
+concurrency:
+  group: intel-trial
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Intel · app build + tests (iPhone, iPad simulators)
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && uname -m && sysctl -n hw.ncpu
+      - name: Pick one iPhone and one iPad simulator (newest iOS runtime of the image)
+        id: sims
+        run: |
+          pick() {
+            xcrun simctl list devices available -j | jq -r --arg prefix "$1" '
+              [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+               | {v: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)), d: .value[]}
+               | select(.d.name | startswith($prefix))]
+              | sort_by(.v) | last | .d.udid // empty'
+          }
+          iphone=$(pick "iPhone "); ipad=$(pick "iPad ")
+          if [ -z "$iphone" ] || [ -z "$ipad" ]; then
+            echo "::error title=Simulators::no iPhone or iPad simulator on this image"; exit 1
+          fi
+          { echo "iphone=$iphone"; echo "ipad=$ipad"; } >> "$GITHUB_OUTPUT"
+      - name: Build and test the app, unsigned
+        id: test
+        env:
+          IPHONE: ${{ steps.sims.outputs.iphone }}
+          IPAD: ${{ steps.sims.outputs.ipad }}
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          mkdir -p "$(dirname "$RESULT_BUNDLE")"
+          xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
+            -destination "id=$IPHONE" -destination "id=$IPAD" -resultBundlePath "$RESULT_BUNDLE" \
+            -maximum-concurrent-test-simulator-destinations 1 \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Tests that ran, and failures
+        if: always() && steps.test.outcome != 'skipped'
+        timeout-minutes: 5
+        env:
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          json="$RUNNER_TEMP/summary.json"
+          xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" > "$json"
+          jq '{result, totalTestCount, passedTests, failedTests, skippedTests, expectedFailures}' "$json"
+          python3 scripts/xcresult-failures.py "$json" || true
+
+  codeql:
+    name: Intel · CodeQL (swift), no upload
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: swift
+          build-mode: manual
+      - name: Build the app for the iOS simulator SDK, unsigned
+        run: >-
+          xcodebuild build -project App/Kadbix.xcodeproj -scheme Kadbix
+          -destination 'generic/platform=iOS Simulator'
+          -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:swift-intel-trial
+          upload: never
