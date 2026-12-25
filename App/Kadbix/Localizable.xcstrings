@@ -2641,12 +2641,12 @@
         }
       }
     },
-    "This vault is larger than this device can open.": {
+    "This vault is too large for Kadbix to open. The limit is %lld MiB, for the file and for its content once decompressed.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce coffre est trop volumineux pour cet appareil."
+            "value": "Ce coffre est trop volumineux pour Kadbix. La limite est de %lld Mio, pour le fichier comme pour son contenu décompressé."
           }
         }
       }

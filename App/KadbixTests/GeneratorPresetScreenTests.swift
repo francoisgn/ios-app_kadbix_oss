@@ -55,12 +55,16 @@ struct GeneratorPresetScreenTests {
         model.presets.filter(model.isMarked).map(\.id)
     }
 
-    @Test("A first opening marks nothing, though the default options equal ANSSI's and LAPS's (review of #294, N1)")
+    @Test("A first opening marks nothing, though the default password options equal ANSSI's (review of #294, N1)")
     func nothingMarkedAtFirst() throws {
         let model = try Self.model()
         #expect(model.random == GeneratorPreset.all.first?.random, "ANSSI's options, without a tap on it")
         #expect(Self.marked(model).isEmpty)
         model.mode = .passphrase
+        #expect(Self.marked(model).isEmpty)
+        // LAPS's 6 words were the default until #170: reached by hand, they mark nothing either.
+        model.passphrase.wordCount = 6
+        #expect(model.passphrase == GeneratorPreset.all.first { $0.id == .windowsLAPS }?.passphrase)
         #expect(Self.marked(model).isEmpty)
         // Options that come to equal a preset without a tap on it.
         model.passphrase.wordCount = 4

@@ -193,8 +193,8 @@ final class GeneratorModel {
         defaults.set(passphrase.includeDigit, forKey: Key.includeDigit)
     }
 
-    /// Tolerant read (CONVENTIONS.md persistence): a missing or wrongly typed value takes its default; options that
-    /// would leave no group fall back to the standard ones.
+    /// Tolerant read (CONVENTIONS.md persistence): a missing or wrongly typed value takes its default, and so does a
+    /// word count out of range; options that would leave no group fall back to the standard ones.
     private struct Stored {
         var mode: Mode
         var random: RandomPasswordOptions
@@ -212,10 +212,11 @@ final class GeneratorModel {
         if random.groups.isEmpty { random = standard }
         random.length = random.clampedLength
         let base = PassphraseOptions()
-        var passphrase = PassphraseOptions(
-            wordCount: int(Key.wordCount, base.wordCount), separator: defaults.string(forKey: Key.separator) ?? base.separator,
+        let storedWords = defaults.object(forKey: Key.wordCount) as? Int
+        let passphrase = PassphraseOptions(
+            wordCount: PassphraseOptions.wordCount(stored: storedWords),
+            separator: defaults.string(forKey: Key.separator) ?? base.separator,
             capitalize: bool(Key.capitalize, base.capitalize), includeDigit: bool(Key.includeDigit, base.includeDigit))
-        passphrase.wordCount = passphrase.clampedWordCount
         let mode = defaults.string(forKey: Key.mode).flatMap(Mode.init(rawValue:)) ?? .random
         return Stored(mode: mode, random: random, passphrase: passphrase)
     }
