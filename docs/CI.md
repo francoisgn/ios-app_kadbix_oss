@@ -93,8 +93,14 @@ Rulesets in `.github/repo-settings.json`, applied by `.harness/scripts/repo-sett
 
 Merging a change of that file applies nothing while the secret `REPO_ADMIN_TOKEN` is missing: the `settings` job fails
 and the owner applies the file by hand (`GH_TOKEN=$(gh auth token) python3 .harness/scripts/repo-settings.py --repo
-francoisgn/ios-app_kadbix_oss` prints the gaps, `--apply` applies them). Applying a ruleset sends all its rules: copy a
-parameter found live into the file first. What is live: `gh api repos/francoisgn/ios-app_kadbix_oss/rules/branches/develop`.
+francoisgn/ios-app_kadbix_oss` prints the gaps, `--apply` applies them). Applying sends the whole of every ruleset that
+differs, `beta`, `master` and the tags included, and the plan does not name a rule that it removes: first read each live ruleset, and copy
+into the file every rule, parameter and bypass actor to keep:
+
+```bash
+R=repos/francoisgn/ios-app_kadbix_oss
+for id in $(gh api "$R/rulesets" --jq '.[].id'); do gh api "$R/rulesets/$id" --jq '{name, conditions, bypass_actors, rules}'; done
+```
 
 ### The merge gate as a required status
 
@@ -106,7 +112,7 @@ not), no conflict, an adversarial APPROVED that names the head, no open review t
 | PR | What happens |
 |---|---|
 | Docs only | the CI is short, the gate asks the same as for code |
-| Label `review: bypass`, human docs only (`README.md`, `docs/*.md`, images of `docs/`) | no verdict needed; body lines and checks still are |
+| Label `review: bypass`, human docs only: `README.md` at any depth and, under `docs/` at any depth, `*.md`, `*.png`, `*.jpg`, `*.jpeg`, `*.gif`, `*.webp`, `*.excalidraw`; not SVG, nor agent instruction files | no verdict needed; body lines and checks still are |
 | Dependabot | red: no verdict, no body lines. The owner reads it, then comments `/merge-override <sha> <reason>` (again after each rebase: the sha changes) |
 | Fork | its own runs have a read-only token and `workflow_run` does not name the PR: the status comes from a PR comment made after the CI |
 | Hotfix carried to `develop` | an ordinary PR, from its own `fix/…` branch cut from `develop`, never from the `hotfix/*` one ([RELEASE.md](RELEASE.md) §Hotfix): a status belongs to a commit, so PRs that share a head share it, and the green of the `master` PR would let the `develop` one through |
