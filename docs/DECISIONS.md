@@ -13,6 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
+| 2026-12-24 | merge.gate_required | `develop` requires the `merge-gate` status in place of `pr / Flow, issue, changelog`; `beta` and `master` keep that check. The live ruleset is changed by the owner, or with the owner's explicit go at that moment ([CI.md](CI.md)) | owner, decision sheet 2026-12-24, recorded on [#349](https://github.com/francoisgn/ios-app_kadbix_oss/issues/349) (option B) | in force |
 | 2026-12-24 | generator.default_words | The default passphrase has 8 words instead of 6, so that it reads Very Strong; word counts already remembered do not change | owner, decision sheet 2026-12-24, recorded on [#170](https://github.com/francoisgn/ios-app_kadbix_oss/issues/170#issuecomment-8046197733) | in force |
 | 2026-12-23 | storage.vault_size | A vault file above 512 MiB, the limit already used for the decompressed content, is refused with the "too large" message before it is loaded | owner, decision sheet 2026-12-23, recorded on [#282](https://github.com/francoisgn/ios-app_kadbix_oss/issues/282#issuecomment-7983067965) (option A) | in force |
 | 2026-12-23 | app.autofill_beta | The AutoFill placeholder is left out of the app sent to the beta until AutoFill is built (M4); its source and target stay | owner, decision sheet 2026-12-23, recorded on [#184](https://github.com/francoisgn/ios-app_kadbix_oss/issues/184#issuecomment-7983067894) (answer 3) | in force |

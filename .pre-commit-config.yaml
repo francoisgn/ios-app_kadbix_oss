@@ -43,11 +43,12 @@ repos:
 
   - repo: local
     hooks:
-      - id: xcresult-failures-tests
+      - id: scripts-tests
         # The CI parser of failing app tests (scripts/xcresult-failures.py, #235): it only runs on macOS after a
-        # failure, so its tests run here, on every commit that touches it and in the CI pre-commit job.
-        name: xcresult-failures tests
+        # failure, so its tests run here, on every commit that touches it and in the CI pre-commit job. Same for the
+        # merge gate's setup (#349): required checks and workflow triggers that must agree.
+        name: tests of scripts/tests
         entry: python3 -m unittest discover -s scripts/tests
         language: system
-        files: ^scripts/(xcresult-failures\.py|tests/)
+        files: ^(scripts/(xcresult-failures\.py|tests/)|\.github/(repo-settings\.json|workflows/))
         pass_filenames: false
