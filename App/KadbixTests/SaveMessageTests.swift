@@ -92,6 +92,12 @@ struct SaveMessageTests {
             #expect(try Self.french(SaveMessage.reason(error)).contains(limit + " Mio"), "\(error)")
         }
         #expect(SaveMessage.reason(.replace(.tooLarge)).key.contains("Your changes"))
+        // Only our own changes can be undone by an edit (#319).
+        let advice = SaveMessage.consequence(.write(.replace(.tooLarge)), lockedMeanwhile: false)
+        #expect(advice.key.contains("make the vault smaller") && advice.key.contains("copy by hand"))
+        #expect(try Self.french(advice).contains("allégez le coffre"))
+        let elsewhere = SaveMessage.consequence(.write(.currentFileUnreadable(.tooLarge)), lockedMeanwhile: false)
+        #expect(elsewhere.key == SaveMessage.copyByHand.key)
         #expect(SaveMessage.reason(.currentFileUnreadable(.tooLarge)).key.contains("Another app or device"))
     }
 

@@ -75,6 +75,9 @@ final class UnlockModel {
     var unreadFailures: [UnreadFailure] = []
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
+    /// The last save was refused because the edits make the vault too large, and nothing was edited since (#319): the answer
+    /// depends on the content only. An edit clears it, with `nextSaveWouldFail`.
+    var refusedForSize = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
     var lateSave: LateSave?
     /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
@@ -260,6 +263,7 @@ final class UnlockModel {
         if isSaving { lateSave = .saving }
         forgetSave()
         nextSaveWouldFail = false
+        refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
         editing = nil
@@ -351,6 +355,7 @@ final class UnlockModel {
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true
         revision += 1
+        if refusedForSize { (refusedForSize, nextSaveWouldFail) = (false, false) }
         phase = .opened(DatabaseOutline(database: database))
     }
 }

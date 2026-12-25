@@ -234,7 +234,7 @@ struct VaultScreen: View {
         guard model.hasUnsavedChanges else { return nil }
         return UnsavedChanges(
             isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved,
-            nextSaveWouldFail: model.nextSaveWouldFail, stop: model.stopSaving)
+            nextSaveWouldFail: model.nextSaveWouldFail, refusedForSize: model.refusedForSize, stop: model.stopSaving)
     }
 }
 

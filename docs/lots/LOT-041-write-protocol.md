@@ -146,6 +146,8 @@ they are. The save is called by part 3.
 - **Size limit** (#282): above 512 MiB (`DatabaseOpener.maximumFileBytes`) the file is not loaded, at open or in the save:
   one open file is measured and read, never beyond the limit, even if it changes in between. A save that would write more
   is refused right after (b), before it waits for the file: no backup, no write (`VaultWriter.maximumFileBytes`).
+  Only an edit changes that answer (#319): until one, the saves that Kadbix starts by itself end the same way without
+  writing the vault again; an edit clears the refusal, and Save is advised again.
 - **Modification date**: `contentModificationDate`, read after `removeAllCachedResourceValues()` (a `URL` keeps the values
   it read once: the read-back would report the old file's date).
 - **`VaultSaveContext`**, recorded at open and kept by `UnlockModel.saving` as long as the database: the fingerprint, the
