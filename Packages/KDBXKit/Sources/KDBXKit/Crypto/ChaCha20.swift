@@ -30,7 +30,7 @@ struct ChaCha20Core: KeystreamBlockFunction {
         guard nonce.count == Self.nonceLength else { throw .invalidNonceLength }
         // RFC 8439 §2.3: words 0-3 "expand 32-byte k", 4-11 the key, 12 the counter, 13-15 the nonce, little-endian.
         var keyWords = [UInt32](littleEndianWordsOf: key, count: 8)
-        defer { PlatformCrypto.zeroize(&keyWords) }
+        defer { PlatformCrypto.zeroizeUnshared(&keyWords) }
         state = [UInt32](secretCount: 16) { state in
             state += [0x6170_7865, 0x3320_646E, 0x7962_2D32, 0x6B20_6574]
             state += keyWords
@@ -81,6 +81,6 @@ struct ChaCha20Core: KeystreamBlockFunction {
     // swiftlint:enable identifier_name
 
     mutating func zeroize() {
-        PlatformCrypto.zeroize(&state)
+        PlatformCrypto.zeroizeUnshared(&state)
     }
 }

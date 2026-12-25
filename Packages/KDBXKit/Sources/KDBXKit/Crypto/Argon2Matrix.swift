@@ -43,12 +43,14 @@ extension Argon2 {
                     }
                     var block = Argon2.variableLengthHash(input, length: Argon2.blockBytes)
                     let target = words + (lane * laneLength + column) * Argon2.blockWords
-                    var reader = ByteReader(block)
-                    for word in 0..<Argon2.blockWords {
-                        target[word] = reader.read(UInt64.self) ?? 0
+                    // Read in place: a reader would share the storage, and the wipe below would then zero a copy.
+                    block.withUnsafeBytes { bytes in
+                        for word in 0..<Argon2.blockWords {
+                            target[word] = UInt64(littleEndian: bytes.loadUnaligned(fromByteOffset: 8 * word, as: UInt64.self))
+                        }
                     }
-                    PlatformCrypto.zeroize(&input)
-                    PlatformCrypto.zeroize(&block)
+                    PlatformCrypto.zeroizeUnshared(&input)
+                    PlatformCrypto.zeroizeUnshared(&block)
                 }
             }
         }
@@ -83,8 +85,8 @@ extension Argon2 {
                 for word in last { bytes.appendLittleEndian(word) }
             }
             defer {
-                PlatformCrypto.zeroize(&last)
-                PlatformCrypto.zeroize(&bytes)
+                PlatformCrypto.zeroizeUnshared(&last)
+                PlatformCrypto.zeroizeUnshared(&bytes)
             }
             return Argon2.variableLengthHash(bytes, length: length)
         }

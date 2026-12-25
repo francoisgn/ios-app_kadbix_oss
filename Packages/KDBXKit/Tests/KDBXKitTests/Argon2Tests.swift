@@ -120,7 +120,7 @@ struct Argon2Tests {
             iterations: iterations, memoryBytes: memoryBytes, parallelism: parallelism, memoryCeilingBytes: ceiling)
     }
 
-    @Test("Accepts the extremes the KDBX specification allows, with the default ceiling (lessons K1, K9)")
+    @Test("Accepts the extremes the KDBX specification allows, with the KDBX maximum as the ceiling (lessons K1, K9)")
     func acceptsSpecificationExtremes() throws {
         let largest = try Self.parameters(
             version: 0x10, saltLength: 8, iterations: 0xFFFF_FFFF, memoryBytes: 0x7FFF_FC00, parallelism: 1)

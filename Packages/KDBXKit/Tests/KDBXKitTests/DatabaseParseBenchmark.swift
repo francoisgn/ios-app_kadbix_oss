@@ -106,7 +106,9 @@ struct DatabaseParseBenchmark {
         ]
         for (name, bytes) in inputs {
             var problem: XMLPreScan.Problem?
-            let elapsed = ContinuousClock().measure { problem = bytes.withUnsafeBufferPointer { XMLPreScan.check($0) } }
+            let elapsed = ContinuousClock().measure {
+                problem = bytes.withUnsafeBufferPointer { XMLPreScan.check($0, shouldCancel: { false }) }
+            }
             print("BENCHMARK pre-scan 100 MB \(name): \(KDBXPayloadBenchmark.milliseconds(elapsed)) → \(String(describing: problem))")
         }
         let flood = Array(DatabaseXMLReaderTests.document(meta: String(repeating: "<a/>", count: 4_000_000)).utf8)

@@ -29,7 +29,7 @@ struct Salsa20Core: KeystreamBlockFunction {
         // Spec §9, 32-byte key: (σ0, k0, σ1, n, σ2, k1, σ3) with σ = "expand 32-byte k"; spec §10: n = nonce ‖ counter.
         // Words: 0 σ0, 1-4 key[0..<16], 5 σ1, 6-7 nonce, 8-9 counter, 10 σ2, 11-14 key[16..<32], 15 σ3.
         var keyWords = [UInt32](littleEndianWordsOf: key, count: 8)
-        defer { PlatformCrypto.zeroize(&keyWords) }
+        defer { PlatformCrypto.zeroizeUnshared(&keyWords) }
         let nonceWords = [UInt32](littleEndianWordsOf: nonce, count: 2)
         state = [UInt32](secretCount: 16) { words in
             words.append(0x6170_7865)
@@ -101,6 +101,6 @@ struct Salsa20Core: KeystreamBlockFunction {
     // swiftlint:enable identifier_name
 
     mutating func zeroize() {
-        PlatformCrypto.zeroize(&state)
+        PlatformCrypto.zeroizeUnshared(&state)
     }
 }

@@ -106,7 +106,7 @@ struct KDBXFileTests {
         let data = try fixture.data()
         let header = try OuterHeader(bytes: data)
         let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .tests())
-        let blocks = try HMACBlockStream.decode(data[(header.byteRange.upperBound + 64)...], keys: keys)
+        let blocks = try HMACBlockStream.decode(data[(header.byteRange.upperBound + 64)...], keys: keys, shouldCancel: { false })
         for (counter, gzipMagic) in [(UInt32(0), true), (1, false)] {
             var plain = blocks
             try ChaCha20(key: keys.cipherKey, nonce: header.encryptionIV, counter: counter).xor(&plain)

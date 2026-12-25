@@ -148,6 +148,14 @@ extension CryptoBackend {
         }
     }
 
+    /// `zeroize` for an array this function alone holds. Were its storage shared, the wipe would zero a new copy and leave
+    /// the secret where it was: a programming error, caught by the tests (debug builds).
+    static func zeroizeUnshared<Element: FixedWidthInteger>(_ bytes: inout [Element]) {
+        let before = bytes.withUnsafeBytes { $0.baseAddress }
+        zeroize(&bytes)
+        assert(bytes.isEmpty || bytes.withUnsafeBytes { $0.baseAddress } == before, "a wipe hit a copy of a shared secret")
+    }
+
     /// AES-256 in ECB mode, applied `rounds` times in place; `rounds = 1` is the plain block cipher (FIPS 197).
     static func aes256ECBEncrypt(_ data: inout [UInt8], key: [UInt8], rounds: UInt64) throws(CryptoError) {
         guard key.count == aesKeyLength else { throw .invalidKeyLength }

@@ -65,7 +65,7 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
   length on each save), public custom data, unknown outer fields (ID 1 and IDs above 12; the legacy IDs 5, 6, 8, 9, 10
   mean nothing in KDBX 4 and are dropped), unknown inner fields. A 3.1 header gives AES-KDF with its rounds (fields 5,
   6) and its cipher. No settings (Twofish, #64): `noSettings`.
-- **Version** (`outputVersion(for:options:)`, G8): 4.1 when the file was 4.1 or a 4.1 feature is used (tagged group,
+- **Version** (`outputVersion(for:upgradesKDBX3:)`, G8): 4.1 when the file was 4.1 or a 4.1 feature is used (tagged group,
   `QualityCheck` False in an entry or a history item, named or timestamped custom icon, timestamped custom data item
   anywhere), else 4.0; `PreviousParentGroup` and entry tags alone do not count. A minor above 4.1 is refused
   (`versionNotWritable`: writing 4.1 would downgrade it). A database read from KDBX 3.1 is never saved in place (owner

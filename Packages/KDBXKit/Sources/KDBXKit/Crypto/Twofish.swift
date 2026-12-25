@@ -36,7 +36,7 @@ final class Twofish: @unchecked Sendable {
         var schedule = try KeySchedule(key: key)
         // L = S = (S3, S2, S1, S0) for k = 4 (§4.3, "S lists the words in reverse order"; §4.3.3 g(X) = h(X, S)).
         var list = [schedule.sboxKey[3], schedule.sboxKey[2], schedule.sboxKey[1], schedule.sboxKey[0]]
-        defer { PlatformCrypto.zeroize(&list) }
+        defer { PlatformCrypto.zeroizeUnshared(&list) }
         keyMaterial = [UInt32](secretCount: Self.tableOffset + 4 * 256) { material in
             material += schedule.subkeys
             for position in 0..<4 {
@@ -46,8 +46,8 @@ final class Twofish: @unchecked Sendable {
                 }
             }
         }
-        PlatformCrypto.zeroize(&schedule.subkeys)
-        PlatformCrypto.zeroize(&schedule.sboxKey)
+        PlatformCrypto.zeroizeUnshared(&schedule.subkeys)
+        PlatformCrypto.zeroizeUnshared(&schedule.sboxKey)
     }
 
     deinit {
@@ -56,7 +56,7 @@ final class Twofish: @unchecked Sendable {
 
     /// Overwrites the subkeys and the key-dependent tables with zeros. Only `deinit` calls it; internal for the tests.
     func wipe() {
-        PlatformCrypto.zeroize(&keyMaterial)
+        PlatformCrypto.zeroizeUnshared(&keyMaterial)
     }
 
     /// A copy of the key material, for the zeroisation test only: internal (reached through `@testable import`),
@@ -208,9 +208,9 @@ extension Twofish {
             var even = [words[0], words[2], words[4], words[6]]
             var odd = [words[1], words[3], words[5], words[7]]
             defer {
-                PlatformCrypto.zeroize(&words)
-                PlatformCrypto.zeroize(&even)
-                PlatformCrypto.zeroize(&odd)
+                PlatformCrypto.zeroizeUnshared(&words)
+                PlatformCrypto.zeroizeUnshared(&even)
+                PlatformCrypto.zeroizeUnshared(&odd)
             }
             sboxKey = (0..<4).map { index in
                 let group = key[(8 * index)..<(8 * index + 8)]

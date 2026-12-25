@@ -21,7 +21,7 @@ struct KDBX4Keys: Sendable {
             input += transformedKey
             input.append(0x01)
         }
-        defer { PlatformCrypto.zeroize(&input) }
+        defer { PlatformCrypto.zeroizeUnshared(&input) }
         cipher = SecretBytes(PlatformCrypto.sha256(input[..<(input.count - 1)]))
         base = SecretBytes(PlatformCrypto.sha512(input))
     }
@@ -43,7 +43,7 @@ struct KDBX4Keys: Sendable {
             input.appendLittleEndian(index)
             input += base
         }
-        defer { PlatformCrypto.zeroize(&input) }
+        defer { PlatformCrypto.zeroizeUnshared(&input) }
         return PlatformCrypto.sha512(input)
     }
 
@@ -55,7 +55,7 @@ struct KDBX4Keys: Sendable {
         prefix.appendLittleEndian(index)
         prefix.appendLittleEndian(Int32(truncatingIfNeeded: data.count))
         var key = blockHMACKey(index: index)
-        defer { PlatformCrypto.zeroize(&key) }
+        defer { PlatformCrypto.zeroizeUnshared(&key) }
         return PlatformCrypto.hmacSHA256(key: key, prefix: prefix, message: data)
     }
 }

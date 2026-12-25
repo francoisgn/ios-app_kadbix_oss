@@ -39,7 +39,7 @@ enum HashedBlockStream {
     /// block. The output is the (possibly compressed) XML: reserved for the input's size, so it never moves, and wiped
     /// when the stream is refused; otherwise the caller wipes it.
     static func decode<Bytes: RandomAccessCollection<UInt8>>(
-        _ bytes: Bytes, shouldCancel: () -> Bool = { false }
+        _ bytes: Bytes, shouldCancel: () -> Bool
     ) throws(HashedBlockStreamError) -> [UInt8] where Bytes.Index == Int {
         var reader = ByteReader(bytes)
         var output = [UInt8]()
@@ -63,7 +63,7 @@ enum HashedBlockStream {
             guard PlatformCrypto.constantTimeEqual(PlatformCrypto.sha256(block), storedHash) else {
                 throw .hashMismatch(blockIndex: index)
             }
-            output.append(contentsOf: block)
+            output.appendReserved(contentsOf: block)
             // Cannot overflow: every block takes at least 40 input bytes.
             index += 1
         }

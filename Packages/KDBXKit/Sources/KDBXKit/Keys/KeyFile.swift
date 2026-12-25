@@ -148,7 +148,7 @@ public struct KeyFile: Sendable, CustomStringConvertible, CustomDebugStringConve
         // Reserved for the whole text: `filter` would grow, and move, an array that holds the key's digits.
         var digits = [UInt8]()
         digits.reserveCapacity(data.utf8.count)
-        for byte in data.utf8 where !XMLText.isWhitespace(byte) { digits.append(byte) }
+        for byte in data.utf8 where !XMLText.isWhitespace(byte) { digits.appendReserved(byte) }
         defer { PlatformCrypto.zeroize(&digits) }
         guard digits.count == 64, var key = decodeHex(digits) else { throw .invalidKeyData }
         guard let hash else {

@@ -238,7 +238,7 @@ public enum KDBXFile {
             throw .blockStream(error)
         }
         try decrypt(&plaintext, header: header, keys: keys)
-        return try decompress(plaintext, header: header, options: options)
+        return try decompress(consume plaintext, header: header, options: options)
     }
 
     /// The payload as field 3 says (§1.2, same flag in 3.1): as is, or GZip-inflated under the caller's ceiling, the
@@ -250,7 +250,7 @@ public enum KDBXFile {
         case .none:
             return plaintext
         case .gzip:
-            defer { PlatformCrypto.zeroize(&plaintext) }
+            defer { PlatformCrypto.zeroizeUnshared(&plaintext) }
             if options.shouldCancel() { throw .cancelled }
             do {
                 return try GZip.decompress(

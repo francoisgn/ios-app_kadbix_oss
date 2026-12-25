@@ -71,7 +71,7 @@ struct BLAKE2b {
                 compress(isLast: false)
                 pending.removeAll(keepingCapacity: true)
             }
-            pending.append(byte)
+            pending.appendReserved(byte)
         }
     }
 
@@ -83,8 +83,8 @@ struct BLAKE2b {
                 digest.append(UInt8(truncatingIfNeeded: state[index >> 3] >> UInt64((index & 7) << 3)))
             }
         }
-        PlatformCrypto.zeroize(&state)
-        PlatformCrypto.zeroize(&pending)
+        PlatformCrypto.zeroizeUnshared(&state)
+        PlatformCrypto.zeroizeUnshared(&pending)
         return digest
     }
 
@@ -122,8 +122,8 @@ struct BLAKE2b {
         for index in 0..<8 {
             state[index] ^= work[index] ^ work[index + 8]
         }
-        PlatformCrypto.zeroize(&message)
-        PlatformCrypto.zeroize(&work)
+        PlatformCrypto.zeroizeUnshared(&message)
+        PlatformCrypto.zeroizeUnshared(&work)
     }
 
     /// Mixing function G on words (a, b, c, d) of `work`, with the BLAKE2b rotations (R1, R2, R3, R4) =

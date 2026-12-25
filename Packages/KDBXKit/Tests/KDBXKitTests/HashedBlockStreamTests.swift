@@ -41,7 +41,7 @@ struct HashedBlockStreamTests {
 
     static func decodeError(_ bytes: [UInt8]) -> HashedBlockStreamError? {
         do {
-            _ = try HashedBlockStream.decode(bytes)
+            _ = try HashedBlockStream.decode(bytes, shouldCancel: { false })
             return nil
         } catch {
             return error
@@ -53,14 +53,14 @@ struct HashedBlockStreamTests {
         let data = Self.payload(count)
         let encoded = Self.encode(data, blockSize: 128)
         #expect(encoded.count == count + Self.framing * ((count + 127) / 128 + 1))
-        #expect(try HashedBlockStream.decode(encoded) == data)
+        #expect(try HashedBlockStream.decode(encoded, shouldCancel: { false }) == data)
     }
 
     @Test("A slice that does not start at index 0 decodes the same")
     func slice() throws {
         let data = Self.payload(300)
         let padded = [0xEE] + Self.encode(data, blockSize: 128) + [0xEE]
-        #expect(try HashedBlockStream.decode(padded[1..<(padded.count - 1)]) == data)
+        #expect(try HashedBlockStream.decode(padded[1..<(padded.count - 1)], shouldCancel: { false }) == data)
     }
 
     @Test("A flipped bit in a block's hash or data fails that block's hash check")

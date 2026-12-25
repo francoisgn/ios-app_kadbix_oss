@@ -31,7 +31,7 @@ enum GZip {
     /// (at most the ceiling too): under 2 × ceiling + 64 KiB besides the input. Buffers that held plaintext are
     /// zeroed. `shouldCancel` is asked before each chunk.
     static func decompress(
-        _ input: [UInt8], maximumOutputBytes: Int, shouldCancel: () -> Bool = { false }
+        _ input: [UInt8], maximumOutputBytes: Int, shouldCancel: () -> Bool
     ) throws(GZipError) -> [UInt8] {
         // Empty input needs no special case: zlib reports Z_BUF_ERROR with nothing left to give, so `.truncated`.
         var stream = z_stream()

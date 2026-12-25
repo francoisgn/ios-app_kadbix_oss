@@ -15,7 +15,7 @@ struct GZipTests {
 
     static func error(_ input: [UInt8], ceiling: Int = unlimited) -> GZipError? {
         do {
-            _ = try GZip.decompress(input, maximumOutputBytes: ceiling)
+            _ = try GZip.decompress(input, maximumOutputBytes: ceiling, shouldCancel: { false })
             return nil
         } catch {
             return error
@@ -32,7 +32,8 @@ struct GZipTests {
     ])
     func pythonVectors(id: String) throws {
         let vector = try Self.vector(id)
-        #expect(try GZip.decompress(vector.hex("hex"), maximumOutputBytes: Self.unlimited) == Array(utf8: vector.string("text")))
+        let output = try GZip.decompress(vector.hex("hex"), maximumOutputBytes: Self.unlimited, shouldCancel: { false })
+        #expect(output == Array(utf8: vector.string("text")))
     }
 
     @Test("Round trip through compress, from empty to several output chunks", arguments: [0, 1, 70_000, 3 << 20])
@@ -40,21 +41,21 @@ struct GZipTests {
         let data = (0..<count).map { UInt8(truncatingIfNeeded: ($0 &* 7919) >> 3) }
         let compressed = try GZip.compress(data)
         #expect(Array(compressed.prefix(2)) == [0x1F, 0x8B])
-        #expect(try GZip.decompress(compressed, maximumOutputBytes: Self.unlimited) == data)
+        #expect(try GZip.decompress(compressed, maximumOutputBytes: Self.unlimited, shouldCancel: { false }) == data)
     }
 
     @Test("Output exactly at the ceiling passes; one byte more is refused")
     func ceilingBoundary() throws {
         let data = [UInt8](repeating: 0x41, count: 100_000)
         let compressed = try GZip.compress(data)
-        #expect(try GZip.decompress(compressed, maximumOutputBytes: 100_000) == data)
+        #expect(try GZip.decompress(compressed, maximumOutputBytes: 100_000, shouldCancel: { false }) == data)
         #expect(Self.error(compressed, ceiling: 99_999) == .outputAboveCeiling(99_999))
     }
 
     @Test("Growth never reserves more than the ceiling (no doubling past it)")
     func capacityBoundedByCeiling() throws {
         let data = [UInt8](repeating: 0x42, count: 300_000)
-        let output = try GZip.decompress(GZip.compress(data), maximumOutputBytes: 300_000)
+        let output = try GZip.decompress(GZip.compress(data), maximumOutputBytes: 300_000, shouldCancel: { false })
         #expect(output == data)
         // Doubling from 64 KiB would reach 512 KiB; the cap keeps the request at the ceiling. The allocator may round it
         // up (Darwin's malloc size classes gave 311 264 for 300 000 in CI), so allow 1/8 slack: still far below doubling.

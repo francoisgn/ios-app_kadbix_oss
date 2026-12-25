@@ -65,10 +65,12 @@ extension KDBXDatabase {
         thread.start()
         done.wait()
         guard let result = box.result else { throw .backendFailure }
+        // The thread may still hold the box while it ends: its copy of a payload would keep the caller's wipe off it.
+        box.result = nil
         return try result.get()
     }
 
-    /// The writer thread's result; written once before the semaphore is signalled, read after the wait.
+    /// The writer thread's result; written once before the semaphore is signalled, taken after the wait.
     private final class ResultBox<T: Sendable>: @unchecked Sendable {
         var result: Result<T, KDBXSaveError>?
     }

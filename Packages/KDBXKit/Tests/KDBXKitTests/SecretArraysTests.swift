@@ -82,6 +82,20 @@ struct SecretArraysTests {
             _ = [UInt8](secretCount: 64) { $0 += [UInt8](repeating: 1, count: 64) }
         }
     }
+
+    @Test("An append without room, and a wipe of a shared storage, stop a debug build")
+    func misuseIsCaught() async {
+        await #expect(processExitsWith: .failure) {
+            var secret = [UInt8](repeating: 1, count: 8)
+            for _ in 0...secret.capacity { secret.appendReserved(2) }
+        }
+        await #expect(processExitsWith: .failure) {
+            var secret = [UInt8](repeating: 1, count: 8)
+            let other = secret
+            PlatformCrypto.zeroizeUnshared(&secret)
+            withExtendedLifetime(other) {}
+        }
+    }
     #endif
 
     @Test("A key file's digits spread over white space, and a Base32 seed typed in groups, still decode")

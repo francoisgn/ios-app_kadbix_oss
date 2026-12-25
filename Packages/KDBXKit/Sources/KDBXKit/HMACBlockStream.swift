@@ -32,7 +32,7 @@ enum HMACBlockStream {
     /// hashed where it lies and copied once, into the output; the output never exceeds the input's size.
     /// `shouldCancel` is asked before each block.
     static func decode<Bytes: RandomAccessCollection<UInt8>>(
-        _ bytes: Bytes, keys: KDBX4Keys, shouldCancel: () -> Bool = { false }
+        _ bytes: Bytes, keys: KDBX4Keys, shouldCancel: () -> Bool
     ) throws(HMACBlockStreamError) -> [UInt8] where Bytes.Index == Int {
         var reader = ByteReader(bytes)
         var output = [UInt8]()

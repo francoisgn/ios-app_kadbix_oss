@@ -20,7 +20,7 @@ public enum Base32 {
                 continue
             }
             guard !padding, let value = value(of: scalar) else { return nil }
-            symbols.append(value)
+            symbols.appendReserved(value)
         }
         guard [0, 2, 4, 5, 7].contains(symbols.count % 8) else { return nil }
         var bytes: [UInt8] = []

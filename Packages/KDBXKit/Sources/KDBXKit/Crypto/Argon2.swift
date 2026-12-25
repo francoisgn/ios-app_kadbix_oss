@@ -166,8 +166,8 @@ enum Argon2 {
             }
         }
         var seed = blake2b(initial, outputLength: 64)
-        PlatformCrypto.zeroize(&initial)
-        defer { PlatformCrypto.zeroize(&seed) }
+        PlatformCrypto.zeroizeUnshared(&initial)
+        defer { PlatformCrypto.zeroizeUnshared(&seed) }
 
         let matrix = Matrix(
             blockCount: Int(blockCount(memoryKiB: memoryKiB, parallelism: parallelism)),
@@ -184,7 +184,7 @@ enum Argon2 {
             prefixed.appendLittleEndian(UInt32(truncatingIfNeeded: length))
             prefixed += input
         }
-        defer { PlatformCrypto.zeroize(&prefixed) }
+        defer { PlatformCrypto.zeroizeUnshared(&prefixed) }
         guard length > 64 else { return blake2b(prefixed, outputLength: length) }
 
         // r = ceil(T/32) - 2; V_1 = H^64(LE32(T)||A); V_k = H^64(V_{k-1}); V_{r+1} = H^(T-32r)(V_r).
@@ -195,11 +195,11 @@ enum Argon2 {
             output += chain[..<32]
             for round in 1...rounds {
                 let next = blake2b(chain, outputLength: round < rounds ? 64 : length - 32 * rounds)
-                PlatformCrypto.zeroize(&chain)
+                PlatformCrypto.zeroizeUnshared(&chain)
                 chain = next
                 output += round < rounds ? chain[..<32] : chain[...]
             }
-            PlatformCrypto.zeroize(&chain)
+            PlatformCrypto.zeroizeUnshared(&chain)
         }
     }
 
