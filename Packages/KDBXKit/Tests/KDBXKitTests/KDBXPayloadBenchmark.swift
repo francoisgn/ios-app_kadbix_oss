@@ -15,15 +15,15 @@ struct KDBXPayloadBenchmark {
     /// Best of 20 runs of the stages after the KDF, and one full open with the KDF for comparison.
     static func measure(_ name: String, data: Data, key: CompositeKey) throws {
         let header = try OuterHeader(bytes: data)
-        let keys = try KDBXFile.deriveKeys(header: header, key: key, options: .init())
+        let keys = try KDBXFile.deriveKeys(header: header, key: key, options: .tests())
         var best = Duration.seconds(1_000)
         for _ in 0..<20 {
             let elapsed = try ContinuousClock().measure {
-                _ = try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .init())
+                _ = try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .tests())
             }
             best = min(best, elapsed)
         }
-        let full = try ContinuousClock().measure { _ = try KDBXFile.decryptPayload(from: data, key: key) }
+        let full = try ContinuousClock().measure { _ = try KDBXFile.decryptPayload(from: data, key: key, options: .tests()) }
         print("BENCHMARK open \(name) (\(data.count) bytes): \(milliseconds(best)) after KDF (best of 20), \(milliseconds(full)) with KDF")
     }
 

@@ -51,10 +51,9 @@ enum Argon2Type: UInt32, Sendable {
 /// Validation follows the ranges of docs/specs/README.md §1.2 (kdbx.html) and RFC 9106 §3.1, except the lane minimum
 /// m ≥ 8p for Argon2d, which KDBX does not impose and KeePass does not enforce (KDBX-NOTES G16), then checks the memory
 /// the matrix needs against `memoryCeilingBytes`, so a constrained caller (AutoFill, lesson K1) refuses a file before
-/// anything is allocated. The default ceiling is the largest `M` the KDBX specification allows: by default no value
-/// KeePass may write is refused (lesson K9). That default lets a file make `deriveKey` allocate up to 2 GiB: every
-/// real caller (unlock, AutoFill LOT-031) must pass the memory it can actually afford as `memoryCeilingBytes`
-/// (lesson K1).
+/// anything is allocated. The ceiling has no default (#363): a file can make `deriveKey` allocate up to 2 GiB, so every
+/// caller (unlock, AutoFill LOT-031) states the memory it can actually afford (lesson K1). `maximumMemoryBytes`, the
+/// largest `M` the KDBX specification allows, refuses no value KeePass may write (lesson K9).
 public struct Argon2Parameters: Sendable, Equatable {
     /// Largest `M`, in bytes, the KDBX specification allows (docs/specs/README.md §1.2).
     public static let maximumMemoryBytes: UInt64 = 0x7FFF_FFFF
@@ -78,7 +77,7 @@ public struct Argon2Parameters: Sendable, Equatable {
     /// Validates the KDF parameters `V`, `S`, `I`, `M` (bytes) and `P` read from a KDBX header.
     public init(
         variant: Argon2Variant, version: UInt32, salt: [UInt8], iterations: UInt64, memoryBytes: UInt64,
-        parallelism: UInt32, memoryCeilingBytes: UInt64 = maximumMemoryBytes
+        parallelism: UInt32, memoryCeilingBytes: UInt64
     ) throws(Argon2Error) {
         guard let knownVersion = Argon2Version(rawValue: version) else { throw .unsupportedVersion(version) }
         guard (8...0x3FFF_FFFF).contains(salt.count) else { throw .saltLengthOutOfRange(salt.count) }
@@ -104,9 +103,9 @@ public struct Argon2Parameters: Sendable, Equatable {
 
     /// The 32-byte Argon2 tag of `password` (the composite key), with no secret and no associated data
     /// (docs/specs/README.md §1.2, kdbx_4.html). `shouldCancel` is asked before each slice of each pass (synchronous
-    /// API: wrap `Task.isCancelled` in it); when it returns true the matrix is zeroed, freed, and `.cancelled` thrown.
+    /// API: wrap `Task.isCancelled` in it; no default, #363); when it returns true the matrix is zeroed, freed, and `.cancelled` thrown.
     public func deriveKey(
-        from password: [UInt8], shouldCancel: @Sendable () -> Bool = { false }
+        from password: [UInt8], shouldCancel: @Sendable () -> Bool
     ) throws(Argon2Error) -> [UInt8] {
         try Argon2.hash(
             password: password, salt: salt, secret: [], associatedData: [], iterations: iterations,
@@ -140,7 +139,7 @@ enum Argon2 {
     static func hash( // swiftlint:disable:this function_parameter_count
         password: [UInt8], salt: [UInt8], secret: [UInt8], associatedData: [UInt8], iterations: UInt32,
         memoryKiB: UInt32, parallelism: UInt32, tagLength: Int, version: Argon2Version, type: Argon2Type,
-        shouldCancel: () -> Bool = { false }
+        shouldCancel: () -> Bool
     ) throws(Argon2Error) -> [UInt8] {
         // RFC 9106 §3.1 input ranges.
         let maxLength = Int(UInt32.max)
@@ -157,13 +156,14 @@ enum Argon2 {
         guard (4...maxLength).contains(tagLength) else { throw .tagLengthOutOfRange(tagLength) }
 
         // Step 1: H_0 (RFC 9106 §3.2, Figure 1), with the stated m even below 8p (KDBX-NOTES G16).
-        var initial = [UInt8]()
-        for value in [parallelism, UInt32(tagLength), memoryKiB, iterations, version.rawValue, type.rawValue] {
-            initial.appendLittleEndian(value)
-        }
-        for field in [password, salt, secret, associatedData] {
-            initial.appendLittleEndian(UInt32(field.count))
-            initial.append(contentsOf: field)
+        let numbers = [parallelism, UInt32(tagLength), memoryKiB, iterations, version.rawValue, type.rawValue]
+        let fields = [password, salt, secret, associatedData]
+        var initial = [UInt8](secretCount: 4 * numbers.count + fields.reduce(0) { $0 + 4 + $1.count }) { initial in
+            for value in numbers { initial.appendLittleEndian(value) }
+            for field in fields {
+                initial.appendLittleEndian(UInt32(field.count))
+                initial += field
+            }
         }
         var seed = blake2b(initial, outputLength: 64)
         PlatformCrypto.zeroize(&initial)
@@ -180,26 +180,27 @@ enum Argon2 {
 
     /// H' (RFC 9106 §3.3, Figure 8): the variable-length hash built on BLAKE2b.
     static func variableLengthHash(_ input: [UInt8], length: Int) -> [UInt8] {
-        var prefixed = [UInt8]()
-        prefixed.reserveCapacity(4 + input.count)
-        prefixed.appendLittleEndian(UInt32(truncatingIfNeeded: length))
-        prefixed.append(contentsOf: input)
+        var prefixed = [UInt8](secretCount: 4 + input.count) { prefixed in
+            prefixed.appendLittleEndian(UInt32(truncatingIfNeeded: length))
+            prefixed += input
+        }
         defer { PlatformCrypto.zeroize(&prefixed) }
         guard length > 64 else { return blake2b(prefixed, outputLength: length) }
 
         // r = ceil(T/32) - 2; V_1 = H^64(LE32(T)||A); V_k = H^64(V_{k-1}); V_{r+1} = H^(T-32r)(V_r).
         let rounds = (length + 31) / 32 - 2
-        var output = [UInt8]()
-        output.reserveCapacity(length)
-        var chain = blake2b(prefixed, outputLength: 64)
-        output.append(contentsOf: chain[..<32])
-        for _ in 1..<rounds {
-            chain = blake2b(chain, outputLength: 64)
-            output.append(contentsOf: chain[..<32])
+        return [UInt8](secretCount: length) { output in
+            // Each V_k is wiped before the next one takes its place, the last one at the end.
+            var chain = blake2b(prefixed, outputLength: 64)
+            output += chain[..<32]
+            for round in 1...rounds {
+                let next = blake2b(chain, outputLength: round < rounds ? 64 : length - 32 * rounds)
+                PlatformCrypto.zeroize(&chain)
+                chain = next
+                output += round < rounds ? chain[..<32] : chain[...]
+            }
+            PlatformCrypto.zeroize(&chain)
         }
-        output.append(contentsOf: blake2b(chain, outputLength: length - 32 * rounds))
-        PlatformCrypto.zeroize(&chain)
-        return output
     }
 
     /// H^x (RFC 9106 §3.2): unkeyed BLAKE2b with a 1...64-byte output, which every caller here guarantees.

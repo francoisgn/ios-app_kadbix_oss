@@ -35,8 +35,8 @@ struct Argon2LaneMinimumTests {
         let parameters = try Argon2Parameters(
             variant: .argon2d, version: version, salt: Array(vector.string("salt").utf8),
             iterations: UInt64(vector.int("iterations")), memoryBytes: UInt64(vector.int("memoryKiB")) * 1024,
-            parallelism: UInt32(vector.int("parallelism")))
-        #expect(try parameters.deriveKey(from: Array(vector.string("password").utf8)) == vector.hex("tag"))
+            parallelism: UInt32(vector.int("parallelism")), memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
+        #expect(try parameters.deriveKey(from: Array(vector.string("password").utf8), shouldCancel: { false }) == vector.hex("tag"))
     }
 
     /// KeePass's tags equal H_0 with the stated m and a matrix of 8p blocks when m < 8p (KDBX-NOTES G16); for m ≥ 8p,
@@ -91,7 +91,7 @@ struct Argon2LaneMinimumTests {
         #expect(throws: Argon2Error.memoryBelowLaneMinimum(memoryKiB: 8, parallelism: 2)) {
             try Argon2.hash(
                 password: [], salt: [UInt8](repeating: 0, count: 8), secret: [], associatedData: [], iterations: 1,
-                memoryKiB: 8, parallelism: 2, tagLength: 32, version: .v13, type: type)
+                memoryKiB: 8, parallelism: 2, tagLength: 32, version: .v13, type: type, shouldCancel: { false })
         }
     }
 }

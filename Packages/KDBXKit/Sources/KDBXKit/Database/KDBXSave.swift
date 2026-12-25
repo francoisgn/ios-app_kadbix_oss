@@ -6,13 +6,13 @@ import Foundation
 // KDF seed and inner stream key on every save. The bytes are read back before they are returned (ADR 0004).
 extension KDBXDatabase {
     /// The 4.x file of `database`, encrypted with `key` and the database's `saveSettings`; version by
-    /// `outputVersion(for:options:)`. Read back and checked before it is returned.
+    /// `outputVersion(for:upgradesKDBX3:)`. Read back and checked before it is returned.
     public static func save(
-        _ database: Database, key: CompositeKey, options: KDBXSaveOptions = .init()
+        _ database: Database, key: CompositeKey, options: KDBXSaveOptions
     ) throws(KDBXSaveError) -> Data {
         guard var settings = database.saveSettings else { throw .noSettings }
         try check(settings)
-        let version = try outputVersion(for: database, options: options)
+        let version = try outputVersion(for: database, upgradesKDBX3: options.upgradesKDBX3)
         settings.kdfParameters = try resalted(settings.kdfParameters)
         let parameters: KDFParameters
         do {
@@ -116,14 +116,14 @@ extension KDBXDatabase {
     }
 
     /// The version a save writes (KDBX-NOTES G8): 4.1 when the file was 4.1 (never downgraded) or a 4.1 feature is
-    /// used, else 4.0. A 3.1 source needs `upgradesKDBX3`; a minor above 4.1 is refused.
+    /// used, else 4.0. A 3.1 source needs `upgradesKDBX3` (`KDBXSaveOptions`); a minor above 4.1 is refused.
     public static func outputVersion(
-        for database: Database, options: KDBXSaveOptions = .init()
+        for database: Database, upgradesKDBX3: Bool = false
     ) throws(KDBXSaveError) -> FormatVersion {
         let source = database.formatVersion
         switch source.major {
         case 4 where source.minor <= 1: break
-        case 3: guard options.upgradesKDBX3 else { throw .kdbx3RequiresUpgrade }
+        case 3: guard upgradesKDBX3 else { throw .kdbx3RequiresUpgrade }
         default: throw .versionNotWritable(source)
         }
         return FormatVersion(major: 4, minor: database.writesKDBX41 ? 1 : 0)

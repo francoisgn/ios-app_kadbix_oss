@@ -25,7 +25,7 @@ struct RoundTripFixtureTests {
     }
 
     static func open(_ name: String) throws -> Database {
-        try KDBXDatabase.open(data(name), key: RoundTripCase.KeyType.of(name).key())
+        try KDBXDatabase.open(data(name), key: RoundTripCase.KeyType.of(name).key(), options: .tests())
     }
 
     static func expected(_ name: String) throws -> [String: String] {
@@ -49,7 +49,7 @@ struct RoundTripFixtureTests {
     /// The XML document of a file, with each protected value replaced with its length in Base64: the inner stream key is
     /// new at each save, everything else of the document is the writer's choice.
     static func maskedXML(_ data: Data, _ name: String) throws -> String {
-        let payload = try KDBXFile.decryptPayload(from: data, key: RoundTripCase.KeyType.of(name).key())
+        let payload = try KDBXFile.decryptPayload(from: data, key: RoundTripCase.KeyType.of(name).key(), options: .tests())
         let xml = try #require(String(bytes: payload.bytes[InnerHeader(bytes: payload.bytes).xmlOffset...], encoding: .utf8))
         return xml.components(separatedBy: #"Protected="True">"#).enumerated().map { index, part in
             guard index > 0, let end = part.firstIndex(of: "<") else { return part }
@@ -76,8 +76,8 @@ struct RoundTripFixtureTests {
     func writer(name: String) throws {
         let key = try RoundTripCase.KeyType.of(name).key()
         let database = try Self.database(name)
-        let data = try KDBXDatabase.save(database, key: key, options: .init(upgradesKDBX3: true))
-        let reopened = try KDBXDatabase.open(data, key: key)
+        let data = try KDBXDatabase.save(database, key: key, options: .tests(upgradesKDBX3: true))
+        let reopened = try KDBXDatabase.open(data, key: key, options: .tests())
         #expect(Self.differences(RoundTripRecords.of(reopened), try Self.expected("k-\(name)")) == [])
         let today = try Self.maskedXML(data, name).components(separatedBy: "\n")
         let fixed = try Self.maskedXML(Self.data("k-\(name)"), name).components(separatedBy: "\n")
@@ -97,7 +97,8 @@ struct RoundTripFixtureTests {
         var database = try Self.open(name)
         let before = RoundTripRecords.of(database)
         let uuid = try RoundTripCase.secondEdit(&database)
-        let after = RoundTripRecords.of(try KDBXDatabase.open(KDBXDatabase.save(database, key: key), key: key))
+        let saved = try KDBXDatabase.save(database, key: key, options: .tests())
+        let after = RoundTripRecords.of(try KDBXDatabase.open(saved, key: key, options: .tests()))
         let entry = "entry/" + RoundTripRecords.hex(uuid)
         #expect(after[entry + "/String/Password"] == "protected:third password")
         let history = try #require(before[entry + "/historyCount"].flatMap { Int($0) })

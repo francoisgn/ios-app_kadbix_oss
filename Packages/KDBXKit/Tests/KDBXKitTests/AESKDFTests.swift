@@ -31,7 +31,7 @@ struct AESKDFTests {
 
     @Test("Matches the halves iterated one block at a time", arguments: [1, 2, 3, 10, 101])
     func matchesReference(rounds: Int) throws {
-        let derived = try Backend.aesKDF(key: Self.compositeKey, seed: Self.seed, rounds: UInt64(rounds))
+        let derived = try Backend.aesKDF(key: Self.compositeKey, seed: Self.seed, rounds: UInt64(rounds), shouldCancel: { false })
         #expect(derived.count == 32)
         #expect(derived != Backend.sha256(Self.compositeKey))
         #expect(derived == (try Self.reference(key: Self.compositeKey, seed: Self.seed, rounds: rounds)))
@@ -39,7 +39,7 @@ struct AESKDFTests {
 
     @Test("Zero rounds is SHA-256 of the key")
     func zeroRounds() throws {
-        let derived = try Backend.aesKDF(key: Self.compositeKey, seed: Self.seed, rounds: 0)
+        let derived = try Backend.aesKDF(key: Self.compositeKey, seed: Self.seed, rounds: 0, shouldCancel: { false })
         #expect(derived.count == 32)
         #expect(derived == Backend.sha256(Self.compositeKey))
     }
@@ -57,10 +57,10 @@ struct AESKDFTests {
     @Test("Refuses a key or a seed that is not 32 bytes")
     func invalidSizes() {
         #expect(throws: CryptoError.invalidDataLength) {
-            try Backend.aesKDF(key: Array(Self.compositeKey.prefix(16)), seed: Self.seed, rounds: 1)
+            try Backend.aesKDF(key: Array(Self.compositeKey.prefix(16)), seed: Self.seed, rounds: 1, shouldCancel: { false })
         }
         #expect(throws: CryptoError.invalidKeyLength) {
-            try Backend.aesKDF(key: Self.compositeKey, seed: Array(Self.seed.prefix(31)), rounds: 1)
+            try Backend.aesKDF(key: Self.compositeKey, seed: Array(Self.seed.prefix(31)), rounds: 1, shouldCancel: { false })
         }
     }
 }

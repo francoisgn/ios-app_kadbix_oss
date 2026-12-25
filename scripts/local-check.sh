@@ -139,6 +139,9 @@ CMD
 step "KDBXKit tests (Linux)" "swift" "Packages/*" <<'CMD'
 swift test --package-path Packages/KDBXKit --parallel
 CMD
+step "Thread Sanitizer (crypto, Linux)" "swift" "Packages/KDBXKit/Sources/KDBXKit/Crypto/* Packages/KDBXKit/Tests/KDBXKitTests/Argon2* Packages/KDBXKit/Tests/KDBXKitTests/BLAKE2b* Packages/KDBXKit/Tests/KDBXKitTests/ChaCha20* Packages/KDBXKit/Tests/KDBXKitTests/Keystream*" <<'CMD'
+swift test --package-path Packages/KDBXKit --scratch-path Packages/KDBXKit/.build/tsan --sanitize=thread --filter 'Argon2|BLAKE2b|ChaCha20|Keystream'
+CMD
 step "Diagrams up to date" "python3" "docs/diagrams/*" <<'CMD'
 python3 .harness/scripts/diagrams-render.py --check
 CMD

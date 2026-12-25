@@ -145,7 +145,10 @@ public struct KeyFile: Sendable, CustomStringConvertible, CustomDebugStringConve
     /// §G3.2: every whitespace character inside Data is removed, then exactly 64 hex digits; `Hash` is the first
     /// 4 bytes of SHA-256 of the key as 8 hex digits, required (K13).
     private static func decodeV2(data: String, hash: String?) throws(KeyFileError) -> [UInt8] {
-        var digits = data.utf8.filter { !XMLText.isWhitespace($0) }
+        // Reserved for the whole text: `filter` would grow, and move, an array that holds the key's digits.
+        var digits = [UInt8]()
+        digits.reserveCapacity(data.utf8.count)
+        for byte in data.utf8 where !XMLText.isWhitespace(byte) { digits.append(byte) }
         defer { PlatformCrypto.zeroize(&digits) }
         guard digits.count == 64, var key = decodeHex(digits) else { throw .invalidKeyData }
         guard let hash else {

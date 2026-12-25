@@ -27,7 +27,7 @@ struct OTPFixtureTests {
 
     @Test("KeePassXC 2.7.6: the otp URI (30 s, 6 digits, SHA-1) and the TimeOtp-* fields (60 s, 8 digits, SHA-256)")
     func keePassXC() throws {
-        let database = try Database(payload: DatabaseFixtureTests.kdbx31Payload())
+        let database = try Database(payload: DatabaseFixtureTests.kdbx31Payload(), options: .tests())
         let entries = Self.otpEntries(database.root)
         #expect(entries.count == 2)
         try Self.check(entries["Sample login"], kind: .totp(period: 30), digits: 6, algorithm: .sha1, code: "071271")

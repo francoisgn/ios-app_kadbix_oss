@@ -46,7 +46,7 @@ struct Argon2Tests {
             password: vector.hex("password"), salt: vector.hex("salt"), secret: vector.hex("secret"),
             associatedData: vector.hex("associatedData"), iterations: UInt32(vector.int("iterations")),
             memoryKiB: UInt32(vector.int("memoryKiB")), parallelism: UInt32(vector.int("parallelism")),
-            tagLength: vector.int("tagLength"), version: version, type: type)
+            tagLength: vector.int("tagLength"), version: version, type: type, shouldCancel: { false })
         #expect(output == vector.hex("tag"))
     }
 
@@ -96,7 +96,7 @@ struct Argon2Tests {
         let output = try Argon2.hash(
             password: vector.password, salt: vector.salt, secret: [], associatedData: [],
             iterations: vector.iterations, memoryKiB: vector.memoryKiB, parallelism: vector.parallelism,
-            tagLength: vector.tagLength, version: vector.version, type: vector.type)
+            tagLength: vector.tagLength, version: vector.version, type: vector.type, shouldCancel: { false })
         #expect(output == vector.tag)
     }
 
@@ -105,8 +105,8 @@ struct Argon2Tests {
         let parameters = try Argon2Parameters(
             variant: vector.type == .argon2d ? .argon2d : .argon2id, version: vector.version.rawValue, salt: vector.salt,
             iterations: UInt64(vector.iterations), memoryBytes: UInt64(vector.memoryKiB) * 1024,
-            parallelism: vector.parallelism)
-        #expect(try parameters.deriveKey(from: vector.password) == vector.tag)
+            parallelism: vector.parallelism, memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
+        #expect(try parameters.deriveKey(from: vector.password, shouldCancel: { false }) == vector.tag)
     }
 
     // MARK: - KDBX parameter validation (docs/specs/README.md §1.2, KDBX-NOTES G13, G16)
@@ -178,7 +178,7 @@ struct Argon2Tests {
         #expect(throws: Argon2Error.memoryOutOfRange(7 * 1024)) {
             try Argon2.hash(
                 password: [], salt: [UInt8](repeating: 0, count: 8), secret: [], associatedData: [], iterations: 1,
-                memoryKiB: 7, parallelism: 1, tagLength: 32, version: .v13, type: .argon2d)
+                memoryKiB: 7, parallelism: 1, tagLength: 32, version: .v13, type: .argon2d, shouldCancel: { false })
         }
     }
 
@@ -196,7 +196,7 @@ struct Argon2Tests {
         #expect(throws: Argon2Error.tagLengthOutOfRange(3)) {
             try Argon2.hash(
                 password: [], salt: [UInt8](repeating: 0, count: 8), secret: [], associatedData: [], iterations: 1,
-                memoryKiB: 8, parallelism: 1, tagLength: 3, version: .v13, type: .argon2d)
+                memoryKiB: 8, parallelism: 1, tagLength: 3, version: .v13, type: .argon2d, shouldCancel: { false })
         }
     }
 
@@ -234,7 +234,7 @@ struct Argon2Tests {
         let parameters = try Argon2Parameters(
             variant: vector.type == .argon2d ? .argon2d : .argon2id, version: vector.version.rawValue,
             salt: vector.salt, iterations: UInt64(vector.iterations), memoryBytes: UInt64(vector.memoryKiB) * 1024,
-            parallelism: vector.parallelism)
+            parallelism: vector.parallelism, memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
         let probe = CancelProbe(cancelAt: .max)
         #expect(try parameters.deriveKey(from: vector.password, shouldCancel: probe.shouldCancel) == vector.tag)
         #expect(probe.checks == 2 * 4) // passes × slices
@@ -248,11 +248,11 @@ struct Argon2Tests {
     func benchmarkArgon2id() throws {
         let parameters = try Argon2Parameters(
             variant: .argon2id, version: 0x13, salt: [UInt8](repeating: 0x5A, count: 32), iterations: 2,
-            memoryBytes: 64 << 20, parallelism: 2)
+            memoryBytes: 64 << 20, parallelism: 2, memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
         let key = [UInt8](repeating: 0xA5, count: 32)
         var best = Duration.seconds(3600)
         for _ in 0..<5 {
-            let elapsed = try ContinuousClock().measure { _ = try parameters.deriveKey(from: key) }
+            let elapsed = try ContinuousClock().measure { _ = try parameters.deriveKey(from: key, shouldCancel: { false }) }
             best = min(best, elapsed)
         }
         print("Argon2id 64 MiB t=2 p=2: best of 5 = \(best)")

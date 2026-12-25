@@ -28,14 +28,16 @@ struct Salsa20Core: KeystreamBlockFunction {
         guard nonce.count == Self.nonceLength else { throw .invalidNonceLength }
         // Spec §9, 32-byte key: (σ0, k0, σ1, n, σ2, k1, σ3) with σ = "expand 32-byte k"; spec §10: n = nonce ‖ counter.
         // Words: 0 σ0, 1-4 key[0..<16], 5 σ1, 6-7 nonce, 8-9 counter, 10 σ2, 11-14 key[16..<32], 15 σ3.
-        let keyWords = [UInt32](littleEndianWordsOf: key, count: 8)
+        var keyWords = [UInt32](littleEndianWordsOf: key, count: 8)
+        defer { PlatformCrypto.zeroize(&keyWords) }
         let nonceWords = [UInt32](littleEndianWordsOf: nonce, count: 2)
-        var words: [UInt32] = [0x6170_7865]
-        words += keyWords[0..<4]
-        words += [0x3320_646E, nonceWords[0], nonceWords[1], 0, 0, 0x7962_2D32]
-        words += keyWords[4..<8]
-        words += [0x6B20_6574]
-        state = words
+        state = [UInt32](secretCount: 16) { words in
+            words.append(0x6170_7865)
+            words += keyWords[0..<4]
+            words += [0x3320_646E, nonceWords[0], nonceWords[1], 0, 0, 0x7962_2D32]
+            words += keyWords[4..<8]
+            words.append(0x6B20_6574)
+        }
     }
 
     /// The Salsa20 hash function of spec §8 on a 64-byte input (exposed for the spec's own examples).
@@ -99,6 +101,6 @@ struct Salsa20Core: KeystreamBlockFunction {
     // swiftlint:enable identifier_name
 
     mutating func zeroize() {
-        for index in state.indices { state[index] = 0 }
+        PlatformCrypto.zeroize(&state)
     }
 }

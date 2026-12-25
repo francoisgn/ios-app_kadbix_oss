@@ -28,7 +28,9 @@ public struct CompositeKey: Sendable, CustomStringConvertible, CustomDebugString
     /// it contributes SHA-256 of zero bytes. The password is hashed as its UTF-8 bytes, without normalisation.
     public init(password: String?, keyFile: KeyFile?) throws(CompositeKeyError) {
         guard password != nil || keyFile != nil else { throw .noComponent }
+        // At most two SHA-256-sized components, reserved first: the second one must not move the password's hash.
         var components = [UInt8]()
+        components.reserveCapacity(2 * 32)
         defer { PlatformCrypto.zeroize(&components) }
         if let password {
             var passwordBytes = Array(password.utf8)

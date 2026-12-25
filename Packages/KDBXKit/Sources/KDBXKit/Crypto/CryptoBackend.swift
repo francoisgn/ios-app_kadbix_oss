@@ -70,24 +70,35 @@ extension CryptoBackend {
     static var aesKeyLength: Int { 32 }
     static var aesBlockLength: Int { 16 }
 
+    /// The bytes of a hash or a MAC, copied once. Not `Array(digest)`: the iterator of swift-crypto's `Digest` first makes
+    /// an array of its own, and a derived key would stay in that one, freed unwiped (#363).
+    static func bytes(of digest: some ContiguousBytes) -> [UInt8] {
+        digest.withUnsafeBytes { Array($0) }
+    }
+
     /// SHA-256 (FIPS 180-4 §6.2).
     static func sha256(_ data: [UInt8]) -> [UInt8] {
-        Array(SHA256.hash(data: data))
+        bytes(of: SHA256.hash(data: data))
     }
 
     /// SHA-256 (FIPS 180-4 §6.2) of bytes where they lie, without a copy into an array (a whole vault file).
     static func sha256(of data: Data) -> [UInt8] {
-        Array(SHA256.hash(data: data))
+        bytes(of: SHA256.hash(data: data))
+    }
+
+    /// SHA-256 (FIPS 180-4 §6.2) of part of an array, where it lies: no copy of a secret to wipe.
+    static func sha256(_ data: ArraySlice<UInt8>) -> [UInt8] {
+        data.withUnsafeBytes { bytes(of: SHA256.hash(data: $0)) }
     }
 
     /// SHA-512 (FIPS 180-4 §6.4).
     static func sha512(_ data: [UInt8]) -> [UInt8] {
-        Array(SHA512.hash(data: data))
+        bytes(of: SHA512.hash(data: data))
     }
 
     /// HMAC-SHA-256 (RFC 2104), as used for the KDBX 4 header and block MACs (docs/specs/README.md §1.2).
     static func hmacSHA256(key: [UInt8], message: [UInt8]) -> [UInt8] {
-        Array(HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
+        bytes(of: HMAC<SHA256>.authenticationCode(for: message, using: SymmetricKey(data: key)))
     }
 
     /// HMAC-SHA-256 (RFC 2104) of `prefix ‖ message`, fed incrementally so that a large message (a 1 MiB KDBX block)
@@ -99,7 +110,7 @@ extension CryptoBackend {
         if hashedInPlace == nil {
             Array(message).withUnsafeBytes { hmac.update(data: $0) }
         }
-        return Array(hmac.finalize())
+        return bytes(of: hmac.finalize())
     }
 
     /// Upper bound of one `randomBytes` call: KDBX needs at most 64 bytes at a time (seeds, IVs, inner key), so a
@@ -131,7 +142,10 @@ extension CryptoBackend {
     /// Overwrites a buffer that held key material before it is released (AGENTS.md §3.8). Best effort: copies the
     /// array made earlier are not reached. Any plain integer element type (bytes, the 64-bit words of BLAKE2b).
     static func zeroize<Element: FixedWidthInteger>(_ bytes: inout [Element]) {
-        bytes.withUnsafeMutableBytes { _ = $0.initializeMemory(as: UInt8.self, repeating: 0) }
+        bytes.withUnsafeMutableBytes { bytes in
+            guard let start = bytes.baseAddress else { return }
+            secureZero(start, byteCount: bytes.count)
+        }
     }
 
     /// AES-256 in ECB mode, applied `rounds` times in place; `rounds = 1` is the plain block cipher (FIPS 197).
@@ -147,7 +161,9 @@ extension CryptoBackend {
         _ plaintext: [UInt8], key: [UInt8], iv: [UInt8], padding: CBCPadding = .pkcs7
     ) throws(CryptoError) -> [UInt8] {
         try checkKeyAndIV(key: key, iv: iv)
-        let data = padding == .pkcs7 ? PKCS7.padded(plaintext) : plaintext
+        var data = padding == .pkcs7 ? PKCS7.padded(plaintext) : plaintext
+        // The padded copy of the plaintext is this function's own; without padding `data` is the caller's array.
+        defer { if padding == .pkcs7 { zeroize(&data) } }
         guard data.count.isMultiple(of: aesBlockLength) else { throw .invalidDataLength }
         guard !data.isEmpty else { return [] }
         return try rawAES256CBC(.encrypt, data, key: key, iv: iv)
@@ -168,6 +184,12 @@ extension CryptoBackend {
         guard key.count == aesKeyLength else { throw .invalidKeyLength }
         guard iv.count == aesBlockLength else { throw .invalidIVLength }
     }
+}
+
+/// Zeroes `byteCount` bytes. Not inlined, so the stores cannot be removed as dead before the buffer is released.
+@inline(never)
+func secureZero(_ pointer: UnsafeMutableRawPointer, byteCount: Int) {
+    pointer.initializeMemory(as: UInt8.self, repeating: 0, count: byteCount)
 }
 
 /// PKCS#7 padding (RFC 5652 §6.3) for the 16-byte block ciphers of KDBX: AES-256 (cipher UUID 31C1F2E6…) and
@@ -194,7 +216,10 @@ enum PKCS7 {
     /// Appends 1 to 16 bytes, each equal to their count; a whole block when the input is already aligned.
     static func padded(_ data: [UInt8]) -> [UInt8] {
         let padLength = blockLength - data.count % blockLength
-        return data + repeatElement(UInt8(padLength), count: padLength)
+        return [UInt8](secretCount: data.count + padLength) { padded in
+            padded += data
+            padded += repeatElement(UInt8(padLength), count: padLength)
+        }
     }
 
     /// RFC 5652 §6.3: the last byte `n` is 1...16 and the last `n` bytes all equal `n`; removes them in place, or

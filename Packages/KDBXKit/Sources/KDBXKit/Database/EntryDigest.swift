@@ -256,17 +256,18 @@ private struct DigestResolver {
 /// An unambiguous byte serialisation: every number on 8 bytes big-endian, every byte string after its length, every
 /// optional after a presence marker; so two different inputs never give the same bytes.
 struct CanonicalWriter {
+    /// Holds passwords in clear: every append goes through `appendSecret`, which wipes the storage it leaves.
     private(set) var bytes: [UInt8] = []
 
     mutating func int(_ value: Int) { int64(Int64(value)) }
 
     mutating func int64(_ value: Int64) {
-        withUnsafeBytes(of: value.bigEndian) { bytes += $0 }
+        withUnsafeBytes(of: value.bigEndian) { bytes.appendSecret(contentsOf: $0) }
     }
 
     mutating func data(_ value: [UInt8]) {
         int(value.count)
-        bytes += value
+        bytes.appendSecret(contentsOf: value)
     }
 
     mutating func text(_ value: String) { data(Array(value.utf8)) }
@@ -285,7 +286,7 @@ struct CanonicalWriter {
     }
 
     mutating func uuid(_ value: UUID) {
-        withUnsafeBytes(of: value.uuid) { bytes += $0 }
+        withUnsafeBytes(of: value.uuid) { bytes.appendSecret(contentsOf: $0) }
     }
 
     /// The SHA-256 of what was written; the buffer, which may hold secrets, is wiped.

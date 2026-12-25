@@ -33,7 +33,7 @@ struct KDBXFileTests {
     static let keyFileChaCha = Fixture(name: "kdbx40-argon2d-chacha20-keyfile", keyFile: "kdbx40-argon2d-chacha20-keyfile.key")
     static let all = [aesKDF, argon2dAES, argon2idChaCha, keyFileChaCha]
 
-    static func open(_ data: Data, key: CompositeKey, options: KDBXOpenOptions = .init()) -> Result<DecryptedPayload, KDBXError> {
+    static func open(_ data: Data, key: CompositeKey, options: KDBXOpenOptions = .tests()) -> Result<DecryptedPayload, KDBXError> {
         do {
             return .success(try KDBXFile.decryptPayload(from: data, key: key, options: options))
         } catch {
@@ -41,7 +41,7 @@ struct KDBXFileTests {
         }
     }
 
-    static func error(_ data: Data, fixture: Fixture = aesKDF, options: KDBXOpenOptions = .init()) throws -> KDBXError? {
+    static func error(_ data: Data, fixture: Fixture = aesKDF, options: KDBXOpenOptions = .tests()) throws -> KDBXError? {
         guard case .failure(let error) = open(data, key: try fixture.key(), options: options) else { return nil }
         return error
     }
@@ -80,7 +80,7 @@ struct KDBXFileTests {
           arguments: all)
     func fixtureOpens(fixture: Fixture) throws {
         let data = try fixture.data()
-        let payload = try KDBXFile.decryptPayload(from: data, key: fixture.key())
+        let payload = try KDBXFile.decryptPayload(from: data, key: fixture.key(), options: .tests())
         let header = try OuterHeader(bytes: data)
         #expect(payload.header == header)
         // The SHA-256 stored after the header (kdbx.html), the same value a 3.1 file keeps in Meta/HeaderHash.
@@ -96,8 +96,8 @@ struct KDBXFileTests {
         let data = try fixture.data()
         let slice = (Data(repeating: 0xEE, count: 5) + data + Data(repeating: 0xEE, count: 3)).dropFirst(5).dropLast(3)
         #expect(slice.startIndex == 5)
-        let payload = try KDBXFile.decryptPayload(from: slice, key: fixture.key())
-        #expect(payload.bytes == (try KDBXFile.decryptPayload(from: data, key: fixture.key())).bytes)
+        let payload = try KDBXFile.decryptPayload(from: slice, key: fixture.key(), options: .tests())
+        #expect(payload.bytes == (try KDBXFile.decryptPayload(from: data, key: fixture.key(), options: .tests())).bytes)
     }
 
     @Test("ChaCha20 outer cipher starts at block counter 0 (G7): counter 1 does not give the inner header")
@@ -105,7 +105,7 @@ struct KDBXFileTests {
         let fixture = Self.argon2idChaCha
         let data = try fixture.data()
         let header = try OuterHeader(bytes: data)
-        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .init())
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .tests())
         let blocks = try HMACBlockStream.decode(data[(header.byteRange.upperBound + 64)...], keys: keys)
         for (counter, gzipMagic) in [(UInt32(0), true), (1, false)] {
             var plain = blocks
@@ -120,10 +120,10 @@ struct KDBXFileTests {
     func wrongKey(fixture: Fixture) throws {
         let data = try fixture.data()
         let wrongPassword = try fixture.key(password: CompositeKeyTests.password() + "!")
-        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: wrongPassword) }
+        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: wrongPassword, options: .tests()) }
         if fixture.keyFile != nil {
             let passwordOnly = try CompositeKey(password: CompositeKeyTests.password(), keyFile: nil)
-            #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly) }
+            #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly, options: .tests()) }
         }
     }
 
@@ -233,14 +233,14 @@ struct KDBXFileTests {
 
     @Test("Argon2 memory above the caller's ceiling is refused before deriving (K1)")
     func argon2Ceiling() throws {
-        let options = KDBXOpenOptions(argon2MemoryCeilingBytes: 512 * 1024)
+        let options = KDBXOpenOptions.tests(argon2MemoryCeilingBytes: 512 * 1024)
         #expect(try Self.error(Self.argon2dAES.data(), fixture: Self.argon2dAES, options: options)
             == .kdf(.argon2(.memoryAboveCeiling(requiredBytes: 1 << 20, ceilingBytes: 512 * 1024))))
     }
 
     @Test("Cancellation during the KDF: cancelled", arguments: [aesKDF, argon2dAES])
     func cancelled(fixture: Fixture) throws {
-        let options = KDBXOpenOptions(shouldCancel: { true })
+        let options = KDBXOpenOptions.tests(shouldCancel: { true })
         #expect(try Self.error(fixture.data(), fixture: fixture, options: options) == .cancelled)
     }
 
@@ -252,7 +252,7 @@ struct KDBXFileTests {
         let fixture = argon2dAES
         let data = try fixture.data()
         let header = try OuterHeader(bytes: data)
-        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .init())
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .tests())
         let ciphertext = try Backend.aes256CBCEncrypt(plaintext, key: keys.cipherKey, iv: header.encryptionIV, padding: padding)
         return data.prefix(header.byteRange.upperBound + 64) + HMACBlockStream.encode(ciphertext, keys: keys)
     }
@@ -260,7 +260,8 @@ struct KDBXFileTests {
     @Test("The rebuilt file opens when its payload is valid (checks the builder used below)")
     func rebuiltOpens() throws {
         let inner = Array(utf8: "inner header and XML")
-        let payload = try KDBXFile.decryptPayload(from: Self.rebuilt(plaintext: GZip.compress(inner)), key: Self.argon2dAES.key())
+        let payload = try KDBXFile.decryptPayload(
+            from: Self.rebuilt(plaintext: GZip.compress(inner)), key: Self.argon2dAES.key(), options: .tests())
         #expect(payload.bytes == inner)
     }
 
@@ -268,7 +269,7 @@ struct KDBXFileTests {
     func bomb() throws {
         let bomb = try GZip.compress([UInt8](repeating: 0, count: 32 << 20))
         let data = try Self.rebuilt(plaintext: bomb)
-        let options = KDBXOpenOptions(maximumDecompressedBytes: 1 << 20)
+        let options = KDBXOpenOptions.tests(maximumDecompressedBytes: 1 << 20)
         #expect(try Self.error(data, fixture: Self.argon2dAES, options: options) == .decompression(.outputAboveCeiling(1 << 20)))
     }
 
@@ -291,7 +292,7 @@ extension KDBXFileTests {
         var cancelledOpens = 0
         for limit in 1...10_000 {
             let calls = Atomic<Int>(0)
-            let options = KDBXOpenOptions(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= limit })
+            let options = KDBXOpenOptions.tests(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= limit })
             switch Self.open(data, key: key, options: options) {
             case .success(let payload):
                 Self.checkPayload(payload.bytes)
@@ -311,9 +312,9 @@ extension KDBXFileTests {
         let fixture = Self.argon2dAES
         let data = try fixture.data()
         let header = try OuterHeader(bytes: data)
-        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .init())
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .tests())
         #expect(throws: KDBXError.cancelled) {
-            try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: KDBXOpenOptions(shouldCancel: { true }))
+            try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: KDBXOpenOptions.tests(shouldCancel: { true }))
         }
     }
 }

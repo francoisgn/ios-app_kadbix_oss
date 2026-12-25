@@ -52,7 +52,7 @@ struct OTPEditSaveTests {
           arguments: conventions)
     func keptThroughEditAndSave(_ stored: Stored) throws {
         let vault = try VaultWriterTests.Opened()
-        var database = try KDBXDatabase.open(vault.original, key: vault.key)
+        var database = try KDBXDatabase.open(vault.original, key: vault.key, options: .tests())
         let fields = [EntryField(key: "Title", value: .plain("Login")), EntryField(key: "Password", value: .secret("old"))]
         let entry = Entry(uuid: UUID(), fields: fields + stored.fields)
         try database.add(entry, to: database.root.uuid, now: EntryDraftTests.earlier)
@@ -65,7 +65,7 @@ struct OTPEditSaveTests {
         #expect(try draft.apply(to: &database, now: EntryDraftTests.now))
         _ = try vault.save(database)
 
-        let reopened = try #require(try KDBXDatabase.open(vault.file.contents, key: vault.key).entry(entry.uuid))
+        let reopened = try #require(try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests()).entry(entry.uuid))
         #expect(reopened.field("Password")?.value.text == "new")
         #expect(Self.image(reopened) == before)
         #expect(try OTPConfiguration(reopened)?.code(unixTime: 59) == stored.code)

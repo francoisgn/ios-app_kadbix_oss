@@ -39,6 +39,7 @@ jobs:
       # Detection failure → empty output → `true`: the macOS jobs run rather than being skipped silently.
       kit: ${{ steps.diff.outputs.kit || 'true' }}
       app: ${{ steps.diff.outputs.app || 'true' }}
+      crypto: ${{ steps.diff.outputs.crypto || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -56,6 +57,9 @@ jobs:
             echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
           if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
+          # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363).
+          if grep -qE '^Packages/KDBXKit/(Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(Argon2|BLAKE2b|ChaCha20|Keystream))' <<< "$changed"; then
+            echo "crypto=true" >> "$GITHUB_OUTPUT"; else echo "crypto=false" >> "$GITHUB_OUTPUT"; fi
 
   lint:
     name: SwiftLint
@@ -100,6 +104,26 @@ jobs:
         with: { persist-credentials: false }
       - run: swift --version
       - run: swift test --package-path Packages/KDBXKit --parallel
+
+  kdbxkit-tsan:
+    # Data races in the crypto code: Argon2 fills its lanes in parallel through unsafe pointers, which the compiler does
+    # not check (`Argon2.Matrix` is `@unchecked Sendable`). Linux x86-64 only, and only the orders of execution met
+    # during the run. Not a required check (docs/CI.md).
+    name: Thread Sanitizer (crypto, Linux)
+    needs: changes
+    if: ${{ needs.changes.outputs.crypto == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # A race makes the test process exit with an error (`bash` here means `pipefail`), so the step fails. A filter that
+      # matches nothing exits 0: the last line checks that tests ran.
+      - shell: bash
+        run: |
+          swift test --package-path Packages/KDBXKit --sanitize=thread --filter 'Argon2|BLAKE2b|ChaCha20|Keystream' 2>&1 | tee tsan.log
+          grep -qE 'Test run with [1-9][0-9]* tests' tsan.log
 
   kdbxkit-apple:
     name: KDBXKit tests (macOS) + iOS build

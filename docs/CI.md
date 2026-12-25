@@ -26,6 +26,7 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `ci.yml` › SwiftLint | Linux container | style, `--strict` |
 | `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/xcresult-failures.py`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
+| `ci.yml` › Thread Sanitizer (crypto, Linux) | `swift:6.2` container | data races in the parallel Argon2 lanes: the Argon2, BLAKE2b, ChaCha20 and keystream tests with `--sanitize=thread`; only if the PR touches `Sources/KDBXKit/Crypto/` or those tests. Linux x86-64 only, and only the orders of execution met during the run. **Not a required check** (#363) |
 | `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
 | `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
 | `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
@@ -81,7 +82,7 @@ suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read t
 
 Rulesets in `.github/repo-settings.json`, applied by `.harness/scripts/repo-settings.py`:
 
-- `develop (integration)`: every job of a ready PR above, gates included (a failed gate must not pass by skipping
+- `develop (integration)`: every job of a ready PR above except Thread Sanitizer, gates included (a failed gate must not pass by skipping
   everything): Ready PR gate + changes, SwiftLint, pre-commit, KDBXKit tests (Linux), KDBXKit tests (macOS) + iOS
   build, App build + tests, Dependency review, CodeQL gate, CodeQL (actions), CodeQL (swift),
   `security / SAST · SCA · secrets`, `docs / Docs · gitleaks · workflows`, `pr / Flow, issue, changelog`.

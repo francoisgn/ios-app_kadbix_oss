@@ -36,9 +36,11 @@ extension Argon2 {
         func fillFirstBlocks(seed: [UInt8]) {
             for lane in 0..<lanes {
                 for column in 0..<2 {
-                    var input = seed
-                    input.appendLittleEndian(UInt32(column))
-                    input.appendLittleEndian(UInt32(lane))
+                    var input = [UInt8](secretCount: seed.count + 8) { input in
+                        input += seed
+                        input.appendLittleEndian(UInt32(column))
+                        input.appendLittleEndian(UInt32(lane))
+                    }
                     var block = Argon2.variableLengthHash(input, length: Argon2.blockBytes)
                     let target = words + (lane * laneLength + column) * Argon2.blockWords
                     var reader = ByteReader(block)
@@ -77,10 +79,8 @@ extension Argon2 {
                     last[word] ^= block[word]
                 }
             }
-            var bytes = [UInt8]()
-            bytes.reserveCapacity(Argon2.blockBytes)
-            for word in last {
-                bytes.appendLittleEndian(word)
+            var bytes = [UInt8](secretCount: Argon2.blockBytes) { bytes in
+                for word in last { bytes.appendLittleEndian(word) }
             }
             defer {
                 PlatformCrypto.zeroize(&last)
@@ -180,12 +180,6 @@ extension Argon2 {
             return referenceLane * laneLength + (start + relative) % laneLength
         }
     }
-}
-
-/// Zeroes `byteCount` bytes. Not inlined, so the stores cannot be removed as dead before the buffer is released.
-@inline(never)
-private func secureZero(_ pointer: UnsafeMutableRawPointer, byteCount: Int) {
-    pointer.initializeMemory(as: UInt8.self, repeating: 0, count: byteCount)
 }
 
 // MARK: - Compression function G (RFC 9106 §3.5, §3.6)

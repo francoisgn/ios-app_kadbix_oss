@@ -70,6 +70,8 @@ final class DatabaseXMLWriter {
     private static let declaration = Array(#"<?xml version="1.0" encoding="utf-8" standalone="yes"?>"#.utf8)
 
     private let stream: InnerRandomStream
+    /// Holds the inner stream key (`after`) and every unprotected text: each append goes through `appendSecret`, since
+    /// the final size is not known and the storage left at each growth must be wiped.
     private var output: [UInt8] = []
     private var depth = 0
     private var path: [String] = []
@@ -85,8 +87,8 @@ final class DatabaseXMLWriter {
     static func write(_ database: Database, stream: InnerRandomStream, after prefix: [UInt8] = []) throws(WriteError) -> [UInt8] {
         let writer = DatabaseXMLWriter(stream: stream)
         writer.output.reserveCapacity(prefix.count + 64 * 1_024)
-        writer.output += prefix
-        writer.output += declaration
+        writer.output.appendSecret(contentsOf: prefix)
+        writer.output.appendSecret(contentsOf: declaration)
         var top = Children(UnknownXML(), container: "")
         do {
             try writer.document(database, in: &top)
@@ -94,7 +96,7 @@ final class DatabaseXMLWriter {
             PlatformCrypto.zeroize(&writer.output)
             throw error
         }
-        writer.output.append(0x0A)
+        writer.output.appendSecret(0x0A)
         return writer.output
     }
 
@@ -189,7 +191,7 @@ final class DatabaseXMLWriter {
         depth -= 1
         if output.count == mark {
             output.removeLast() // ">"
-            output += [0x2F, 0x3E] // "/>"
+            output.appendSecret(contentsOf: [0x2F, 0x3E]) // "/>"
         } else {
             if !inline { newline() }
             endTag(name)
@@ -207,7 +209,7 @@ final class DatabaseXMLWriter {
         try startTag(fragment.name, attributes: fragment.attributes)
         if fragment.content.isEmpty {
             output.removeLast()
-            output += [0x2F, 0x3E]
+            output.appendSecret(contentsOf: [0x2F, 0x3E])
         } else {
             for piece in fragment.content {
                 switch piece {
@@ -224,33 +226,33 @@ final class DatabaseXMLWriter {
     // MARK: - Bytes
 
     private func newline() {
-        output.append(0x0A)
-        output.append(contentsOf: repeatElement(0x09, count: depth))
+        output.appendSecret(0x0A)
+        output.appendSecret(contentsOf: repeatElement(0x09, count: depth))
     }
 
     private func startTag(_ name: String, attributes: [XMLAttribute]) throws(WriteError) {
-        output.append(0x3C)
-        output += name.utf8
+        output.appendSecret(0x3C)
+        output.appendSecret(contentsOf: name.utf8)
         for attribute in attributes {
             try checkName(attribute.name)
-            output.append(0x20)
-            output += attribute.name.utf8
-            output += [0x3D, 0x22] // ="
+            output.appendSecret(0x20)
+            output.appendSecret(contentsOf: attribute.name.utf8)
+            output.appendSecret(contentsOf: [0x3D, 0x22]) // ="
             try escape(attribute.value, attribute: true)
-            output.append(0x22)
+            output.appendSecret(0x22)
         }
-        output.append(0x3E)
+        output.appendSecret(0x3E)
     }
 
     private func endTag(_ name: String) {
-        output += [0x3C, 0x2F]
-        output += name.utf8
-        output.append(0x3E)
+        output.appendSecret(contentsOf: [0x3C, 0x2F])
+        output.appendSecret(contentsOf: name.utf8)
+        output.appendSecret(0x3E)
     }
 
     private func mask(_ plaintext: [UInt8]) throws(WriteError) {
         do {
-            output += try stream.protect(plaintext).utf8
+            try output.appendSecret(contentsOf: stream.protect(plaintext).utf8)
         } catch {
             throw .protectedValue(path: currentPath, error)
         }
@@ -262,15 +264,21 @@ final class DatabaseXMLWriter {
     /// literal CR or CRLF into LF (§2.11); in an attribute also `"`, tab and LF, which attribute-value normalisation
     /// would turn into spaces. A character outside §2.2 `Char` cannot be written at all: refused.
     private func escape(_ text: String, attribute: Bool) throws(WriteError) {
+        // The hot loop of a save: room for every byte left to write, so that a plain append never moves the buffer; an
+        // entity, longer than its byte, asks again.
+        var remaining = text.utf8.count
+        output.reserveSecret(adding: remaining)
         var previous: (UInt8, UInt8) = (0, 0)
         for byte in text.utf8 {
             if let entity = Self.entity(byte, attribute: attribute) {
+                output.reserveSecret(adding: entity.count + remaining)
                 output += entity
             } else if Self.refuses(byte, after: previous) {
                 throw .invalidCharacter(path: currentPath)
             } else {
                 output.append(byte)
             }
+            remaining -= 1
             previous = (previous.1, byte)
         }
     }

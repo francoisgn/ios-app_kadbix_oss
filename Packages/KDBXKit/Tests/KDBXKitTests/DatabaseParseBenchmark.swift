@@ -83,7 +83,7 @@ struct DatabaseParseBenchmark {
             print("BENCHMARK database memory: not measurable on this platform (Linux /proc only)")
             return
         }
-        let database = try Database(payload: payload)
+        let database = try Database(payload: payload, options: .tests())
         let after = try #require(memory())
         _ = resetPeak()
         let model = try #require(memory()).rss - before.rss
@@ -110,7 +110,7 @@ struct DatabaseParseBenchmark {
             print("BENCHMARK pre-scan 100 MB \(name): \(KDBXPayloadBenchmark.milliseconds(elapsed)) → \(String(describing: problem))")
         }
         let flood = Array(DatabaseXMLReaderTests.document(meta: String(repeating: "<a/>", count: 4_000_000)).utf8)
-        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .init())
+        let configuration = DatabaseXMLReader.Configuration(stream: nil, options: .tests())
         let elapsed = ContinuousClock().measure { _ = try? DatabaseXMLReader.read(flood[...], configuration: configuration) }
         print("BENCHMARK 4 000 000 unknown <a/> (16 MB): refused in \(KDBXPayloadBenchmark.milliseconds(elapsed))")
     }
@@ -122,17 +122,17 @@ struct DatabaseParseBenchmark {
         let data = try KDBXFileTests.rebuilt(plaintext: GZip.compress(Self.innerHeader(key: key) + xml))
         let fixture = KDBXFileTests.argon2dAES
         let header = try OuterHeader(bytes: data)
-        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .init())
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.key(), options: .tests())
         try Self.measureMemory(
-            header: header, bytes: KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .init()), xmlCount: xml.count)
+            header: header, bytes: KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .tests()), xmlCount: xml.count)
         var best = Duration.seconds(1_000), bestParse = Duration.seconds(1_000)
         var entries = 0
         for _ in 0..<10 {
             let started = ContinuousClock.now
-            let bytes = try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .init())
+            let bytes = try KDBXFile.decryptPayload(from: data, header: header, keys: keys, options: .tests())
             let payload = DecryptedPayload(header: header, headerHash: [], bytes: bytes)
             let parseStarted = ContinuousClock.now
-            let database = try Database(payload: payload)
+            let database = try Database(payload: payload, options: .tests())
             let finished = ContinuousClock.now
             best = min(best, finished - started)
             bestParse = min(bestParse, finished - parseStarted)

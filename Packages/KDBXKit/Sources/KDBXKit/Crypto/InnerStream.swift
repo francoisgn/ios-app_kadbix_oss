@@ -10,7 +10,9 @@ extension CryptoBackend {
     static func innerStreamChaCha20(key: [UInt8]) throws(CryptoError) -> ChaCha20 {
         var hash = sha512(key)
         defer { zeroize(&hash) }
-        return try ChaCha20(key: Array(hash[0..<32]), nonce: Array(hash[32..<44]), counter: 0)
+        var cipherKey = Array(hash[0..<32])
+        defer { zeroize(&cipherKey) }
+        return try ChaCha20(key: cipherKey, nonce: Array(hash[32..<44]), counter: 0)
     }
 
     /// Inner random stream ID 2 (docs/specs/README.md §1.2 "Inner encryption"): key = SHA-256(K), nonce =

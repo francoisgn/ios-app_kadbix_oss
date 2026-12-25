@@ -49,23 +49,24 @@ struct KDBXSaveTests {
     ])
     func roundTrip(cipher: KDBXSaveSettings.Cipher, compression: OuterHeader.CompressionAlgorithm) throws {
         let database = try Self.database(settings: Self.settings(cipher, compression: compression))
-        let data = try KDBXDatabase.save(database, key: Self.key())
-        let reopened = try KDBXDatabase.open(data, key: Self.key())
+        let data = try KDBXDatabase.save(database, key: Self.key(), options: .tests())
+        let reopened = try KDBXDatabase.open(data, key: Self.key(), options: .tests())
         #expect(ModelDump.text(reopened) == ModelDump.text(database))
         #expect(reopened.formatVersion == FormatVersion(major: 4, minor: 0))
         #expect(reopened.saveSettings?.cipher == cipher)
         #expect(reopened.saveSettings?.compression == compression)
-        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXDatabase.open(data, key: CompositeKey(password: "wrong", keyFile: nil)) }
+        let wrongKey = try CompositeKey(password: "wrong", keyFile: nil)
+        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXDatabase.open(data, key: wrongKey, options: .tests()) }
     }
 
     @Test("G8: 4.0 unless a 4.1 feature is used; a 4.1 file stays 4.1; 4.2 refused; 3.1 only as an upgrade")
     func versionChoice() throws {
         let v40 = FormatVersion(major: 4, minor: 0), v41 = FormatVersion(major: 4, minor: 1)
         let base = try Self.database()
-        func version(_ change: (inout Database) -> Void, options: KDBXSaveOptions = .init()) throws -> FormatVersion {
+        func version(_ change: (inout Database) -> Void, options: KDBXSaveOptions = .tests()) throws -> FormatVersion {
             var database = base
             change(&database)
-            return try KDBXDatabase.outputVersion(for: database, options: options)
+            return try KDBXDatabase.outputVersion(for: database, upgradesKDBX3: options.upgradesKDBX3)
         }
         let item = CustomDataItem(key: "k", value: "v", lastModificationTime: KDBXTimestamp(secondsSinceYearOne: 1))
         #expect(try version { _ in } == v40)
@@ -88,14 +89,14 @@ struct KDBXSaveTests {
             try version { $0.formatVersion = .init(major: 4, minor: 2) }
         }
         #expect(throws: KDBXSaveError.kdbx3RequiresUpgrade) { try version { $0.formatVersion = .init(major: 3, minor: 1) } }
-        #expect(try version({ $0.formatVersion = .init(major: 3, minor: 1) }, options: .init(upgradesKDBX3: true)) == v40)
+        #expect(try version({ $0.formatVersion = .init(major: 3, minor: 1) }, options: .tests(upgradesKDBX3: true)) == v40)
     }
 
     @Test("A 4.1 feature is written as 4.1 and read back")
     func writes41() throws {
         var database = try Self.database()
         database.root.entries[0].qualityCheck = false
-        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: Self.key()), key: Self.key())
+        let reopened = try KDBXDatabase.reopened(database, key: Self.key())
         #expect(reopened.formatVersion == FormatVersion(major: 4, minor: 1))
         #expect(reopened.root.entries[0].qualityCheck == false)
     }
@@ -108,7 +109,7 @@ struct KDBXSaveTests {
         let refs = [0, 2, 3, 1, 7]
         database.root.entries[0].binaries = refs.map { EntryBinary(key: "f\($0)", ref: $0) }
         database.root.entries[1].history = [Self.entry("old", binaries: [EntryBinary(key: "h", ref: 3)])]
-        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: Self.key()), key: Self.key())
+        let reopened = try KDBXDatabase.reopened(database, key: Self.key())
         #expect(reopened.binaries.map(\.content) == [[1, 2], [3], [1, 2], [9]])
         #expect(reopened.binaries.map(\.flags) == [0, 0, 1, 0])
         #expect(reopened.root.entries[0].binaries.map(\.ref) == [0, 2, 0, 1, 6])
@@ -126,11 +127,11 @@ struct KDBXSaveTests {
                                        HeaderField(id: 200, value: [2])]
         settings.unknownInnerFields = [HeaderField(id: 9, value: [4, 5])]
         settings.publicCustomData = try VariantDictionary(items: [.init(key: "plugin", value: .string("x"))])
-        let data = try KDBXDatabase.save(Self.database(settings: settings), key: Self.key())
+        let data = try KDBXDatabase.save(Self.database(settings: settings), key: Self.key(), options: .tests())
         let header = try Self.header(data)
         #expect(header.fields.map(\.id) == [1, 2, 3, 4, 7, 11, 12, 200, 200, 0])
         #expect(header.fields.last?.value == [0x0D, 0x0A, 0x0D, 0x0A])
-        let reopened = try KDBXDatabase.open(data, key: Self.key())
+        let reopened = try KDBXDatabase.open(data, key: Self.key(), options: .tests())
         #expect(reopened.saveSettings?.unknownOuterFields == settings.unknownOuterFields.sorted { $0.id < $1.id })
         #expect(reopened.saveSettings?.unknownInnerFields == settings.unknownInnerFields)
         #expect(reopened.saveSettings?.publicCustomData == settings.publicCustomData)
@@ -139,7 +140,8 @@ struct KDBXSaveTests {
     @Test("Every save draws a fresh master seed, IV, KDF seed and inner stream key")
     func freshRandomness() throws {
         let database = try Self.database()
-        let (first, second) = (try KDBXDatabase.save(database, key: Self.key()), try KDBXDatabase.save(database, key: Self.key()))
+        let first = try KDBXDatabase.save(database, key: Self.key(), options: .tests())
+        let second = try KDBXDatabase.save(database, key: Self.key(), options: .tests())
         let (one, two) = (try Self.header(first), try Self.header(second))
         #expect(one.masterSeed != two.masterSeed)
         #expect(one.encryptionIV != two.encryptionIV)
@@ -147,7 +149,7 @@ struct KDBXSaveTests {
         #expect(one.kdfParameters?["S"] != database.saveSettings?.kdfParameters["S"])
         #expect(one.kdfParameters?["R"] == database.saveSettings?.kdfParameters["R"])
         let keys = try [first, second].map { data in
-            try KDBXFile.decryptPayload(from: data, key: Self.key()).innerHeader().streamKey
+            try KDBXFile.decryptPayload(from: data, key: Self.key(), options: .tests()).innerHeader().streamKey
         }
         #expect(keys[0] != keys[1])
         #expect(keys[0].count == 64)
@@ -164,21 +166,21 @@ struct KDBXSaveTests {
         let layout = KDBXDatabase.FileLayout(
             version: .init(major: 4, minor: 0), settings: try settings(.aes256), fileSeed: [UInt8](repeating: 1, count: 32),
             iv: [UInt8](repeating: 2, count: 16))
-        let parameters = try KDFParameters(dictionary: layout.settings.kdfParameters)
-        let keys = KDBX4Keys(seed: layout.fileSeed, transformedKey: try parameters.transform(key().rawKey))
+        let parameters = try KDFParameters.tests(dictionary: layout.settings.kdfParameters)
+        let keys = KDBX4Keys(seed: layout.fileSeed, transformedKey: try parameters.transform(key().rawKey, shouldCancel: { false }))
         return Assembled(file: try KDBXDatabase.assemble(plaintext, layout: layout, keys: keys), layout: layout, keys: keys)
     }
 
     @Test("ADR 0004: read-back refuses a header the keys do not match, a bad hash, a damaged block, another payload, junk")
     func verification() throws {
-        let saved = try KDBXDatabase.save(Self.database(), key: Self.key())
-        let plaintext = try KDBXFile.decryptPayload(from: saved, key: Self.key()).bytes
-        let census = DatabaseCensus(try KDBXDatabase.open(saved, key: Self.key()))
+        let saved = try KDBXDatabase.save(Self.database(), key: Self.key(), options: .tests())
+        let plaintext = try KDBXFile.decryptPayload(from: saved, key: Self.key(), options: .tests()).bytes
+        let census = DatabaseCensus(try KDBXDatabase.open(saved, key: Self.key(), options: .tests()))
         let assembled = try Self.assembled(plaintext)
         let (file, layout, keys) = (assembled.file, assembled.layout, assembled.keys)
         func verify(_ file: [UInt8], _ layout: KDBXDatabase.FileLayout, plaintext: [UInt8] = plaintext) throws {
             try KDBXDatabase.verify(
-                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: census), options: .init())
+                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: census), options: .tests())
         }
         try verify(file, layout)
         #expect(throws: KDBXSaveError.verification(.payloadCorrupted)) { try verify(file, layout, plaintext: plaintext + [0]) }
@@ -187,7 +189,7 @@ struct KDBXSaveTests {
         let other = DatabaseCensus(try Self.database())
         #expect(throws: KDBXSaveError.structureMismatch) {
             try KDBXDatabase.verify(
-                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: other), options: .init())
+                file, layout: layout, keys: keys, expected: .init(plaintext: plaintext, census: other), options: .tests())
         }
         let otherSeed = KDBXDatabase.FileLayout(
             version: layout.version, settings: layout.settings, fileSeed: [UInt8](repeating: 9, count: 32), iv: layout.iv)
@@ -215,12 +217,12 @@ struct KDBXSaveTests {
         var group = Group(uuid: UUID(), name: "deepest")
         for level in 0..<300 { group = Group(uuid: UUID(), name: "level \(level)", groups: [group]) }
         database.root.groups = [group]
-        #expect(throws: KDBXSaveError.tooDeep(304)) { try KDBXDatabase.save(database, key: Self.key()) }
-        let options = KDBXOpenOptions(maximumXMLDepth: 1_000)
+        #expect(throws: KDBXSaveError.tooDeep(304)) { try KDBXDatabase.save(database, key: Self.key(), options: .tests()) }
+        let options = KDBXOpenOptions.tests(maximumXMLDepth: 1_000)
         let frozen = database
         // The caller's thread has the small stack of a secondary thread on Apple platforms (512 KiB): the writer's
         // recursion must not depend on it (macOS CI crashed with SIGBUS before the writer got its own thread).
-        let data = try Self.onSmallStack { try KDBXDatabase.save(frozen, key: Self.key(), options: .init(readBack: options)) }
+        let data = try Self.onSmallStack { try KDBXDatabase.save(frozen, key: Self.key(), options: .tests(readBack: options)) }
         #expect(try KDBXDatabase.open(data, key: Self.key(), options: options).root.groups.count == 1)
     }
 
@@ -250,7 +252,7 @@ struct KDBXSaveTests {
             settings.unknownOuterFields = outer
             settings.unknownInnerFields = inner
             #expect(throws: KDBXSaveError.definedFieldID(outer.first?.id ?? 3)) {
-                try KDBXDatabase.save(Self.database(settings: settings), key: Self.key())
+                try KDBXDatabase.save(Self.database(settings: settings), key: Self.key(), options: .tests())
             }
         }
     }
@@ -259,15 +261,15 @@ struct KDBXSaveTests {
     func refusals() throws {
         var database = try Self.database()
         #expect(throws: KDBXSaveError.cancelled) {
-            try KDBXDatabase.save(database, key: Self.key(), options: .init(shouldCancel: { true }))
+            try KDBXDatabase.save(database, key: Self.key(), options: .tests(shouldCancel: { true }))
         }
         database.saveSettings = nil
-        #expect(throws: KDBXSaveError.noSettings) { try KDBXDatabase.save(database, key: Self.key()) }
+        #expect(throws: KDBXSaveError.noSettings) { try KDBXDatabase.save(database, key: Self.key(), options: .tests()) }
     }
 
     @Test("format.kdbx31_save: a KDBX 3.1 database is refused, then upgraded to 4.0 on request with the same model")
     func kdbx31Upgrade() throws {
-        var database = try Database(payload: DatabaseFixtureTests.kdbx31Payload())
+        var database = try Database(payload: DatabaseFixtureTests.kdbx31Payload(), options: .tests())
         let settings = try #require(database.saveSettings)
         let header = try OuterHeader(bytes: KDBX3FileTests.password.data())
         let legacy = try #require(header.legacy)
@@ -275,10 +277,11 @@ struct KDBXSaveTests {
         #expect(settings.kdfParameters["$UUID"] == .bytes(KDFParameters.aesKDFUUID))
         #expect(settings.kdfParameters["R"] == .uint64(legacy.transformRounds))
         #expect(settings.unknownOuterFields.allSatisfy { $0.id == 1 || $0.id > 12 })
-        #expect(throws: KDBXSaveError.kdbx3RequiresUpgrade) { try KDBXDatabase.save(database, key: KDBX3FileTests.password.key()) }
+        let fileKey = try KDBX3FileTests.password.key()
+        #expect(throws: KDBXSaveError.kdbx3RequiresUpgrade) { try KDBXDatabase.save(database, key: fileKey, options: .tests()) }
         database.saveSettings?.kdfParameters = try Self.cheapKDF() // the file's rounds take seconds on Linux
         let key = try KDBX3FileTests.password.key()
-        let reopened = try KDBXDatabase.open(KDBXDatabase.save(database, key: key, options: .init(upgradesKDBX3: true)), key: key)
+        let reopened = try KDBXDatabase.reopened(database, key: key, options: .tests(upgradesKDBX3: true))
         #expect(reopened.formatVersion.major == 4)
         database.meta.headerHash = nil // KDBX 3.1 only, never written
         #expect(ModelDump.text(reopened) == ModelDump.text(database))
@@ -293,8 +296,8 @@ struct KDBXSaveFixtureTests {
     func referenceSave(file: ReferenceFixtureTests.File) throws {
         guard let original = try ReferenceFixtureTests.open(file) else { return }
         let key = try ReferenceFixtureTests.key(file)
-        let data = try KDBXDatabase.save(original, key: key)
-        let reopened = try KDBXDatabase.open(data, key: key)
+        let data = try KDBXDatabase.save(original, key: key, options: .tests())
+        let reopened = try KDBXDatabase.open(data, key: key, options: .tests())
         var expected = original
         expected.compactPool()
         #expect(ModelDump.text(reopened) == ModelDump.text(expected))

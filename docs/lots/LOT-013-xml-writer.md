@@ -90,8 +90,9 @@ with KeePass and KeePassXC) and LOT-041 (write protocol: verify, backup, replace
 - **Order**: the XML is written before the KDF, so a character XML cannot carry is refused without the KDF's cost. An
   unknown header field with an ID the format defines (outer 0, 2–12; inner 0–3) is refused (`definedFieldID`).
 - **Secrets**: the XML is written into the buffer that holds the inner header and is wiped by the caller; a partial
-  output is wiped on a throw. Limit: a Swift array that grows leaves its old storage unwiped (capacity is reserved,
-  not sized exactly), as for every buffer in the engine (AGENTS.md §3.8, best effort).
+  output is wiped on a throw. Its size is not known in advance: when the buffer grows, the storage it
+  leaves is wiped (`appendSecret`, #363). Limit: best effort (AGENTS.md §3.8), and what the XML parser of the read-back
+  and zlib keep is out of reach.
 
 ## Intended differences
 - Content, not bytes (G4): attribute order, quoting, character-reference spelling, CDATA boundaries and comments are

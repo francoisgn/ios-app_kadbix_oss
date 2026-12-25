@@ -57,7 +57,7 @@ enum GZip {
                 guard produced.count <= maximumOutputBytes - output.count else {
                     return .failure(.outputAboveCeiling(maximumOutputBytes))
                 }
-                append(produced, to: &output, limit: maximumOutputBytes)
+                output.appendSecret(contentsOf: produced, minimumCapacity: chunkSize, limit: maximumOutputBytes)
                 switch status {
                 case Z_OK:
                     continue
@@ -108,7 +108,7 @@ enum GZip {
                     stream.avail_out = uInt(outputBuffer.count)
                     return deflate(&stream, flush)
                 }
-                append(chunk[0..<(chunkSize - Int(stream.avail_out))], to: &output, limit: .max)
+                output.appendSecret(contentsOf: chunk[0..<(chunkSize - Int(stream.avail_out))], minimumCapacity: chunkSize)
                 switch status {
                 case Z_STREAM_END: return .success(())
                 case Z_OK, Z_BUF_ERROR: continue
@@ -118,21 +118,6 @@ enum GZip {
         }
         if case .failure(let error) = result { throw error }
         return output
-    }
-
-    /// Appends, growing the buffer by doubling (capped at `limit`, which the caller has checked the result fits) and
-    /// zeroing the old storage, so no stale plaintext copy is freed unwiped (best effort, AGENTS.md §3.8).
-    private static func append(_ bytes: ArraySlice<UInt8>, to output: inout [UInt8], limit: Int) {
-        if output.count + bytes.count > output.capacity {
-            var larger = [UInt8]()
-            let needed = output.count + bytes.count
-            let doubled = output.capacity > limit / 2 ? limit : max(2 * output.capacity, chunkSize)
-            larger.reserveCapacity(max(needed, min(doubled, limit)))
-            larger += output
-            PlatformCrypto.zeroize(&output)
-            output = larger
-        }
-        output += bytes
     }
 
     /// Hands the input to zlib in pieces of at most `UInt32.max` bytes, zlib's `avail_in` being a 32-bit count.

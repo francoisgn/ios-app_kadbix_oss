@@ -17,7 +17,7 @@ extension CryptoBackend {
     /// the rounds in chunks changes nothing.
     /// Throws `.cancelled` when asked to stop, the intermediate state wiped.
     static func aesKDF(
-        key: [UInt8], seed: [UInt8], rounds: UInt64, shouldCancel: () -> Bool = { false }
+        key: [UInt8], seed: [UInt8], rounds: UInt64, shouldCancel: () -> Bool
     ) throws(CryptoError) -> [UInt8] {
         guard key.count == 32 else { throw .invalidDataLength }
         var transformed = key

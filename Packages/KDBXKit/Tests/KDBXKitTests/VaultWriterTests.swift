@@ -18,10 +18,10 @@ struct VaultWriterTests {
 
         init() throws {
             key = try KDBXSaveTests.key()
-            original = try KDBXDatabase.save(KDBXSaveTests.database(), key: key)
+            original = try KDBXDatabase.save(KDBXSaveTests.database(), key: key, options: .tests())
             file = MemoryVaultFile(contents: original)
             expected = file.fingerprint
-            var database = try KDBXDatabase.open(original, key: key)
+            var database = try KDBXDatabase.open(original, key: key, options: .tests())
             database.root.entries.append(KDBXSaveTests.entry("three"))
             edited = database
         }
@@ -31,7 +31,7 @@ struct VaultWriterTests {
             VaultWriter(file: file, backups: backups, retention: retention, now: { now })
         }
 
-        func save(_ database: Database? = nil, options: KDBXSaveOptions = .init()) throws(VaultWriteError) -> VaultWriteResult {
+        func save(_ database: Database? = nil, options: KDBXSaveOptions = .tests()) throws(VaultWriteError) -> VaultWriteResult {
             try writer().save(database ?? edited, key: key, options: options, expected: expected)
         }
 
@@ -47,12 +47,12 @@ struct VaultWriterTests {
         let vault = try Opened()
         let result = try vault.save()
         #expect(vault.file.log == ["begin", "read", "replace", "read", "end"])
-        let reopened = try KDBXDatabase.open(vault.file.contents, key: vault.key)
+        let reopened = try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests())
         #expect(ModelDump.text(reopened) == ModelDump.text(vault.edited))
         #expect(vault.file.contents != vault.original)
         // Credentials unchanged: the same key opens it, another does not.
         #expect(throws: KDBXError.wrongKeyOrCorrupted) {
-            try KDBXDatabase.open(vault.file.contents, key: CompositeKey(password: "other", keyFile: nil))
+            try KDBXDatabase.open(vault.file.contents, key: CompositeKey(password: "other", keyFile: nil), options: .tests())
         }
         // The previous file is the backup; the new fingerprint is the file's as it now stands.
         #expect(vault.backups.items.map(\.contents) == [vault.original])
@@ -70,12 +70,12 @@ struct VaultWriterTests {
         let first = try vault.save()
         var database = vault.edited
         database.root.entries.append(KDBXSaveTests.entry("four"))
-        _ = try vault.writer().save(database, key: vault.key, expected: first.fingerprint)
-        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 4)
+        _ = try vault.writer().save(database, key: vault.key, options: .tests(), expected: first.fingerprint)
+        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests()).root.entries.count == 4)
         #expect(vault.backups.items.count == 2)
         // The first fingerprint no longer matches: a third save from it is a conflict.
         #expect(throws: VaultWriteError.conflict(found: vault.file.fingerprint)) {
-            try vault.writer().save(database, key: vault.key, expected: first.fingerprint)
+            try vault.writer().save(database, key: vault.key, options: .tests(), expected: first.fingerprint)
         }
     }
 
@@ -92,7 +92,7 @@ struct VaultWriterTests {
     @Test("(b) In-memory verification refused (read-back limits of the options it was opened with): nothing written")
     func verificationFailure() throws {
         let vault = try Opened()
-        let options = KDBXSaveOptions(readBack: KDBXOpenOptions(maximumXMLElements: 10))
+        let options = KDBXSaveOptions.tests(readBack: KDBXOpenOptions.tests(maximumXMLElements: 10))
         #expect(throws: VaultWriteError.serialization(.verification(.xml(.elementLimitExceeded(path: "KeePassFile/Root/Group/Name"))))) {
             try vault.save(options: options)
         }
@@ -106,10 +106,10 @@ struct VaultWriterTests {
         // Without compression the size does not depend on the random keys: the same database always gives the same one.
         var database = vault.edited
         database.saveSettings?.compression = .none
-        let size = try KDBXDatabase.save(database, key: vault.key).count
+        let size = try KDBXDatabase.save(database, key: vault.key, options: .tests()).count
         func save(limit: Int) throws(VaultWriteError) -> VaultWriteResult {
             try VaultWriter(file: vault.file, backups: vault.backups, maximumFileBytes: limit)
-                .save(database, key: vault.key, expected: vault.expected)
+                .save(database, key: vault.key, options: .tests(), expected: vault.expected)
         }
         #expect(throws: VaultWriteError.replace(.tooLarge)) { try save(limit: size - 1) }
         #expect(vault.file.log.isEmpty)
@@ -121,7 +121,7 @@ struct VaultWriterTests {
     @Test("(c) The file changed since it was opened: a typed conflict, never overwritten, nothing backed up")
     func conflict() throws {
         let vault = try Opened()
-        let theirs = try KDBXDatabase.save(KDBXSaveTests.database(), key: vault.key)
+        let theirs = try KDBXDatabase.save(KDBXSaveTests.database(), key: vault.key, options: .tests())
         vault.file.contents = theirs
         #expect(throws: VaultWriteError.conflict(found: vault.file.fingerprint)) { try vault.save() }
         #expect(vault.file.contents == theirs)
@@ -204,7 +204,8 @@ struct VaultWriterTests {
         // put back blindly over a file that could not be read.
         #expect(vault.file.log == ["begin", "read", "replace", "read", "end"])
         #expect(vault.file.contents != vault.original)
-        #expect(ModelDump.text(try KDBXDatabase.open(vault.file.contents, key: vault.key)) == ModelDump.text(vault.edited))
+        let reopened = try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests())
+        #expect(ModelDump.text(reopened) == ModelDump.text(vault.edited))
         #expect(vault.backups.items.map(\.contents) == [vault.original])
     }
 }
