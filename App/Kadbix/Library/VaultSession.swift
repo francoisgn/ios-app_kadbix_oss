@@ -45,9 +45,9 @@ final class VaultSession {
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
     private(set) var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
-    private var locating: VaultRecord.ID?
+    var locating: VaultRecord.ID?
     /// Bumped by every user action: an open still resolving its bookmark when a newer action came is dropped.
-    private var generation = 0
+    var generation = 0
     /// When the open vault locks by itself (LOT-023).
     private let autoLock = AutoLock()
     /// The last open of `unlock` handled by `unlockChanged`: an edit changes the phase too, and is not a new open.
@@ -63,6 +63,12 @@ final class VaultSession {
     /// one is still in the pop, where UIKit drops the update that would push the vault again (iOS 26.5: "the navigation
     /// stack will not be updated") and the screen would stay on My Vaults for good (review of #275).
     private(set) var stackID = 0
+
+    /// The sheet that creates a vault, while it is up (LOT-043).
+    var creation: CreateVaultModel?
+    /// The vault it created, opened once the sheet is gone: a vault that opens can show an alert, which SwiftUI would drop
+    /// under a sheet.
+    @ObservationIgnored var created: CreateVaultModel.Created?
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -99,6 +105,7 @@ final class VaultSession {
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
         case .background:
+            creation?.clearFields()
             unlock.enteredBackground()
             if isLeaving { saveOnLeaving() }
         case .active:
@@ -197,7 +204,7 @@ final class VaultSession {
     }
 
     /// Another vault, or the same file again: the unlocked one locks first, in the way every lock does.
-    private func choose(_ url: URL, row chosen: VaultRecord.ID?) {
+    func choose(_ url: URL, row chosen: VaultRecord.ID?) {
         if isOpened { lockOpenVault() }
         row = chosen
         unlock.choose(url)

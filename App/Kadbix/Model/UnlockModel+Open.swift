@@ -9,11 +9,9 @@ extension UnlockModel {
     nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<OpenedVault, DatabaseOpenError> {
         var keyFile: KeyFile?
         if let keyURL = credentials.keyFile {
-            switch await read(keyURL, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
-            case .success(.success(let read)): keyFile = read
-            case .success(.failure(let error)): return .failure(DatabaseOpenError(keyFile: error))
-            case .failure(.cancelled): return .failure(.cancelled)
-            case .failure(.access): return .failure(.keyFileUnreadable)
+            switch await readKeyFile(keyURL) {
+            case .success(let read): keyFile = read
+            case .failure(let error): return .failure(error)
             }
         }
         let snapshot: VaultFileSnapshot
@@ -30,6 +28,16 @@ extension UnlockModel {
             return OpenedVault(
                 database: database,
                 saving: VaultSaveContext(key: key, openOptions: options, fingerprint: VaultFingerprint(snapshot)))
+        }
+    }
+
+    /// Reads a key file under file coordination.
+    nonisolated static func readKeyFile(_ url: URL) async -> Result<KeyFile, DatabaseOpenError> {
+        switch await read(url, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
+        case .success(.success(let read)): .success(read)
+        case .success(.failure(let error)): .failure(DatabaseOpenError(keyFile: error))
+        case .failure(.cancelled): .failure(.cancelled)
+        case .failure(.access): .failure(.keyFileUnreadable)
         }
     }
 

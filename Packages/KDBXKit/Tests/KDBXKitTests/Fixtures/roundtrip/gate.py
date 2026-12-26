@@ -605,6 +605,11 @@ def gate(app, folder):
         app.touch(database("y", name), key)
 
     total = step(2, f"{app.name} reads what Kadbix wrote", exported(2, "k"))
+    created = [(file.stem[1:], file.stem.rsplit("-", 1)[1]) for file in sorted(folder.glob("n-*.kdbx"))]
+    failures = sum(comparison.compare("n" + name, 2, records("n", name), app.export(database("n", name), key),
+                                      ignore=lambda path: path.startswith("file/")) for name, key in created)
+    total += failures + problems("new vaults", [(len(created) == 2, f"{len(created)} files, not 2")])
+    print(f"{'KO' if failures else 'ok'} step 2, {app.name} reads a vault Kadbix just created: {len(created)} files, {failures} differences")
     said = probed()
     each(edit)
     swift("reread", folder)

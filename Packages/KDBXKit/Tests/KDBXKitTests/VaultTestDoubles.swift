@@ -4,7 +4,7 @@ import Foundation
 
 /// A vault file in memory, with a failure injectable at each operation. It records what the writer did, and whether
 /// each read and replace happened inside the exclusive access (part 2: inside one coordinated write).
-final class MemoryVaultFile: VaultFile {
+final class MemoryVaultFile: RemovableVaultFile {
     /// What a replace does to the stored bytes.
     enum WriteBehaviour {
         /// Stores the bytes.
@@ -24,6 +24,8 @@ final class MemoryVaultFile: VaultFile {
     var readFailures: [Int: VaultStorageError] = [:]
     var replaceFailure: VaultStorageError?
     var accessFailure: VaultStorageError?
+    var removeFailure: VaultStorageError?
+    private(set) var isRemoved = false
     private(set) var log: [String] = []
     private let lock = NSLock()
     private var inside = false
@@ -72,6 +74,12 @@ final class MemoryVaultFile: VaultFile {
         case .corrupts: self.contents = Data(contents.reversed())
         case .corruptsOnce: self.contents = replaces == 0 ? Data(contents.reversed()) : contents
         }
+    }
+
+    func remove() throws(VaultStorageError) {
+        log.append(inside ? "remove" : "remove outside")
+        if let removeFailure { throw removeFailure }
+        isRemoved = true
     }
 }
 

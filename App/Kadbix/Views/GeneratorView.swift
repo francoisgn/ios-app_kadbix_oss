@@ -57,7 +57,7 @@ struct GeneratorView: View {
     private var valueSection: some View {
         Section {
             valueArea
-            StrengthMeter(generated: model.generated)
+            StrengthMeter(entropyBits: model.generated.entropyBits)
             // Regenerate on the left, Copy on the right, both drawn as (bordered) buttons (owner feedback F10, #132), each in
             // the primary text colour: the yellow tint is never text on a light background (brand.colors, #228).
             // Side by side when they fit; stacked and centred at the largest text sizes, a label wrapping rather than
@@ -273,21 +273,31 @@ struct GeneratorView: View {
 
 /// Strength in words and a bar: the label carries it, colour never alone.
 struct StrengthMeter: View {
-    let generated: GeneratedPassword
+    let entropyBits: Double
+    /// False: the most that a typed password can be worth (`PasswordStrength.maximumBits(typed:)`), and the text says so.
+    var isExact = true
+
+    private var strength: PasswordStrength { PasswordStrength(entropyBits: entropyBits) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ProgressView(value: min(generated.entropyBits, 128), total: 128)
-                .tint(generated.strength.color)
+            ProgressView(value: min(entropyBits, 128), total: 128)
+                .tint(strength.color)
                 .accessibilityHidden(true)
             HStack {
-                Text(generated.strength.label).font(.subheadline.weight(.semibold))
+                Text(strength.label).font(.subheadline.weight(.semibold))
                 Spacer()
-                Text("\(generated.entropyBits, format: .number.precision(.fractionLength(0))) bits")
+                bits
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private var bits: Text {
+        isExact
+            ? Text("\(entropyBits, format: .number.precision(.fractionLength(0))) bits")
+            : Text("At most \(entropyBits, format: .number.precision(.fractionLength(0))) bits")
     }
 }
 

@@ -57,6 +57,7 @@ struct VaultStack: View {
                 unlocked: session.unlockedRow,
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
+                createNew: session.createNew,
                 locate: session.locate,
                 lock: session.requestLock,
                 remove: session.remove)
@@ -72,6 +73,7 @@ struct VaultStack: View {
         .modifier(PlacesPresentation(places: session.places))
         .id(session.stackID)
         .modifier(SaveFailureAlert(model: session.unlock))
+        .sheet(item: $session.creation, onDismiss: session.creationClosed) { CreateVaultView(model: $0) }
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
         .alert("Changes Not Saved", isPresented: $session.leaveRefused.unless($refusalDropped)) {
             Button("OK", role: .cancel) {}

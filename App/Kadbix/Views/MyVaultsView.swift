@@ -12,6 +12,8 @@ struct MyVaultsView: View {
     /// Opens a vault (row tap) and starts a new one (the primary action).
     let open: (VaultRecord) -> Void
     let openNew: () -> Void
+    /// Creates a vault (LOT-043).
+    let createNew: () -> Void
     let locate: (VaultRecord) -> Void
     /// Locks the unlocked vault.
     let lock: () -> Void
@@ -38,6 +40,14 @@ struct MyVaultsView: View {
                     ForEach(others) { row($0) }
                 }
             }
+            if !pinned.isEmpty || !others.isEmpty {
+                Section {
+                    // In the list, not a fifth button in the toolbar (#131, #193). Label colour: never the yellow tint as
+                    // text (brand.colors).
+                    Button("New Vault…", systemImage: KadbixSymbol.add.name, action: createNew)
+                        .foregroundStyle(.primary)
+                }
+            }
         }
         .refreshable { await vaults.checkAll() }
         .onAppear { vaults.refreshBiometry() }
@@ -51,10 +61,13 @@ struct MyVaultsView: View {
                         KadbixLogo(size: emptyLogoSize)
                     }
                 } description: {
-                    Text("Open a KeePass database (.kdbx) from Files. It will be listed here next time.")
+                    Text("Open a KeePass database (.kdbx) from Files, or create a new vault. It will be listed here next time.")
                 } actions: {
                     Button("Open Vault", action: openNew)
                         .kadbixPrimaryAction()
+                    Button("New Vault…", action: createNew)
+                        .buttonStyle(.bordered)
+                        .foregroundStyle(.primary)
                 }
             }
         }

@@ -48,6 +48,7 @@ extension VaultSession {
     func lockByItself() {
         let hadDraft = unlock.hasDraft
         lockSave = saveTask()
+        lockCreation()
         lockOpenVault()
         if hadDraft { unlock.draftLost = true }
         // Its own save, or the one that leaving the app started and that still runs.
