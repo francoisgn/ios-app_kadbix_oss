@@ -28,10 +28,11 @@ Sources and prices: [docs/research/PLATFORM.md](research/PLATFORM.md) §5.
 | `ci.yml` › pre-commit | Linux | the commit hooks of `.pre-commit-config.yaml` (YAML, JSON, merge markers with `--assume-in-merge`, large files, private keys, ShellCheck, Ruff, the tests of `scripts/tests`), SwiftLint and gitleaks skipped (own jobs) |
 | `ci.yml` › KDBXKit tests (Linux) | `swift:6.2` container | the whole engine test suite |
 | `ci.yml` › Thread Sanitizer (crypto, Linux) | `swift:6.2` container | data races in the parallel Argon2 lanes: the Argon2, BLAKE2b, ChaCha20 and keystream tests with `--sanitize=thread`; only if the PR touches `Sources/KDBXKit/Crypto/` or those tests. Linux x86-64 only, and only the orders of execution met during the run. **Not a required check** (#363) |
-| `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
-| `ci.yml` › App build + tests | macOS | app, AutoFill extension and app tests, unsigned, on one iPhone and one iPad simulator (newest iOS runtime of the image, picked at run time), one after the other (`-maximum-concurrent-test-simulator-destinations 1`: a run with both at once stalled for more than 3 minutes, #262); only if the PR touches `App/` or `Packages/`. On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and the `.xcresult` as the `AppTests-xcresult` artifact (7 days) |
+| `ci.yml` › KDBXKit tests (macOS) + iOS build | macOS, arm64 | Apple crypto backend, iOS SDK build; only if the PR touches `Packages/` |
+| `ci.yml` › App tests (iPhone), App tests (iPad) | macOS, Intel | app, AutoFill extension and app tests, unsigned, one job per device in parallel (#365), each on one simulator (newest iOS runtime of the image, picked at run time), without parallel tests: with them, xcodebuild tests on a clone of the simulator, and both devices failed that way (run 51985503430); only if the PR touches `App/` or `Packages/`. One device failing does not stop the other. Each job prints how many tests ran and is red if none did (`scripts/xcresult-count.py`). On a test failure only: each failing test with its `File.swift:line: message` in the log and step summary (all of them) and in annotations (the first 10) (`scripts/xcresult-failures.py`), and, also when the count is red, the `.xcresult` as the `AppTests-xcresult-iPhone` or `AppTests-xcresult-iPad` artifact (7 days) |
+| `ci.yml` › App build + tests (iPhone, iPad simulators) | Linux | the verdict of the two device jobs, under the name that the ruleset requires: red unless both succeeded, also when one was cancelled or never got a machine, or when the gate job itself failed. Skipped only on a draft, a promotion, or a PR that does not touch the app (`scripts/tests/test_app_verdict.py`) |
 | `ci.yml` › Dependency review | Linux | SCA: fails on a dependency change with a known high or critical vulnerability |
-| `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux, macOS | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
+| `codeql.yml` › CodeQL (actions), CodeQL (swift) | Linux; macOS, Intel | SAST, CodeQL advanced setup; swift builds the app unsigned, only if the PR touches `App/` or `Packages/` |
 | `harness.yml` › security | Linux | gitleaks on the PR's commits (the one gitleaks run of the CI) |
 | `harness.yml` › docs | Linux | markdownlint, links, README, diagrams, decisions, actionlint, zizmor, `timeout-minutes` |
 | `harness-pr.yml` › pr | Linux | branch flow (`beta` ← `develop`/`hotfix/*`, `master` ← `beta`/`hotfix/*`), linked issue |
@@ -66,8 +67,35 @@ secret the job only prints a notice.
 - The repository is **public**: GitHub-hosted *standard* runners (Linux and macOS) cost no minutes. The budget is
   the macOS queue time and the feedback delay. Larger runners (`-xlarge`) are billed even on public repositories:
   not used.
-- Default macOS label `macos-26` (Xcode 26.x). Repository variable **`MACOS_RUNNER`** switches every macOS job at
-  once, e.g. to the Xcode 27 label when an iOS 27 SDK API lands (ADR 0006).
+- Two macOS labels, one repository variable each (Settings › Secrets and variables › Actions › Variables); a change
+  applies to the next run, without a commit:
+
+| Variable | Default | Jobs |
+|---|---|---|
+| **`MACOS_RUNNER`** | `macos-26` (arm64, Xcode 26.x) | KDBXKit tests (macOS) + iOS build, `compile-check.yml` |
+| **`MACOS_APP_RUNNER`** | `macos-26-intel` (Intel, Xcode 26.x) | App tests (iPhone), App tests (iPad), CodeQL (swift) |
+
+- **Why Intel** (owner, #365): on 2026-12-25, 22 of the 64 macOS jobs of the last 30 CI runs had found no arm64 machine
+  ("The job was not acquired by Runner"). The Intel jobs are slower, so the app tests are split by device.
+- **Back to arm64**: set `MACOS_APP_RUNNER` to `macos-26`. The time limits, set for Intel, are then only wider.
+- **Xcode 27**: set **both** variables to `xcode-27` when an iOS 27 SDK API lands (ADR 0006). They are separate because that
+  image exists on arm64 only ([changelog](https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/)):
+  one variable could not hold an Intel label and change the Xcode of the arm64 jobs.
+- **Intel images are announced to end.** "GitHub will no longer support this architecture on macOS after the macOS 15 runner
+  image is retired in Fall 2027"
+  ([changelog, 2025-09-19](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/);
+  [runner-images#13045](https://github.com/actions/runner-images/issues/13045) says August 2027). Both texts are older than
+  `macos-26-intel` ([February 2026](https://github.blog/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/));
+  no end date of its own was found for that label (read 2026-12-26). Go back to arm64 before then.
+- **Known risk**: `macos-26-intel` jobs are reported to freeze and lose their log, about 1.6 % of the jobs of one
+  repository ([runner-images#15596](https://github.com/actions/runner-images/issues/15596), a user's report, open on
+  2026-12-26). The step limit does not fire there, and
+  the job ends red about 5 minutes after its own limit, with no log: suspect the runner before a test.
+- **What is lost**: the app tests no longer run on arm64, the architecture of the devices, so a fault of the app that shows
+  only there is not caught by the CI. The engine tests, cryptography included, still run on arm64.
+- **Account limit**: 5 macOS jobs at once on a Free, Pro or Team plan
+  ([limits](https://docs.github.com/en/actions/reference/limits)), shared by all the owner's repositories. A ready PR that
+  touches the engine uses 4 (3 on Intel, 1 on arm64), so a second one waits in part.
 - **No self-hosted runner on this public repository**: a fork's PR could run code on the owner's Mac.
 - `-quiet`, `-skipMacroValidation`, `-skipPackagePluginValidation`, unsigned builds, `concurrency` cancel on PRs.
 - Workflows: top-level `permissions: contents: read` (or none), escalated per job; actions pinned by full SHA
@@ -83,9 +111,9 @@ suite. On the Mac, the same `xcodebuild` lines as `ci.yml`; the app tests read t
 
 Rulesets in `.github/repo-settings.json`, applied by `.harness/scripts/repo-settings.py`:
 
-- `develop (integration)`: every job of a ready PR above except Thread Sanitizer, gates included (a failed gate must not pass by skipping
+- `develop (integration)`: every job of a ready PR above except Thread Sanitizer and the two device jobs, gates included (a failed gate must not pass by skipping
   everything): Ready PR gate + changes, SwiftLint, pre-commit, KDBXKit tests (Linux), KDBXKit tests (macOS) + iOS
-  build, App build + tests, Dependency review, CodeQL gate, CodeQL (actions), CodeQL (swift),
+  build, App build + tests (the Linux verdict, not the device jobs by name), Dependency review, CodeQL gate, CodeQL (actions), CodeQL (swift),
   `security / SAST · SCA · secrets`, `docs / Docs · gitleaks · workflows`, and the commit status `merge-gate` (owner, #349), which
   replaces `pr / Flow, issue, changelog`: the gate reads that check too, a red one still blocks.
 - `beta (TestFlight)`, `master (App Store)`: `pr / Flow, issue, changelog` only. Never `merge-gate`: the gate does not
