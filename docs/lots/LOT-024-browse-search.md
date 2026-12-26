@@ -31,14 +31,16 @@ As a user with a large vault, I type a few letters and find the entry without op
   nukta letters (U+0958…) that Foundation's search did not.
 - **Empty query**: nothing typed, only white space, or only marks that fold to nothing (#164): the normal listing. A term
   that folds to nothing beside a real one is dropped.
-- **Search field**: no autocorrection, no autocapitalisation: a query may be a fragment of what the vault holds, and
-  is neither learned nor reshaped by the keyboard. The system places the field for the window's size.
+- **Search field**: no autocorrection, no autocapitalisation: a query may be a fragment of what the vault holds. What a
+  keyboard keeps of it is not known (no Apple source found). The system places the field for the window's size.
 - **Searched**: values of plain string fields (Title, UserName, URL, Notes, custom fields) and each of the entry's tags
   (`Entry.tagList`); a term never spans two values or two tags.
 - **Never searched** (AGENTS.md §3.8: typing a secret must not reveal which entry holds it): the Password field, even
   stored unprotected; every protected value; the one-time-password fields (one list in the engine,
-  `EntryField.isOneTimePassword`, also used by the entry screen), stored protected or not; a value that is a Key URI
-  (`otpauth://…`) under any field name, since it holds a seed; field names; history items.
+  `EntryField.isOneTimePassword`, also used by the entry screen), stored protected or not; a value that holds a Key URI
+  (`otpauth://…`) anywhere, percent-encoded or an authenticator's export (`otpauth-migration://…`) included, under any
+  field name, and the tags when they hold one; field names; history items. The whole value is left out, the rest of a note
+  included: where a pasted URI ends is not certain (an unencoded space, a line break).
 - **Where**: every group, depth first, in document order. A group whose `EnableSearching` resolves to false
   (inherited from its parent; absent = inherit, root = true) contributes no entries; its subgroups use their own
   resolved value. The recycle bin and everything in it is never searched. A bin that is turned off is listed as an
@@ -56,7 +58,7 @@ As a user with a large vault, I type a few letters and find the entry without op
 - **App switcher**: the privacy cover is a window above the app's, the field and the results included; nothing to add.
 - **Cost** (docs/PERFORMANCE.md, ≤ 16 ms per keystroke for 5 000 entries): each entry's searched values are folded once
   per outline (`EntrySearch.Text`, held by the outline's row, dropped when the vault locks), so at open and after each
-  edit; a keystroke folds the query and scans those bytes.
+  edit; not for the bin nor for groups with searching off; a keystroke folds the query and scans those bytes.
 
 ## Intended differences
 - Protected custom fields are not searched, unlike some desktop clients that search all strings. Kadbix keeps secrets

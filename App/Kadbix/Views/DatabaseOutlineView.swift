@@ -34,7 +34,7 @@ struct DatabaseOutlineView: View {
         }
         // Placed by the system for the window's size (ADR 0006).
         .searchable(text: $search.query, prompt: Text("Search"))
-        // A query can be a piece of what the vault holds: the keyboard neither learns nor reshapes it.
+        // A query can be a piece of what the vault holds: no correction nor capital is put in it.
         .autocorrectionDisabled()
         .noAutocapitalization()
     }

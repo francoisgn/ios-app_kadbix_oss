@@ -60,14 +60,15 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         let title: String
         /// The engine's entry, for its detail screen (LOT-025); dropped with the outline when the vault locks.
         let entry: Entry
-        /// The entry's searched values, folded once per outline (LOT-024, docs/PERFORMANCE.md search budget).
-        let searchText: EntrySearch.Text
+        /// The entry's searched values, folded once per outline (LOT-024, docs/PERFORMANCE.md search budget); nil when a
+        /// search leaves its group out.
+        let searchText: EntrySearch.Text?
 
-        init(id: UUID, title: String, entry: Entry) {
+        init(id: UUID, title: String, entry: Entry, isSearched: Bool) {
             self.id = id
             self.title = title
             self.entry = entry
-            searchText = EntrySearch.Text(entry)
+            searchText = isSearched ? EntrySearch.Text(entry) : nil
         }
 
         /// Rows compare by what the list shows (the entry holds secrets and is not compared).
@@ -85,24 +86,22 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     /// Held in an array of zero or one (a struct cannot hold an optional of itself).
     private let recycleBins: [DatabaseOutline]
     var recycleBin: DatabaseOutline? { recycleBins.first }
-    /// Whether a search looks in this group's entries: its `EnableSearching`, inherited from its parent (LOT-024).
-    let isSearchable: Bool
 
     /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
-    /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete).
+    /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete). A search looks in the
+    /// entries of a group by its `EnableSearching`, inherited from its parent (LOT-024), and never in the bin.
     init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
         let searchable = group.enableSearching.resolved(parent: parentSearchable)
-        isSearchable = searchable
-        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0) }
+        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0, isSearched: searchable) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
         groups = group.groups.indices.filter { $0 != binIndex }
             .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable) }
-        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
+        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0], parentSearchable: false)] } ?? []
     }
 
     /// The outline of a whole database: its root, its name and its recycle bin.

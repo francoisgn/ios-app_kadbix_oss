@@ -5,8 +5,8 @@ import Foundation
 /// the query is split on white space and every term must appear, ignoring case and accents, in one of the entry's
 /// searched values: its plain string fields (Title, UserName, URL, Notes, custom ones) and each of its tags. Never
 /// searched, so that typing a secret never reveals which entry holds it (AGENTS.md §3.8): the Password field even when
-/// stored unprotected, every protected value, the one-time-password fields, a Key URI under any name, field names,
-/// history items.
+/// stored unprotected, every protected value, the one-time-password fields, a value that holds a Key URI
+/// under any name, field names, history items.
 ///
 /// Values and terms are folded once (`String.folding(options: [.caseInsensitive, .diacriticInsensitive])`, then
 /// Unicode canonical composition, Foundation) and compared as UTF-8 bytes: a vault folds its entries once
@@ -101,9 +101,10 @@ public struct EntrySearch: Sendable, Equatable {
     static func searchedValues(_ entry: Entry) -> [String] {
         let fields: [String] = entry.fields.compactMap { field in
             guard field.key != "Password", !EntryField.isOneTimePassword(field.key),
-                  case .plain(let value) = field.value, !EntryField.isKeyURI(value) else { return nil }
+                  case .plain(let value) = field.value, !EntryField.holdsKeyURI(value) else { return nil }
             return value
         }
-        return fields + entry.tagList
+        // The whole string first: a separator inside a Key URI would make its seed a tag of its own.
+        return EntryField.holdsKeyURI(entry.tags) ? fields : fields + entry.tagList
     }
 }

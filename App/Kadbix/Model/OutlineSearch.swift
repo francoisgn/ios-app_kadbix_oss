@@ -34,13 +34,12 @@ extension DatabaseOutline {
     private func collect(
         _ query: EntrySearch, path: [String], groups ids: [UUID], seen: inout [UUID: Int], into found: inout [SearchResult]
     ) {
-        if isSearchable {
-            for row in entries {
-                let occurrence = seen[row.id, default: 0]
-                seen[row.id] = occurrence + 1
-                guard query.matches(row.searchText) else { continue }
-                found.append(SearchResult(id: SearchResultID(entry: row.id, occurrence: occurrence), row: row, path: path, groups: ids))
-            }
+        for row in entries {
+            guard let text = row.searchText else { continue }
+            let occurrence = seen[row.id, default: 0]
+            seen[row.id] = occurrence + 1
+            guard query.matches(text) else { continue }
+            found.append(SearchResult(id: SearchResultID(entry: row.id, occurrence: occurrence), row: row, path: path, groups: ids))
         }
         for child in groups {
             child.collect(query, path: path + [child.name], groups: ids + [child.id], seen: &seen, into: &found)

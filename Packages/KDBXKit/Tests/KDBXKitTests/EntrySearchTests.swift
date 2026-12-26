@@ -128,17 +128,40 @@ struct EntrySearchTests {
         }
     }
 
-    @Test("A Key URI is a seed under any field name; the entry's other values are still searched", arguments: [
-        "", " \n", "OTPAUTH"
-    ])
-    func keyURIAnywhere(start: String) {
-        let uri = start == "OTPAUTH" ? start + Self.otpURI.dropFirst(start.count) : start + Self.otpURI
-        for key in ["2FA", "URL", "Notes"] {
-            let entry = Self.entry([(key, .plain(uri)), ("Title", .plain("Shop"))])
-            #expect(!EntrySearch(Self.uriSeed).matches(entry), "\(key)")
-            #expect(EntrySearch("shop").matches(entry), "\(key)")
+    /// Ways a Key URI sits in a plain value (`SEED` stands for it): at the start or not, quoted, after an invisible character, with
+    /// an unencoded space in its label, in capitals, encoded in another URL, and an authenticator's export.
+    static let valuesWithASeed = [
+        "otpauth://totp/x?secret=SEED", " \notpauth://totp/x?secret=SEED", "OTPAUTH://TOTP/x?secret=SEED",
+        "2FA setup:\notpauth://totp/x?secret=SEED\nend",
+        "backup otpauth://hotp/x?secret=SEED", "\"otpauth://totp/x?secret=SEED\"", "\u{FEFF}otpauth://totp/x?secret=SEED",
+        "\u{200B}otpauth://totp/x?secret=SEED", "otpauth://totp/My shop: me?secret=SEED", "otpototpauth://totp/x?secret=SEED",
+        "https://example.invalid/qr?chl=otpauth%3A%2F%2Ftotp%2Fx%3Fsecret%3DSEED", "otpauth-migration://offline?data=SEED"
+    ]
+
+    @Test("A value that holds a Key URI anywhere is a secret, under any field name and as a tag; the other values are still searched",
+          arguments: valuesWithASeed)
+    func keyURIAnywhere(template: String) {
+        let value = template.replacing("SEED", with: Self.uriSeed)
+        #expect(value.contains(Self.uriSeed), "the seed is in the value")
+        var entries = ["2FA", "URL", "Notes"].map { Self.entry([($0, .plain(value)), ("Title", .plain("Shop"))]) }
+        entries.append(Self.entry([("Title", .plain("Shop"))], tags: "one;" + value + ",two"))
+        for entry in entries {
+            for query in [Self.uriSeed, String(Self.uriSeed.dropFirst(3)), "secret", "otpauth"] {
+                #expect(!EntrySearch(query).matches(entry), "\(query)")
+            }
+            #expect(EntrySearch("shop").matches(entry))
         }
-        #expect(EntrySearch("app").matches(Self.entry([("Notes", .plain("otpauth is in the app"))])), "a word, not a URI")
+    }
+
+    @Test("A tag separator inside a Key URI does not bring its seed back as a tag of its own")
+    func keyURISplitByTags() {
+        let entry = Self.entry([("Title", .plain("Shop"))], tags: "otpauth://totp/a;b?secret=" + Self.uriSeed)
+        #expect(!EntrySearch(Self.uriSeed).matches(entry))
+    }
+
+    @Test("The word alone is no URI: the note is searched")
+    func keyURIWord() {
+        #expect(EntrySearch("app").matches(Self.entry([("Notes", .plain("otpauth is in the app"))])))
     }
 
     @Test("A field that only sounds like a one-time password is searched: KeePass defines no TimeOtp-Note")
