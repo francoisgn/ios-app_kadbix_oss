@@ -156,7 +156,8 @@ jobs:
     # Skipped when the PR touches neither App/ nor Packages/.
     if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: ${{ vars.MACOS_APP_RUNNER || 'macos-26-intel' }}
-    timeout-minutes: 80
+    # Job and test step: from measured runs (docs/CI.md §Runners, #370).
+    timeout-minutes: 65
     env: { DEVICE: iPhone }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -185,7 +186,7 @@ jobs:
       # after a frozen machine: docs/CI.md §Runners).
       - name: Build and test the app, unsigned
         id: test
-        timeout-minutes: 70
+        timeout-minutes: 55
         env:
           UDID: ${{ steps.sim.outputs.udid }}
           RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
@@ -239,7 +240,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.app == 'true' }}
     runs-on: ${{ vars.MACOS_APP_RUNNER || 'macos-26-intel' }}
-    timeout-minutes: 80
+    timeout-minutes: 65
     env: { DEVICE: iPad }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -259,7 +260,7 @@ jobs:
           echo "udid=$udid" >> "$GITHUB_OUTPUT"
       - name: Build and test the app, unsigned
         id: test
-        timeout-minutes: 70
+        timeout-minutes: 55
         env:
           UDID: ${{ steps.sim.outputs.udid }}
           RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult

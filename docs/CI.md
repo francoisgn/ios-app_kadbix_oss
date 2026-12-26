@@ -77,6 +77,12 @@ secret the job only prints a notice.
 
 - **Why Intel** (owner, #365): on 2026-12-25, 22 of the 64 macOS jobs of the last 30 CI runs had found no arm64 machine
   ("The job was not acquired by Runner"). The Intel jobs are slower, so the app tests are split by device.
+- **Time limits of the app test jobs** (#370): 65 minutes for the job, 55 for the test step, the same on both devices. The
+  8 green Intel jobs of 2026-12-26 took 16 min 38 s to 26 min 58 s, their test step 15 min 57 s to 26 min 22 s: the
+  step limit is about twice the slowest. A failing test can add up to 10 minutes of `simctl diagnose` (LESSONS L72), so a
+  red run keeps its failure as long as its build and tests take less than 45 minutes. The 10 minutes above the step are for the
+  steps before it (about 1 minute) and after it (count or failing tests, 5 minutes at most, then the upload). Measure
+  again when the suite grows.
 - **Back to arm64**: set `MACOS_APP_RUNNER` to `macos-26`. The time limits, set for Intel, are then only wider.
 - **Xcode 27**: set **both** variables to `xcode-27` when an iOS 27 SDK API lands (ADR 0006). They are separate because that
   image exists on arm64 only ([changelog](https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/)):
