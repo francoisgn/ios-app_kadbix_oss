@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import Synchronization
 import Testing
 @testable import KDBXKit
 
 /// Hostile and malformed XML documents: typed errors with the element path, never a hang or a crash (AGENTS.md §3.6,
-/// lesson K1). Each test is bounded in time.
-@Suite("Database XML reader: hostile input")
+/// lesson K1). Each guard is proven by what it gives (the error, its path, the work done before it), never by the time it
+/// took: that measures the machine (#157). The suite's time limit is only there to name a test that hangs.
+@Suite("Database XML reader: hostile input", .timeLimit(.minutes(10)))
 struct DatabaseXMLHostileTests {
     typealias Reader = DatabaseXMLReaderTests
 
-    /// The error of reading `xml`, and a check that it took less than `seconds`.
-    static func error(_ xml: String, options: KDBXOpenOptions = .tests(), seconds: Int = 5) -> KDBXError? {
-        let started = ContinuousClock.now
-        defer { #expect(ContinuousClock.now - started < .seconds(seconds), "no hang") }
-        return Reader.error(xml, options: options)
+    static func error(_ xml: String, options: KDBXOpenOptions = .tests()) -> KDBXError? {
+        Reader.error(xml, options: options)
+    }
+
+    /// What the pre-scan alone says of `xml`: a refusal here means that libxml2 never saw the document.
+    static func preScan(_ xml: String) -> XMLPreScan.Problem? {
+        Array(xml.utf8).withUnsafeBufferPointer { XMLPreScan.check($0, shouldCancel: { false }) }
     }
 
     static let minimal = Reader.document()
@@ -37,9 +41,12 @@ struct DatabaseXMLHostileTests {
         }
         laughs += "]>" + Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&l10;</Generator>")
         #expect(Self.error(laughs) == .xml(.doctypeNotAllowed))
+        // Asked of the pre-scan too: the reader's entity callbacks would give the same error, after libxml2 has started.
+        #expect(Self.preScan(laughs) == .doctype)
         let external = "<!DOCTYPE KeePassFile [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
             + Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>")
         #expect(Self.error(external) == .xml(.doctypeNotAllowed))
+        #expect(Self.preScan(external) == .doctype)
         // Without a DTD, an entity reference is undefined: refused before parsing (only the five predefined ones pass).
         let undefined = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>")
         let offset = Array(undefined.utf8).firstIndex(of: UInt8(ascii: "&")) ?? -1
@@ -76,17 +83,15 @@ struct DatabaseXMLHostileTests {
     /// With the `InputStream` feed, text has no size limit of its own (16 and 32 MiB parse); libxml2 still refuses an
     /// attribute value above XML_MAX_TEXT_LENGTH (10 000 000 bytes), which Foundation's `XMLParser` cannot lift
     /// (XML_PARSE_HUGE): a typed error, never a hang (Linux, libxml2 2.9.14; #70, KDBX-NOTES G4).
-    @Test("Huge text parses (16 MiB); a 12 MB attribute is refused, typed, no hang")
+    @Test("Huge text parses (16 MiB); a 12 MB attribute is refused, typed")
     func hugeText() throws {
-        let started = ContinuousClock.now
         #expect(try Reader.read(Self.withName(length: 16 << 20)).meta.databaseName.utf8.count == 16 << 20)
         let attribute = Self.minimal.replacingOccurrences(
             of: "<Meta>", with: "<Meta><X a=\"" + String(repeating: "y", count: 12_000_000) + "\"/>")
-        guard case .xml(.malformed) = Self.error(attribute, seconds: 20) else {
+        guard case .xml(.malformed) = Self.error(attribute) else {
             Issue.record("a 12 MB attribute was not refused as malformed")
             return
         }
-        #expect(ContinuousClock.now - started < .seconds(30))
     }
 
     @Test("More elements than the limit: typed error")
@@ -97,14 +102,25 @@ struct DatabaseXMLHostileTests {
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/x")))
     }
 
-    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused fast by the unknown budget (K1)")
+    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused as soon as the unknown budget is spent (K1)")
     func unknownFlood() {
         let flood = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 4_000_000))
-        guard case .xml(.unknownContentLimitExceeded(let path)) = Self.error(flood, seconds: 10) else {
+        let asked = Atomic<Int>(0)
+        let options = KDBXOpenOptions.tests(shouldCancel: {
+            asked.add(1, ordering: .relaxed)
+            return false
+        })
+        guard case .xml(.unknownContentLimitExceeded(let path)) = Self.error(flood, options: options) else {
             Issue.record("the flood was not refused by the unknown-content budget")
             return
         }
         #expect(path == "KeePassFile/Meta/a")
+        // A budget enforced late gives the same error and path. The calls to `shouldCancel` count the work done: one
+        // every 8 MiB in the pre-scan, one every 4 096 elements in the parse. The parse stops at the first `<a/>` above
+        // the budget, after `KeePassFile` and `Meta`: about 510 000 elements, not 4 000 000.
+        let length = flood.utf8.count
+        let elements = 2 + DatabaseXMLReader.Limits(.tests(), xmlLength: length).unknownItems + 1
+        #expect(asked.load(ordering: .relaxed) == length / (8 << 20) + elements / 4_096)
     }
 
     @Test("Unknown budget: items (elements and attributes) and bytes, defaults derived from the XML length")

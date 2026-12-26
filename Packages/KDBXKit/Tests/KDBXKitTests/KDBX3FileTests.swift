@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import Synchronization
 import Testing
 @testable import KDBXKit
 
@@ -11,7 +12,9 @@ import Testing
 /// The fixtures use 4 to 6 million AES-KDF rounds (about 15 s each in a Linux debug build): each file costs one KDF
 /// per run. The key-file fixtures are opened through the public entry point; the two password fixtures, which the
 /// tamper tests use, derive T once (cached here, never in production code) and go through the stages after the KDF.
-@Suite("KDBX 3.1 payload")
+///
+/// The suite's time limit is only there to name a test that hangs; no test asserts a duration (#157).
+@Suite("KDBX 3.1 payload", .timeLimit(.minutes(10)))
 struct KDBX3FileTests {
     private typealias Backend = PlatformCrypto
 
@@ -84,12 +87,13 @@ struct KDBX3FileTests {
         return error
     }
 
-    /// The public entry point with a throwaway key: for the refusals that must come before the KDF.
-    static func errorBeforeKDF(_ data: Data, options: KDBXOpenOptions = .tests()) throws -> KDBXError? {
-        let started = ContinuousClock.now
-        defer { #expect(ContinuousClock.now - started < .seconds(1), "the KDF ran") }
+    /// The public entry point with a throwaway key: for the refusals that must come before the KDF. `shouldCancel` is
+    /// first asked right before the KDF, and here it always says yes: an open that gets that far gives `.cancelled`
+    /// (`cancellation` checks it on a valid file), so any other error came before the KDF.
+    static func errorBeforeKDF(_ data: Data) throws -> KDBXError? {
         do {
-            _ = try KDBXFile.decryptPayload(from: data, key: CompositeKey(password: "", keyFile: nil), options: options)
+            _ = try KDBXFile.decryptPayload(
+                from: data, key: CompositeKey(password: "", keyFile: nil), options: .tests(shouldCancel: { true }))
             return nil
         } catch let error as KDBXError {
             return error
@@ -289,10 +293,19 @@ struct KDBX3FileTests {
         #expect(try Self.errorBeforeKDF(data) == .versionNotSupportedYet(FormatVersion(major: 3, minor: 0)))
     }
 
-    @Test("Cancellation: during the KDF, and in the block stream stage")
+    @Test("Cancellation: before the KDF, during it, and in the block stream stage")
     func cancellation() throws {
         let data = try Self.password.data()
-        #expect(try Self.errorBeforeKDF(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
+        #expect(try Self.errorBeforeKDF(data) == .cancelled)
+        // The KDF stage alone, since the stages after it ask too. Yes at the third call: after the one before the KDF
+        // and the one before its first 65 536 rounds (of millions).
+        let calls = Atomic<Int>(0)
+        let options = KDBXOpenOptions.tests(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= 3 })
+        let key = try Self.password.key()
+        #expect(throws: KDBXError.cancelled) {
+            try KDBX3Payload.transformedKey(header: OuterHeader(bytes: data), key: key, options: options)
+        }
+        #expect(calls.load(ordering: .relaxed) == 3)
         #expect(try Self.error(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
     }
 
