@@ -148,8 +148,9 @@ jobs:
   app-tests-iphone:
     # One job per device, on Intel (#365). Not a matrix: skipped or cancelled before it starts, a matrix job reports one
     # check under another name than its devices, and a cancelled one would stay red for the merge gate, since a skipped
-    # check never replaces it and the later device checks have other names. The steps are repeated in the iPad job, not shared through a YAML anchor:
-    # .harness/scripts/job-timeout.py (docs job) does not read one. scripts/tests/test_app_verdict.py keeps them equal.
+    # check never replaces it and the later device checks have other names. The steps are repeated in the iPad job, not
+    # shared through a YAML anchor: .harness/scripts/job-timeout.py (docs job) does not read one.
+    # scripts/tests/test_app_verdict.py keeps them equal.
     name: App tests (iPhone)
     needs: changes
     # Skipped when the PR touches neither App/ nor Packages/.
@@ -176,11 +177,10 @@ jobs:
       # The result bundle goes to an explicit path in the runner's temp directory (#235: `-quiet` hides the Swift
       # Testing expectation messages, and the default location failed with `mkstemp: No such file or directory`;
       # an explicit path in an existing directory is expected to avoid it, to confirm on the next failing run).
-      # One simulator at a time (#262): with two at once, one run stalled for more than 3 minutes (neither
-      # test process made progress over that window) and a test that takes 1 to 3 s went past its one-minute limit.
       # `-parallel-testing-enabled NO`: the scheme allows parallel tests, and with a single destination xcodebuild then
-      # tests on clones of the simulator. On such a clone the app was killed at launch, before any test (#365, run
-      # 51985503430). `-maximum-concurrent-test-simulator-destinations` only counts for several destinations (man page).
+      # tests on a clone of the simulator. In run 51985503430 (#365) the iPhone clone lost the app at launch, before any
+      # test, and on the iPad clone a test went past its one-minute limit, as with two simulators at once (#262).
+      # With several destinations, as before #365, xcodebuild runs no parallel tests on each of them.
       # The step has its own limit, below the job's: after a hung test, the steps that read the result still run (not
       # after a frozen machine: docs/CI.md §Runners).
       - name: Build and test the app, unsigned
