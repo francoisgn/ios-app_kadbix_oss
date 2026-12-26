@@ -16,7 +16,7 @@ Liquid Glass and its SwiftUI APIs (`glassEffect`, `GlassEffectContainer`, `.butt
   that switches `TabView` (compact) ↔ `NavigationSplitView` (regular), selection by stable IDs, open item handed
   over across fold/unfold and window resizes.
 - Build with the latest Xcode for releases (needed for Duo layout); CI default `macos-26` (Xcode 26.x), switched to
-  the Xcode 27 runner label when the first iOS 27 SDK API lands (`MACOS_RUNNER` variable, docs/CI.md).
+  the Xcode 27 runner label when the first iOS 27 SDK API lands (`MACOS_RUNNER` and `MACOS_APP_RUNNER` variables, docs/CI.md).
 
 ## Alternatives rejected
 | Option | Why not |

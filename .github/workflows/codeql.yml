@@ -76,9 +76,9 @@ jobs:
     name: CodeQL (swift)
     needs: changes
     if: ${{ needs.changes.outputs.swift == 'true' }}
-    # macOS runner label: repository variable MACOS_RUNNER, default `macos-26` (docs/CI.md §Runners).
-    runs-on: ${{ vars.MACOS_RUNNER || 'macos-26' }}
-    timeout-minutes: 45
+    # On Intel, like the app tests (#365): repository variable MACOS_APP_RUNNER (docs/CI.md §Runners).
+    runs-on: ${{ vars.MACOS_APP_RUNNER || 'macos-26-intel' }}
+    timeout-minutes: 50
     permissions:
       contents: read
       security-events: write
