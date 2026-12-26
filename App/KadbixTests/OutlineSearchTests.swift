@@ -60,6 +60,7 @@ struct OutlineSearchTests {
         let outline = DatabaseOutline(root, recycleBin: bin.uuid)
         #expect(outline.search(EntrySearch("alpha")).map(\.row.title) == ["alpha mail", "alpha old"])
         #expect(outline.groups.first?.recycleBin?.id == bin.uuid)
+        #expect(outline.groups.first?.recycleBin?.entries.map { $0.searchText == nil } == [true], "not even folded")
     }
 
     @Test("A result keeps its identity from one keystroke to the next; a repeated entry UUID still gives distinct ids")

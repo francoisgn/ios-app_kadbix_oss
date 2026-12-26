@@ -40,7 +40,8 @@ As a user with a large vault, I type a few letters and find the entry without op
   `EntryField.isOneTimePassword`, also used by the entry screen), stored protected or not; a value that holds a Key URI
   (`otpauth://…`) anywhere, percent-encoded or an authenticator's export (`otpauth-migration://…`) included, under any
   field name, and the tags when they hold one; field names; history items. The whole value is left out, the rest of a note
-  included: where a pasted URI ends is not certain (an unencoded space, a line break).
+  included: where a pasted URI ends is not certain (an unencoded space, a line break). The sign is `otpauth` followed by
+  `:`, `%` or `-migration`: a seed written without it (a bare `secret=…`) cannot be told from other text.
 - **Where**: every group, depth first, in document order. A group whose `EnableSearching` resolves to false
   (inherited from its parent; absent = inherit, root = true) contributes no entries; its subgroups use their own
   resolved value. The recycle bin and everything in it is never searched. A bin that is turned off is listed as an

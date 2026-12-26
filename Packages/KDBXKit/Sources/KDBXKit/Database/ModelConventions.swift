@@ -37,9 +37,10 @@ extension EntryField {
         key == "otp" || key == "TOTP Seed" || key.hasPrefix("TimeOtp-Secret") || key.hasPrefix("HmacOtp-Secret")
     }
 
-    /// Whether a value holds a Key URI (`otpauth://TYPE/LABEL?secret=…`, Google's Key Uri Format) anywhere, percent-encoded
-    /// in another URL included, or an authenticator's export (`otpauth-migration://`): it holds a seed, whatever the name of
-    /// the field. In capitals too: a scheme has no case (RFC 3986 §3.1). Scans the bytes once: a search reads every value.
+    /// Whether a value holds a Key URI (`otpauth://TYPE/LABEL?secret=…`, Google's Key Uri Format) anywhere: it holds a seed,
+    /// whatever the name of the field. Percent-encoded in another URL or without its slashes included, and so is an
+    /// authenticator's export (`otpauth-migration://`). In capitals too: a scheme has no case (RFC 3986 §3.1). Scans the bytes
+    /// once: a search reads every value.
     static func holdsKeyURI(_ value: String) -> Bool {
         let scheme = Array("otpauth".utf8)
         let utf8 = value.utf8
@@ -52,7 +53,7 @@ extension EntryField {
             matched = byte == scheme[matched] ? matched + 1 : byte == scheme[0] ? 1 : 0
             guard matched == scheme.count else { continue }
             let rest = utf8[index...].lazy.map { $0 | 0x20 }
-            if ["://", "%3a", "-migration"].contains(where: { rest.starts(with: $0.utf8) }) { return true }
+            if [":", "%", "-migration"].contains(where: { rest.starts(with: $0.utf8) }) { return true }
             matched = 0
         }
         return false

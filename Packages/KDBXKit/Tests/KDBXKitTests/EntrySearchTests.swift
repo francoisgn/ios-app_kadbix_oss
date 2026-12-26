@@ -128,14 +128,17 @@ struct EntrySearchTests {
         }
     }
 
-    /// Ways a Key URI sits in a plain value (`SEED` stands for it): at the start or not, quoted, after an invisible character, with
-    /// an unencoded space in its label, in capitals, encoded in another URL, and an authenticator's export.
+    /// Ways a Key URI sits in a plain value (`SEED` stands for it): at the start or not, quoted, after an invisible character,
+    /// with an unencoded space in its label, in capitals, encoded once or twice in another URL, in escaped JSON, without its
+    /// slashes, and an authenticator's export.
     static let valuesWithASeed = [
         "otpauth://totp/x?secret=SEED", " \notpauth://totp/x?secret=SEED", "OTPAUTH://TOTP/x?secret=SEED",
         "2FA setup:\notpauth://totp/x?secret=SEED\nend",
         "backup otpauth://hotp/x?secret=SEED", "\"otpauth://totp/x?secret=SEED\"", "\u{FEFF}otpauth://totp/x?secret=SEED",
-        "\u{200B}otpauth://totp/x?secret=SEED", "otpauth://totp/My shop: me?secret=SEED", "otpototpauth://totp/x?secret=SEED",
-        "https://example.invalid/qr?chl=otpauth%3A%2F%2Ftotp%2Fx%3Fsecret%3DSEED", "otpauth-migration://offline?data=SEED"
+        "\u{200B}otpauth://totp/x?secret=SEED", "otpauth://totp/My shop: me?secret=SEED", "ootpauth://totp/x?secret=SEED",
+        "https://example.invalid/qr?chl=otpauth%3A%2F%2Ftotp%2Fx%3Fsecret%3DSEED", "otpauth-migration://offline?data=SEED",
+        "otpotpauth://totp/x?secret=SEED", "{\"u\":\"otpauth:\\/\\/totp\\/x?secret=SEED\"}", "otpauth:totp/x?secret=SEED",
+        "https://example.invalid/go?to=qr%3Fchl%3Dotpauth%253A%252F%252Ftotp%252Fx%253Fsecret%253DSEED"
     ]
 
     @Test("A value that holds a Key URI anywhere is a secret, under any field name and as a tag; the other values are still searched",
