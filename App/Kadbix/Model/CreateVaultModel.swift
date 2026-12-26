@@ -225,7 +225,11 @@ final class CreateVaultModel: Identifiable {
     }
 
     /// Cancel while something runs. The steps end at once, whatever a storage service does.
-    func stop() { control?.stop() }
+    /// A dialog that went away without an answer must not hold the sheet either.
+    func stop() {
+        if step == .choosingPlace, !isChoosingPlace { return placeCancelled() }
+        control?.stop()
+    }
 
     // MARK: Leaving
 

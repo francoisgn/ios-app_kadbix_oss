@@ -106,20 +106,6 @@ struct CreateVaultTests {
         #expect(!model.isStrengthExact && model.strengthBits > 77.5)
     }
 
-    @Test("The file name: what a file name cannot hold is replaced, never hidden nor empty, one extension", arguments: [
-        ("Family", "Family.kdbx"), ("a/b:c\\d", "a-b-c-d.kdbx"), ("..hidden", "hidden.kdbx"), ("///", "---.kdbx"), ("...", "Vault.kdbx"),
-        ("old.KDBX", "old.kdbx"), ("Été 🔐", "Été 🔐.kdbx"), ("two\nlines", "two-lines.kdbx")
-    ])
-    func fileNames(vault: String, file: String) {
-        #expect(NewVaultFolder.fileName(for: vault) == file)
-    }
-
-    @Test("A very long name still makes a file")
-    func longName() {
-        let name = NewVaultFolder.fileName(for: String(repeating: "é", count: 500))
-        #expect(name.utf8.count <= 255 && name.hasSuffix(".kdbx"))
-    }
-
     @Test("A request shows no password")
     func requestDescription() {
         let request = CreateVaultModel.Request(name: "n", password: "hunter2", keyFile: nil)
@@ -192,6 +178,11 @@ struct CreateVaultTests {
         model.placeCancelled()
         #expect(model.step == .editing && model.failure == nil && model.canCreate)
         #expect(bench.leftovers().isEmpty && bench.created.isEmpty)
+        // A dialog that goes away without an answer: Cancel gives the sheet back.
+        await Self.encrypted(model)
+        model.isChoosingPlace = false
+        model.stop()
+        #expect(model.step == .editing && bench.leftovers().isEmpty)
         await Self.encrypted(model)
         _ = try await bench.place(model)
         #expect(bench.created.count == 1)
@@ -295,5 +286,23 @@ struct CreateVaultTests {
         #expect(model.failure == .unchecked && bench.created.isEmpty)
         // The file itself is whole.
         _ = try await UnlockModel.openFile(url, credentials: .init(password: "correct horse")).get()
+    }
+}
+
+/// The name of a new vault's file.
+@Suite("New vault file name")
+struct NewVaultFileNameTests {
+    @Test("The file name: what a file name cannot hold is replaced, never hidden nor empty, one extension", arguments: [
+        ("Family", "Family.kdbx"), ("a/b:c\\d", "a-b-c-d.kdbx"), ("..hidden", "hidden.kdbx"), ("///", "---.kdbx"), ("...", "Vault.kdbx"),
+        ("old.KDBX", "old.kdbx"), ("Été 🔐", "Été 🔐.kdbx"), ("two\nlines", "two-lines.kdbx")
+    ])
+    func fileNames(vault: String, file: String) {
+        #expect(NewVaultFolder.fileName(for: vault) == file)
+    }
+
+    @Test("A very long name still makes a file")
+    func longName() {
+        let name = NewVaultFolder.fileName(for: String(repeating: "é", count: 500))
+        #expect(name.utf8.count <= 255 && name.hasSuffix(".kdbx"))
     }
 }
