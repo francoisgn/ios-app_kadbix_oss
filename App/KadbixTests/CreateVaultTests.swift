@@ -129,6 +129,9 @@ struct CreateVaultTests {
         let made = try #require(bench.created.first)
         #expect(bench.created.count == 1 && model.failure == nil)
         #expect(made.url == url && made.password == "correct horse")
+        var dumped = ""
+        dump(made, to: &dumped)
+        #expect(!"\(made) \(String(reflecting: made)) \(dumped)".contains("correct horse"))
         #expect(made.vault.database.meta.databaseName == "Test")
         #expect(model.password.isEmpty && model.confirmation.isEmpty)
         #expect(bench.leftovers().isEmpty)

@@ -42,10 +42,11 @@ struct MyVaultsView: View {
             }
             if !pinned.isEmpty || !others.isEmpty {
                 Section {
-                    // In the list, not a fifth button in the toolbar (#131, #193). Label colour: never the yellow tint as
-                    // text (brand.colors).
+                    // In the list, not a fifth button in the toolbar (#131, #193). Label colour, symbol included:
+                    // never the yellow tint as text (brand.colors; `VaultRowColourTests` renders it).
                     Button("New Vault…", systemImage: KadbixSymbol.add.name, action: createNew)
                         .foregroundStyle(.primary)
+                        .listItemTint(.primary)
                 }
             }
         }

@@ -50,13 +50,17 @@ final class CreateVaultModel: Identifiable {
         let key: CompositeKey
     }
 
-    /// A vault that was read back and decrypted, for the session to open.
-    struct Created: Sendable {
+    /// A vault that was read back and decrypted, for the session to open. It holds the password, and shows nothing of it.
+    struct Created: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         let url: URL
         let keyFile: URL?
         let vault: OpenedVault
         /// For the offer of Face ID / Touch ID; empty when the field was cleared meanwhile.
         let password: String
+
+        var description: String { "Created(keyFile: \(keyFile != nil))" }
+        var debugDescription: String { description }
+        var customMirror: Mirror { Mirror(self, children: ["hasKeyFile": keyFile != nil], displayStyle: .struct) }
     }
 
     typealias Preparer = @Sendable (Request, SaveControl) async -> Result<Prepared, Failure>
