@@ -293,17 +293,17 @@ struct KDBX3FileTests {
         #expect(try Self.errorBeforeKDF(data) == .versionNotSupportedYet(FormatVersion(major: 3, minor: 0)))
     }
 
-    @Test("Cancellation: before the KDF, during it, and in the block stream stage")
+    @Test("Cancellation: during the KDF, and in the block stream stage")
     func cancellation() throws {
         let data = try Self.password.data()
         #expect(try Self.errorBeforeKDF(data) == .cancelled)
-        // The KDF stage alone, since the stages after it ask too. Yes at the third call: after the one before the KDF
-        // and the one before its first 65 536 rounds (of millions).
+        // The KDF stage alone, since the stages after it ask too. Yes at the third call: the KDF has run a few times
+        // 65 536 rounds at most, of millions.
         let calls = Atomic<Int>(0)
         let options = KDBXOpenOptions.tests(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= 3 })
         let key = try Self.password.key()
         #expect(throws: KDBXError.cancelled) {
-            try KDBX3Payload.transformedKey(header: OuterHeader(bytes: data), key: key, options: options)
+            _ = try KDBX3Payload.transformedKey(header: OuterHeader(bytes: data), key: key, options: options)
         }
         #expect(calls.load(ordering: .relaxed) == 3)
         #expect(try Self.error(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)

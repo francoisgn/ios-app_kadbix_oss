@@ -41,7 +41,8 @@ struct DatabaseXMLHostileTests {
         }
         laughs += "]>" + Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&l10;</Generator>")
         #expect(Self.error(laughs) == .xml(.doctypeNotAllowed))
-        // Asked of the pre-scan too: the reader's entity callbacks would give the same error, after libxml2 has started.
+        // Asked of the pre-scan too: the reader's entity callbacks, its second line of defence, throw the same error where
+        // the parser calls them (not seen on Linux). The refusal must come before libxml2.
         #expect(Self.preScan(laughs) == .doctype)
         let external = "<!DOCTYPE KeePassFile [<!ENTITY x SYSTEM \"file:///etc/passwd\">]>"
             + Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><Generator>&x;</Generator>")
@@ -102,7 +103,7 @@ struct DatabaseXMLHostileTests {
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/x")))
     }
 
-    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused as soon as the unknown budget is spent (K1)")
+    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused by the unknown budget, where the reader stops (K1)")
     func unknownFlood() {
         let flood = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 4_000_000))
         let asked = Atomic<Int>(0)
@@ -116,8 +117,9 @@ struct DatabaseXMLHostileTests {
         }
         #expect(path == "KeePassFile/Meta/a")
         // A budget enforced late gives the same error and path. The calls to `shouldCancel` count the work done: one
-        // every 8 MiB in the pre-scan, one every 4 096 elements in the parse. The parse stops at the first `<a/>` above
-        // the budget, after `KeePassFile` and `Meta`: about 510 000 elements, not 4 000 000.
+        // every 8 MiB in the pre-scan, one every 4 096 elements in the parse. The reader stops at the first `<a/>`
+        // above the budget, after `KeePassFile` and `Meta`: about 510 000 elements, not 4 000 000. It does not count what
+        // libxml2 still scans after `abortParsing()`.
         let length = flood.utf8.count
         let elements = 2 + DatabaseXMLReader.Limits(.tests(), xmlLength: length).unknownItems + 1
         #expect(asked.load(ordering: .relaxed) == length / (8 << 20) + elements / 4_096)
