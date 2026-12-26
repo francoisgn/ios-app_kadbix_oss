@@ -2,12 +2,12 @@
 import Foundation
 
 extension PasswordStrength {
-    /// The most a typed password can be worth, in bits: its length times log2 of the number of characters of the kinds it
-    /// uses, what ANSSI-PG-078 v2.0 table 3 counts for a password drawn at random (docs/research/PASSWORD-RECOMMENDATIONS.md).
-    /// A person does not draw at random, so the real figure is lower, by how much this cannot say: a screen that shows it
-    /// says "at most". From its third character on, a run or a sequence ("aaaa", "4321") adds nothing.
-    /// A value from the generator has its exact entropy (`GeneratedPassword.entropyBits`): use that one.
-    public static func maximumBits(typed password: String) -> Double {
+    /// What a typed password would be worth if it had been drawn at random, in bits: its length times log2 of the number of
+    /// characters of the kinds it uses, as ANSSI-PG-078 v2.0 table 3 counts (docs/research/PASSWORD-RECOMMENDATIONS.md).
+    /// An estimate, not a bound: what a person chose is usually worth less, and a script with more characters than the
+    /// generator's groups (kanji) may be worth more. From its third character on, a run or a sequence ("aaaa", "4321") adds
+    /// nothing. A value from the generator has its exact entropy (`GeneratedPassword.entropyBits`): use that one.
+    public static func estimatedBits(typed password: String) -> Double {
         var kinds = Set<Kind>()
         var counted = 0
         var previous: UInt32?
@@ -26,8 +26,8 @@ extension PasswordStrength {
         return pool == 0 ? 0 : Double(counted) * log2(Double(pool))
     }
 
-    /// The generator's groups. A letter with an accent counts as a plain one, anything else as a symbol: never above what
-    /// it may be worth.
+    /// The generator's groups. A letter with an accent counts as a plain one, anything else as a symbol: the
+    /// estimate stays low rather than high.
     private enum Kind: Hashable {
         case uppercase, lowercase, digit, symbol
 

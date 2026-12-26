@@ -128,8 +128,8 @@ final class CreateVaultModel: Identifiable {
 
     var needsConfirmation: Bool { !wasSeen }
 
-    /// What the strength meter shows: exact for a generated password, else the most it can be worth.
-    var strengthBits: Double { generatedBits ?? PasswordStrength.maximumBits(typed: password) }
+    /// What the strength meter shows: exact for a generated password, else an estimate.
+    var strengthBits: Double { generatedBits ?? PasswordStrength.estimatedBits(typed: password) }
     var isStrengthExact: Bool { generatedBits != nil }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

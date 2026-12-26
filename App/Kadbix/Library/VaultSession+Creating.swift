@@ -19,18 +19,31 @@ extension VaultSession {
         guard let made = created else { return }
         created = nil
         generation += 1
-        if refusedForUnsavedChanges() { return }
-        // The file took the place of a listed vault's: what the Keychain keeps for that row is the old vault's password.
-        if let replaced = vaults.record(of: made.url) { vaults.resetBiometrics(for: replaced.id) }
+        if refusedForUnsavedChanges() { return list(made) }
+        forgetReplaced(by: made)
         choose(made.url, row: nil)
         unlock.setKeyFile(made.keyFile)
         unlock.password = made.password
         unlock.unlock(with: made.vault)
     }
 
-    /// The app locks: the sheet drops what was typed and its key, and a vault just created is not opened.
+    /// The app locks: the sheet drops what was typed and its key, and a vault just created is listed, not opened.
     func lockCreation() {
         creation?.lock()
+        guard let made = created else { return }
         created = nil
+        list(made)
+    }
+
+    /// A row for a created vault that does not open now: its file is there, and its sheet has nothing left to say.
+    private func list(_ made: CreateVaultModel.Created) {
+        forgetReplaced(by: made)
+        guard let row = try? vaults.recordOpened(made.url) else { return }
+        vaults.rememberKeyFile(made.keyFile, for: row)
+    }
+
+    /// The file may have taken the place of a listed vault's: the Keychain then keeps the old vault's password for its row.
+    private func forgetReplaced(by made: CreateVaultModel.Created) {
+        if let replaced = vaults.record(of: made.url) { vaults.resetBiometrics(for: replaced.id) }
     }
 }

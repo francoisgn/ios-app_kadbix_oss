@@ -161,6 +161,16 @@
         }
       }
     },
+    "About %@ bits": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environ %@ bits"
+          }
+        }
+      }
+    },
     "Access refused: open it again from Files": {
       "localizations": {
         "fr": {
@@ -257,16 +267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Au moins un caractère de chaque groupe choisi. Un groupe reste toujours activé."
-          }
-        }
-      }
-    },
-    "At most %@ bits": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Au plus %@ bits"
           }
         }
       }

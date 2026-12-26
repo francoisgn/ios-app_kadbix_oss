@@ -9,11 +9,13 @@ extension VaultSession {
         return false
     }
 
-    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
+    /// Whether a vault is open, opening or being created: a key is in memory (the app keeps a short
+    /// background task then, to hear the device lock).
     var hasOpenVault: Bool {
+        if creation?.isBusy == true || created != nil { return true }
         switch unlock.phase {
-        case .opened, .opening: true
-        case .noFile, .locked, .failed: false
+        case .opened, .opening: return true
+        case .noFile, .locked, .failed: return false
         }
     }
 

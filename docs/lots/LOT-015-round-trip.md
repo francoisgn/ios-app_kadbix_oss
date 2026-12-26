@@ -20,7 +20,7 @@ KeePassXC's place:
 
 | Step | Who | Check |
 |---|---|---|
-| 1 | Kadbix writes 69 vaults (68 before LOT-043) | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 8 special ones; 1 probe; and 2 empty vaults as Kadbix creates them (LOT-043), which the other app only reads, in step 2. Each is read back by Kadbix with the records of the model it saved |
+| 1 | Kadbix writes 71 vaults (68 before LOT-043) | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 8 special ones; 1 probe; and 2 empty vaults as Kadbix creates them (LOT-043), which the other app only reads, in step 2. Each is read back by Kadbix with the records of the model it saved |
 | 2 | KeePassXC opens and exports them | every record equal to Kadbix's model; every current attachment byte for byte |
 | 3 | KeePassXC edits and saves a copy | its edits are there; what it did not edit is unchanged: place in the tree, history and its attachments, deleted objects, recycle bin settings, last access times. The first new history item is the entry as it was; a later one has attachments of the entry only |
 | 4 | Kadbix opens the copy | same records as KeePassXC's own export |

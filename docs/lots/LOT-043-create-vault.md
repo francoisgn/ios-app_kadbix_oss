@@ -32,7 +32,7 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
 |---|---|---|
 | Format | KDBX 4.0 | Nothing in the file needs 4.1 (KDBX-NOTES G8) |
 | Cipher, compression | AES-256, GZip | What KeePass takes by default (Fixtures/keepass-2.62/MANIFEST.md); AES runs in hardware on an iPhone |
-| KDF | Argon2id 0x13, 64 MiB, 3 iterations, 4 lanes | RFC 9106 §4, second option. Argon2id, not KeePass's Argon2d: the RFC's choice when the attacker may run code on the device. 64 MiB is KeePass's own default memory, and 1/12 of what the app accepts on a 3 GB iPhone (1/4 of the memory, K1). It also stays under the 120 MB that one practitioner reports for AutoFill (PLATFORM.md §3, not an Apple figure): to measure in LOT-030 |
+| KDF | Argon2id 0x13, 64 MiB, 3 iterations, 4 lanes | RFC 9106 §4, second option. Argon2id, not KeePass's Argon2d: the RFC's choice when the attacker may run code on the device. 64 MiB is KeePass's own default memory, and 1/12 of what the app accepts on a 3 GB iPhone (1/4 of the memory, K1). AutoFill is an open risk: see Pending |
 | Salt, seed, IV, inner key | 32, 32, 16, 64 bytes from the system's random source | New at each save (`KDBXDatabase.save`); the salt is drawn at creation too |
 | Top group | named as the vault, random UUID, no sample group | The name of the vault is in `DatabaseName` |
 | Recycle bin | on, no group yet | Made at the first deletion, in the app's language |
@@ -46,8 +46,8 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
 2. **The sheet.** Name (filled in), master password with the eye and the generator, its strength, "Advanced" with the key file.
    The password is typed twice, or once if it was in clear since its last change. A generated one counts as seen. The two are
    compared byte for byte, as the key is made. A weak password is allowed: the meter says so.
-3. **Strength.** Exact for a generated password. For a typed one, the most it can be worth, and the text says "at most": how a
-   person chose it cannot be measured here (common passwords: #99).
+3. **Strength.** Exact for a generated password. For a typed one, "about", counted as if it were drawn at random, with a
+   sentence saying that words, names and dates make it weaker (common passwords: #99).
 4. **"Choose Where to Save…"**: `VaultCreator.prepare` encrypts, then checks the bytes in memory. The file goes to a folder of its
    own in the temporary folder, with the vault's name, and the system's dialog moves it. Kadbix writes nothing in the
    user's folders itself, so only the system can replace a file, after its own question.
@@ -66,6 +66,9 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
 | Not readable, no answer, stopped, or locked meanwhile | "Could not read it back. It may be complete": nothing deleted, not called created |
 | Cancel while something runs | Ends the wait at once (`SaveControl`) |
 
+If the app locks between the check and the moment the sheet is gone, the vault is listed, not opened. While something runs, the
+app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.
+
 **Secrets.** The typed passwords are erased when the app goes to the background, when it locks, when the sheet closes and once
 the vault is created. This is stricter than the unlock screen, which keeps them until the auto-lock. A lock also drops the key and
 stops what runs. The temporary file is encrypted. Nothing is logged; `Request` shows no password when printed. The pasteboard is
@@ -83,11 +86,16 @@ None persisted. The empty-state sentence of My Vaults changed.
   `VaultCreatorTests` (each way to land), `PasswordEstimateTests`.
 - Other apps: `gate.py` (LOT-015) now also has both apps read two empty vaults as Kadbix creates them, and runs its six steps
   on one with an entry. Run on 2026-12-26 with KeePassXC 2.7.6 and with KeePass 2.62 on Mono: 0 differences.
-- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultSessionTests` (list, biometrics, lock).
+- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultSessionTests` (list, key file, the vault open
+  before, biometrics, locks at each step).
 - By hand, on a simulator or a device: the system's dialog itself (its question before it replaces a file, the access it gives
   to iCloud Drive and to other providers), VoiceOver, the largest text sizes.
 
 ## Pending
+- AutoFill and the memory of the KDF (LOT-030). Apple gives no figure. KeePassium reports about 120 MB for the extension and
+  advises Argon2 at 32 MB or less; Strongbox advice is 64 MB or less (PLATFORM.md §3, vendor and forum figures). The 64 MiB
+  of a new vault may not fit. To measure on a device; if it does not fit, vaults created before then need a way to change
+  their KDF, or AutoFill a key kept from the app's unlock.
 - Product choices for the owner to confirm: listed in the PR.
 - iPhone and iPad screenshots: from the Mac session.
 

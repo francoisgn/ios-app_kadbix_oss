@@ -274,7 +274,7 @@ struct GeneratorView: View {
 /// Strength in words and a bar: the label carries it, colour never alone.
 struct StrengthMeter: View {
     let entropyBits: Double
-    /// False: the most that a typed password can be worth (`PasswordStrength.maximumBits(typed:)`), and the text says so.
+    /// False: a typed password, counted as if drawn at random (`PasswordStrength.estimatedBits(typed:)`): "about".
     var isExact = true
 
     private var strength: PasswordStrength { PasswordStrength(entropyBits: entropyBits) }
@@ -297,7 +297,7 @@ struct StrengthMeter: View {
     private var bits: Text {
         isExact
             ? Text("\(entropyBits, format: .number.precision(.fractionLength(0))) bits")
-            : Text("At most \(entropyBits, format: .number.precision(.fractionLength(0))) bits")
+            : Text("About \(entropyBits, format: .number.precision(.fractionLength(0))) bits")
     }
 }
 
