@@ -109,6 +109,11 @@ class DeviceJobs(unittest.TestCase):
                   if line.strip() and not line.lstrip().startswith("#")] for name in DEVICES.values()]
         self.assertGreater(len(steps[0]), 40)
         self.assertEqual(*steps)
+        self.assertEqual(*(re.search(r"^    timeout-minutes: \d+$", job(n), re.M).group(0) for n in DEVICES.values()))
+
+    def test_no_clone_of_the_simulator(self):
+        # A single destination and a scheme that allows parallel tests: xcodebuild clones the simulator unless told not to.
+        self.assertIn(" -parallel-testing-enabled NO ", step("Build and test the app, unsigned"))
 
     def test_a_ready_run_after_a_cancelled_one_is_green_for_the_merge_gate(self):
         # Ready, back to draft before `changes` ends, ready again on the same head: names must match across the runs.
