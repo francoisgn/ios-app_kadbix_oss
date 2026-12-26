@@ -145,26 +145,24 @@ jobs:
           xcodebuild build -scheme KDBXKit -destination 'generic/platform=iOS Simulator'
           -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
 
-  app-tests:
-    # One job per device, on Intel (#365): "app-tests (iPhone)", "app-tests (iPad)". No `name:`: a skipped matrix job
-    # is not expanded, and its check would show the `${{ matrix.device }}` text on every draft.
+  app-tests-iphone:
+    # One job per device, on Intel (#365). Not a matrix: skipped or cancelled before it starts, a matrix job reports one
+    # check under another name than its devices, and a cancelled one would stay red for the merge gate, since no later
+    # run that runs carries that name. The steps are repeated in the iPad job, not shared through a YAML anchor:
+    # .harness/scripts/job-timeout.py (docs job) does not read one. scripts/tests/test_app_verdict.py keeps them equal.
+    name: App tests (iPhone)
     needs: changes
     # Skipped when the PR touches neither App/ nor Packages/.
     if: ${{ needs.changes.outputs.app == 'true' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iPhone, iPad]
     runs-on: ${{ vars.MACOS_APP_RUNNER || 'macos-26-intel' }}
     timeout-minutes: 80
+    env: { DEVICE: iPhone }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - run: xcodebuild -version && uname -m
       - name: Pick a simulator of this device (newest iOS runtime of the image)
         id: sim
-        env:
-          DEVICE: ${{ matrix.device }}
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r --arg prefix "$DEVICE " '
             [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
@@ -182,7 +180,8 @@ jobs:
       # test process made progress over that window) and a test that takes 1 to 3 s went past its one-minute limit.
       # Not `-disable-concurrent-destination-testing`: it allows parallel workers on each simulator, and with `-quiet`
       # the log then names no test (measured on the first run of #262's PR).
-      # The step has its own limit, below the job's: after a hang, the steps that read the result still run.
+      # The step has its own limit, below the job's: after a hung test, the steps that read the result still run (not
+      # after a frozen machine: docs/CI.md §Runners).
       - name: Build and test the app, unsigned
         id: test
         timeout-minutes: 70
@@ -199,7 +198,6 @@ jobs:
       - name: Tests that ran
         timeout-minutes: 5
         env:
-          DEVICE: ${{ matrix.device }}
           RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
         run: |
           json="$RUNNER_TEMP/xcresult-summary.json"
@@ -213,13 +211,12 @@ jobs:
         if: failure() && steps.test.outcome == 'failure'
         timeout-minutes: 5
         env:
-          ARTIFACT: AppTests-xcresult-${{ matrix.device }}
           RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
         run: |
           json="$RUNNER_TEMP/xcresult-failures.json"
           for kind in tests summary; do
             if xcrun xcresulttool get test-results "$kind" --path "$RESULT_BUNDLE" > "$json" \
-              && python3 scripts/xcresult-failures.py "$json" --artifact "$ARTIFACT"; then
+              && python3 scripts/xcresult-failures.py "$json" --artifact "AppTests-xcresult-$DEVICE"; then
               exit 0
             fi
           done
@@ -228,8 +225,75 @@ jobs:
         if: failure() && steps.test.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: AppTests-xcresult-${{ matrix.device }}
+          name: AppTests-xcresult-${{ env.DEVICE }}
           # The parent directory, so the download holds `AppTests.xcresult/` (Xcode opens it as is), not its contents
+          path: ${{ runner.temp }}/xcresult
+          retention-days: 7
+          if-no-files-found: ignore
+
+  app-tests-ipad:
+    # The steps of the iPhone job, whose comments say why.
+    name: App tests (iPad)
+    needs: changes
+    if: ${{ needs.changes.outputs.app == 'true' }}
+    runs-on: ${{ vars.MACOS_APP_RUNNER || 'macos-26-intel' }}
+    timeout-minutes: 80
+    env: { DEVICE: iPad }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && uname -m
+      - name: Pick a simulator of this device (newest iOS runtime of the image)
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r --arg prefix "$DEVICE " '
+            [.devices | to_entries[] | select(.key | test("SimRuntime\\.iOS-"))
+             | {v: (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)), d: .value[]}
+             | select(.d.name | startswith($prefix))]
+            | sort_by(.v) | last | .d.udid // empty')
+          if [ -z "$udid" ]; then
+            echo "::error title=Simulators::no $DEVICE simulator on this image"; exit 1
+          fi
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+      - name: Build and test the app, unsigned
+        id: test
+        timeout-minutes: 70
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          mkdir -p "$(dirname "$RESULT_BUNDLE")"
+          xcodebuild test -project App/Kadbix.xcodeproj -scheme Kadbix \
+            -destination "id=$UDID" -resultBundlePath "$RESULT_BUNDLE" \
+            -maximum-concurrent-test-simulator-destinations 1 \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Tests that ran
+        timeout-minutes: 5
+        env:
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          json="$RUNNER_TEMP/xcresult-summary.json"
+          xcrun xcresulttool get test-results summary --path "$RESULT_BUNDLE" > "$json"
+          python3 scripts/xcresult-count.py "$json" --device "$DEVICE"
+      - name: Failing tests and their messages
+        if: failure() && steps.test.outcome == 'failure'
+        timeout-minutes: 5
+        env:
+          RESULT_BUNDLE: ${{ runner.temp }}/xcresult/AppTests.xcresult
+        run: |
+          json="$RUNNER_TEMP/xcresult-failures.json"
+          for kind in tests summary; do
+            if xcrun xcresulttool get test-results "$kind" --path "$RESULT_BUNDLE" > "$json" \
+              && python3 scripts/xcresult-failures.py "$json" --artifact "AppTests-xcresult-$DEVICE"; then
+              exit 0
+            fi
+          done
+          echo "::warning title=Result bundle::no failing test found in $RESULT_BUNDLE (build failure? see the step above)"
+      - name: Upload the result bundle
+        if: failure() && steps.test.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: AppTests-xcresult-${{ env.DEVICE }}
           path: ${{ runner.temp }}/xcresult
           retention-days: 7
           if-no-files-found: ignore
@@ -240,20 +304,20 @@ jobs:
     # (`always()`), and when `changes` itself failed. It is skipped only on a draft or a promotion (`changes` skipped)
     # and when the PR does not touch the app. Every case is tested by scripts/tests/test_app_verdict.py.
     name: App build + tests (iPhone, iPad simulators)
-    needs: [changes, app-tests]
+    needs: [changes, app-tests-iphone, app-tests-ipad]
     if: ${{ always() && needs.changes.result != 'skipped' && needs.changes.outputs.app != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      # For a matrix, `result` is `success` only when every one of its jobs succeeded.
       - name: Did both devices pass?
         env:
-          RESULT: ${{ needs.app-tests.result }}
+          IPHONE: ${{ needs.app-tests-iphone.result }}
+          IPAD: ${{ needs.app-tests-ipad.result }}
         run: |
-          echo "Device jobs: $RESULT"
-          if [ "$RESULT" != success ]; then
-            echo "::error title=App tests::the iPhone and iPad jobs did not both succeed ($RESULT)"; exit 1
+          echo "iPhone: $IPHONE, iPad: $IPAD"
+          if [ "$IPHONE" != success ] || [ "$IPAD" != success ]; then
+            echo "::error title=App tests::both devices must succeed (iPhone: $IPHONE, iPad: $IPAD)"; exit 1
           fi
 
   dependency-review:
