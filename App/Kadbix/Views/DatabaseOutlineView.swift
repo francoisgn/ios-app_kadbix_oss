@@ -4,9 +4,10 @@ import SwiftUI
 
 /// The groups and entry titles of an opened database, groups expandable in place. A group's menu adds an entry to it
 /// or edits it (LOT-040); entries and groups move, are deleted (#299) and, in the recycle bin, are restored (#213);
-/// edits not saved to the file are said on top of the list.
+/// edits not saved to the file are said on top of the list. A search shows what it finds in place of the groups (LOT-024).
 struct DatabaseOutlineView: View {
     let outline: DatabaseOutline
+    let search: SearchModel
     /// The edits not in the file yet, if any.
     var unsaved: UnsavedChanges?
     /// Restore, Move and Delete; nil: none of them.
@@ -21,8 +22,24 @@ struct DatabaseOutlineView: View {
     var isEditable: (UUID) -> Bool = { _ in true }
 
     var body: some View {
+        @Bindable var search = search
         // Once per render: it looks for the bin in the whole tree (0.9 ms for 5 000 entries on a Mac).
         let actions = actions
+        Group {
+            if let results = search.results {
+                SearchResults(results: results, query: search.query, unsaved: unsaved, actions: actions)
+            } else {
+                listing(actions)
+            }
+        }
+        // Placed by the system for the window's size (ADR 0006).
+        .searchable(text: $search.query, prompt: Text("Search"))
+        // A query can be a piece of what the vault holds: the keyboard neither learns nor reshapes it.
+        .autocorrectionDisabled()
+        .noAutocapitalization()
+    }
+
+    private func listing(_ actions: GroupActions) -> some View {
         List {
             if let unsaved { UnsavedChangesSection(changes: unsaved) }
             // The vault's own recycle bin gets a section of its own: a small gap sets it apart from the list (owner
@@ -51,6 +68,32 @@ struct DatabaseOutlineView: View {
         GroupActions(
             newEntry: newEntry, editGroup: editGroup, isEditable: isEditable, isSaving: unsaved?.isSaving ?? false, places: places,
             recycleBin: places?.unlock.database?.recycleBinGroup)
+    }
+}
+
+/// What a search found, each entry with the groups that lead to it; a row does what it does in the list.
+private struct SearchResults: View {
+    let results: [DatabaseOutline.SearchResult]
+    let query: String
+    let unsaved: UnsavedChanges?
+    let actions: GroupActions
+
+    var body: some View {
+        List {
+            if let unsaved { UnsavedChangesSection(changes: unsaved) }
+            Section {
+                ForEach(results) { result in
+                    EntryLink(
+                        entry: result.row, path: result.path,
+                        // Only in a bin that is turned off, listed and searched as any group.
+                        isRestorable: actions.recycleBin.map { result.groups.contains($0) } ?? false, actions: actions)
+                }
+            }
+        }
+        .listSectionSpacing(.compact)
+        .overlay {
+            if results.isEmpty { ContentUnavailableView.search(text: query) }
+        }
     }
 }
 
@@ -109,18 +152,7 @@ private struct GroupRows: View {
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.group(child.id), isSwipe: true) }
                 }
             case .entry(let entry):
-                // Opens the entry's detail (LOT-025): the route is handled by RootView's navigation stack.
-                NavigationLink(value: VaultSession.Route.entry(entry.id)) {
-                    Label(entry.title.isEmpty ? String(localized: "Untitled") : entry.title, systemImage: KadbixSymbol.entry.name)
-                }
-                .contextMenu {
-                    if actions.isEditable(entry.id) {
-                        placeButtons(.entry(entry.id))
-                    } else {
-                        Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
-                    }
-                }
-                .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(.entry(entry.id), isSwipe: true) }
+                EntryLink(entry: entry, isRestorable: isRestorable, actions: actions)
             case .recycleBin(let bin):
                 RecycleBinRow(bin: bin, actions: actions)
             }
@@ -142,7 +174,60 @@ private struct GroupRows: View {
         }
     }
 
-    @ViewBuilder private func placeButtons(_ object: DatabaseObject, isSwipe: Bool = false) -> some View {
+    private func placeButtons(_ object: DatabaseObject, isSwipe: Bool = false) -> some View {
+        RowPlaceButtons(object: object, isRestorable: isRestorable, actions: actions, isSwipe: isSwipe)
+    }
+}
+
+/// An entry's row, in the list or among the results of a search, which also say where it is.
+private struct EntryLink: View {
+    let entry: DatabaseOutline.EntryRow
+    /// The names of the groups that lead to it; empty: not said.
+    var path: [String] = []
+    let isRestorable: Bool
+    let actions: GroupActions
+
+    var body: some View {
+        // Opens the entry's detail (LOT-025): the route is handled by RootView's navigation stack.
+        NavigationLink(value: VaultSession.Route.entry(entry.id)) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: entry.title.isEmpty ? String(localized: "Untitled") : entry.title)
+                    if !path.isEmpty {
+                        Text(verbatim: path.joined(separator: " › "))
+                            .font(.caption).foregroundStyle(.secondary)
+                            .lineLimit(2).truncationMode(.head)
+                            // Without the name of the sign between two groups.
+                            .accessibilityLabel(Text(verbatim: path.joined(separator: ", ")))
+                    }
+                }
+            } icon: {
+                Image(systemName: KadbixSymbol.entry.name)
+            }
+        }
+        .contextMenu {
+            if actions.isEditable(entry.id) {
+                placeButtons(isSwipe: false)
+            } else {
+                Text("This entry, or a group above it, shares its identifier with another item: it cannot be edited here.")
+            }
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) { placeButtons(isSwipe: true) }
+    }
+
+    private func placeButtons(isSwipe: Bool) -> some View {
+        RowPlaceButtons(object: .entry(entry.id), isRestorable: isRestorable, actions: actions, isSwipe: isSwipe)
+    }
+}
+
+/// "Restore", "Move…" and "Delete" of a row, when the screen offers them.
+private struct RowPlaceButtons: View {
+    let object: DatabaseObject
+    let isRestorable: Bool
+    let actions: GroupActions
+    let isSwipe: Bool
+
+    var body: some View {
         if let places = actions.places {
             PlaceButtons(
                 actions: PlaceActions(places: places, object: object, isRestorable: isRestorable, recycleBin: actions.recycleBin),

@@ -36,4 +36,28 @@ extension EntryField {
     public static func isOneTimePasswordSecret(_ key: String) -> Bool {
         key == "otp" || key == "TOTP Seed" || key.hasPrefix("TimeOtp-Secret") || key.hasPrefix("HmacOtp-Secret")
     }
+
+    /// Whether a value is a Key URI (`otpauth://TYPE/LABEL?secret=…`, Google's Key Uri Format): it holds a seed, whatever
+    /// the name of the field it was pasted in.
+    static func isKeyURI(_ value: String) -> Bool {
+        value.drop(while: \.isWhitespace).prefix(10).lowercased() == "otpauth://"
+    }
+}
+
+extension InheritableSetting {
+    /// The setting in force for a group whose parent's is `parent`: `inherit` takes it, `enabled` and `disabled` set it.
+    public func resolved(parent: Bool) -> Bool {
+        switch self {
+        case .inherit: parent
+        case .enabled: true
+        case .disabled: false
+        }
+    }
+}
+
+extension Optional where Wrapped == InheritableSetting {
+    /// An absent element reads as `inherit` (the XSD's "null").
+    public func resolved(parent: Bool) -> Bool {
+        (self ?? .inherit).resolved(parent: parent)
+    }
 }

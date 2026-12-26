@@ -1811,6 +1811,16 @@
         }
       }
     },
+    "Search": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher"
+          }
+        }
+      }
+    },
     "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
       "localizations": {
         "fr": {
