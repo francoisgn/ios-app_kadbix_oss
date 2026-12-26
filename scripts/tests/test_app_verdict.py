@@ -137,6 +137,9 @@ class DeviceJobs(unittest.TestCase):
         self.assertIn('python3 scripts/xcresult-count.py "$json" --device "$DEVICE"\n', count)
         self.assertNotIn(" if:", count)
 
+    def test_a_red_count_uploads_the_result_bundle_too(self):
+        self.assertIn("        if: failure() && steps.test.outcome != 'skipped'\n", step("Upload the result bundle"))
+
     def test_the_artifact_and_its_name_in_the_summary_agree(self):
         self.assertIn("          name: AppTests-xcresult-${{ env.DEVICE }}\n", step("Upload the result bundle"))
         self.assertIn('--artifact "AppTests-xcresult-$DEVICE"', step("Failing tests and their messages"))
