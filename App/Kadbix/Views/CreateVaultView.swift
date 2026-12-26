@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import Accessibility
 import KDBXKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -56,6 +57,11 @@ struct CreateVaultView: View {
             GeneratorView(model: generator, purpose: .use { password in
                 model.use(password, bits: generator.generated.entropyBits)
             })
+        }
+        // The reason shows in the form, away from where VoiceOver is.
+        .onChange(of: model.failure) {
+            guard let failure = model.failure else { return }
+            AccessibilityNotification.Announcement(String(localized: CreateVaultMessage.text(failure))).post()
         }
         .onDisappear { model.clearFields() }
     }

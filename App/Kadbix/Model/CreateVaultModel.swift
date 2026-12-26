@@ -182,6 +182,7 @@ final class CreateVaultModel: Identifiable {
     /// The dialog moved the file, or could not.
     func placed(_ result: Result<URL, any Error>) {
         switch result {
+        case .failure(let error) where (error as? CocoaError)?.code == .userCancelled: placeCancelled()
         case .failure(let error): end(.notPlaced(VaultStorageError(error)))
         case .success(let url): readBack(url)
         }

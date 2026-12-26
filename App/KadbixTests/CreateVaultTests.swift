@@ -207,6 +207,11 @@ struct CreateVaultTests {
         model.placed(.failure(CocoaError(.fileWriteOutOfSpace)))
         #expect(model.failure == .notPlaced(.noSpace) && model.step == .editing)
         #expect(bench.leftovers().isEmpty && bench.created.isEmpty)
+        // A cancel told as an error is still a cancel.
+        await Self.encrypted(model)
+        model.isChoosingPlace = false
+        model.placed(.failure(CocoaError(.userCancelled)))
+        #expect(model.failure == nil && model.step == .editing && bench.leftovers().isEmpty)
     }
 
     @Test("A file cut short is deleted, and nothing is created")
