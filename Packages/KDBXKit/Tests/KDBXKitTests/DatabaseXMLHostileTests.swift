@@ -103,7 +103,7 @@ struct DatabaseXMLHostileTests {
             == .xml(.elementLimitExceeded(path: "KeePassFile/Meta/x")))
     }
 
-    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB once compressed) are refused by the unknown budget, where the reader stops (K1)")
+    @Test("4 000 000 unknown `<a/>` (16 MB of XML, a few KB compressed) are refused by the unknown budget: the reader stops there (K1)")
     func unknownFlood() {
         let flood = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta>" + String(repeating: "<a/>", count: 4_000_000))
         let asked = Atomic<Int>(0)
