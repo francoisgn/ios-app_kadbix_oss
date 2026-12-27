@@ -16,6 +16,7 @@ struct CreateVaultView: View {
     @FocusState private var focus: Field?
     @State private var generator: GeneratorModel?
     @State private var isChoosingKeyFile = false
+    @State private var confirmingCancel = false
 
     enum Field: Hashable, Sendable { case name, password, confirmation }
 
@@ -38,7 +39,15 @@ struct CreateVaultView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     // While something runs it stops that, and the sheet stays to say what happened.
-                    Button("Cancel") { if model.isBusy { model.stop() } else { dismiss() } }
+                    Button("Cancel") {
+                        if model.isBusy { model.stop() } else if model.hasChanges { confirmingCancel = true } else { dismiss() }
+                    }
+                    .confirmationDialog(
+                        Text("Discard your changes?"), isPresented: $confirmingCancel, titleVisibility: .visible
+                    ) {
+                        Button("Discard Changes", role: .destructive) { dismiss() }
+                        Button("Keep Editing", role: .cancel) {}
+                    }
                 }
             }
             .fileMover(isPresented: $model.isChoosingPlace, file: model.temporaryFile) { result in
@@ -51,7 +60,7 @@ struct CreateVaultView: View {
             if case .success(let url) = result { model.keyFileURL = url }
         }
         // A swipe would lose a typed password without a word.
-        .interactiveDismissDisabled(model.isBusy || !model.password.isEmpty)
+        .interactiveDismissDisabled(model.isBusy || model.hasChanges)
         .revealLifetime($reveal, sparing: focus)
         .sheet(item: $generator) { generator in
             GeneratorView(model: generator, purpose: .use { password in
@@ -222,7 +231,7 @@ enum CreateVaultMessage {
         case .engine(.incomplete(removed: true)):
             "The storage service kept only a part of the file. Kadbix deleted that part: no vault was created. Try another place."
         case .engine(.incomplete(removed: false)):
-            "The storage service kept only a part of the file, and Kadbix could not delete it. Do not use that file. Try another place."
+            "The storage service kept only a part of the file, and it is still there. Do not use that file. Try another place."
         case .engine(.otherContents):
             "The file at this place is not the new vault. Kadbix did not touch it, and no vault was created. Try another place."
         case .engine(.doesNotOpen):

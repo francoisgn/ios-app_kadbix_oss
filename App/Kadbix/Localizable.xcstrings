@@ -2561,12 +2561,12 @@
         }
       }
     },
-    "The storage service kept only a part of the file, and Kadbix could not delete it. Do not use that file. Try another place.": {
+    "The storage service kept only a part of the file, and it is still there. Do not use that file. Try another place.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le service de stockage n’a gardé qu’une partie du fichier, et Kadbix n’a pas pu la supprimer. N’utilisez pas ce fichier. Essayez un autre emplacement."
+            "value": "Le service de stockage n’a gardé qu’une partie du fichier, et elle s’y trouve encore. N’utilisez pas ce fichier. Essayez un autre emplacement."
           }
         }
       }

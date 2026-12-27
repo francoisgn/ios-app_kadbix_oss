@@ -52,16 +52,37 @@ struct CreateVaultSessionTests {
             as: VaultFingerprint(contents: try Data(contentsOf: url), modificationDate: nil)) == true)
     }
 
-    @Test("A vault created over a listed one: the old password of that row leaves the Keychain")
+    @Test("The file of a listed vault is replaced: its password, key file and save record go at once, before the check")
     func replacesListedVault() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
         let session = Self.session(sandbox)
         let row = try session.vaults.recordOpened(sandbox.file("Fresh.kdbx"))
         #expect(session.vaults.enableBiometrics("old password", for: row))
-        _ = try await Self.create(session, in: sandbox)
-        session.creationClosed()
+        session.vaults.rememberKeyFile(try sandbox.file("old.key"), for: row)
+        #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
+        let model = try await Self.choosingPlace(session)
+        model.isChoosingPlace = false
+        // Not the new vault: the check fails, and the old secrets are gone all the same.
+        model.placed(.success(sandbox.folder.appending(path: "Fresh.kdbx")))
         #expect(session.vaults.library.records.first?.biometrics == nil)
+        #expect(session.vaults.library.records.first?.keyFileBookmark == nil)
         #expect(session.vaults.biometricStore.storedVaults().isEmpty)
+        await model.task?.value
+        #expect(model.failure == .engine(.otherContents))
+    }
+
+    @Test("A created vault that cannot be listed at the lock is listed when the app comes back")
+    func listedLater() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        let url = try await Self.create(session, in: sandbox)
+        let aside = sandbox.folder.appending(path: "aside")
+        try FileManager.default.moveItem(at: url, to: aside)
+        session.deviceLocked()
+        #expect(session.vaults.library.records.isEmpty)
+        try FileManager.default.moveItem(at: aside, to: url)
+        session.scenePhaseChanged(.active)
+        #expect(session.vaults.library.records.map(\.name) == ["Fresh.kdbx"])
     }
 
     @Test("The app goes to the background: the sheet's passwords are erased; a device lock drops a vault not opened yet")

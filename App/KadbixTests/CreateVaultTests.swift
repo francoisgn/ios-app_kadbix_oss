@@ -22,7 +22,7 @@ struct CreateVaultTests {
             prepare: @escaping CreateVaultModel.Preparer = CreateVaultModel.prepareFile,
             check: @escaping CreateVaultModel.Checker = CreateVaultModel.checkFile
         ) -> CreateVaultModel {
-            CreateVaultModel(name: "Test", prepare: prepare, check: check, folder: temporary) { self.created.append($0) }
+            CreateVaultModel(name: "Test", prepare: prepare, check: check, folder: temporary, created: { self.created.append($0) })
         }
 
         /// The folders left by the creations in the temporary folder.
@@ -80,6 +80,25 @@ struct CreateVaultTests {
         model.typed("\u{E9}", shown: false)
         model.confirmation = "e\u{301}"
         #expect(model.problem == .mismatch)
+        // Typed over: the new spelling is the password, and its repetition is asked for in that spelling.
+        model.passwordShown()
+        model.typed("e\u{301}", shown: false)
+        #expect(Array(model.password.utf8) == Array("e\u{301}".utf8) && model.needsConfirmation)
+        #expect(model.problem == nil)
+    }
+
+    @Test("Closing asks first once something was typed or chosen")
+    func changes() throws {
+        let model = try Bench().model()
+        #expect(!model.hasChanges)
+        model.name = "Other"
+        #expect(model.hasChanges)
+        model.name = "Test"
+        model.keyFileURL = URL(filePath: "/any.key")
+        #expect(model.hasChanges)
+        model.keyFileURL = nil
+        model.typed("a", shown: false)
+        #expect(model.hasChanges)
     }
 
     @Test("A password seen in clear needs no second typing; changed while hidden, it does again")
@@ -169,8 +188,46 @@ struct CreateVaultTests {
         #expect(model.password == "correct horse")
     }
 
-    // MARK: Ways to fail
+    // MARK: Leaving
 
+    @Test("The app leaves the screen: the typed passwords go, the name stays")
+    func leaving() throws {
+        let model = try Bench().model()
+        Self.fill(model)
+        model.passwordShown()
+        model.clearFields()
+        #expect(model.password.isEmpty && model.confirmation.isEmpty && model.needsConfirmation)
+        #expect(model.name == "Test")
+    }
+
+    @Test("A lock during the encryption stops it: no file, no dialog")
+    func lockWhileEncrypting() async throws {
+        let bench = try Bench()
+        let model = bench.model()
+        Self.fill(model)
+        model.create()
+        model.lock()
+        await model.task?.value
+        #expect(model.step == .editing && !model.isChoosingPlace && model.failure == nil)
+        #expect(bench.leftovers().isEmpty && model.password.isEmpty)
+    }
+
+    @Test("A lock while the dialog is up drops the key: the file that lands is said to be unchecked, not created")
+    func lockWhileChoosing() async throws {
+        let bench = try Bench()
+        let model = bench.model()
+        Self.fill(model)
+        await Self.encrypted(model)
+        model.lock()
+        let url = try await bench.place(model)
+        #expect(model.failure == .unchecked && bench.created.isEmpty)
+        // The file itself is whole.
+        _ = try await UnlockModel.openFile(url, credentials: .init(password: "correct horse")).get()
+    }
+}
+
+/// Ways to fail.
+extension CreateVaultTests {
     @Test("The dialog cancelled: back to the sheet, no file left, and a second try works")
     func cancelledDialog() async throws {
         let bench = try Bench()
@@ -254,41 +311,27 @@ struct CreateVaultTests {
         release.signal()
     }
 
-    // MARK: Leaving
-
-    @Test("The app leaves the screen: the typed passwords go, the name stays")
-    func leaving() throws {
-        let model = try Bench().model()
-        Self.fill(model)
-        model.passwordShown()
-        model.clearFields()
-        #expect(model.password.isEmpty && model.confirmation.isEmpty && model.needsConfirmation)
-        #expect(model.name == "Test")
-    }
-
-    @Test("A lock during the encryption stops it: no file, no dialog")
-    func lockWhileEncrypting() async throws {
+    @Test("A part already deleted when the app locks is said to be deleted, not to be opened and checked")
+    func lockAfterCleanup() async throws {
         let bench = try Bench()
-        let model = bench.model()
-        Self.fill(model)
-        model.create()
-        model.lock()
-        await model.task?.value
-        #expect(model.step == .editing && !model.isChoosingPlace && model.failure == nil)
-        #expect(bench.leftovers().isEmpty && model.password.isEmpty)
-    }
-
-    @Test("A lock while the dialog is up drops the key: the file that lands is said to be unchecked, not created")
-    func lockWhileChoosing() async throws {
-        let bench = try Bench()
-        let model = bench.model()
+        let started = TestEvent(), release = TestEvent()
+        let model = bench.model(check: { _, _, control in
+            // As the vault file does once it deletes: from there it cannot be stopped.
+            _ = control.beginReplace()
+            started.signal()
+            _ = await release.wait()
+            return .failure(.engine(.incomplete(removed: true)))
+        })
         Self.fill(model)
         await Self.encrypted(model)
+        let file = try #require(model.temporaryFile)
+        model.isChoosingPlace = false
+        model.placed(.success(file))
+        #expect(await started.wait())
         model.lock()
-        let url = try await bench.place(model)
-        #expect(model.failure == .unchecked && bench.created.isEmpty)
-        // The file itself is whole.
-        _ = try await UnlockModel.openFile(url, credentials: .init(password: "correct horse")).get()
+        release.signal()
+        await model.task?.value
+        #expect(model.failure == .engine(.incomplete(removed: true)) && bench.created.isEmpty)
     }
 }
 

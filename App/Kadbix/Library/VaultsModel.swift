@@ -181,6 +181,14 @@ final class VaultsModel {
         change { $0.setBiometrics(nil, for: id) }
     }
 
+    /// Another vault took the place of this row's file: what is kept for the old one (password, key file, record of a save)
+    /// says nothing of it.
+    func fileReplaced(_ id: VaultRecord.ID) {
+        resetBiometrics(for: id)
+        rememberKeyFile(nil, for: id)
+        journal?.remove(id)
+    }
+
     func setSort(_ sort: VaultSort) { change { $0.sort = sort } }
     func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
 

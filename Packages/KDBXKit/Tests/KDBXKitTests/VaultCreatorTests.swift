@@ -49,7 +49,14 @@ struct VaultCreatorTests {
         _ = try writer.save(edited, key: vault.key, options: .tests(), expected: created.fingerprint)
     }
 
-    @Test("Cut short, even to nothing or to its last byte: taken back, never called created", arguments: [0, 1, 12, 300, -1])
+    @Test("Too short to be told from another file (empty, or what every vault starts with): said, never deleted", arguments: [0, 1, 12, 40])
+    func tooShortToKnow(length: Int) throws {
+        let vault = try Created { $0.prefix(length) }
+        #expect(vault.failure() == .incomplete(removed: false))
+        #expect(!vault.file.isRemoved && vault.file.log == ["begin", "read", "end"])
+    }
+
+    @Test("Cut short after its random seed, even by one byte: taken back, never called created", arguments: [200, 300, -1])
     func cutShort(length: Int) throws {
         let vault = try Created { length < 0 ? $0.dropLast() : $0.prefix(length) }
         #expect(vault.failure() == .incomplete(removed: true))
@@ -59,7 +66,7 @@ struct VaultCreatorTests {
 
     @Test("Cut short and the storage refuses to delete it: said")
     func cutShortKept() throws {
-        let vault = try Created { $0.prefix(100) }
+        let vault = try Created { $0.prefix(300) }
         vault.file.removeFailure = .notPermitted
         #expect(vault.failure() == .incomplete(removed: false))
     }

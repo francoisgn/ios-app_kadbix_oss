@@ -67,6 +67,7 @@ final class CreateVaultModel: Identifiable {
     typealias Checker = @Sendable (URL, Prepared, SaveControl) async -> Result<OpenedVault, Failure>
 
     var name: String
+    private let proposedName: String
     private(set) var password = ""
     var confirmation = ""
     /// The password was on screen in clear since its last change: no need to type it twice.
@@ -90,15 +91,19 @@ final class CreateVaultModel: Identifiable {
     private let prepare: Preparer
     private let check: Checker
     private let folder: URL
+    /// Told where the file is as soon as the system says that it is in its place.
+    private let landed: @MainActor (URL) -> Void
     /// Given the vault once it is created.
     private let created: @MainActor (Created) -> Void
 
     init(
         name: String = String(localized: "My Vault"), prepare: @escaping Preparer = CreateVaultModel.prepareFile,
         check: @escaping Checker = CreateVaultModel.checkFile, folder: URL = FileManager.default.temporaryDirectory,
-        created: @escaping @MainActor (Created) -> Void
+        landed: @escaping @MainActor (URL) -> Void = { _ in }, created: @escaping @MainActor (Created) -> Void
     ) {
         self.name = name
+        proposedName = name
+        self.landed = landed
         self.prepare = prepare
         self.check = check
         self.folder = folder
@@ -109,7 +114,8 @@ final class CreateVaultModel: Identifiable {
 
     /// The password field changed; `shown`: it was in clear.
     func typed(_ text: String, shown: Bool) {
-        guard text != password else { return }
+        // By bytes, as the key is made: `==` takes a composed and a decomposed letter as equal.
+        guard !text.utf8.elementsEqual(password.utf8) else { return }
         password = text
         wasSeen = shown
         generatedBits = nil
@@ -143,6 +149,9 @@ final class CreateVaultModel: Identifiable {
         // Byte for byte, as the key is made: `==` takes a composed and a decomposed letter as equal.
         return confirmation.utf8.elementsEqual(password.utf8) ? nil : .mismatch
     }
+
+    /// Something was typed or chosen: closing the sheet asks first.
+    var hasChanges: Bool { !password.isEmpty || !confirmation.isEmpty || keyFileURL != nil || name != proposedName }
 
     var isBusy: Bool { step != .editing }
     var canCreate: Bool { problem == nil && !isBusy }
@@ -188,7 +197,9 @@ final class CreateVaultModel: Identifiable {
         switch result {
         case .failure(let error) where (error as? CocoaError)?.code == .userCancelled: placeCancelled()
         case .failure(let error): end(.notPlaced(VaultStorageError(error)))
-        case .success(let url): readBack(url)
+        case .success(let url):
+            landed(url)
+            readBack(url)
         }
     }
 
@@ -202,8 +213,9 @@ final class CreateVaultModel: Identifiable {
         let check = check
         task = Task {
             let result = await control.value { await check(url, prepared, control) }
-            guard let result, self.prepared != nil else { return end(.unchecked) }
+            guard let result else { return end(.unchecked) }
             switch result {
+            case .success where self.prepared == nil: end(.unchecked)
             case .success(let vault):
                 let made = Created(url: url, keyFile: keyFileURL, vault: vault, password: password)
                 end(nil)

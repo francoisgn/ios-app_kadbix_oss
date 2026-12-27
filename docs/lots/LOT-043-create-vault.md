@@ -50,21 +50,23 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
    sentence saying that words, names and dates make it weaker (common passwords: #99).
 4. **"Choose Where to Save…"**: `VaultCreator.prepare` encrypts, then checks the bytes in memory. The file goes to a folder of its
    own in the temporary folder, with the vault's name, and the system's dialog moves it. Kadbix writes nothing in the
-   user's folders itself, so only the system can replace a file, after its own question.
+   user's folders itself, so only the system can replace a file. Its question before it does
+   is to be checked by hand (Tests). A file replaced that way has no backup: Kadbix never had it.
 5. **`VaultCreator.check`**, inside one coordinated access: read, compare byte for byte; then decrypt with the typed credentials.
    Two key derivations in all.
 6. The sheet closes, then the vault opens without a third one, is listed, and Face ID / Touch ID is offered as after any
-   first unlock. If the file replaced a listed vault's, the password the Keychain held for that row is deleted.
+   first unlock. If the file takes the place of a listed vault's, what was kept for that row (password in the
+   Keychain, key file, record of a save) goes as soon as the dialog ends.
 
 | Case | What happens |
 |---|---|
 | Key file unreadable or invalid | Said; no file is made |
 | Dialog cancelled | Back to the sheet, fields kept, temporary file deleted |
 | The system cannot put the file there | Said by its cause; temporary file deleted |
-| What landed is a part of our file, or starts with our header and goes on otherwise | Deleted, and said. Our header holds a random seed no other file has |
+| What landed is a part of our file, or starts with our header and goes on otherwise | Deleted, and said, when our random seed is in it, which no other file has. Shorter than that (empty, or what every vault starts with), it could be anybody's: said, not deleted |
 | What landed is anything else | Not touched: it may be the user's own file, which the service kept. Said |
 | Not readable, no answer, stopped, or locked meanwhile | "Could not read it back. It may be complete": nothing deleted, not called created |
-| Cancel while something runs | Ends the wait at once (`SaveControl`) |
+| Cancel while something runs | Ends the wait at once (`SaveControl`), except while a part of the file is being deleted, as a save cannot be stopped in its replace |
 
 If the app locks between the check and the moment the sheet is gone, the vault is listed, not opened. While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.

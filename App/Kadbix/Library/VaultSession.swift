@@ -27,12 +27,6 @@ final class VaultSession {
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
-    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
-    struct BiometricOffer: Equatable {
-        let row: VaultRecord.ID
-        let kind: BiometryKind
-    }
-
     private(set) var biometricOffer: BiometricOffer?
     /// The password the offer would store; kept out of observation, dropped once answered.
     @ObservationIgnored private var offeredPassword: String?
@@ -69,6 +63,7 @@ final class VaultSession {
     /// The vault it created, opened once the sheet is gone: a vault that opens can show an alert, which SwiftUI would drop
     /// under a sheet.
     @ObservationIgnored var created: CreateVaultModel.Created?
+    @ObservationIgnored var unlisted: Unlisted?
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -110,6 +105,7 @@ final class VaultSession {
             if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()
+            listCreated()
             tellSaveCutShort()
         default: break
         }
@@ -362,5 +358,13 @@ final class VaultSession {
         vaults.declineBiometrics(for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
+    }
+}
+
+extension VaultSession {
+    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
+    struct BiometricOffer: Equatable {
+        let row: VaultRecord.ID
+        let kind: BiometryKind
     }
 }

@@ -8,10 +8,14 @@ extension VaultSession {
         if refusedForUnsavedChanges() { return }
         generation += 1
         locating = nil
-        creation = CreateVaultModel { [weak self] made in
+        creation = CreateVaultModel(landed: { [weak self] url in
+            // At once, not when it is read back: the old file is gone whatever comes next.
+            guard let self, let replaced = vaults.record(of: url) else { return }
+            vaults.fileReplaced(replaced.id)
+        }, created: { [weak self] made in
             self?.created = made
             self?.creation = nil
-        }
+        })
     }
 
     /// The sheet is gone: the vault it created opens, with no second unlock.
@@ -20,7 +24,6 @@ extension VaultSession {
         created = nil
         generation += 1
         if refusedForUnsavedChanges() { return list(made) }
-        forgetReplaced(by: made)
         choose(made.url, row: nil)
         unlock.setKeyFile(made.keyFile)
         unlock.password = made.password
@@ -37,13 +40,20 @@ extension VaultSession {
 
     /// A row for a created vault that does not open now: its file is there, and its sheet has nothing left to say.
     private func list(_ made: CreateVaultModel.Created) {
-        forgetReplaced(by: made)
-        guard let row = try? vaults.recordOpened(made.url) else { return }
-        vaults.rememberKeyFile(made.keyFile, for: row)
+        unlisted = Unlisted(url: made.url, keyFile: made.keyFile)
+        listCreated()
     }
 
-    /// The file may have taken the place of a listed vault's: the Keychain then keeps the old vault's password for its row.
-    private func forgetReplaced(by made: CreateVaultModel.Created) {
-        if let replaced = vaults.record(of: made.url) { vaults.resetBiometrics(for: replaced.id) }
+    /// A created vault that has no row yet: where it is, no secret.
+    struct Unlisted {
+        let url: URL
+        let keyFile: URL?
+    }
+
+    /// Tried again each time the app comes back: a storage service can refuse a bookmark while the device is locked.
+    func listCreated() {
+        guard let vault = unlisted, let row = try? vaults.recordOpened(vault.url) else { return }
+        unlisted = nil
+        vaults.rememberKeyFile(vault.keyFile, for: row)
     }
 }

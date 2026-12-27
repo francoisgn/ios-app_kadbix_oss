@@ -19,8 +19,9 @@ public enum VaultCreator {
     }
 
     /// Reads the file that landed, inside the exclusive access, and gives its database once the bytes are those of `new`
-    /// and `key` opens them. Runs the key derivation again, after the access. A file that starts as ours and does not go on
-    /// as ours (cut short, garbled) is removed: it would pass for a vault. Any other content is somebody else's: not touched.
+    /// and `key` opens them. Runs the key derivation again, after the access. A file that starts as ours, random seed
+    /// included, and does not go on as ours (cut short, garbled) is removed: it would pass for a vault. Any other content is
+    /// somebody else's: not touched.
     public static func check(
         _ new: NewVaultFile, in file: any RemovableVaultFile, key: CompositeKey, options: KDBXOpenOptions
     ) throws(VaultCreateError) -> CreatedVault {
@@ -64,6 +65,8 @@ public enum VaultCreator {
         }
         if snapshot.contents == new.contents { return .whole(snapshot) }
         guard new.isStart(of: snapshot.contents) else { return .other }
+        // Too short to be told from anybody's: nothing, or what every KDBX file starts with. Said, never deleted.
+        guard new.isIdentified(in: snapshot.contents) else { return .incomplete(removed: false) }
         do {
             try file.remove()
             return .incomplete(removed: true)
@@ -83,8 +86,13 @@ public protocol RemovableVaultFile: VaultFile {
 public struct NewVaultFile: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public let contents: Data
 
-    /// Whether `landed` is a part of this file, or starts with its header: the header holds this file's random seed, salt
-    /// and IV, which no other file has, where the 12 bytes of the signature are those of every vault.
+    /// Whether `landed` holds this file's random seed, which no other file has: before it, every vault starts alike.
+    func isIdentified(in landed: Data) -> Bool {
+        guard let seed = (try? OuterHeader(bytes: Array(contents)))?.masterSeed else { return false }
+        return landed.range(of: Data(seed)) != nil
+    }
+
+    /// Whether `landed` is a part of this file, or starts with its header.
     func isStart(of landed: Data) -> Bool {
         if contents.starts(with: landed) { return true }
         guard let header = try? OuterHeader(bytes: Array(contents)) else { return false }
@@ -108,7 +116,8 @@ public enum VaultCreateError: Error, Equatable, Sendable {
     case serialization(KDBXSaveError)
     /// The file could not be read back: it may be whole, or not there at all. Nothing was deleted.
     case notConfirmed(VaultStorageError)
-    /// Only a part of the file landed; `removed`: that part was deleted.
+    /// Only a part of the file landed; `removed`: that part was deleted. False: the storage refused, or the part is too short
+    /// to be known as ours.
     case incomplete(removed: Bool)
     /// The place holds another content, not touched: the file is not there.
     case otherContents
