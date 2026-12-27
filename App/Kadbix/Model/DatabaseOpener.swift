@@ -89,19 +89,20 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
 
     /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
     /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete). A search looks in the
-    /// entries of a group by its `EnableSearching`, inherited from its parent (LOT-024), and never in the bin.
-    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true) {
+    /// entries of a group by its `EnableSearching`, inherited from its parent (LOT-024), and never in the bin nor
+    /// below it (`isInBin`), whatever the settings there.
+    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true, isInBin: Bool = false) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
-        let searchable = group.enableSearching.resolved(parent: parentSearchable)
+        let searchable = !isInBin && group.enableSearching.resolved(parent: parentSearchable)
         entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0, isSearched: searchable) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
         groups = group.groups.indices.filter { $0 != binIndex }
-            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable) }
-        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0], parentSearchable: false)] } ?? []
+            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable, isInBin: isInBin) }
+        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0], isInBin: true)] } ?? []
     }
 
     /// The outline of a whole database: its root, its name and its recycle bin.

@@ -63,8 +63,8 @@ As a user with a large vault, I type a few letters and find the entry without op
 
 ## Intended differences
 - Protected custom fields are not searched, unlike some desktop clients that search all strings. Kadbix keeps secrets
-  out of search on a phone (shoulder surfing, screenshots of results). A database that protects titles or notes
-  (`MemoryProtection`) has them left out for the same reason.
+  out of search on a phone (shoulder surfing, screenshots of results). A title or a note stored
+  protected is left out for the same reason, value by value: `MemoryProtection` only sets what new values start with.
 
 ## Known limits
 - Groups expanded in the list are closed again after a search: the results take the list's place.
@@ -86,9 +86,11 @@ None (nothing persisted).
 - App `SearchModelTests`: results after an edit that changes the title, one that does not, a new password, a delete, a
   restore and a move; the query cleared by every lock and by going back, a late word refused; kept by a refused back; on
   the real screen, the field's keyboard traits and its end on lock.
-- By hand on a device: the field on iPhone and iPad (light, dark, largest text), VoiceOver on a result.
 
 ## Pending
+- Not checked yet, by hand on a simulator or a device: the field and the results on iPhone and iPad (light, dark, largest
+  text) with their screenshots, the keyboard with the field active, an alert asked for meanwhile, VoiceOver on a result.
+- Whether a locked vault's screen, the search field's included, leaves memory: #380.
 - Parts 2 and 3 (above), on #33.
 
 ## Lessons

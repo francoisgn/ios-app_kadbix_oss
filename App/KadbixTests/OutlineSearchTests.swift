@@ -53,14 +53,17 @@ struct OutlineSearchTests {
     }
 
     @Test("A recycle bin inside a subgroup is never searched either; only the bin Meta names is put apart")
-    func nestedRecycleBin() {
-        let bin = Self.group("Bin", [Self.entry("alpha binned")])
+    func nestedRecycleBin() throws {
+        let kept = Self.group("Kept", [Self.entry("alpha kept")], searching: .enabled)
+        let bin = Self.group("Bin", [Self.entry("alpha binned")], [kept], searching: .enabled)
         let other = Self.group("Old", [Self.entry("alpha old")])
         let root = Self.group("Root", [], [Self.group("Mail", [Self.entry("alpha mail")], [bin, other])])
         let outline = DatabaseOutline(root, recycleBin: bin.uuid)
         #expect(outline.search(EntrySearch("alpha")).map(\.row.title) == ["alpha mail", "alpha old"])
         #expect(outline.groups.first?.recycleBin?.id == bin.uuid)
-        #expect(outline.groups.first?.recycleBin?.entries.map { $0.searchText == nil } == [true], "not even folded")
+        // Not even folded, whatever the settings of the bin and of a group in it.
+        let binned = try #require(outline.groups.first?.recycleBin)
+        #expect((binned.entries + binned.groups.flatMap(\.entries)).map { $0.searchText == nil } == [true, true])
     }
 
     @Test("A result keeps its identity from one keystroke to the next; a repeated entry UUID still gives distinct ids")
