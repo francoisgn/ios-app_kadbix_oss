@@ -20,6 +20,8 @@ final class VaultSession {
     let unlock: UnlockModel
     /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
+    /// The search field of the vault's screen (LOT-024).
+    let search: SearchModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
@@ -80,12 +82,14 @@ final class VaultSession {
         self.vaults = vaults
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
+        search = SearchModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
         places.announce = { [weak self] in self?.announce($0) }
         places.isShown = { [weak self] in self?.path.isEmpty == false }
+        search.isShown = { [weak self] in self?.isOpened == true && self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
     }
 
@@ -141,9 +145,8 @@ final class VaultSession {
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
-        editor = nil
-        // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
-        places.close()
+        // The vault stays unlocked behind My Vaults: nothing of it is asked, said or searched there (#299, #300).
+        dropWhatIsOnScreen()
         if unlockedRow == nil { lockOpenVault() }
     }
 
@@ -252,10 +255,10 @@ final class VaultSession {
         }
     }
 
-    /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
+    /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen, nor of what
+    /// was searched.
     private func popEntries() {
-        editor = nil
-        places.close()
+        dropWhatIsOnScreen()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 
