@@ -163,9 +163,9 @@ issue). The harness lessons (`.harness/docs/LESSONS.md`) are the self-review che
 - **Third-party intake** (`intake.yml`, labels `third-party`, `external: ready`): not in the harness; the project is
   public and wants outside contributions reviewed by the owner first.
 - **Owner exceptions** (§6) on top of the harness's consequential-action rule.
-- **`pr / Flow, issue, changelog` stays a required check** of the three rulesets, although the harness advises
-  requiring the `merge-gate` status instead: it is the only guard of `beta` and `master`, and the choice for `develop`
-  is the owner's (#292).
+- **`pr / Flow, issue, changelog` stays the required check of `beta` and `master`**, although the harness advises against
+  requiring it: it is their only guard. `develop` requires the `merge-gate` status instead (owner, #349; docs/CI.md).
 - **`harness-pr.yml` is narrower than the harness template**: nothing on a draft, `gate` only on PRs to `develop` and
-  `hotfix/*` PRs (a comment on a promotion PR starts it too, docs/CI.md), no `workflow_run` (`ci.baseline` in [docs/DECISIONS.md](docs/DECISIONS.md)), no `schedule` nor
+  `hotfix/*` PRs (a comment on a promotion PR starts it too, docs/CI.md), `workflow_run` ignored when every job of the
+  run was skipped (draft, promotion: `ci.baseline` in [docs/DECISIONS.md](docs/DECISIONS.md)), no `schedule` nor
   `workflow_dispatch` (only the doc steward, off here, uses them).

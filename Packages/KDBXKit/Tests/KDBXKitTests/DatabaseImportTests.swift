@@ -203,7 +203,7 @@ struct DatabaseImportTests {
         #expect(target.database.entry(result.entries[1].uuid)?.binaries.map(\.ref) == [0])
         // A save keeps them: nothing imported is released.
         let key = try KDBXSaveTests.key()
-        let reread = try KDBXDatabase.open(KDBXDatabase.save(target.database, key: key), key: key)
+        let reread = try KDBXDatabase.open(KDBXDatabase.save(target.database, key: key, options: .tests()), key: key, options: .tests())
         #expect(reread.binaries.map(\.content) == [[1, 2, 3], [4, 5]])
     }
 
@@ -245,14 +245,14 @@ struct DatabaseImportTests {
 
     @Test("A KDBX 3.1 source is imported into a 4.x vault, saved, re-read and fully verified")
     func kdbx31Source() throws {
-        let source = try Database(payload: DatabaseFixtureTests.kdbx31Payload())
+        let source = try Database(payload: DatabaseFixtureTests.kdbx31Payload(), options: .tests())
         #expect(source.formatVersion.major == 3)
         var target = try Self.target()
         let result = try target.database.importEntries(from: source, options: Self.options, now: Self.now)
         try #require(result.entries.count >= 3)
         #expect(!result.entries.isEmpty)
         let key = try KDBXSaveTests.key()
-        let reread = try KDBXDatabase.open(KDBXDatabase.save(target.database, key: key), key: key)
+        let reread = try KDBXDatabase.open(KDBXDatabase.save(target.database, key: key, options: .tests()), key: key, options: .tests())
         #expect(reread.formatVersion.major == 4)
         let verification = reread.verifyImport(result)
         #expect(verification.items.count == result.entries.count)

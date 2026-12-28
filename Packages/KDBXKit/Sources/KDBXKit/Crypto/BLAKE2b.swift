@@ -55,9 +55,12 @@ struct BLAKE2b {
         // Parameter block p[0] = 0x0101kknn, p[1..7] = 0 (RFC 7693 §2.5), XORed into h[0] (§3.3).
         state = Self.initializationVector
         state[0] ^= 0x0101_0000 ^ (UInt64(key.count) << 8) ^ UInt64(outputLength)
+        // One block for the hasher's whole life: `pending` never holds more, so the message bytes never move.
+        pending.reserveCapacity(Self.blockLength)
         if !key.isEmpty {
             // The key, zero-padded to a full block, is d[0] (RFC 7693 §3.3).
-            pending = key + [UInt8](repeating: 0, count: Self.blockLength - key.count)
+            pending += key
+            pending += repeatElement(0, count: Self.blockLength - key.count)
         }
     }
 
@@ -68,23 +71,21 @@ struct BLAKE2b {
                 compress(isLast: false)
                 pending.removeAll(keepingCapacity: true)
             }
-            pending.append(byte)
+            pending.appendReserved(byte)
         }
     }
 
     /// The digest: the first `outputLength` bytes of h[0..7], little-endian (RFC 7693 §3.3).
     mutating func finalize() -> [UInt8] {
         compress(isLast: true)
-        var digest = [UInt8]()
-        digest.reserveCapacity(Self.maxOutputLength)
-        for word in state {
-            for shift in stride(from: 0, to: 64, by: 8) {
-                digest.append(UInt8(truncatingIfNeeded: word >> UInt64(shift)))
+        let digest = [UInt8](secretCount: outputLength) { digest in
+            for index in 0..<outputLength {
+                digest.append(UInt8(truncatingIfNeeded: state[index >> 3] >> UInt64((index & 7) << 3)))
             }
         }
-        state = [UInt64](repeating: 0, count: 8)
-        PlatformCrypto.zeroize(&pending)
-        return Array(digest.prefix(outputLength))
+        PlatformCrypto.zeroizeUnshared(&state)
+        PlatformCrypto.zeroizeUnshared(&pending)
+        return digest
     }
 
     /// One-shot BLAKE2b of `data`.
@@ -121,8 +122,8 @@ struct BLAKE2b {
         for index in 0..<8 {
             state[index] ^= work[index] ^ work[index + 8]
         }
-        PlatformCrypto.zeroize(&message)
-        PlatformCrypto.zeroize(&work)
+        PlatformCrypto.zeroizeUnshared(&message)
+        PlatformCrypto.zeroizeUnshared(&work)
     }
 
     /// Mixing function G on words (a, b, c, d) of `work`, with the BLAKE2b rotations (R1, R2, R3, R4) =

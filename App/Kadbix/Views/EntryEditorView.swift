@@ -295,8 +295,10 @@ private extension View {
         self
         #endif
     }
+}
 
-    /// No automatic capitalisation (iOS only): custom keys and values, and tags, are typed as they are stored.
+extension View {
+    /// No automatic capitalisation (iOS only): custom keys and values, tags and searches are typed as they are stored.
     @ViewBuilder func noAutocapitalization() -> some View {
         #if os(iOS)
         self.textInputAutocapitalization(.never)

@@ -94,7 +94,7 @@ struct DirectoryBackupStoreTests {
         let vault = try VaultWriterTests.Opened()
         let store = DirectoryBackupStore(directory: directory)
         let writer = VaultWriter(file: vault.file, backups: store, retention: BackupRetention(), now: { Date(timeIntervalSince1970: 9) })
-        let result = try writer.save(vault.edited, key: vault.key, expected: vault.expected)
+        let result = try writer.save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         #expect(try store.list() == [result.backup])
         #expect(try store.contents(of: result.backup) == vault.original)
     }

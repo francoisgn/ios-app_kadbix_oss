@@ -158,6 +158,22 @@ struct PasswordGeneratorTests {
         #expect(abs(spaced.entropyBits - (Double(vector.string("bits")) ?? -1)) < 1e-9)
     }
 
+    @Test("The default passphrase has 8 words and reads Very Strong (#170)")
+    func defaultPassphrase() throws {
+        let vector = try Self.vector("entropy-passphrase-8")
+        #expect(PassphraseOptions().wordCount == vector.int("words"))
+        let generated = try PasswordGenerator.passphrase(.init())
+        #expect(abs(generated.entropyBits - (Double(vector.string("bits")) ?? -1)) < 1e-9)
+        #expect(PasswordStrength(entropyBits: generated.entropyBits) == .veryStrong)
+    }
+
+    @Test("A stored word count is kept within 3…20; missing or outside reads as the default (#170)", arguments: [
+        (nil, 8), (-1, 8), (0, 8), (2, 8), (3, 3), (6, 6), (20, 20), (21, 8), (50, 8)
+    ] as [(Int?, Int)])
+    func storedWordCount(stored: Int?, read: Int) {
+        #expect(PassphraseOptions.wordCount(stored: stored) == read)
+    }
+
     @Test("Passphrase options: capitalised words, one digit appended to one word, entropy counts the digit")
     func passphraseOptions() throws {
         var rng = SplitMix64(state: 8)

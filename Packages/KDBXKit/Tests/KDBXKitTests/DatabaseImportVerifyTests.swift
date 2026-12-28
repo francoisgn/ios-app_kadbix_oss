@@ -10,7 +10,7 @@ struct DatabaseImportVerifyTests {
 
     static func reread(_ database: Database) throws -> Database {
         let key = try KDBXSaveTests.key()
-        return try KDBXDatabase.open(KDBXDatabase.save(database, key: key), key: key)
+        return try KDBXDatabase.open(KDBXDatabase.save(database, key: key, options: .tests()), key: key, options: .tests())
     }
 
     @Test("Every mode: saved, re-read, every imported entry verified", arguments: [

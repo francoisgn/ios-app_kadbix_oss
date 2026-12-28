@@ -57,7 +57,7 @@ struct VaultWriterBackupTests {
         vault.backups.garblesContents = true
         for _ in 0..<3 {
             #expect(throws: VaultWriteError.backupNotVerified) {
-                try vault.writer(retention: retention).save(vault.edited, key: vault.key, expected: vault.expected)
+                try vault.writer(retention: retention).save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
             }
         }
         #expect(vault.backups.items.map(\.contents) == older)
@@ -65,11 +65,11 @@ struct VaultWriterBackupTests {
         vault.backups.garblesContents = false
         vault.backups.contentsFailure = { $0.created == Date(timeIntervalSince1970: 5_000) ? .unavailable : nil }
         #expect(throws: VaultWriteError.backup(.unavailable)) {
-            try vault.writer(retention: retention).save(vault.edited, key: vault.key, expected: vault.expected)
+            try vault.writer(retention: retention).save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         }
         #expect(vault.backups.items.map(\.contents) == older)
         vault.backups.contentsFailure = { _ in nil }
-        _ = try vault.writer(retention: retention).save(vault.edited, key: vault.key, expected: vault.expected)
+        _ = try vault.writer(retention: retention).save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         #expect(vault.backups.items.map(\.contents) == older + [vault.original])
         #expect(vault.file.contents != vault.original)
     }
@@ -90,12 +90,14 @@ struct VaultWriterBackupTests {
         vault.file.replaceFailure = .notPermitted
         for _ in 0..<3 {
             #expect(throws: VaultWriteError.replace(.notPermitted)) {
-                try vault.writer(retention: .init(maximumCount: 3)).save(vault.edited, key: vault.key, expected: vault.expected)
+                try vault.writer(retention: .init(maximumCount: 3))
+                    .save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
             }
         }
         #expect(vault.backups.items.map(\.contents) == older + [vault.original])
         vault.file.replaceFailure = nil
-        let result = try vault.writer(retention: .init(maximumCount: 3)).save(vault.edited, key: vault.key, expected: vault.expected)
+        let result = try vault.writer(retention: .init(maximumCount: 3))
+            .save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         #expect(vault.backups.items.map(\.contents) == older + [vault.original])
         #expect(vault.backups.adds == 3)
         #expect(result.backup == vault.backups.items.last?.backup)
@@ -110,7 +112,7 @@ struct VaultWriterBackupTests {
         for second in 0..<5 {
             database.root.entries.append(KDBXSaveTests.entry("n\(second)"))
             let writer = vault.writer(retention: .init(maximumCount: 3), now: Date(timeIntervalSince1970: Double(10_000 + second)))
-            let result = try writer.save(database, key: vault.key, expected: fingerprint)
+            let result = try writer.save(database, key: vault.key, options: .tests(), expected: fingerprint)
             fingerprint = result.fingerprint
             #expect(result.expiredBackups.count == (second < 3 ? 0 : 1))
         }
@@ -123,7 +125,8 @@ struct VaultWriterBackupTests {
         for second in 1...3 {
             _ = try vault.backups.add(Data([UInt8(second)]), created: Date(timeIntervalSince1970: 90_000 + Double(second)))
         }
-        let result = try vault.writer(retention: .init(maximumCount: 1)).save(vault.edited, key: vault.key, expected: vault.expected)
+        let result = try vault.writer(retention: .init(maximumCount: 1))
+            .save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         // The newest by date and the one just made stay.
         #expect(vault.backups.items.map(\.contents) == [Data([3]), vault.original])
         #expect(result.expiredBackups.map(\.size) == [1, 1])
@@ -134,10 +137,11 @@ struct VaultWriterBackupTests {
         let vault = try Opened()
         _ = try vault.backups.add(Data([1]), created: Date(timeIntervalSince1970: 1))
         vault.backups.removeFailure = .unavailable
-        let result = try vault.writer(retention: .init(maximumCount: 1)).save(vault.edited, key: vault.key, expected: vault.expected)
+        let result = try vault.writer(retention: .init(maximumCount: 1))
+            .save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         #expect(result.retentionFailure == .unavailable)
         #expect(result.expiredBackups.isEmpty)
-        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 3)
+        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests()).root.entries.count == 3)
     }
     @Test("Two saves of one vault: the retention runs inside the exclusive access; a save's backup is never removed by another save")
     func overlappingSaves() throws {
@@ -157,7 +161,7 @@ struct VaultWriterBackupTests {
             Thread {
                 shared.resultB = Result { () throws(VaultWriteError) in
                     try shared.vault.writer(retention: retention, now: Date(timeIntervalSince1970: 99))
-                        .save(shared.databaseB, key: shared.vault.key, expected: expected)
+                        .save(shared.databaseB, key: shared.vault.key, options: .tests(), expected: expected)
                 }
                 finished.signal()
             }.start()
@@ -165,7 +169,7 @@ struct VaultWriterBackupTests {
             if finished.wait(timeout: .now() + 2) == .success { finished.signal() }
         }
         let resultA = try vault.writer(retention: retention, now: Date(timeIntervalSince1970: 100))
-            .save(vault.edited, key: vault.key, expected: vault.expected)
+            .save(vault.edited, key: vault.key, options: .tests(), expected: vault.expected)
         // Bounded waits: a writer that never lists twice, or a B that never ends, fails the test instead of hanging it.
         try #require(shared.startedB, "A's retention never listed the backups")
         try #require(finished.wait(timeout: .now() + 60) == .success, "B did not finish")
@@ -173,7 +177,7 @@ struct VaultWriterBackupTests {
         // Both backups stay: A's is the newest by date, B's is the one B just made.
         #expect(vault.backups.items.map(\.backup) == [resultA.backup, resultB.backup])
         #expect(resultB.expiredBackups.isEmpty)
-        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key).root.entries.count == 4)
+        #expect(try KDBXDatabase.open(vault.file.contents, key: vault.key, options: .tests()).root.entries.count == 4)
     }
 
     /// What the second writer's thread uses and gives back (the doubles are not `Sendable`; the access serialises them).
