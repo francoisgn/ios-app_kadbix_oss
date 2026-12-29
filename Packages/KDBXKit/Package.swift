@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         // Exact pin: a crypto dependency moves only through a reviewed change (ADR 0003).
-        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.2.0")
+        .package(url: "https://github.com/apple/swift-crypto.git", exact: "5.4.0")
     ],
     targets: [
         .systemLibrary(name: "CZlib", providers: [.apt(["zlib1g-dev"])]),
