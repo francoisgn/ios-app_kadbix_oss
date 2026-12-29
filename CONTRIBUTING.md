@@ -42,11 +42,11 @@ Coding agents: start with [docs/agents/EXTERNAL-AGENTS.md](docs/agents/EXTERNAL-
 
 ## Translations
 
-Kadbix is in French and English; Spanish, Simplified Chinese, Hindi and Arabic are on their way (#305). The developer
-speaks French natively and English well, none of the others: a correction from someone who speaks the language is worth
-a lot, even one word.
+Kadbix is in French, English, Spanish, Simplified Chinese, Hindi and Arabic. The developer speaks French natively and
+English well, none of the others: a correction from someone who speaks the language is worth a lot, even one word.
 
-- The strings are in [`Localizable.xcstrings`](App/Kadbix/Localizable.xcstrings) (Xcode opens it as a table).
+- French and English are in [`Localizable.xcstrings`](App/Kadbix/Localizable.xcstrings) (Xcode opens it as a table); the
+  other languages in one file each, [docs/l10n](docs/l10n/README.md), with the glossary and how to add a language.
 - No GitHub account: write to kadbix@francois-g.com with the sentence you saw and the one you would write.
 - Say it as a native speaker would in an iPhone app, not word for word; keep `%@` (a name or a number goes there).
 

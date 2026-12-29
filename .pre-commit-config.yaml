@@ -50,5 +50,5 @@ repos:
         name: tests of scripts/tests
         entry: python3 -m unittest discover -s scripts/tests
         language: system
-        files: ^(scripts/(xcresult-(count|failures)\.py|tests/)|\.github/(repo-settings\.json|workflows/))
+        files: ^(scripts/(xcresult-(count|failures)\.py|translations\.py|tests/)|\.github/(repo-settings\.json|workflows/))
         pass_filenames: false

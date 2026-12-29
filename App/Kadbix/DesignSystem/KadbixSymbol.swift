@@ -44,6 +44,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case storageLocal
     /// Find a vault that moved ("Locate…").
     case locate
+    /// Search in a vault.
+    case search
     /// One-time codes.
     case oneTimeCode
     /// The password generator.
@@ -146,6 +148,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .storageCloud: "icloud"
         case .storageLocal: "internaldrive"
         case .locate: "magnifyingglass"
+        case .search: "text.magnifyingglass"
         case .oneTimeCode: "timer"
         case .generator: "dice"
         case .regenerate: "arrow.triangle.2.circlepath"
