@@ -44,10 +44,10 @@ extension VaultSession {
     /// The vault locks by itself: the delay, or the device (docs/DECISIONS.md `security.autolock_unsaved`). Unsaved changes
     /// are saved, and the vault locks at once: the save has what it needs once started, and nothing waits for it. How it
     /// ended is said on the locked screen, as is an editor whose changes were not confirmed: those are not saved. A save that
-    /// failed before is tried again: the file may be back.
+    /// failed before is tried again: the file may be back. Not one refused for its size, unless an edit came since (#319).
     func lockByItself() {
         let hadDraft = unlock.hasDraft
-        lockSave = saveTask()
+        lockSave = saveTask(automatic: true)
         lockOpenVault()
         if hadDraft { unlock.draftLost = true }
         // Its own save, or the one that leaving the app started and that still runs.
@@ -64,15 +64,16 @@ extension VaultSession {
     /// `storage.save_on_leaving`). The lock that may follow finds this save running. Not tried for a file that Kadbix cannot
     /// write in place (KDBX 3.1…): Not Saved says so all along.
     func saveOnLeaving() {
-        leavingSave = unlock.canBeSaved ? saveTask(quiet: true) : nil
+        leavingSave = unlock.canBeSaved ? saveTask(quiet: true, automatic: true) : nil
     }
 
     /// Starts to save the open vault, then takes note of the new file. Nil: nothing to save, or a save under way does it.
-    private func saveTask(quiet: Bool = false) -> Task<UnlockModel.SaveOutcome, Never>? {
+    private func saveTask(quiet: Bool = false, automatic: Bool = false) -> Task<UnlockModel.SaveOutcome, Never>? {
         guard let url = unlock.fileURL else { return nil }
         let row = openRow?.id
         let vaults = vaults
-        guard let save = unlock.startSave(for: row, quiet: quiet, addRow: { await vaults.add(url) }) else { return nil }
+        guard let save = unlock.startSave(
+            for: row, quiet: quiet, automatic: automatic, addRow: { await vaults.add(url) }) else { return nil }
         return Task {
             let outcome = await save.value
             // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
