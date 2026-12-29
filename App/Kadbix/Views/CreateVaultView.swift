@@ -126,7 +126,8 @@ struct CreateVaultView: View {
         } header: {
             Text("Master Password")
         } footer: {
-            Text(CreateVaultMessage.lostPassword)
+            // Not under "No master password…", which it would contradict.
+            if model.emptyPassword == nil { Text(CreateVaultMessage.lostPassword) }
         }
     }
 

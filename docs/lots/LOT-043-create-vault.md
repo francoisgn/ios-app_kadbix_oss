@@ -6,8 +6,8 @@
 - **Issue:** #42  ·  **Depends on:** LOT-041 (#40, merged), LOT-013 (`KDBXDatabase.save`)
 
 ## Summary
-From My Vaults, a person creates a KDBX 4 vault, puts it where they want in Files, protects it with a master password (a key
-file is optional), and it is open at once. KeePass and KeePassXC open the same file. Part of 1.0 (owner, 2026-12-26, #42).
+From My Vaults, a person creates a KDBX 4 vault, puts it where they want in Files, protects it with a master password (it can be
+left empty, after a warning; a key file is optional), and it is open at once. KeePass and KeePassXC open the same file. Part of 1.0 (owner, 2026-12-26, #42).
 
 ## Sources
 - ADR 0004: "serialise → decrypt and verify the new bytes in memory → … → read back and verify → only then report success".
@@ -78,7 +78,8 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
 | Cancel while something runs | Ends the wait at once (`SaveControl`), except while a part of the file is being deleted, as a save cannot be stopped in its replace |
 
 The app also locks by itself after 5 minutes without a touch (#331): what was typed in the sheet goes then too, and its key, even
-with no vault open. What's New and Languages (#302) wait until the sheet, and the vault it created, are gone.
+with no vault open. The system's dialog counts as no touch: more than 5 minutes in it, and the file that lands is said not to be
+read back, as after any lock. What's New and Languages (#302) wait until the sheet, and the vault it created, are gone.
 
 If the app locks between the check and the moment the sheet is gone, the vault is listed, not opened. While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.

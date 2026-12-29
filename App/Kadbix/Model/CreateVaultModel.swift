@@ -200,10 +200,14 @@ final class CreateVaultModel: Identifiable {
         let control = SaveControl()
         self.control = control
         let prepare = prepare
+        // SwiftUI drops what is asked for while an alert still goes away: the system's dialog would never come.
+        let notBefore = answered.map { $0 + SaveFailureAlert.pause }
         task = Task {
-            let result = await control.value { await prepare(request, control) }
-            // SwiftUI drops what is asked for while an alert still goes away: the system's dialog would never come.
-            if let answered, !control.isStopped { try? await Task.sleep(until: answered + SaveFailureAlert.pause, clock: .continuous) }
+            let result = await control.value {
+                let made = await prepare(request, control)
+                if let notBefore { try? await Task.sleep(until: notBefore, clock: .continuous) }
+                return made
+            }
             // Stopped, by the user or by a lock: no file exists yet, nothing to say.
             guard let result, !control.isStopped else { return end(nil) }
             switch result {

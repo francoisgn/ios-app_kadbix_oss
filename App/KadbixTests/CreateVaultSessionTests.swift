@@ -196,9 +196,10 @@ struct CreateVaultSessionTests {
         #expect(session.unlock.title == "Second" && session.unlockedRow != first)
         #expect(Set(session.vaults.library.records.map(\.name)) == ["First.kdbx", "Second.kdbx"])
     }
+}
 
-    // MARK: Without a master password (owner, 2026-12-29, #42)
-
+/// Without a master password (owner, 2026-12-29, #42), and with what `develop` brought.
+extension CreateVaultSessionTests {
     @Test("Created without a password: open at once, Face ID not offered; locked, it opens again on an empty field")
     func emptyPassword() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
@@ -242,6 +243,20 @@ struct CreateVaultSessionTests {
         await BiometricUnlockTests.unlock(session, with: "")
         #expect(session.isOpened && session.biometricOffer == nil)
         #expect(store.stored.isEmpty && session.vaults.library.records.first?.biometrics == nil)
+    }
+
+    @Test("An empty field tried on a vault that has a password: refused, and the password behind Face ID stays")
+    func emptyFieldRefused() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store)
+        let file = try sandbox.file("A.kdbx")
+        let row = try session.vaults.recordOpened(file)
+        #expect(session.vaults.enableBiometrics("right", for: row))
+        session.picked(file)
+        await BiometricUnlockTests.unlock(session, with: "")
+        #expect(session.unlock.phase == .failed(.wrongPassword))
+        #expect(store.stored[row] == "right" && session.vaults.library.records.first?.biometrics == .enabled)
     }
 
     // MARK: With what develop brought (#331, #302)

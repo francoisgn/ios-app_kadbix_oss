@@ -47,6 +47,18 @@ extension CreateVaultTests {
         #expect(model.emptyPasswordQuestion == nil && model.step == .editing && model.task == nil)
     }
 
+    @Test("Cancel, or a lock, right after the answer: back to the sheet, no file, no dialog", arguments: [false, true])
+    func stoppedAfterAnswer(locks: Bool) async throws {
+        let bench = try Bench()
+        let model = bench.model()
+        model.create()
+        model.createWithoutPassword(.opensForAnyone)
+        if locks { model.lock() } else { model.stop() }
+        await model.task?.value
+        #expect(model.step == .editing && !model.isChoosingPlace && model.failure == nil)
+        #expect(bench.leftovers().isEmpty && bench.created.isEmpty)
+    }
+
     @Test("Without a password, confirmed: the vault opens on an empty field, and with nothing else", arguments: [false, true])
     func createdWithoutPassword(hasKeyFile: Bool) async throws {
         let bench = try Bench()
