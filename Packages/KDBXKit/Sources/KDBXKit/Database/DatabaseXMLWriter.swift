@@ -70,7 +70,9 @@ final class DatabaseXMLWriter {
     private static let declaration = Array(#"<?xml version="1.0" encoding="utf-8" standalone="yes"?>"#.utf8)
 
     private let stream: InnerRandomStream
-    private var output: [UInt8] = []
+    /// Holds the inner stream key (`after`) and every unprotected text: the final size is not
+    /// known, so the storage left at each growth is wiped.
+    private var output = SecretBuffer()
     private var depth = 0
     private var path: [String] = []
 
@@ -84,18 +86,18 @@ final class DatabaseXMLWriter {
     /// caller wipes instead of being copied there. On a throw, the partial output is wiped.
     static func write(_ database: Database, stream: InnerRandomStream, after prefix: [UInt8] = []) throws(WriteError) -> [UInt8] {
         let writer = DatabaseXMLWriter(stream: stream)
-        writer.output.reserveCapacity(prefix.count + 64 * 1_024)
-        writer.output += prefix
-        writer.output += declaration
+        writer.output.reserve(adding: prefix.count + 64 * 1_024)
+        writer.output.append(contentsOf: prefix)
+        writer.output.append(contentsOf: declaration)
         var top = Children(UnknownXML(), container: "")
         do {
             try writer.document(database, in: &top)
         } catch {
-            PlatformCrypto.zeroize(&writer.output)
+            writer.output.wipe()
             throw error
         }
         writer.output.append(0x0A)
-        return writer.output
+        return writer.output.bytes
     }
 
     // MARK: - Elements
@@ -189,7 +191,7 @@ final class DatabaseXMLWriter {
         depth -= 1
         if output.count == mark {
             output.removeLast() // ">"
-            output += [0x2F, 0x3E] // "/>"
+            output.append(contentsOf: [0x2F, 0x3E]) // "/>"
         } else {
             if !inline { newline() }
             endTag(name)
@@ -207,7 +209,7 @@ final class DatabaseXMLWriter {
         try startTag(fragment.name, attributes: fragment.attributes)
         if fragment.content.isEmpty {
             output.removeLast()
-            output += [0x2F, 0x3E]
+            output.append(contentsOf: [0x2F, 0x3E])
         } else {
             for piece in fragment.content {
                 switch piece {
@@ -230,12 +232,12 @@ final class DatabaseXMLWriter {
 
     private func startTag(_ name: String, attributes: [XMLAttribute]) throws(WriteError) {
         output.append(0x3C)
-        output += name.utf8
+        output.append(contentsOf: name.utf8)
         for attribute in attributes {
             try checkName(attribute.name)
             output.append(0x20)
-            output += attribute.name.utf8
-            output += [0x3D, 0x22] // ="
+            output.append(contentsOf: attribute.name.utf8)
+            output.append(contentsOf: [0x3D, 0x22]) // ="
             try escape(attribute.value, attribute: true)
             output.append(0x22)
         }
@@ -243,14 +245,14 @@ final class DatabaseXMLWriter {
     }
 
     private func endTag(_ name: String) {
-        output += [0x3C, 0x2F]
-        output += name.utf8
+        output.append(contentsOf: [0x3C, 0x2F])
+        output.append(contentsOf: name.utf8)
         output.append(0x3E)
     }
 
     private func mask(_ plaintext: [UInt8]) throws(WriteError) {
         do {
-            output += try stream.protect(plaintext).utf8
+            try output.append(contentsOf: stream.protect(plaintext).utf8)
         } catch {
             throw .protectedValue(path: currentPath, error)
         }
@@ -262,15 +264,21 @@ final class DatabaseXMLWriter {
     /// literal CR or CRLF into LF (§2.11); in an attribute also `"`, tab and LF, which attribute-value normalisation
     /// would turn into spaces. A character outside §2.2 `Char` cannot be written at all: refused.
     private func escape(_ text: String, attribute: Bool) throws(WriteError) {
+        // The hot loop of a save: room for every byte left to write, so that no append below has to move the buffer; an
+        // entity, longer than its byte, asks again.
+        var remaining = text.utf8.count
+        output.reserve(adding: remaining)
         var previous: (UInt8, UInt8) = (0, 0)
         for byte in text.utf8 {
             if let entity = Self.entity(byte, attribute: attribute) {
-                output += entity
+                output.reserve(adding: entity.count + remaining)
+                output.append(contentsOf: entity)
             } else if Self.refuses(byte, after: previous) {
                 throw .invalidCharacter(path: currentPath)
             } else {
-                output.append(byte)
+                output.appendReserved(byte)
             }
+            remaining -= 1
             previous = (previous.1, byte)
         }
     }

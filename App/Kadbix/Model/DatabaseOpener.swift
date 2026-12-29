@@ -60,6 +60,16 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
         let title: String
         /// The engine's entry, for its detail screen (LOT-025); dropped with the outline when the vault locks.
         let entry: Entry
+        /// The entry's searched values, folded once per outline (LOT-024, docs/PERFORMANCE.md search budget); nil when a
+        /// search leaves its group out.
+        let searchText: EntrySearch.Text?
+
+        init(id: UUID, title: String, entry: Entry, isSearched: Bool) {
+            self.id = id
+            self.title = title
+            self.entry = entry
+            searchText = isSearched ? EntrySearch.Text(entry) : nil
+        }
 
         /// Rows compare by what the list shows (the entry holds secrets and is not compared).
         static func == (lhs: EntryRow, rhs: EntryRow) -> Bool { lhs.id == rhs.id && lhs.title == rhs.title }
@@ -78,18 +88,21 @@ struct DatabaseOutline: Identifiable, Equatable, Sendable {
     var recycleBin: DatabaseOutline? { recycleBins.first }
 
     /// The outline of a group of the engine's model, children in document order; the group `recycleBin` names is put
-    /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete).
-    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil) {
+    /// apart (KDBX `Meta.RecycleBinUUID`: deleted entries and groups are moved there, a soft delete). A search looks in the
+    /// entries of a group by its `EnableSearching`, inherited from its parent (LOT-024), and never in the bin nor
+    /// below it (`isInBin`), whatever the settings there.
+    init(_ group: Group, databaseName: String = "", recycleBin: UUID? = nil, parentSearchable: Bool = true, isInBin: Bool = false) {
         id = group.uuid
         name = group.name
         self.databaseName = databaseName
-        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0) }
+        let searchable = !isInBin && group.enableSearching.resolved(parent: parentSearchable)
+        entries = group.entries.map { EntryRow(id: $0.uuid, title: $0.field("Title")?.value.text ?? "", entry: $0, isSearched: searchable) }
         // Only the first group with the bin's UUID is the bin: another one (a malformed or merged file) stays a
         // group, so nothing disappears from the outline (review round 1).
         let binIndex = group.groups.firstIndex { $0.uuid == recycleBin }
         groups = group.groups.indices.filter { $0 != binIndex }
-            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin) }
-        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0])] } ?? []
+            .map { DatabaseOutline(group.groups[$0], recycleBin: recycleBin, parentSearchable: searchable, isInBin: isInBin) }
+        recycleBins = binIndex.map { [DatabaseOutline(group.groups[$0], isInBin: true)] } ?? []
     }
 
     /// The outline of a whole database: its root, its name and its recycle bin.
@@ -152,7 +165,7 @@ enum DatabaseOpenError: Error, Equatable, Sendable {
     case unsupported
     /// The KDF asks for more memory than this device gives the app (lesson K1).
     case kdfMemoryAboveLimit
-    /// The decrypted database exceeds a limit the app sets for this device (payload size, XML size or depth).
+    /// The file, or the decrypted database, exceeds a limit the app sets for this device (size, XML size or depth).
     case tooLarge
     /// Opening was cancelled (the user locked or chose another file: the screen already shows that state).
     case cancelled
@@ -181,10 +194,13 @@ enum DatabaseOpener {
     /// Largest decompressed payload: 512 MiB, far above any KeePass database with attachments people keep on a phone,
     /// far below what would exhaust memory (GZip bomb).
     static let maximumDecompressedBytes = 512 << 20
+
+    /// Largest vault file loaded or written: the same limit (owner decision on #282, docs/DECISIONS.md storage.vault_size).
+    static let maximumFileBytes = maximumDecompressedBytes
     /// Deepest XML nesting: the engine's default, what libxml2 accepts without its "huge" option (KDBXOpenOptions).
     static let maximumXMLDepth = 256
 
-    /// Explicit open limits (lesson K1): never the engine's defaults, which are the format's maxima.
+    /// Explicit open limits (lesson K1): the engine has no default for the memory and the cancellation.
     static func options(
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory,
         shouldCancel: @escaping @Sendable () -> Bool = { Task.isCancelled }

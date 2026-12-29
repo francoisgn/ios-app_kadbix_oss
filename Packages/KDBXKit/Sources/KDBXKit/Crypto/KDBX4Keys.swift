@@ -15,10 +15,14 @@ struct KDBX4Keys: Sendable {
 
     /// Derives the cipher key and the HMAC base key from S (header field 4, 32 bytes) and T.
     init(seed: [UInt8], transformedKey: [UInt8]) {
-        var input = seed + transformedKey
-        defer { PlatformCrypto.zeroize(&input) }
-        cipher = SecretBytes(PlatformCrypto.sha256(input))
-        input.append(0x01)
+        // S ‖ T ‖ 0x01 in one buffer of its final size; the cipher key hashes all but the last byte.
+        var input = [UInt8](secretCount: seed.count + transformedKey.count + 1) { input in
+            input += seed
+            input += transformedKey
+            input.append(0x01)
+        }
+        defer { PlatformCrypto.zeroizeUnshared(&input) }
+        cipher = SecretBytes(PlatformCrypto.sha256(input[..<(input.count - 1)]))
         base = SecretBytes(PlatformCrypto.sha512(input))
     }
 
@@ -34,11 +38,12 @@ struct KDBX4Keys: Sendable {
 
     /// Block key K_i = SHA-512(UInt64 LE i ‖ base).
     func blockHMACKey(index: UInt64) -> [UInt8] {
-        var input = [UInt8]()
-        input.reserveCapacity(8 + 64)
-        input.appendLittleEndian(index)
-        input += base.bytes
-        defer { PlatformCrypto.zeroize(&input) }
+        let base = base.bytes
+        var input = [UInt8](secretCount: 8 + base.count) { input in
+            input.appendLittleEndian(index)
+            input += base
+        }
+        defer { PlatformCrypto.zeroizeUnshared(&input) }
         return PlatformCrypto.sha512(input)
     }
 
@@ -50,7 +55,7 @@ struct KDBX4Keys: Sendable {
         prefix.appendLittleEndian(index)
         prefix.appendLittleEndian(Int32(truncatingIfNeeded: data.count))
         var key = blockHMACKey(index: index)
-        defer { PlatformCrypto.zeroize(&key) }
+        defer { PlatformCrypto.zeroizeUnshared(&key) }
         return PlatformCrypto.hmacSHA256(key: key, prefix: prefix, message: data)
     }
 }

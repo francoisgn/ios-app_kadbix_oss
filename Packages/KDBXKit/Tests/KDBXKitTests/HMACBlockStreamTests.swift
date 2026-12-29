@@ -18,7 +18,7 @@ struct HMACBlockStreamTests {
     static func decodeError(_ bytes: [UInt8]) throws -> HMACBlockStreamError? {
         let keys = try keys()
         do {
-            _ = try HMACBlockStream.decode(bytes, keys: keys)
+            _ = try HMACBlockStream.decode(bytes, keys: keys, shouldCancel: { false })
             return nil
         } catch {
             return error
@@ -33,7 +33,7 @@ struct HMACBlockStreamTests {
         // Data blocks of at most 128 bytes, then the empty block: 36 bytes of framing each.
         let blocks = (count + 127) / 128 + 1
         #expect(encoded.count == count + 36 * blocks)
-        #expect(try HMACBlockStream.decode(encoded, keys: keys) == data)
+        #expect(try HMACBlockStream.decode(encoded, keys: keys, shouldCancel: { false }) == data)
     }
 
     @Test("The written layout is HMAC ‖ Int32 size ‖ data with the block key of its index")

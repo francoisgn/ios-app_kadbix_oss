@@ -3,6 +3,12 @@ import Foundation
 
 /// Leaving and locking the open vault (docs/DECISIONS.md ui.vault_back, #253).
 extension VaultSession {
+    enum Route: Hashable {
+        case vault
+        /// An entry of the open vault (LOT-025).
+        case entry(UUID)
+    }
+
     /// Whether a vault is unlocked.
     var isOpened: Bool {
         if case .opened = unlock.phase { return true }

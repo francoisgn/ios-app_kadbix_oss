@@ -1,0 +1,177 @@
+# Pairs of field names, for KDBX-NOTES G31 (#340). Tab separated, names as code points in hexadecimal.
+# Column 3: the fields KeePass 2.62 keeps of the two (probe.cs.txt pairs, on Mono 6.8.0.105); three numbers when the
+# order counts: set first then second, set second then first, read from a file in that order. Column 4: whether
+# Kadbix's editor refuses the second name typed next to the first, and the first next to the second.
+# One letter KeePass reads as several
+0078 00DF 0079	0078 0073 0073 0079	1	refused	
+0078 00C6 0079	0078 0041 0045 0079	1	refused	
+0078 00E6 0079	0078 0061 0065 0079	1	refused	
+0078 0152 0079	0078 004F 0045 0079	1	refused	
+0078 0153 0079	0078 006F 0065 0079	1	refused	
+0078 00DE 0079	0078 0054 0048 0079	1	refused	
+0078 00FE 0079	0078 0074 0068 0079	1	refused	
+0078 0132 0079	0078 0049 004A 0079	1	refused	
+0078 0133 0079	0078 0069 006A 0079	1	refused	
+0078 01C4 0079	0078 0044 017D 0079	1	refused	
+0078 01C5 0079	0078 0044 017E 0079	1	refused	
+0078 01C6 0079	0078 0064 017E 0079	1	refused	
+0078 01C7 0079	0078 004C 004A 0079	1	refused	
+0078 01C8 0079	0078 004C 006A 0079	1	refused	
+0078 01C9 0079	0078 006C 006A 0079	1	refused	
+0078 01CA 0079	0078 004E 004A 0079	1	refused	
+0078 01CB 0079	0078 004E 006A 0079	1	refused	
+0078 01CC 0079	0078 006E 006A 0079	1	refused	
+0078 01F1 0079	0078 0044 005A 0079	1	refused	
+0078 01F2 0079	0078 0044 007A 0079	1	refused	
+0078 01F3 0079	0078 0064 007A 0079	1	refused	
+0078 FB00 0079	0078 0066 0066 0079	1	refused	
+0078 FB01 0079	0078 0066 0069 0079	1	refused	
+0078 FB02 0079	0078 0066 006C 0079	1	refused	
+0078 FB03 0079	0078 0066 0066 0069 0079	1	refused	
+0078 FB04 0079	0078 0066 0066 006C 0079	1	refused	
+0078 FB05 0079	0078 0073 0074 0079	1	refused	
+0078 FB06 0079	0078 0073 0074 0079	1	refused	
+0053 0074 0072 0061 00DF 0065	0053 0074 0072 0061 0073 0073 0065	1	refused	
+0153 0075 0066	006F 0065 0075 0066	1	refused	
+FB01 006E	0066 0069 006E	1	refused	
+00DF	0073 0073	1	refused	
+00DF 0073	0073 00DF	1	refused	
+FB05	FB06	1	refused	
+0050 0061 00DF 0077 006F 0072 0064	0050 0061 0073 0073 0077 006F 0072 0064	1	refused	the second is a standard field
+# The same letters before an accent or a variation selector
+00E6 0301	0061 0065 0301	1	refused	
+0153 0301	006F 0065 0301	1	refused	
+0153 0308 0075 0066	006F 0065 0308 0075 0066	1	refused	
+00DF 0301	0073 0073 0301	1	refused	
+0053 0074 0072 0061 00DF 0308 0065	0053 0074 0072 0061 0073 0073 0308 0065	1	refused	
+FB01 0301 006E	0066 0069 0301 006E	1	refused	
+00DF FE0F	0073 0073 FE0F	1	refused	
+00DF 00DF	00DF 0073 0073	1	refused	
+00DF 0062 00DF	0073 0073 0062 0073 0073	1	refused	
+01C6 FE0F	0064 017E FE0F	1	refused	
+# Canonically equal letters
+00E9	0065 0301	1	refused	
+00C5	0041 030A	1	refused	
+01C6	0064 007A 030C	1	refused	
+# Invisible characters KeePass ignores
+0078 180E 0079	0078 0079	1	refused	
+0078 180E	0078	1	refused	
+0078 200C 0079	0078 0079	1	refused	
+0078 200C	0078	1	refused	
+0078 200D 0079	0078 0079	1	refused	
+0078 200D	0078	1	refused	
+0078 200E 0079	0078 0079	1	refused	
+0078 200E	0078	1	refused	
+0078 200F 0079	0078 0079	1	refused	
+0078 200F	0078	1	refused	
+0078 202A 0079	0078 0079	1	refused	
+0078 202A	0078	1	refused	
+0078 202B 0079	0078 0079	1	refused	
+0078 202B	0078	1	refused	
+0078 202C 0079	0078 0079	1	refused	
+0078 202C	0078	1	refused	
+0078 202D 0079	0078 0079	1	refused	
+0078 202D	0078	1	refused	
+0078 202E 0079	0078 0079	1	refused	
+0078 202E	0078	1	refused	
+0078 206A 0079	0078 0079	1	refused	
+0078 206A	0078	1	refused	
+0078 206B 0079	0078 0079	1	refused	
+0078 206B	0078	1	refused	
+0078 206C 0079	0078 0079	1	refused	
+0078 206C	0078	1	refused	
+0078 206D 0079	0078 0079	1	refused	
+0078 206D	0078	1	refused	
+0078 206E 0079	0078 0079	1	refused	
+0078 206E	0078	1	refused	
+0078 206F 0079	0078 0079	1	refused	
+0078 206F	0078	1	refused	
+0078 FEFF 0079	0078 0079	1	refused	
+0078 FEFF	0078	1	refused	
+0078 FFF9 0079	0078 0079	1	refused	
+0078 FFF9	0078	1	refused	
+0078 FFFA 0079	0078 0079	1	refused	
+0078 FFFA	0078	1	refused	
+0078 FFFB 0079	0078 0079	1	refused	
+0078 FFFB	0078	1	refused	
+# Two fields for KeePass, two valid names
+0054 006F 006B 0065 006E	0074 006F 006B 0065 006E	2	accepted	
+0053 0074 0072 0061 00DF 0065	0053 0054 0052 0041 0053 0053 0045	2	accepted	
+1E9E	0053 0053	2	accepted	
+1E9E	00DF	2	accepted	
+00C6	0041 0065	2	accepted	
+00C6	00E6	2	accepted	
+0153	0152	2	accepted	
+00F8	006F	2	accepted	
+0142	006C	2	accepted	
+0111	0064	2	accepted	
+0131	0069	2	accepted	
+00E9	0065	2	accepted	
+00E4	0061 0065	2	accepted	
+00E5	0061 0061	2	accepted	
+2026	002E 002E 002E	2	accepted	
+2122	0054 004D	2	accepted	
+00B2	0032	2	accepted	
+FF21	0041	2	accepted	
+2173	0069 0076	2	accepted	
+0063 006F 002D 006F 0070	0063 006F 006F 0070	2	accepted	
+0061 00A0 0062	0061 0020 0062	2	accepted	
+3042	30A2	2	accepted	
+0078 00AD 0079	0078 0079	2	accepted	
+0078 034F 0079	0078 0079	2	accepted	
+0078 061C 0079	0078 0079	2	accepted	
+0078 200B 0079	0078 0079	2	accepted	
+0078 2060 0079	0078 0079	2	accepted	
+0078 2061 0079	0078 0079	2	accepted	
+0078 2062 0079	0078 0079	2	accepted	
+0078 2063 0079	0078 0079	2	accepted	
+0078 2064 0079	0078 0079	2	accepted	
+0078 2066 0079	0078 0079	2	accepted	
+0078 2067 0079	0078 0079	2	accepted	
+0078 2068 0079	0078 0079	2	accepted	
+0078 2069 0079	0078 0079	2	accepted	
+0078 FE0E 0079	0078 0079	2	accepted	
+0078 FE0F 0079	0078 0079	2	accepted	
+# Two fields for KeePass, one name for Kadbix
+212B	00C5	2	refused	canonically equal
+01FD	00E6 0301	2	refused	canonically equal: Entry.field finds one for the other
+03AC	03B1 0301	2	refused	canonically equal
+AC00	1100 1161	2	refused	canonically equal
+01A1	006F 031B	2	refused	canonically equal
+0219	0073 0326	2	refused	canonically equal
+01FD	0061 00E9	2	refused	canonically equal once spelled out
+01FD	0061 0065 0301	2	refused	canonically equal once spelled out
+01FC	0041 0045 0301	2	refused	canonically equal once spelled out
+01E3	0061 0065 0304	2	refused	canonically equal once spelled out
+01E2	0041 0045 0304	2	refused	canonically equal once spelled out
+0153 0301	006F 00E9	2	refused	canonically equal once spelled out
+0065 200D 0301	00E9	2	refused	an invisible character inside a letter
+00DF 00DF	0073 0073 0073 0073	2	refused	two letters of the table side by side, both spelled out
+FB01 FB02	0066 0069 0066 006C	2	refused	two letters of the table side by side, both spelled out
+0153 00E6	006F 0065 0061 0065	2	refused	two letters of the table side by side, both spelled out
+0046 0075 00DF 00E6	0046 0075 0073 0073 0061 0065	2	refused	two letters of the table side by side, both spelled out
+01C4 0301	0044 017D 0301	2	refused	an accent after a digraph with a caron
+01C5 0308	0044 017E 0308	2	refused	an accent after a digraph with a caron
+01C6 0301	0064 017E 0301	2	refused	an accent after a digraph with a caron
+# One field for KeePass on Mono, not refused: letters taken as another one, or ignored (KDBX-NOTES G31)
+017F	0073	1	accepted	
+01DD	0065	1	accepted	
+019A	006C	1	accepted	
+210B	0048	1	accepted	
+1EB3	0061	1	accepted	
+0061 0219	0061	1	accepted	
+0061 021B	0061	1	accepted	
+062A	0629	1	accepted	
+0078 202F 0079	0078 0079	1	accepted	
+0078 1680 0079	0078 0079	1	accepted	
+0046 FE0F	0046 FE0E	1	accepted	
+0078 215F 0079	0078 0031 0079	1	accepted	
+0061 309D	0061 0061	1	accepted	
+0061 01F9	0061	1	accepted	
+004D 0061 0073 00DF 0065	004D 0061 00DF 0065	1	accepted	
+0053 0074 006F 0066 FB00 0065	0053 0074 006F FB00 0065	1	accepted	
+# One field for KeePass on Mono in one order only, not refused: the second stops where the first goes on
+0053 0074 0072 0061 00DF 0065	0053 0074 0072 0061 0073 0073	1 2 1	accepted	
+0153 0075 0066	006F 0065	1 2 1	accepted	
+0046 0075 00DF 0062 0061 006C 006C	0046 0075 0073 0073	1 2 1	accepted	
+004D 0061 00DF 0065	004D 0061 0073 0073	1 2 1	accepted	

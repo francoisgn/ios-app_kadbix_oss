@@ -4,14 +4,14 @@ import Testing
 @testable import KDBXKit
 
 /// `XMLPreScan` as an allowlist (review round 2 of PR #72): every input below crashed or stalled the Linux
-/// `XMLParser` before; each now gets a typed refusal in process, for the database reader and the key file reader.
-@Suite("XML pre-scan: allowlist")
+/// `XMLParser` before; each now gets a typed refusal in process, for the database reader and the key file reader. The
+/// refusals are proven by their error and offset, which only the pre-scan gives, never by the time they took (#157). The
+/// suite's time limit is only there to name a test that hangs.
+@Suite("XML pre-scan: allowlist", .timeLimit(.minutes(10)))
 struct XMLAllowlistTests {
     static let minimal = DatabaseXMLReaderTests.document()
 
-    static func error(_ bytes: [UInt8], options: KDBXOpenOptions = .init(), seconds: Int = 5) -> KDBXError? {
-        let started = ContinuousClock.now
-        defer { #expect(ContinuousClock.now - started < .seconds(seconds), "no stall") }
+    static func error(_ bytes: [UInt8], options: KDBXOpenOptions = .tests()) -> KDBXError? {
         do {
             _ = try DatabaseXMLReader.read(bytes[...], configuration: .init(stream: nil, options: options))
             return nil
@@ -20,8 +20,8 @@ struct XMLAllowlistTests {
         }
     }
 
-    static func error(_ text: String, options: KDBXOpenOptions = .init(), seconds: Int = 5) -> KDBXError? {
-        error(Array(text.utf8), options: options, seconds: seconds)
+    static func error(_ text: String, options: KDBXOpenOptions = .tests()) -> KDBXError? {
+        error(Array(text.utf8), options: options)
     }
 
     static func keyFile(_ text: String) -> [UInt8] {
@@ -100,26 +100,27 @@ struct XMLAllowlistTests {
     // MARK: - Cost (findings 3 and 4)
 
     /// libxml2 itself refuses a comment or CDATA section above 10 MB (XML_MAX_TEXT_LENGTH, #70): typed, after a scan
-    /// that stays linear.
-    @Test("Long comment, CDATA section or unterminated declaration: linear scan, typed outcome, a few seconds in debug")
+    /// that stays linear. That the scan is linear has no proof here but the suite's time limit; its speed is measured by
+    /// the opt-in benchmark `preScan` (docs/PERFORMANCE.md).
+    @Test("Long comment, CDATA section or unterminated declaration: typed outcome")
     func longConstructs() {
         let filler = String(repeating: "x", count: 8 << 20)
-        #expect(Self.error("<!--" + filler + "-->" + Self.minimal, seconds: 10) == nil)
+        #expect(Self.error("<!--" + filler + "-->" + Self.minimal) == nil)
         let cdata = Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><DatabaseName><![CDATA[" + filler + "]]></DatabaseName>")
-        #expect(Self.error(cdata, seconds: 10) == nil)
+        #expect(Self.error(cdata) == nil)
         let huge = String(repeating: "x", count: 16 << 20)
-        guard case .xml(.malformed) = Self.error("<!--" + huge + "-->" + Self.minimal, seconds: 10) else {
+        guard case .xml(.malformed) = Self.error("<!--" + huge + "-->" + Self.minimal) else {
             Issue.record("a 16 MiB comment: not the typed libxml2 refusal")
             return
         }
-        #expect(Self.error("<?xml version=\"" + huge, seconds: 10) == .xml(.malformedDeclaration(offset: 0)))
-        #expect(Self.error("<!--" + huge, seconds: 10) == .xml(.markupNotAllowed(offset: 0)))
+        #expect(Self.error("<?xml version=\"" + huge) == .xml(.malformedDeclaration(offset: 0)))
+        #expect(Self.error("<!--" + huge) == .xml(.markupNotAllowed(offset: 0)))
     }
 
     @Test("The pre-scan asks shouldCancel at every 8 MiB boundary")
     func cancellation() {
         let long = "<!--" + String(repeating: "x", count: 20 << 20) + "-->" + Self.minimal
-        #expect(Self.error(long, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
+        #expect(Self.error(long, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
     }
 
     @Test("More than 64 attributes on one start tag are refused before libxml2 (300 000 cost it 49 s); 64 pass")
@@ -130,7 +131,10 @@ struct XMLAllowlistTests {
         let offset = Array(tag(65).utf8).firstRange(of: Array("<X ".utf8))?.lowerBound ?? -1
         #expect(Self.error(tag(64)) == nil)
         #expect(Self.error(tag(65)) == .xml(.tooManyAttributes(offset: offset)))
-        #expect(Self.error(tag(300_000), seconds: 5) == .xml(.tooManyAttributes(offset: offset)))
+        #expect(Self.error(tag(300_000)) == .xml(.tooManyAttributes(offset: offset)))
+        // The scan stops at the 65th: broken markup after it is never reached.
+        let broken = tag(65).replacingOccurrences(of: " a64=\"1\"/>", with: " a64=\"1\" a65=1/>")
+        #expect(Self.error(broken) == .xml(.tooManyAttributes(offset: offset)))
     }
 
     // MARK: - The rest of the allowlist

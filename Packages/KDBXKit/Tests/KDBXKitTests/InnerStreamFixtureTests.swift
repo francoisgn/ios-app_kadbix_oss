@@ -35,8 +35,10 @@ struct InnerStreamFixtureTests {
     static func payload(_ fixture: Fixture) throws -> DecryptedPayload {
         let data = try fixture.file.data()
         let header = try OuterHeader(bytes: data)
-        guard fixture.writer == "keepassxc" else { return try KDBXFile.decryptPayload(from: data, key: fixture.file.key()) }
-        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.file.key(), options: .init())
+        guard fixture.writer == "keepassxc" else {
+            return try KDBXFile.decryptPayload(from: data, key: fixture.file.key(), options: .tests())
+        }
+        let keys = try KDBXFile.deriveKeys(header: header, key: fixture.file.key(), options: .tests())
         let ciphertext = try HMACBlockStream.decode(
             data[(header.byteRange.upperBound + KDBXFile.headerAuthenticationLength)...], keys: keys, shouldCancel: { false })
         let plaintext = try Twofish(key: keys.cipherKey).cbcDecrypt(ciphertext, iv: header.encryptionIV)

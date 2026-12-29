@@ -54,9 +54,9 @@ public enum OneTimePassword {
     private static func hmac(_ algorithm: OTPAlgorithm, key: [UInt8], message: [UInt8]) -> [UInt8] {
         let key = SymmetricKey(data: key)
         switch algorithm {
-        case .sha1: return Array(HMAC<Insecure.SHA1>.authenticationCode(for: message, using: key))
-        case .sha256: return Array(HMAC<SHA256>.authenticationCode(for: message, using: key))
-        case .sha512: return Array(HMAC<SHA512>.authenticationCode(for: message, using: key))
+        case .sha1: return PlatformCrypto.bytes(of: HMAC<Insecure.SHA1>.authenticationCode(for: message, using: key))
+        case .sha256: return PlatformCrypto.bytes(of: HMAC<SHA256>.authenticationCode(for: message, using: key))
+        case .sha512: return PlatformCrypto.bytes(of: HMAC<SHA512>.authenticationCode(for: message, using: key))
         }
     }
 }
