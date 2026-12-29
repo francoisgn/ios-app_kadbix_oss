@@ -126,9 +126,8 @@ struct MergePool {
         guard !copies.isEmpty || refs.contains(where: { reference($0, from: side) != $0 }) else { return entry }
         return ImportContext.rewritingItems(entry) { item in
             for index in item.binaries.indices { item.binaries[index].ref = reference(item.binaries[index].ref, from: side) }
-            for index in copies.indices {
-                if let copy = copies[index].next() { item.mergeUnknown(from: copy, base: nil) }
-            }
+            guard !copies.isEmpty else { return }
+            item.mergeUnknown(from: copies.indices.compactMap { copies[$0].next() }, base: nil)
         }
     }
 

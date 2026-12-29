@@ -275,6 +275,8 @@ struct MergePropertyTests {
         #expect(deep.title == "t")
         #expect(deep.hasEveryObject)
         #expect(deep.deepestItem == ["m", "t"])
+        // They differ at the bottom only: both stay.
+        #expect(deep.deepElements == 2)
     }
 
     @Test("The merged vault saves and reads back, attachments and history included")
@@ -313,6 +315,9 @@ extension MergePropertyTests {
         // Unknown content of both sides at the bottom of that history, and a pool that moves the reference there.
         var tagged = [box.database, box.database]
         for (index, tag) in ["m", "t"].enumerated() {
+            var fragment = XMLFragment(name: tag, attributes: [], content: [])
+            for _ in 0..<4_000 { fragment = XMLFragment(name: "x", attributes: [], content: [.element(fragment)]) }
+            tagged[index].meta.unknown.elements = [UnknownXMLElement(container: "", position: 0, fragment: fragment)]
             tagged[index].binaries = [InnerBinary(flags: 0, content: Array(tag.utf8)), InnerBinary(flags: 0, content: [1])]
             tagged[index].root.groups[0].entries[1] = ImportContext.rewritingItems(tagged[index].root.groups[0].entries[1]) { item in
                 guard !item.binaries.isEmpty else { return }
@@ -336,7 +341,8 @@ extension MergePropertyTests {
         var deepest: [String] = []
         Database.forEachItem([box.database.root.groups[0].entries[1]]) { deepest += MergeUnknownTests.names($0.unknown) }
         return DeepMergeResult(conflicts: count, title: Fixture.title(box.database, 1_000),
-                               hasEveryObject: box.database.liveUUIDs == expected, deepestItem: deepest)
+                               hasEveryObject: box.database.liveUUIDs == expected, deepestItem: deepest,
+                               deepElements: box.database.meta.unknown.elements.count)
     }
 }
 
@@ -347,6 +353,8 @@ private struct DeepMergeResult {
     let hasEveryObject: Bool
     /// The unknown elements at the bottom of the deep history.
     let deepestItem: [String]
+    /// How many unknown elements of 4 000 levels the settings have.
+    let deepElements: Int
 }
 
 /// What the thread with a small stack leaves to the deep one to free.

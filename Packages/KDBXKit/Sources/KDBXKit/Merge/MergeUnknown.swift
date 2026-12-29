@@ -6,26 +6,26 @@ import Foundation
 // with its own.
 
 extension UnknownXML {
-    /// Takes in what `other`, the same object in the other version, has and this one, in the version taken, does not. Changed or
-    /// removed on one side since `base`: as that side has it. Without a base, or changed on both: both sides' elements, and
-    /// this side's value of an attribute, which has only one. Lacking on one side altogether is no removal: an app that does
-    /// not know it dropped it.
-    mutating func merge(_ other: UnknownXML, base: UnknownXML?) {
-        guard !other.isEmpty else { return }
+    /// Takes in what `copies` of the same object have and this one, in the version taken, does not: the object of the other
+    /// version, or several where a file repeats it, in one pass (merging them one by one costs the square of their number).
+    /// Changed or removed on one side since `base`: as that side has it. Without a base, or changed on both: both sides'
+    /// elements, and this side's value of an attribute, which has only one. Lacking on one side altogether is no removal: an app
+    /// that does not know it dropped it.
+    mutating func merge(_ copies: [UnknownXML], base: UnknownXML?) {
+        guard copies.contains(where: { !$0.isEmpty }) else { return }
         let base = isEmpty ? nil : base
-        mergeElements(other.elements, base: base?.elements)
-        mergeAttributes(other.attributes, base: base?.attributes)
+        mergeElements(copies.map(\.elements), base: base?.elements)
+        mergeAttributes(copies.flatMap(\.attributes), base: base?.attributes)
     }
 
-    /// Occurrences count: the same element twice is not the same as once.
-    private mutating func mergeElements(_ other: [UnknownXMLElement], base: [UnknownXMLElement]?) {
+    /// Occurrences count: the same element twice is not the same as once. Of several copies, the one that has it most.
+    private mutating func mergeElements(_ copies: [[UnknownXMLElement]], base: [UnknownXMLElement]?) {
         func counts(_ digests: [[UInt8]]) -> [[UInt8]: Int] { digests.reduce(into: [:]) { $0[$1, default: 0] += 1 } }
-        let all = elements + other
-        let digests = all.map(Self.digest)
-        let own = counts(Array(digests.prefix(elements.count))), new = counts(Array(digests.dropFirst(elements.count)))
-        let before = base.map { counts($0.map(Self.digest)) }
+        let digests = elements.map(Self.digest), others = copies.map { $0.map(Self.digest) }
+        let own = counts(digests), before = base.map { counts($0.map(Self.digest)) }
+        let new = others.reduce(into: [:]) { $0.merge(counts($1), uniquingKeysWith: max) }
         var placed: [[UInt8]: Int] = [:]
-        elements = zip(all, digests).filter { _, digest in
+        elements = zip(elements + copies.joined(), digests + others.joined()).filter { _, digest in
             let (own, new) = (own[digest] ?? 0, new[digest] ?? 0)
             let count = Self.resolved(own, new, base: before.map { $0[digest] ?? 0 }, both: max(own, new))
             guard placed[digest, default: 0] < count else { return false }
@@ -34,7 +34,8 @@ extension UnknownXML {
         }.map(\.0)
     }
 
-    /// One value for each name of each element: XML has no attribute twice, and such a file cannot be saved.
+    /// One value for each name of each element: XML has no attribute twice, and such a file cannot be saved. A namespace
+    /// declaration is never removed: something kept from the other side may use its prefix, and could not be saved either.
     private mutating func mergeAttributes(_ other: [UnknownXMLAttribute], base: [UnknownXMLAttribute]?) {
         func byPlace(_ attributes: [UnknownXMLAttribute]) -> [[UInt8]: UnknownXMLAttribute] {
             Dictionary(attributes.map { (Self.place($0), $0) }, uniquingKeysWith: { first, _ in first })
@@ -44,7 +45,9 @@ extension UnknownXML {
         attributes = (attributes + other).compactMap { attribute in
             let place = Self.place(attribute)
             guard seen.insert(place).inserted else { return nil }
+            let isDeclaration = attribute.name == "xmlns" || attribute.name.hasPrefix("xmlns:")
             return Self.resolved(own[place], new[place], base: before.map { $0[place] }, both: own[place] ?? new[place])
+                ?? (isDeclaration ? attribute : nil)
         }
     }
 
@@ -100,11 +103,11 @@ private struct RankedKey<Key: Hashable>: Hashable {
 private extension Array where Element: KeepsUnknownXML {
     var keepUnknown: Bool { contains { !$0.unknown.isEmpty } }
 
-    /// Each item takes in the unknown content of its namesake in `other`. Returns those of `other` that hold some and have no
-    /// namesake here.
+    /// Each item takes in the unknown content of its namesake in each of `copies`. Returns the items of `copies` that hold some
+    /// and have no namesake here, each once.
     @discardableResult
-    mutating func mergeUnknown<Key: Hashable>(from other: [Element], base: [Element]?, by key: (Element) -> Key) -> [Element] {
-        guard other.keepUnknown else { return [] }
+    mutating func mergeUnknown<Key: Hashable>(from copies: [[Element]], base: [Element]?, by key: (Element) -> Key) -> [Element] {
+        guard copies.contains(where: \.keepUnknown) else { return [] }
         func ranked(_ items: [Element]) -> [(key: RankedKey<Key>, item: Element)] {
             var seen: [Key: Int] = [:]
             return items.map { item in
@@ -113,40 +116,45 @@ private extension Array where Element: KeepsUnknownXML {
                 return (RankedKey(key: key, rank: seen[key, default: 0]), item)
             }
         }
-        let others = ranked(other)
-        var left = Dictionary(uniqueKeysWithValues: others.map { ($0.key, $0.item.unknown) })
+        let others = copies.flatMap(ranked).filter { !$0.item.unknown.isEmpty }
+        var left = Dictionary(grouping: others, by: \.key).mapValues { $0.map(\.item) }
         let before = Dictionary(uniqueKeysWithValues: ranked(base ?? []).map { ($0.key, $0.item.unknown) })
         for (index, item) in ranked(self).enumerated() {
-            guard let unknown = left.removeValue(forKey: item.key) else { continue }
-            self[index].unknown.merge(unknown, base: before[item.key])
+            guard let copies = left.removeValue(forKey: item.key) else { continue }
+            self[index].unknown.merge(copies.map(\.unknown), base: before[item.key])
         }
-        return others.filter { left[$0.key]?.isEmpty == false }.map(\.item)
+        return others.compactMap { key, _ in
+            guard let copies = left.removeValue(forKey: key), var item = copies.first else { return nil }
+            item.unknown.merge(copies.dropFirst().map(\.unknown), base: nil)
+            return item
+        }
     }
 }
 
 private extension Optional where Wrapped: KeepsUnknownXML {
     /// An absent object means the same as `empty`: made when it has unknown content to hold.
-    mutating func mergeUnknown(from other: Wrapped?, base: Wrapped?, orIn empty: Wrapped) {
-        guard let other, !other.unknown.isEmpty else { return }
+    mutating func mergeUnknown(from copies: [Wrapped?], base: Wrapped?, orIn empty: Wrapped) {
+        let unknown = copies.compactMap { $0?.unknown }.filter { !$0.isEmpty }
+        guard !unknown.isEmpty else { return }
         var object = self ?? empty
-        object.unknown.merge(other.unknown, base: base?.unknown)
+        object.unknown.merge(unknown, base: base?.unknown)
         self = object
     }
 }
 
 extension Entry {
-    /// Takes in the unknown content of `other`, on the entry and on all it holds but its history.
-    mutating func mergeUnknown(from other: Entry, base: Entry?) {
-        unknown.merge(other.unknown, base: base?.unknown)
-        times.mergeUnknown(from: other.times, base: base?.times, orIn: Times())
-        let unpaired = fields.mergeUnknown(from: other.fields, base: base?.fields, by: \.key)
+    /// Takes in the unknown content of `copies`, on the entry and on all it holds but its history.
+    mutating func mergeUnknown(from copies: [Entry], base: Entry?) {
+        unknown.merge(copies.map(\.unknown), base: base?.unknown)
+        times.mergeUnknown(from: copies.map(\.times), base: base?.times, orIn: Times())
+        let unpaired = fields.mergeUnknown(from: copies.map(\.fields), base: base?.fields, by: \.key)
         // An app that leaves an empty field out leaves out what it held too.
         fields += unpaired.filter(MergeDigester.isUnseen)
-        binaries.mergeUnknown(from: other.binaries, base: base?.binaries, by: \.key)
-        customData.mergeUnknown(from: other.customData, base: base?.customData, by: \.key)
-        autoType.mergeUnknown(from: other.autoType, base: base?.autoType, orIn: AutoType())
+        binaries.mergeUnknown(from: copies.map(\.binaries), base: base?.binaries, by: \.key)
+        customData.mergeUnknown(from: copies.map(\.customData), base: base?.customData, by: \.key)
+        autoType.mergeUnknown(from: copies.map(\.autoType), base: base?.autoType, orIn: AutoType())
         autoType?.associations.mergeUnknown(
-            from: other.autoType?.associations ?? [], base: base?.autoType?.associations, by: \.window)
+            from: copies.map { $0.autoType?.associations ?? [] }, base: base?.autoType?.associations, by: \.window)
     }
 
     /// Whether `mergeUnknown` would find something here.
@@ -159,9 +167,9 @@ extension Entry {
 extension Group {
     /// Takes in the unknown content of `other`, on the group and its custom data; not on what the group holds.
     mutating func mergeUnknown(from other: Group, base: Group?) {
-        unknown.merge(other.unknown, base: base?.unknown)
-        times.mergeUnknown(from: other.times, base: base?.times, orIn: Times())
-        customData.mergeUnknown(from: other.customData, base: base?.customData, by: \.key)
+        unknown.merge([other.unknown], base: base?.unknown)
+        times.mergeUnknown(from: [other.times], base: base?.times, orIn: Times())
+        customData.mergeUnknown(from: [other.customData], base: base?.customData, by: \.key)
     }
 }
 
@@ -169,10 +177,10 @@ extension Meta {
     /// These settings with the unknown content of `other`, on all they hold.
     func mergingUnknown(from other: Meta, base: Meta?) -> Meta {
         var meta = self
-        meta.unknown.merge(other.unknown, base: base?.unknown)
-        meta.memoryProtection.mergeUnknown(from: other.memoryProtection, base: base?.memoryProtection, orIn: MemoryProtection())
-        meta.customData.mergeUnknown(from: other.customData, base: base?.customData, by: \.key)
-        meta.customIcons.mergeUnknown(from: other.customIcons, base: base?.customIcons, by: \.uuid)
+        meta.unknown.merge([other.unknown], base: base?.unknown)
+        meta.memoryProtection.mergeUnknown(from: [other.memoryProtection], base: base?.memoryProtection, orIn: MemoryProtection())
+        meta.customData.mergeUnknown(from: [other.customData], base: base?.customData, by: \.key)
+        meta.customIcons.mergeUnknown(from: [other.customIcons], base: base?.customIcons, by: \.uuid)
         return meta
     }
 }

@@ -55,22 +55,17 @@ extension MergeEngine {
         return rows
     }
 
-    /// Each UUID once, with its latest time and the unknown content of all its rows.
+    /// Each UUID once, at its first place, with its latest time and the unknown content of all its rows.
     private static func onePerObject(_ all: [DeletedObject], base: [UUID: UnknownXML] = [:]) -> [DeletedObject] {
-        var rows: [DeletedObject] = []
-        var indexes: [UUID: Int] = [:]
-        for row in all {
-            guard let index = indexes[row.uuid] else {
-                indexes[row.uuid] = rows.count
-                rows.append(row)
-                continue
-            }
-            var (taken, other) = (rows[index], row)
-            if MergeTime(other.deletionTime) > MergeTime(taken.deletionTime) { swap(&taken, &other) }
-            taken.unknown.merge(other.unknown, base: base[row.uuid])
-            rows[index] = taken
+        let copies = Dictionary(grouping: all, by: \.uuid)
+        return Database.firstOccurrences(all.map(\.uuid)).compactMap { uuid in
+            guard var rows = copies[uuid], rows.count > 1 else { return copies[uuid]?.first }
+            // The first of the latest.
+            let latest = rows.indices.reduce(0) { MergeTime(rows[$1].deletionTime) > MergeTime(rows[$0].deletionTime) ? $1 : $0 }
+            var row = rows.remove(at: latest)
+            row.unknown.merge(rows.map(\.unknown), base: base[uuid])
+            return row
         }
-        return rows
     }
 
     // MARK: Tree
@@ -145,7 +140,7 @@ extension MergeEngine {
         if history != nil { entry.history = [] }
         entry = pool.adopting(entry, from: side)
         if let history { entry.history = history.items.map { pool.adopting($0.entry, from: $0.side, copies: $0.copies) } }
-        if let other = tree(side.other).nodes[key]?.entry { entry.mergeUnknown(from: other, base: base?.nodes[key]?.entry) }
+        if let other = tree(side.other).nodes[key]?.entry { entry.mergeUnknown(from: [other], base: base?.nodes[key]?.entry) }
         if let place = resolution.places[key] {
             entry.previousParentGroup = place.previous ?? tree(place.side).nodes[key]?.previousParent
         }

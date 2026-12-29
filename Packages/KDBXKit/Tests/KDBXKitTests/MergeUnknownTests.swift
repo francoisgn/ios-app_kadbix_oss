@@ -318,3 +318,64 @@ extension MergeUnknownTests {
         }
     }
 }
+
+extension MergeUnknownTests {
+    @Test("Deletion rows: what one side removed since the base goes")
+    func deletionRowsBase() throws {
+        func rows(_ names: String...) -> [DeletedObject] {
+            [DeletedObject(uuid: Fixture.id(80), deletionTime: Fixture.at(1), unknown: Self.unknown(names, ["a=" + names[0]]))]
+        }
+        var start = Fixture.base()
+        start.deletedObjects = rows("x", "y")
+        for run in [try MergeRun(from: start, theirs: { $0.deletedObjects = rows("y") }),
+                    try MergeRun(from: start, mine: { $0.deletedObjects = rows("y") })] {
+            let row = try #require(try run.database().deletedObjects.first)
+            #expect(Self.names(row.unknown) == ["y"] && Self.values(row.unknown) == ["a=y"])
+        }
+    }
+
+    // MARK: Namespaces
+
+    private static let declaration = "xmlns:p=urn:p"
+
+    /// `KeePassFile` declares `p`, and entry 11 has an element that uses it.
+    private static func prefixed() throws -> Database {
+        var database = Fixture.base()
+        database.saveSettings = try KDBXSaveTests.settings()
+        database.unknown = unknown([], [declaration, "b=1"])
+        try database.rewrite(11) { $0.unknown = unknown(["p:x"]) }
+        return database
+    }
+
+    @Test("A namespace declaration stays: what one side still holds may use it", arguments: [MergeSide.mine, .theirs])
+    func declarations(removed: MergeSide) throws {
+        let remove: MergeRun.Edit = { database in
+            database.unknown = Self.unknown([], ["b=1"])
+            try database.rewrite(11) { $0.unknown = UnknownXML() }
+        }
+        let run = try removed == .mine ? MergeRun(from: Self.prefixed(), mine: remove) : MergeRun(from: Self.prefixed(), theirs: remove)
+        let read = try KDBXDatabase.reopened(try run.database(), key: KDBXSaveTests.key())
+        #expect(Self.values(read.unknown) == ["b=1", Self.declaration])
+        #expect(Self.names(try #require(read.firstEntry(Fixture.id(11))).unknown) == ["p:x"])
+    }
+
+    @Test("An entry moved out of the group that declares its prefix: the save refuses it, and makes no file")
+    func declarationLeftBehind() throws {
+        var start = try Self.prefixed()
+        start.unknown = UnknownXML()
+        start.root.groups[0].unknown = Self.unknown([], [Self.declaration])
+        _ = try KDBXDatabase.reopened(start, key: KDBXSaveTests.key())
+        // The same without a merge.
+        var moved = start
+        try moved.moveEntry(11, to: 2, at: 5)
+        let merged = try MergeRun(from: start, theirs: { try $0.moveEntry(11, to: 2, at: 5) }).database()
+        for database in [moved, merged] {
+            #expect {
+                try KDBXDatabase.save(database, key: KDBXSaveTests.key(), options: .tests())
+            } throws: { error in
+                if case .verification? = error as? KDBXSaveError { return true }
+                return false
+            }
+        }
+    }
+}

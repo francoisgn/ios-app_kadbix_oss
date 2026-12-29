@@ -57,7 +57,7 @@ The open vault is unchanged until the app takes the result.
 | A bin made on each side | the latest is the bin and holds the other | no |
 | Name, description, default user name, bin, templates group, general settings, cipher and KDF, each custom data item, each icon | each on its own, by its change time | when both changed it |
 | Attachments, icons, tags, custom data | come with the version taken, in the history too | no |
-| Unknown XML (plugin data), on any object, history versions and deletion rows included | both sides' (`MergeUnknown.swift`, G35): what an app dropped comes back, what one side changed or removed since `base` is followed; an attribute both changed has the value of the version taken | no |
+| Unknown XML (plugin data), on any object, history versions and deletion rows included | both sides' (`MergeUnknown.swift`, G35): what an app dropped comes back, what one side changed or removed since `base` is followed; an attribute both changed has the value of the version taken; a namespace declaration is never removed | no |
 | Deleted on both sides, or a deletion chosen | the latest date; never an earlier one | no |
 | Repeated UUIDs | paired in document order, per kind; nothing dropped, but merging again may date a repeated bin again | as above |
 
@@ -105,6 +105,7 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
 - `MergeEntryTests`, `MergeDeletionTests`, `MergeGroupTests`, `MergeHistoryTests`, `MergePlaceTests`, `MergeSettingTests`: each row above.
 - `MergeUnknownTests`: a vault with unknown XML on every object of the model, saved or edited by an app that keeps none; the
   three-way rule case by case; both sides' additions; the result saves.
+- `MergeCopiesTests`: 20 000 deletion rows with one UUID and 20 000 copies of one history version on each side.
 - `MergePropertyTests`: 404 random pairs, with clocks that do not agree. No version lost; same input, same output; merging
   again changes nothing and asks nothing; both directions agree when the clocks do; each version keeps its own attachments; the result saves
   and reads back. Repeated UUIDs, extreme and absent times, dangling references, 4 096 levels on a 512 KiB stack.
@@ -112,6 +113,10 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
 - `MergeBenchmark`: docs/PERFORMANCE.md.
 
 ## Pending
+- Unknown header fields and public custom data that another app dropped: part of the `encryption` setting, so gone when that side is
+  taken; without `base`, a question (#389).
+- An entry moved out of a group that declares a namespace prefix its unknown XML uses cannot be saved, merged or not: the save
+  refuses it before the file is replaced (#390).
 - Product choices no decision covers, for the owner: listed in the PR.
 - KeePass's own window (`File > Synchronize`) and .NET on Windows were not run; nor KeePassXC's merge.
 - `ImportUUIDPolicy.merge` is still refused: merging inside an import is another feature.
@@ -122,3 +127,4 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
   by the first merge, and a group dated again at each merge.
 - "Unknown XML is kept" was tested on four objects and missed on nine. One test now visits every object of the model, and fails
   if one is left out.
+- Merging copies one by one looks harmless and costs the square of their number: a file decides how many there are.

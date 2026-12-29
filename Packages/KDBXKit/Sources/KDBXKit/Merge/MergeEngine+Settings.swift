@@ -104,7 +104,7 @@ extension MergeEngine {
         }
         database.saveSettings = database.saveSettings ?? other.saveSettings
         database.formatVersion = max(database.formatVersion, other.formatVersion)
-        database.unknown.merge(other.unknown, base: base?.database.unknown)
+        database.unknown.merge([other.unknown], base: base?.database.unknown)
     }
 
     /// The icons of both sides. One that a side removed goes when nothing in the merged vault uses it: removed there with a
