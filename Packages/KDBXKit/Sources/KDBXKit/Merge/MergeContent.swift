@@ -42,8 +42,7 @@ struct MergeDigester {
             let field = entry.fields[index]
             var value = Self.normalized(field.value)
             defer { PlatformCrypto.zeroize(&value) }
-            // KeePassXC adds the standard fields an entry does not have, empty.
-            if value.isEmpty, Self.standardKeys.contains(field.key) { continue }
+            if value.isEmpty, Self.standardKeys.contains(field.key) { continue } // `isUnseen`
             writer.int(1)
             writer.text(field.key)
             writer.data(value)
@@ -104,6 +103,15 @@ struct MergeDigester {
         return MergeVersion(time: time, content: writer.finish())
     }
 
+    /// Whether an entry with this field and one without it are the same to the user: KeePassXC adds the standard fields an entry
+    /// does not have, empty.
+    static func isUnseen(_ field: EntryField) -> Bool {
+        guard standardKeys.contains(field.key) else { return false }
+        var value = normalized(field.value)
+        defer { PlatformCrypto.zeroize(&value) }
+        return value.isEmpty
+    }
+
     private static let standardKeys: Set = ["Title", "UserName", "Password", "URL", "Notes"]
 
     /// The value's bytes; for a value in clear, line endings as line feeds and nothing when it is only white space, as
@@ -138,64 +146,5 @@ struct MergeDigester {
     /// The expiry time means something only when the object expires.
     private func expiry(_ times: Times?, into writer: inout CanonicalWriter) {
         writer.optional(times?.expires == true ? times?.expiry?.secondsSinceYearOne ?? 0 : nil)
-    }
-}
-
-extension UnknownXML {
-    /// Unknown content of both versions: an app that does not know it drops it when it saves, so what one side lacks
-    /// altogether stays; changed on one side since `base`, that side's; otherwise mine, and what only theirs has.
-    static func merged(mine: UnknownXML, theirs: UnknownXML, base: UnknownXML?) -> UnknownXML {
-        if theirs.isEmpty { return mine }
-        if mine.isEmpty { return theirs }
-        let known = mine.digests, new = theirs.digests
-        if known == new { return mine }
-        if let base = base?.digests {
-            if base == known { return theirs }
-            if base == new { return mine }
-        }
-        var merged = mine
-        merged.elements += theirs.elements.filter { !known.contains(Self.digest($0)) }
-        merged.attributes += theirs.attributes.filter { !known.contains(Self.digest($0)) }
-        return merged
-    }
-
-    private var digests: Set<[UInt8]> { Set(elements.map(Self.digest) + attributes.map(Self.digest)) }
-
-    private static func digest(_ attribute: UnknownXMLAttribute) -> [UInt8] {
-        var writer = CanonicalWriter()
-        writer.int(0)
-        for text in [attribute.element, attribute.name, attribute.value] { writer.text(text) }
-        return writer.finish()
-    }
-
-    /// Without recursion: a fragment is as deep as the file allows.
-    private static func digest(_ element: UnknownXMLElement) -> [UInt8] {
-        var writer = CanonicalWriter()
-        writer.int(1)
-        writer.text(element.container)
-        var pending: [XMLFragmentContent?] = [.element(element.fragment)]
-        while let next = pending.popLast() {
-            switch next {
-            case .element(let fragment):
-                writer.int(1)
-                writer.text(fragment.name)
-                writer.int(fragment.attributes.count)
-                for attribute in fragment.attributes {
-                    writer.text(attribute.name)
-                    writer.text(attribute.value)
-                }
-                pending.append(nil)
-                pending += fragment.content.reversed()
-            case .text(let text):
-                writer.int(2)
-                writer.text(text)
-            case .protectedText(let secret):
-                writer.int(3)
-                writer.data(secret.bytes)
-            case nil:
-                writer.int(4)
-            }
-        }
-        return writer.finish()
     }
 }

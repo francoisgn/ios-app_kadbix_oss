@@ -173,21 +173,34 @@ struct MergePropertyTests {
         }
     }
 
-    @Test("Attachments of the merged vault are those of the version shown, before and after the pool is compacted")
+    /// Names and bytes of the attachments of each version, by title: a title names one version (`edit`).
+    static func attachments(_ databases: Database...) -> [String: Set<[UInt8]>] {
+        var contents: [String: Set<[UInt8]>] = [:]
+        for database in databases {
+            Database.forEachGroup(database.root) { group in
+                Database.forEachItem(group.entries) { item in
+                    contents[Fixture.title(item)] = Set(item.binaries.map { binary in
+                        Array(binary.key.utf8) + [0] + (database.binary(binary)?.content ?? Array("dangling".utf8))
+                    })
+                }
+            }
+        }
+        return contents
+    }
+
+    @Test("Each version of the merged vault has the attachments it had in its source, before and after the pool is compacted")
     func attachments() throws {
         for seed in Self.seeds {
-            var merged = try Self.run(seed).database()
-            for _ in 0..<2 {
-                Database.forEachGroup(merged.root) { group in
-                    Database.forEachItem(group.entries) { item in
-                        for binary in item.binaries {
-                            // The name of a version that got an attachment is its content; later versions keep it.
-                            let content = merged.binary(binary).flatMap { String(bytes: $0.content, encoding: .utf8) }
-                            #expect(content.map { ["s", "m", "t"].contains($0.prefix(1)) } == true, "seed \(seed)")
-                        }
+            let run = try Self.run(seed)
+            let expected = Self.attachments(run.mine, run.theirs)
+            for choices in [[:], Self.choices(run.plan, seed: seed)] {
+                var merged = try run.plan.merged(choices: choices, recycleBinName: "Bin", now: Fixture.now).database
+                for _ in 0..<2 {
+                    for (title, contents) in Self.attachments(merged) {
+                        #expect(contents == expected[title], "seed \(seed): \(title)")
                     }
+                    merged.compactPool()
                 }
-                merged.compactPool()
             }
         }
     }
@@ -257,7 +270,11 @@ struct MergePropertyTests {
     func deep() throws {
         // Freeing a value takes one stack frame per level, merge or not: the test makes, checks and frees its vaults on a deep
         // stack, since its own thread has 512 KiB on macOS. Only the merge runs on the small one.
-        try KDBXSaveTests.onStack(bytes: 64 << 20) { try Self.mergeDeep() }
+        let deep = try KDBXSaveTests.onStack(bytes: 64 << 20) { try Self.mergeDeep() }
+        #expect(deep.conflicts == 1)
+        #expect(deep.title == "t")
+        #expect(deep.hasEveryObject)
+        #expect(deep.deepestItem == ["m", "t"])
     }
 
     @Test("The merged vault saves and reads back, attachments and history included")
@@ -272,7 +289,7 @@ struct MergePropertyTests {
 }
 
 extension MergePropertyTests {
-    private static func mergeDeep() throws {
+    private static func mergeDeep() throws -> DeepMergeResult {
         let box: DeepMergeBox = {
             var chain = Fixture.group(2_000, "deepest", entries: [Fixture.entry(1_000, "bottom")])
             for number in 0..<4_094 {
@@ -284,6 +301,7 @@ extension MergePropertyTests {
             database.root.groups.append(chain)
             // The reader keeps the history of a history item: as deep.
             var nested = Fixture.entry(12, "F")
+            nested.binaries = [EntryBinary(key: "f", ref: 0)]
             for _ in 0..<4_000 {
                 var item = Fixture.entry(12, "F")
                 item.history = [nested]
@@ -292,22 +310,43 @@ extension MergePropertyTests {
             database.root.groups[0].entries[1] = nested
             return DeepMergeBox(database)
         }()
+        // Unknown content of both sides at the bottom of that history, and a pool that moves the reference there.
+        var tagged = [box.database, box.database]
+        for (index, tag) in ["m", "t"].enumerated() {
+            tagged[index].binaries = [InnerBinary(flags: 0, content: Array(tag.utf8)), InnerBinary(flags: 0, content: [1])]
+            tagged[index].root.groups[0].entries[1] = ImportContext.rewritingItems(tagged[index].root.groups[0].entries[1]) { item in
+                guard !item.binaries.isEmpty else { return }
+                item.binaries[0].ref = 1
+                item.unknown = MergeUnknownTests.unknown([tag])
+            }
+        }
+        box.others = tagged
         let expected = box.database.liveUUIDs
         let count = try KDBXSaveTests.onSmallStack { () -> Int in
             let start = box.database
-            var mine = start, theirs = start
+            var mine = box.others[0], theirs = box.others[1]
             try mine.retitle(1_000, "m", at: 3)
             try theirs.retitle(1_000, "t", at: 5)
             let plan = try mine.mergePlan(with: theirs, base: start)
             box.database = try plan.merged(recycleBinName: "", now: Fixture.now).database
-            box.others = [start, mine, theirs]
+            box.others += [start, mine, theirs]
             box.plan = plan
             return plan.conflicts.count
         }
-        #expect(count == 1)
-        #expect(Fixture.title(box.database, 1_000) == "t")
-        #expect(box.database.liveUUIDs == expected)
+        var deepest: [String] = []
+        Database.forEachItem([box.database.root.groups[0].entries[1]]) { deepest += MergeUnknownTests.names($0.unknown) }
+        return DeepMergeResult(conflicts: count, title: Fixture.title(box.database, 1_000),
+                               hasEveryObject: box.database.liveUUIDs == expected, deepestItem: deepest)
     }
+}
+
+/// What the test checks on its own thread, so that a failure is its own.
+private struct DeepMergeResult {
+    let conflicts: Int
+    let title: String?
+    let hasEveryObject: Bool
+    /// The unknown elements at the bottom of the deep history.
+    let deepestItem: [String]
 }
 
 /// What the thread with a small stack leaves to the deep one to free.

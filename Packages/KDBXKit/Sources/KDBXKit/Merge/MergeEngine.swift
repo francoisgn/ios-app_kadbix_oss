@@ -33,6 +33,8 @@ struct MergeEngine: Sendable {
     private(set) var places: [MergeKey: Choice] = [:]
     private(set) var deletions: [MergeKey: Deletion] = [:]
     let settings: [SettingChoice]
+    /// Each version's settings, with the unknown content of the other's.
+    private let metas: (mine: Meta, theirs: Meta)
     /// The bin to make if a chosen deletion needs one: one UUID per plan, so that the same choices give the same vault.
     let newBin = MergeKey(object: .group(UUID()), occurrence: 0)
 
@@ -44,6 +46,8 @@ struct MergeEngine: Sendable {
         let known = self.mine.nodes
         order = self.mine.order + self.theirs.order.filter { known[$0] == nil }
         settings = Self.settings(mine: mine, theirs: theirs, base: base)
+        metas = (mine: mine.meta.mergingUnknown(from: theirs.meta, base: base?.meta),
+                 theirs: theirs.meta.mergingUnknown(from: mine.meta, base: base?.meta))
         for key in order {
             if let mine = self.mine.nodes[key], let theirs = self.theirs.nodes[key] {
                 contents[key] = content(mine, theirs, base: self.base?.nodes[key])
@@ -56,6 +60,7 @@ struct MergeEngine: Sendable {
     }
 
     func tree(_ side: MergeSide) -> MergeTree { side == .mine ? mine : theirs }
+    func meta(_ side: MergeSide) -> Meta { side == .mine ? metas.mine : metas.theirs }
 
     func key(_ subject: MergeSubject) -> MergeKey? {
         guard case .object(let object, let occurrence) = subject else { return nil }

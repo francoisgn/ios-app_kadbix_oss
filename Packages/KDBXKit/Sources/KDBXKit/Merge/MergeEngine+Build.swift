@@ -36,24 +36,39 @@ extension MergeEngine {
         }
     }
 
-    /// The rows of both sides, each UUID once with its latest time, but for what is in the merged vault: a row would let the
-    /// next merge, or KeePass, delete it (KDBX-NOTES G27).
+    /// The rows of both sides, but for what is in the merged vault: a row would let the next merge, or KeePass, delete it
+    /// (KDBX-NOTES G27).
     private func deletedObjects(_ resolution: MergeResolution, live database: Database, now: KDBXTimestamp) -> [DeletedObject] {
         let live = database.liveUUIDs.union(database.meta.customIcons.map(\.uuid))
-        var rows: [DeletedObject] = []
-        var indexes: [UUID: Int] = [:]
-        for row in mine.database.deletedObjects + theirs.database.deletedObjects where !live.contains(row.uuid) {
-            if let index = indexes[row.uuid] {
-                if MergeTime(row.deletionTime) > MergeTime(rows[index].deletionTime) { rows[index] = row }
-            } else {
-                indexes[row.uuid] = rows.count
-                rows.append(row)
-            }
-        }
-        // Later than the edit the user gave up.
+        let before = Self.onePerObject(base?.database.deletedObjects ?? [])
+        var rows = Self.onePerObject(
+            Self.onePerObject(mine.database.deletedObjects) + Self.onePerObject(theirs.database.deletedObjects),
+            base: Dictionary(uniqueKeysWithValues: before.map { ($0.uuid, $0.unknown) })
+        ).filter { !live.contains($0.uuid) }
+        let indexes = Dictionary(uniqueKeysWithValues: rows.indices.map { (rows[$0].uuid, $0) })
+        // Later than the edit the user gave up, and never earlier than it was.
         for key in resolution.chosenDeletions {
             guard let index = indexes[key.uuid], let node = mine.nodes[key] ?? theirs.nodes[key] else { continue }
-            rows[index].deletionTime = node.modified.next(now: now)
+            let time = node.modified.next(now: now)
+            rows[index].deletionTime = rows[index].deletionTime.map { max($0, time) } ?? time
+        }
+        return rows
+    }
+
+    /// Each UUID once, with its latest time and the unknown content of all its rows.
+    private static func onePerObject(_ all: [DeletedObject], base: [UUID: UnknownXML] = [:]) -> [DeletedObject] {
+        var rows: [DeletedObject] = []
+        var indexes: [UUID: Int] = [:]
+        for row in all {
+            guard let index = indexes[row.uuid] else {
+                indexes[row.uuid] = rows.count
+                rows.append(row)
+                continue
+            }
+            var (taken, other) = (rows[index], row)
+            if MergeTime(other.deletionTime) > MergeTime(taken.deletionTime) { swap(&taken, &other) }
+            taken.unknown.merge(other.unknown, base: base[row.uuid])
+            rows[index] = taken
         }
         return rows
     }
@@ -125,11 +140,12 @@ extension MergeEngine {
 
     private func entry(_ key: MergeKey, _ resolution: MergeResolution, now: KDBXTimestamp) -> Entry? {
         let side = resolution.taken[key]?.side ?? onlySide(of: key) ?? .mine
-        guard var entry = tree(side).nodes[key]?.entry.map({ pool.adopting($0, from: side) }) else { return nil }
-        if let history = resolution.histories[key] { entry.history = history.items }
-        if let other = tree(side.other).nodes[key]?.entry {
-            entry.unknown = unknown(key, entry.unknown, other.unknown, side) { $0.entry?.unknown }
-        }
+        guard var entry = tree(side).nodes[key]?.entry else { return nil }
+        let history = resolution.histories[key]
+        if history != nil { entry.history = [] }
+        entry = pool.adopting(entry, from: side)
+        if let history { entry.history = history.items.map { pool.adopting($0.entry, from: $0.side, copies: $0.copies) } }
+        if let other = tree(side.other).nodes[key]?.entry { entry.mergeUnknown(from: other, base: base?.nodes[key]?.entry) }
         if let place = resolution.places[key] {
             entry.previousParentGroup = place.previous ?? tree(place.side).nodes[key]?.previousParent
         }
@@ -140,9 +156,7 @@ extension MergeEngine {
     private func group(_ key: MergeKey, _ resolution: MergeResolution, now: KDBXTimestamp) -> Group? {
         let side = resolution.taken[key]?.side ?? onlySide(of: key) ?? .mine
         guard var group = tree(side).nodes[key]?.group else { return nil }
-        if let other = tree(side.other).nodes[key]?.group {
-            group.unknown = unknown(key, group.unknown, other.unknown, side) { $0.group?.unknown }
-        }
+        if let other = tree(side.other).nodes[key]?.group { group.mergeUnknown(from: other, base: base?.nodes[key]?.group) }
         if let shown = mine.nodes[key]?.group {
             // What is unfolded and scrolled to is this device's.
             (group.isExpanded, group.lastTopVisibleEntry) = (shown.isExpanded, shown.lastTopVisibleEntry)
@@ -152,12 +166,6 @@ extension MergeEngine {
         }
         group.times = times(key, group.times, taken: side, resolution, now: now)
         return group
-    }
-
-    private func unknown(
-        _ key: MergeKey, _ taken: UnknownXML, _ other: UnknownXML, _ side: MergeSide, _ read: (MergeTree.Node) -> UnknownXML?
-    ) -> UnknownXML {
-        .merged(mine: side == .mine ? taken : other, theirs: side == .mine ? other : taken, base: base?.nodes[key].flatMap(read))
     }
 
     /// The times of the side taken; the location's from the side whose place it has; the latest access and the highest usage.
@@ -171,7 +179,6 @@ extension MergeEngine {
         if let theirs = other?.times {
             times.lastAccess = [times.lastAccess, theirs.lastAccess].compactMap { $0 }.max()
             times.usageCount = [times.usageCount, theirs.usageCount].compactMap { $0 }.max()
-            times.unknown = unknown(key, times.unknown, theirs.unknown, side) { $0.times?.unknown }
         }
         let modified = node?.modified ?? MergeTime(nil)
         if let other, contents[key]?.differs == true {

@@ -49,6 +49,19 @@ struct MergeDeletionTests {
         #expect(Fixture.title(try run.database(), 11) == "b")
     }
 
+    @Test("A chosen deletion never dates the row earlier than it was")
+    func chosenDeletionKeepsLaterDate() throws {
+        var start = Fixture.base()
+        start.meta.recycleBinEnabled = false
+        let run = try MergeRun(from: start, mine: { try $0.retitle(11, "a", at: 5) }, theirs: { try $0.erase(entry: 11, at: 150) })
+        let merged = try run.database(.theirs)
+        #expect(Fixture.deleted(merged) == [Fixture.id(11): Fixture.at(150)])
+        // An untouched copy dated before that deletion is then deleted without a question.
+        var old = start
+        try old.rewrite(11) { $0.times?.lastModification = Fixture.at(120) }
+        #expect(try merged.mergePlan(with: old, base: old).conflicts.isEmpty)
+    }
+
     @Test("Without the base, a deletion there is a question: this copy may have been edited")
     func deletedWithoutBase() throws {
         let run = try MergeRun(knowsBase: false, theirs: { try $0.erase(entry: 11, at: 7) })

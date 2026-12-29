@@ -53,10 +53,12 @@ The open vault is unchanged until the app takes the result.
 | Group deleted, something in it survives | the group stays, with what survives | no |
 | Group renamed or moved on one side, deleted on the other | suggested: kept with all it held | yes |
 | Two groups moved into each other | the latest move holds, the other is undone | yes |
-| Histories | all versions, by time, each once, then the vault's limits; the version that lost a conflict is over the limits | no |
+| Histories | all versions, by time, each once, then the vault's limits; the version that lost a conflict is over the limits, until the next edit of the entry or the next merge on another device applies them (G37) | no |
 | A bin made on each side | the latest is the bin and holds the other | no |
 | Name, description, default user name, bin, templates group, general settings, cipher and KDF, each custom data item, each icon | each on its own, by its change time | when both changed it |
-| Attachments, icons, tags, custom data, unknown XML | come with the version taken, in the history too; unknown XML that an app dropped stays | no |
+| Attachments, icons, tags, custom data | come with the version taken, in the history too | no |
+| Unknown XML (plugin data), on any object, history versions and deletion rows included | both sides' (`MergeUnknown.swift`, G35): what an app dropped comes back, what one side changed or removed since `base` is followed; an attribute both changed has the value of the version taken | no |
+| Deleted on both sides, or a deletion chosen | the latest date; never an earlier one | no |
 | Repeated UUIDs | paired in document order, per kind; nothing dropped, but merging again may date a repeated bin again | as above |
 
 **Which side changed?** In this order: the history (a version found in the other's history is the older one, whatever the clocks
@@ -101,8 +103,10 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
 
 ## Tests
 - `MergeEntryTests`, `MergeDeletionTests`, `MergeGroupTests`, `MergeHistoryTests`, `MergePlaceTests`, `MergeSettingTests`: each row above.
+- `MergeUnknownTests`: a vault with unknown XML on every object of the model, saved or edited by an app that keeps none; the
+  three-way rule case by case; both sides' additions; the result saves.
 - `MergePropertyTests`: 404 random pairs, with clocks that do not agree. No version lost; same input, same output; merging
-  again changes nothing and asks nothing; both directions agree when the clocks do; attachments keep their content; the result saves
+  again changes nothing and asks nothing; both directions agree when the clocks do; each version keeps its own attachments; the result saves
   and reads back. Repeated UUIDs, extreme and absent times, dangling references, 4 096 levels on a 512 KiB stack.
 - `MergeKeePassTests`: against KeePass's results, kept in `expected.json`; `merge.sh` makes them again.
 - `MergeBenchmark`: docs/PERFORMANCE.md.
@@ -116,3 +120,5 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
 - Two files alone cannot tell a deletion from an edit that was deleted elsewhere: the last common version does, and the app has it.
 - "Merging twice changes nothing" on random vaults found what no single case showed: history limits that dropped the version kept
   by the first merge, and a group dated again at each merge.
+- "Unknown XML is kept" was tested on four objects and missed on nine. One test now visits every object of the model, and fails
+  if one is left out.

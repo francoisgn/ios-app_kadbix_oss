@@ -117,13 +117,30 @@ struct MergePool {
     }
 
     /// The entry with its references, and its history's, in this pool. A dangling one stays dangling, at the same distance
-    /// past the end; a negative one is left as is (as in `compactPool`).
-    func adopting(_ entry: Entry, from side: MergeSide) -> Entry {
+    /// past the end; a negative one is left as is (as in `compactPool`). `copies`: the same version elsewhere (`MergeVersion`),
+    /// whose unknown content it takes in, at every level of its history. In one pass: a value in between, as deep as the file
+    /// allows, would be freed on this thread's stack.
+    func adopting(_ entry: Entry, from side: MergeSide, copies: [Entry] = []) -> Entry {
+        var copies = copies.map(Self.items).filter { $0.contains(where: \.keepsUnknown) }.map { $0.makeIterator() }
         let refs = Database.binaryRefs([entry])
-        guard refs.contains(where: { reference($0, from: side) != $0 }) else { return entry }
+        guard !copies.isEmpty || refs.contains(where: { reference($0, from: side) != $0 }) else { return entry }
         return ImportContext.rewritingItems(entry) { item in
             for index in item.binaries.indices { item.binaries[index].ref = reference(item.binaries[index].ref, from: side) }
+            for index in copies.indices {
+                if let copy = copies[index].next() { item.mergeUnknown(from: copy, base: nil) }
+            }
         }
+    }
+
+    /// The entry and its history at any depth, without their histories, in the order of `rewritingItems`.
+    private static func items(_ entry: Entry) -> [Entry] {
+        var items: [Entry] = [], pending = [entry]
+        while var item = pending.popLast() {
+            pending += item.history.reversed()
+            item.history = []
+            items.append(item)
+        }
+        return items
     }
 
     private func reference(_ ref: Int, from side: MergeSide) -> Int {

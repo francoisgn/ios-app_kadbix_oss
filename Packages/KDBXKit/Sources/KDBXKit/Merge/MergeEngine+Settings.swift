@@ -80,19 +80,19 @@ extension MergeEngine {
     /// The settings of the merged vault, on `database`, which is mine: all but the lists of icons (`mergeIcons`).
     func mergeSettings(into database: inout Database, taking sides: [MergeSetting: MergeSide], now: KDBXTimestamp) {
         let other = theirs.database
-        let items = [MergeSide.mine: mine.database.meta.customDataByKey, .theirs: other.meta.customDataByKey]
+        database.meta = meta(.mine)
+        let items = [MergeSide.mine: meta(.mine).customDataByKey, .theirs: meta(.theirs).customDataByKey]
         let positions = Dictionary(
             database.meta.customData.indices.map { (database.meta.customData[$0].key, $0) }, uniquingKeysWith: { first, _ in first })
         for choice in settings {
             let side = sides[choice.setting] ?? choice.side
-            let source = tree(side).database
-            if choice.setting == .encryption { database.saveSettings = source.saveSettings }
+            if choice.setting == .encryption { database.saveSettings = tree(side).database.saveSettings }
             let time = choice.time(taking: side, now: now)
             if case .customData(let key) = choice.setting, let position = positions[key], var item = items[side]?[key] {
                 item.lastModificationTime = time
                 database.meta.customData[position] = item
             }
-            database.meta.take(choice.setting, from: source.meta, dated: time)
+            database.meta.take(choice.setting, from: meta(side), dated: time)
         }
         // Nothing says that an item was removed (no row): what one side lacks is kept, unless this vault removed it.
         let had = Set(mine.database.meta.customData.map(\.key))
@@ -104,15 +104,14 @@ extension MergeEngine {
         }
         database.saveSettings = database.saveSettings ?? other.saveSettings
         database.formatVersion = max(database.formatVersion, other.formatVersion)
-        database.meta.unknown = .merged(mine: database.meta.unknown, theirs: other.meta.unknown, base: base?.database.meta.unknown)
-        database.unknown = .merged(mine: database.unknown, theirs: other.unknown, base: base?.database.unknown)
+        database.unknown.merge(other.unknown, base: base?.database.unknown)
     }
 
     /// The icons of both sides. One that a side removed goes when nothing in the merged vault uses it: removed there with a
     /// row (4.1, docs/specs/README.md §3), or removed here since the base.
     func mergeIcons(into database: inout Database, taking sides: [MergeSetting: MergeSide], now: KDBXTimestamp) {
         let had = Set(mine.database.meta.customIcons.map(\.uuid)), has = Set(theirs.database.meta.customIcons.map(\.uuid))
-        let icons = [MergeSide.mine: mine.database.meta.customIconsByUUID, .theirs: theirs.database.meta.customIconsByUUID]
+        let icons = [MergeSide.mine: meta(.mine).customIconsByUUID, .theirs: meta(.theirs).customIconsByUUID]
         var taken: [UUID: CustomIcon] = [:]
         for choice in settings {
             let side = sides[choice.setting] ?? choice.side
@@ -217,12 +216,7 @@ extension Meta {
             historyMaxSize = newValue.historyMaxSize
             masterKeyChangeRecommended = newValue.keyChangeRecommended
             masterKeyChangeForced = newValue.keyChangeForced
-            let unknown = memoryProtection?.unknown
             memoryProtection = newValue.protection
-            if let unknown, !unknown.isEmpty, memoryProtection?.unknown.isEmpty != false {
-                memoryProtection = memoryProtection ?? MemoryProtection()
-                memoryProtection?.unknown = unknown
-            }
         }
     }
 }

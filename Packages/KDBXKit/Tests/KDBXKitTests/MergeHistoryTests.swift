@@ -46,6 +46,28 @@ struct MergeHistoryTests {
         #expect(Fixture.history(try run.database(), 11) == ["E"])
     }
 
+    @Test("A history over the limits that stays is a change for the file that does not have it")
+    func historyKeptOverLimits() throws {
+        var start = Fixture.base()
+        start.meta.historyMaxItems = 0
+        let run = try MergeRun(from: start, mine: { database in
+            try database.rewrite(11) { $0.history = [Fixture.entry(11, "A")] }
+        })
+        #expect(Fixture.history(try run.database(), 11) == ["A"])
+        #expect(run.plan.changes == [MergeChange(subject: .entry(Fixture.id(11)), kind: .history, from: .mine)])
+    }
+
+    @Test("The version that lost a conflict goes with the other device's next merge when the limits have no room (G37)")
+    func loserGoesOnTheOtherDevice() throws {
+        var start = Fixture.base()
+        start.meta.historyMaxItems = 0
+        let run = try MergeRun(from: start, mine: { try $0.retitle(11, "a", at: 1) }, theirs: { try $0.retitle(11, "b", at: 2) })
+        let merged = try run.database()
+        #expect(Fixture.title(merged, 11) == "b" && Fixture.history(merged, 11) == ["a"])
+        let other = try run.theirs.mergePlan(with: merged, base: run.theirs).merged(recycleBinName: "", now: Fixture.now).database
+        #expect(Fixture.title(other, 11) == "b" && Fixture.history(other, 11).isEmpty)
+    }
+
     /// KeePass drops unknown elements and empties a value of white space only, in the history too (KDBX-NOTES G4, G33).
     @Test("What another app dropped while saving stays in the history, also when it edited the entry", arguments: [true, false])
     func poorerCopies(edited: Bool) throws {
