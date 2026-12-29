@@ -3,6 +3,12 @@ import Foundation
 
 /// Leaving and locking the open vault (docs/DECISIONS.md ui.vault_back, #253).
 extension VaultSession {
+    enum Route: Hashable {
+        case vault
+        /// An entry of the open vault (LOT-025).
+        case entry(UUID)
+    }
+
     /// Whether a vault is unlocked.
     var isOpened: Bool {
         if case .opened = unlock.phase { return true }
@@ -16,6 +22,10 @@ extension VaultSession {
         case .noFile, .locked, .failed: false
         }
     }
+
+    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening a vault or
+    /// has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in reach.
+    var holdsLaunchWindows: Bool { unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
     func deviceLocked() {
