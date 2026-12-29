@@ -157,7 +157,10 @@ they are. The save is called by part 3.
   refused by the engine (`format.kdbx31_save`).
 - **`VaultBackupFolder`**: `Application Support/Kadbix/Backups/<row UUID>/`, `[.atomic, .completeFileProtection]`, the
   folder excluded from device backups, set again before each save; if that fails, no store and so no save. The opt-in is
-  not built. Removing or merging a row orphans its folder: see Pending.
+  not built. A folder goes with its row (#276, decision
+  `storage.backups_follow_row`): removing a vault that has backups asks first, then deletes them; a row merged into another
+  hands its own over. What is to be done is written in the list (`BackupChore`) and tried again at the next launch when it
+  fails, after the saves that wait. A folder without a row is never deleted by itself: the list can be lost or damaged.
 - **`VaultPresenter`**: registered while the vault is open and the app is not in the background (`.background` removes it,
   `.active` puts it back, a lock removes it). It has its own queue, follows a move, lets others write, and on a write, a move or a deletion sets
   `UnlockModel.fileChangedElsewhere`, a hint for LOT-042: some providers do not tell presenters (PLATFORM.md
@@ -421,7 +424,6 @@ By hand (parts 2 and 3, LOT-032): coordinated replace on each provider, disk ful
 - **A vault already in the trash when it is opened** from My Vaults is saved there: #283.
 - **A way to keep the edits after a conflict** before the merge exists: decision needed on #40.
 - **Tags and creation date lost on save**: #280.
-- **Backups of a removed or merged row** stay in the container with no screen to reach them: #276 (decision needed).
 - **Backups and key changes** (lesson K7): a master-key change must re-encrypt or delete the backups made with the old
   key. Not in part 1 (the pipeline saves with the key it is given); needs an issue for the key-change lot.
 - Settled 2026-12-15 (docs/DECISIONS.md): conflict rule, backup retention, backups in the engine (ARCHITECTURE.md

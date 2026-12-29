@@ -2,6 +2,16 @@
 import Foundation
 import Observation
 
+/// The question before a vault that has backups leaves the list.
+struct VaultRemoval: Equatable, Sendable {
+    let id: VaultRecord.ID
+    let name: String
+    /// Nil: they could not be counted.
+    let backups: Int?
+    /// The vault's file was not found: its backups may be all that is left of it.
+    let isFileMissing: Bool
+}
+
 /// State of "My Vaults" (docs/DECISIONS.md ui.home): the list, saved on every change, and each vault's reachability.
 @MainActor
 @Observable
@@ -18,6 +28,12 @@ final class VaultsModel {
     let biometricStore: any BiometricStore
     /// The records of saves, which go with their rows (`SaveJournal`); from the session.
     @ObservationIgnored var journal: SaveJournal?
+    /// Where the backups are, one folder per row (`VaultBackupFolder`); from the session.
+    @ObservationIgnored var backups: URL? { didSet { tidyBackups() } }
+    /// The chores being done (tests await it).
+    @ObservationIgnored private(set) var tidying: Task<Void, Never>?
+    /// "Remove" was asked for a vault that has backups: the question is up.
+    var removal: VaultRemoval?
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -95,6 +111,7 @@ final class VaultsModel {
         for gone in before.subtracting(library.records.map(\.id)) { merged(gone, into: id) }
         reachability[id] = .available
         save()
+        tidyBackups()
         return id
     }
 
@@ -194,8 +211,14 @@ final class VaultsModel {
 
     func remove(_ id: VaultRecord.ID) {
         forget(id)
-        change { $0.remove(id) }
+        change { library in
+            if backups != nil, library.records.contains(where: { $0.id == id }) {
+                library.backupChores.append(BackupChore(from: id, into: nil))
+            }
+            library.remove(id)
+        }
         reachability[id] = nil
+        tidyBackups()
     }
 
     /// What is kept elsewhere under a row's id goes with the row: its password in the Keychain, the record of its save.
@@ -204,10 +227,44 @@ final class VaultsModel {
         journal?.remove(id)
     }
 
-    /// The row `gone` is now the row `kept`: its password is asked for again, the record of its save follows.
+    /// The row `gone` is now the row `kept`: its password is asked for again, the record of its save and its backups follow.
     private func merged(_ gone: VaultRecord.ID, into kept: VaultRecord.ID) {
         biometricStore.delete(for: gone)
         journal?.move(gone, to: kept)
+        if backups != nil { library.backupChores.append(BackupChore(from: gone, into: kept)) }
+    }
+
+    /// "Remove" on a row: true when it can go at once, for no backup goes with it; else the question is asked.
+    func canRemoveAtOnce(_ id: VaultRecord.ID) -> Bool {
+        guard let backups, let record = library.records.first(where: { $0.id == id }) else { return true }
+        let count = try? VaultBackupFolder.count(for: id, in: backups)
+        if count == 0 { return true }
+        removal = VaultRemoval(
+            id: id, name: record.name, backups: count, isFileMissing: reachability[id] == .unreachable(.notFound))
+        return false
+    }
+
+    /// Does the backup chores of the list, in order, then again at the next launch for those that failed.
+    private func tidyBackups() {
+        // While the saved list cannot be read, a row removed now can still come back with it.
+        guard let backups, canSave, !library.backupChores.isEmpty else { return }
+        let before = tidying
+        tidying = Task {
+            await before?.value
+            for chore in library.backupChores where library.backupChores.contains(chore) {
+                if await isDone(chore, in: backups) { change { library in library.backupChores.removeAll { $0 == chore } } }
+            }
+        }
+    }
+
+    private func isDone(_ chore: BackupChore, in backups: URL) async -> Bool {
+        let rows = Set(library.records.map(\.id))
+        // The row is in the list again: its backups are its own.
+        guard !rows.contains(chore.from) else { return true }
+        var chore = chore
+        // The row they were to go to is gone too, and its own backups with it.
+        if let row = chore.into, !rows.contains(row), !library.backupChores.contains(where: { $0.from == row }) { chore.into = nil }
+        return await VaultSaveQueue.afterSaves { [chore] in (try? VaultBackupFolder.run(chore, in: backups)) != nil }
     }
 
     private func change(_ edit: (inout VaultLibrary) -> Void) {
@@ -235,6 +292,7 @@ final class VaultsModel {
     /// its identity, pin and hidden flag and takes the newer bookmark, dates and size; a new path is added.
     private static func merge(saved: VaultLibrary, into current: VaultLibrary) -> VaultLibrary {
         var merged = saved
+        merged.backupChores += current.backupChores
         for record in current.records {
             if let index = merged.records.firstIndex(where: { $0.key == record.key }) {
                 var updated = record

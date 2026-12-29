@@ -83,6 +83,7 @@ final class VaultSession {
         imports = ImportModel(unlock: unlock)
         search = SearchModel(unlock: unlock)
         vaults.journal = journal
+        vaults.backups = unlock.backups
         unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }

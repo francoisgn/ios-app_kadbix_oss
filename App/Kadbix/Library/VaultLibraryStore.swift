@@ -75,12 +75,14 @@ private struct StoredLibrary: Codable {
     var records: [StoredRecord]?
     var sort: String?
     var showHidden = false
+    /// Added by #276: absent in older documents.
+    var backupChores: [StoredChore]?
     /// Read side only: the rows value was present but not an array of objects.
     var recordsUnreadable = false
     /// Read side only: how many rows the document held, readable or not.
     var storedRowCount = 0
 
-    private enum CodingKeys: String, CodingKey { case version, records, sort, showHidden }
+    private enum CodingKeys: String, CodingKey { case version, records, sort, showHidden, backupChores }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -91,6 +93,7 @@ private struct StoredLibrary: Codable {
         records = rows?.compactMap(\.value)
         sort = try? container.decodeIfPresent(String.self, forKey: .sort)
         showHidden = (try? container.decodeIfPresent(Bool.self, forKey: .showHidden)) ?? false
+        backupChores = (try? container.decodeIfPresent([Lenient<StoredChore>].self, forKey: .backupChores))?.compactMap(\.value)
     }
 
     init(_ library: VaultLibrary) {
@@ -98,13 +101,15 @@ private struct StoredLibrary: Codable {
         records = library.records.map(StoredRecord.init)
         sort = library.sort.rawValue
         showHidden = library.showHidden
+        backupChores = library.backupChores.isEmpty ? nil : library.backupChores.map(StoredChore.init)
     }
 
     var library: VaultLibrary {
         VaultLibrary(
             records: (records ?? []).compactMap(\.record),
             sort: sort.flatMap(VaultSort.init(rawValue:)) ?? .lastOpened,
-            showHidden: showHidden)
+            showHidden: showHidden,
+            backupChores: (backupChores ?? []).compactMap(\.chore))
     }
 }
 
@@ -174,6 +179,30 @@ private struct StoredRecord: Codable {
             lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
             isHidden: isHidden, keyFileBookmark: keyFileBookmark,
             biometrics: biometrics.flatMap(BiometricChoice.init(rawValue:)))
+    }
+}
+
+/// The action is written in full: a chore that lacks one, or whose destination does not read, is dropped, never taken for a
+/// deletion.
+private struct StoredChore: Codable {
+    enum Action: String, Codable { case move, delete }
+
+    var action: Action
+    var from: UUID
+    var into: UUID?
+
+    init(_ chore: BackupChore) {
+        action = chore.into == nil ? .delete : .move
+        from = chore.from
+        into = chore.into
+    }
+
+    var chore: BackupChore? {
+        switch (action, into) {
+        case (.move, let into?): BackupChore(from: from, into: into)
+        case (.delete, nil): BackupChore(from: from, into: nil)
+        case (.move, nil), (.delete, _?): nil
+        }
     }
 }
 

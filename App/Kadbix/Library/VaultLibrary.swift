@@ -45,6 +45,15 @@ enum BiometricChoice: String, Sendable {
     case declined
 }
 
+/// The backups kept for a row that is gone (docs/DECISIONS.md storage.backups_follow_row): deleted with it when the user removed
+/// it, moved to the row it was merged into. Kept in the list until done, so that a failure is tried again. Only what is written
+/// here is ever deleted: a folder without a row is left alone, for the list itself can be lost or damaged.
+struct BackupChore: Equatable, Sendable {
+    var from: VaultRecord.ID
+    /// Nil: delete.
+    var into: VaultRecord.ID?
+}
+
 /// How the unpinned vaults are ordered.
 enum VaultSort: String, CaseIterable, Sendable {
     case lastOpened, name, lastModified, size
@@ -59,6 +68,8 @@ struct VaultLibrary: Equatable, Sendable {
     var records: [VaultRecord] = []
     var sort = VaultSort.lastOpened
     var showHidden = false
+    /// What is still to be done with backups whose row is gone, in order (`BackupChore`).
+    var backupChores: [BackupChore] = []
 
     /// The rows shown. The unlocked vault is always one of them, even hidden: it must be seen and locked
     /// (docs/DECISIONS.md ui.vault_back).

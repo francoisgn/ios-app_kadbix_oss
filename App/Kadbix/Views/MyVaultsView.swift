@@ -120,7 +120,9 @@ struct MyVaultsView: View {
             pinButton(record)
         }
         .swipeActions(edge: .trailing) {
-            Button("Remove", systemImage: KadbixSymbol.remove.name, role: .destructive) { remove(record.id) }
+            // No destructive role: the system would take the row away before the question about its backups is answered.
+            Button("Remove", systemImage: KadbixSymbol.remove.name) { remove(record.id) }
+                .tint(SwipeTint.delete)
             hideButton(record)
         }
         .contextMenu {

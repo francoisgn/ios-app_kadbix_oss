@@ -29,6 +29,13 @@ enum VaultSaveQueue {
         }
     }
 
+    /// Runs `work` once the saves that wait are over: one of them can be writing the very backups it is about.
+    static func afterSaves<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: work()) }
+        }
+    }
+
     private static func write(_ request: VaultSaveRequest, _ control: SaveControl) -> Result<VaultFingerprint, VaultWriteError> {
         Result { () throws(VaultWriteError) in
             let store: DirectoryBackupStore

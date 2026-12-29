@@ -30,6 +30,7 @@ extension VaultSession {
     /// reach.
     var holdsLaunchWindows: Bool {
         unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened || creation != nil || created != nil
+            || vaults.removal != nil
     }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
@@ -109,7 +110,13 @@ extension VaultSession {
         lockOpenVault()
     }
 
-    /// "Remove" on a row. The unlocked vault locks with it: without its row nothing would show it is open.
+    /// "Remove" on a row: at once, or after the question about its backups. Unsaved changes are said before it.
+    func askToRemove(_ id: VaultRecord.ID) {
+        if id == unlockedRow, refusedForUnsavedChanges() { return }
+        if vaults.canRemoveAtOnce(id) { remove(id) }
+    }
+
+    /// The row goes. The unlocked vault locks with it: without its row nothing would show it is open.
     func remove(_ id: VaultRecord.ID) {
         if id == unlockedRow {
             if refusedForUnsavedChanges() { return }

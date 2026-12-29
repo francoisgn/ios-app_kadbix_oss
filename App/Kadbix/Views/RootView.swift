@@ -70,10 +70,11 @@ struct VaultStack: View {
                 createNew: session.createNew,
                 locate: session.locate,
                 lock: session.requestLock,
-                remove: session.remove,
+                remove: session.askToRemove,
                 launch: launchWindows.map { windows in
                     .init(windows: windows, window: windowID, isHeld: { session.holdsLaunchWindows })
                 })
+                .modifier(VaultRemovalAlert(vaults: session.vaults, remove: session.remove))
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
