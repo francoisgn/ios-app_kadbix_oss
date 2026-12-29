@@ -17,8 +17,11 @@ struct IdleLocking: ViewModifier {
     /// `idle`: the tests' own.
     init(session: VaultSession, idle: IdleLock? = nil) {
         self.session = session
-        _idle = State(initialValue: idle ?? IdleLock { [weak session] in session?.lockWhenIdle() })
+        _idle = State(initialValue: idle ?? Self.lock(session))
     }
+
+    /// The app's own: it locks the session's vault.
+    static func lock(_ session: VaultSession) -> IdleLock { IdleLock { [weak session] in session?.lockWhenIdle() } }
 
     func body(content: Content) -> some View {
         content
@@ -93,7 +96,7 @@ final class ActivityWatcher: NSObject {
         window.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(pointerMoved)))
     }
 
-    @objc private func pointerMoved() { heard() }
+    @objc func pointerMoved() { heard() }
 
     private func observe(_ name: Notification.Name, _ action: @escaping @MainActor (Notification) -> Void) {
         observers.append(NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { note in

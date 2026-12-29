@@ -58,7 +58,14 @@ struct IdleLockUseTests {
             #expect(!recognizer.shouldReceive(UIEvent()), "left to the app")
             #expect(!recognizer.cancelsTouchesInView && !recognizer.delaysTouchesBegan && !recognizer.delaysTouchesEnded)
         }
-        #expect(host.heard())
+        // One kind at a time: the touches and keys, the wheel, the moves of the pointer.
+        _ = host.heard()
+        for recognizer in recognizers where recognizer is ActivityRecognizer { _ = recognizer.shouldReceive(UIEvent()) }
+        #expect(host.heard(), "a touch or a key")
+        for recognizer in recognizers where recognizer is WheelRecognizer { _ = recognizer.shouldReceive(UIEvent()) }
+        #expect(host.heard(), "the wheel")
+        for recognizer in recognizers { (recognizer as? ActivityRecognizer)?.watcher?.pointerMoved() }
+        #expect(host.heard(), "the pointer")
         let later = UIWindow(windowScene: host.scene)
         defer { later.isHidden = true }
         later.isHidden = false
@@ -122,6 +129,14 @@ struct IdleLockUseTests {
     }
     #endif
 
+    @Test("The app's own idle lock locks the session")
+    func locksTheSession() async throws {
+        let fixture = try await PlacesModelTests.fixture()
+        #expect(fixture.unlock.phase != .locked)
+        IdleLocking.lock(fixture.session).activity(at: .now.advanced(by: .seconds(301)))
+        #expect(fixture.unlock.phase == .locked)
+    }
+
     @Test("The app's window has it; an opened vault, the file picker and the return to the app start the 5 minutes again")
     func wiring() throws {
         let app = EntryRevealTests.view.deletingLastPathComponent().deletingLastPathComponent()
@@ -130,6 +145,7 @@ struct IdleLockUseTests {
         }
         #expect(try count(#"\.modifier\(IdleLocking\(session: session\)\)"#, in: "Views/RootView.swift") == 1)
         for pattern in [
+            #"idle \?\? Self\.lock\(session\)"#,
             #"\.task \{ await idle\.run\(clock: ContinuousClock\(\)\) \}"#,
             #"\.onChange\(of: session\.unlock\.opens\) \{ idle\.restart\(\) \}"#,
             #"\.onChange\(of: session\.isImporting\) \{ idle\.activity\(\) \}"#,

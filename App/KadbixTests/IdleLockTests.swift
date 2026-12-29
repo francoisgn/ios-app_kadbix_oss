@@ -117,8 +117,11 @@ struct IdleLockTests {
         session.picked(try sandbox.file("A.kdbx"))
         await VaultSessionTests.unlockAndWait(session)
         session.path = [.vault, .entry(UUID())]
+        session.search.query = "a"
+        #expect(!session.search.query.isEmpty)
         session.lockWhenIdle()
         #expect(session.unlock.phase == .locked)
+        #expect(session.search.query.isEmpty)
         #expect(session.path == [.vault])
         await VaultSessionTests.unlockAndWait(session)
         session.path = []
