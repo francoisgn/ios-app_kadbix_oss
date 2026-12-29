@@ -159,7 +159,8 @@ LOT-014 gave the engine its edits. This lot gives the editor a model it can bind
     edited only once shown (`CustomField.isLocked`): iOS empties a secure field at the first key;
   - the other hidden values can be typed over. iOS empties the field at the first key after it takes the focus, and shows only
     dots: the editor says that the value was replaced, and puts it back on request (`TypedOver`, decision `entry.typed_over`, #217).
-    Kept in memory until Done, Cancel or a lock; a value lost twice comes back one step at a time;
+    Kept in memory until Done, Cancel or a lock; a value lost twice comes back one step at a time.
+    Putting it back drops what was typed instead, as asked: that is not kept;
   - tags typed as text, split by the engine's `TagList`; expiry as a toggle and a date picker. Expiry turned on with
     no date starts at now; turned off again, that seeded date goes, so on then off is no change;
   - no automatic capitalisation on the user name, the password, the URL, custom keys and values, and tags;

@@ -2,6 +2,7 @@
 import Foundation
 import KDBXKit
 import Observation
+import SwiftUI
 
 /// What an editor tells the user after Done did not save (LOT-040, docs/lots/LOT-040-edit-screens.md, error
 /// behaviours).
@@ -53,6 +54,8 @@ final class EntryEditorModel: UnfinishedEdit {
 
     /// The hidden values that typing replaced (#217).
     private var typedOver = TypedOver()
+    /// What VoiceOver is told (tests listen).
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
     /// Why the last Done did not save; nil once read.
     var notice: EditorNotice? {
@@ -145,10 +148,11 @@ final class EntryEditorModel: UnfinishedEdit {
         }
     }
 
-    /// The user typed in a field that shows only dots.
-    func typed(_ text: String, inHidden field: EntryDraftFieldRef) {
-        typedOver.typed(text, over: self[text: field] ?? "", in: field)
-        self[text: field] = text
+    /// The user typed in a field that shows only dots; asked before the draft takes `text`. VoiceOver is told when the hidden
+    /// value goes: the dots say nothing.
+    func willType(_ text: String, inHidden field: EntryDraftFieldRef) {
+        guard typedOver.typed(text, over: self[text: field] ?? "", in: field) else { return }
+        announce(String(localized: TypedOverNotice.message))
     }
 
     /// Whether typing replaced the hidden value of this field, and it can be put back.

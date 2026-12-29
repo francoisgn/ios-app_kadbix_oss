@@ -7,9 +7,16 @@ import KDBXKit
 struct TypedOver {
     private var lost: [(field: EntryDraftFieldRef, value: String)] = []
 
-    /// The user typed in a hidden field: `old` is kept when more than one of its characters went at once.
-    mutating func typed(_ new: String, over old: String, in field: EntryDraftFieldRef) {
-        if Self.replaces(new, old) { lost.append((field, old)) }
+    /// The user typed in a hidden field: `old` is kept when more than one of its characters went at once. True: it is.
+    mutating func typed(_ new: String, over old: String, in field: EntryDraftFieldRef) -> Bool {
+        // A lost value that is typed again is not lost any more, nor what was lost after it.
+        if let again = lost.firstIndex(where: { $0.field == field && $0.value == new }) {
+            lost = lost.enumerated().filter { $0.offset < again || $0.element.field != field }.map(\.element)
+            return false
+        }
+        guard Self.replaces(new, old) else { return false }
+        lost.append((field, old))
+        return true
     }
 
     /// The last value lost in this field, unless it is there again.

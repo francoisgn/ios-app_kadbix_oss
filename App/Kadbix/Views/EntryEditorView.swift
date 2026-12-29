@@ -199,7 +199,10 @@ struct EntryEditorView: View {
         _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
     ) -> some View {
         if secure && !self.reveal.isShown(reveal) {
-            SecureField(label, text: Binding(get: { text.wrappedValue }, set: { model.typed($0, inHidden: reveal.field) }))
+            SecureField(label, text: Binding(get: { text.wrappedValue }, set: { new in
+                model.willType(new, inHidden: reveal.field)
+                text.wrappedValue = new
+            }))
                 .focused($editing, equals: reveal)
         } else if multiline {
             TextField(label, text: text, axis: .vertical)
