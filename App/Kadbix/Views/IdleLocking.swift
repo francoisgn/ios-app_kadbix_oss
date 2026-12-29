@@ -28,7 +28,7 @@ struct IdleLocking: ViewModifier {
             .task { await idle.run(clock: ContinuousClock()) }
             .onChange(of: session.unlock.opens) { idle.restart() }
             // The file picker runs outside the app, which sees no touch in it: opening it and leaving it count.
-            .onChange(of: session.isImporting) { idle.activity() }
+            .onChange(of: session.isPickingFile) { idle.activity() }
             // Coming back to the app is the user's doing; the end of a call or of a system alert may not be.
             .onChange(of: scenePhase) {
                 if scenePhase == .background { wasInBackground = true }
