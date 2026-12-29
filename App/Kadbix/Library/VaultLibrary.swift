@@ -52,6 +52,21 @@ struct BackupChore: Equatable, Sendable {
     var from: VaultRecord.ID
     /// Nil: delete.
     var into: VaultRecord.ID?
+
+    /// The rows whose backups are on their way to `row`, directly or not.
+    static func heading(to row: VaultRecord.ID, in chores: [BackupChore]) -> Set<VaultRecord.ID> {
+        var found: Set<VaultRecord.ID> = []
+        while case let more = Set(chores.filter { $0.into == row || $0.into.map(found.contains) == true }.map(\.from)), more != found {
+            found.formUnion(more)
+        }
+        return found
+    }
+
+    /// The same chores once the user removed `row`: what was on its way to it is deleted too, as the question said.
+    static func removing(_ row: VaultRecord.ID, from chores: [BackupChore]) -> [BackupChore] {
+        let lost = heading(to: row, in: chores)
+        return chores.map { lost.contains($0.from) ? BackupChore(from: $0.from, into: nil) : $0 } + [BackupChore(from: row, into: nil)]
+    }
 }
 
 /// How the unpinned vaults are ordered.

@@ -160,7 +160,10 @@ they are. The save is called by part 3.
   not built. A folder goes with its row (#276, decision
   `storage.backups_follow_row`): removing a vault that has backups asks first, then deletes them; a row merged into another
   hands its own over. What is to be done is written in the list (`BackupChore`) and tried again at the next launch when it
-  fails, after the saves that wait. A folder without a row is never deleted by itself: the list can be lost or damaged.
+  fails, after the saves that wait. A folder without a row is never deleted by itself: the list can be lost or damaged. Nor
+  are backups on their way to a row that is lost; removing that row counts and deletes them with its own. A save that ends after
+  its row left (`VaultsModel.saveEnded`) has its new backup follow the others. After a created vault took the place of a file
+  (#42), the row keeps the backups of the old vault, counted with its own.
 - **`VaultPresenter`**: registered while the vault is open and the app is not in the background (`.background` removes it,
   `.active` puts it back, a lock removes it). It has its own queue, follows a move, lets others write, and on a write, a move or a deletion sets
   `UnlockModel.fileChangedElsewhere`, a hint for LOT-042: some providers do not tell presenters (PLATFORM.md

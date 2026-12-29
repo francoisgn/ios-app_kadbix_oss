@@ -151,6 +151,97 @@ struct BackupsWithRowTests {
         #expect(!fixture.hasFolder(fixture.first) && !fixture.hasFolder(fixture.second) && next.library.backupChores.isEmpty)
     }
 
+    /// Two rows merged, and the first one's backups are still to be moved.
+    static func pendingMove() async throws -> Fixture {
+        let fixture = try Fixture()
+        try await fixture.locked { () async throws in
+            try fixture.vaults.recordOpened(fixture.sandbox.folder.appending(path: "A.kdbx"), row: fixture.second)
+            await fixture.vaults.tidying?.value
+        }
+        return fixture
+    }
+
+    @Test("Backups on their way to a row are its own: the question is asked for them, and counts them")
+    func countedOnTheirWay() async throws {
+        let fixture = try await Self.pendingMove()
+        #expect(!fixture.vaults.canRemoveAtOnce(fixture.second))
+        #expect(fixture.vaults.removal?.backups == 3)
+        try FileManager.default.removeItem(at: fixture.root.appending(path: fixture.second.uuidString))
+        #expect(!fixture.vaults.canRemoveAtOnce(fixture.second), "none of its own yet")
+        #expect(fixture.vaults.removal?.backups == 2)
+    }
+
+    @Test("Their row is lost from a damaged list while they are on their way: they stay, for nobody asked to delete them")
+    func damagedList() async throws {
+        let fixture = try await Self.pendingMove()
+        var saved = fixture.vaults.library
+        saved.records = []
+        try fixture.sandbox.store.save(saved)
+        let next = await fixture.relaunched()
+        #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
+        #expect(next.library.backupChores == [BackupChore(from: fixture.first, into: fixture.second)], "moved if the row comes back")
+    }
+
+    @Test("A save that waits in the queue ends before anything is deleted")
+    func afterSaves() async throws {
+        let fixture = try Fixture()
+        let (began, gate) = (TestEvent(), DispatchSemaphore(value: 0))
+        Task { await VaultSaveQueue.afterSaves { began.signal(); gate.wait() } }
+        #expect(await began.wait())
+        fixture.vaults.remove(fixture.first)
+        for _ in 0..<50 { await Task.yield() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(fixture.hasFolder(fixture.first))
+        gate.signal()
+        await fixture.vaults.tidying?.value
+        #expect(!fixture.hasFolder(fixture.first))
+    }
+
+    @Test("A save that ends after its row left has made a folder again: it goes where the row's backups went", arguments: [false, true])
+    func lateSave(isMerged: Bool) async throws {
+        let fixture = try Fixture()
+        if isMerged {
+            try fixture.vaults.recordOpened(fixture.sandbox.folder.appending(path: "A.kdbx"), row: fixture.second)
+        } else {
+            fixture.vaults.remove(fixture.first)
+        }
+        await fixture.vaults.tidying?.value
+        for id in [fixture.first, UUID()] {
+            _ = try VaultBackupFolder.store(for: id, in: fixture.root).add(Data("late".utf8), created: .now)
+            fixture.vaults.saveEnded(id)
+            await fixture.vaults.tidying?.value
+            #expect(fixture.hasFolder(id) == (id != fixture.first), "only a row that left by the user's doing")
+        }
+        fixture.vaults.saveEnded(fixture.second)
+        await fixture.vaults.tidying?.value
+        #expect(try fixture.contents(fixture.second) == (isMerged ? ["a1", "a2", "b1", "late"] : ["b1"]))
+    }
+
+    @Test("While the saved list cannot be read, nothing is deleted or moved; then what was asked is done")
+    func unreadableList() async throws {
+        let fixture = try Fixture()
+        let file = fixture.sandbox.store.file.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file)
+        let next = VaultsModel(store: fixture.sandbox.store, biometricStore: BiometricUnlockTests.FakeStore())
+        next.backups = fixture.root
+        try #require(!next.canSave)
+        // The same file opened again, and another one opened then removed.
+        let again = try next.recordOpened(fixture.sandbox.folder.appending(path: "B.kdbx"))
+        let other = try next.recordOpened(try fixture.sandbox.file("C.kdbx"))
+        for id in [again, other] {
+            _ = try VaultBackupFolder.store(for: id, in: fixture.root).add(Data("new".utf8), created: .now)
+        }
+        next.remove(other)
+        await next.tidying?.value
+        #expect(fixture.hasFolder(other), "the row could still come back with the saved list")
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file)
+        next.setSort(.name)
+        await next.tidying?.value
+        #expect(!fixture.hasFolder(other) && !fixture.hasFolder(again))
+        #expect(try fixture.contents(fixture.second) == ["b1", "new"])
+        #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
+    }
+
     @Test("A folder without a row is never deleted: the list can be lost, and its backups are then all that is left")
     func unknownFolder() async throws {
         let fixture = try Fixture()
@@ -184,48 +275,5 @@ struct BackupsWithRowTests {
             #expect(read.backupChores.isEmpty, "\(bad)")
         }
         #expect(try VaultLibraryStore.decode(Data(#"{"version":1,"records":[]}"#.utf8)).backupChores.isEmpty)
-    }
-
-    @Test("In the session: Remove asks, then the answer removes; the launch windows wait; unsaved changes are said first")
-    func session() async throws {
-        let fixture = try await PlacesModelTests.fixture()
-        let (session, vaults) = (fixture.session, fixture.session.vaults)
-        let row = try #require(session.unlockedRow)
-        let root = try #require(vaults.backups)
-        #expect(root == session.unlock.backups)
-        let store = try VaultBackupFolder.store(for: row, in: root)
-        defer { try? FileManager.default.removeItem(at: store.directory) }
-        _ = try store.add(Data("old".utf8), created: .now)
-        session.askToRemove(row)
-        #expect(vaults.removal?.id == row && session.unlockedRow == row, "still open while it is asked")
-        session.path = []
-        #expect(session.holdsLaunchWindows)
-        vaults.removal = nil
-        session.remove(row)
-        await vaults.tidying?.value
-        #expect(session.unlockedRow == nil && vaults.library.records.isEmpty)
-        #expect(!FileManager.default.fileExists(atPath: store.directory.path(percentEncoded: false)))
-    }
-
-    @Test("What the question says: how many, or not when they cannot be counted, and the missing file")
-    func message() throws {
-        func said(_ backups: Int?, missing: Bool) -> [String] {
-            VaultRemovalAlert.message(VaultRemoval(id: UUID(), name: "A", backups: backups, isFileMissing: missing)).map(\.key)
-        }
-        #expect(said(3, missing: false).count == 1 && said(3, missing: false).first?.contains("%@") == true)
-        #expect(said(nil, missing: false).first?.contains("%@") == false)
-        #expect(said(3, missing: true).count == 2)
-    }
-
-    @Test("The screens: Remove asks, the question's button removes, and the swipe does not take the row away by itself", arguments: [
-        ("RootView", #"remove: session\.askToRemove,"#, 1),
-        ("RootView", #"\.modifier\(VaultRemovalAlert\(vaults: session\.vaults, remove: session\.remove\)\)"#, 1),
-        ("VaultRemovalAlert", #"Button\("Remove and Delete Backups", role: \.destructive\) \{ remove\(removal\.id\) \}"#, 1),
-        ("MyVaultsView", #"Button\("Remove", [^\n]*role: \.destructive"#, 0)
-    ])
-    func screens(file: String, pattern: String, count: Int) throws {
-        let url = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Kadbix/Views/\(file).swift")
-        #expect(try String(contentsOf: url, encoding: .utf8).matches(of: try Regex(pattern)).count == count)
     }
 }

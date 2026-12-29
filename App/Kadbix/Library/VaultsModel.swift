@@ -30,6 +30,8 @@ final class VaultsModel {
     @ObservationIgnored var journal: SaveJournal?
     /// Where the backups are, one folder per row (`VaultBackupFolder`); from the session.
     @ObservationIgnored var backups: URL? { didSet { tidyBackups() } }
+    /// The rows that left since the launch, and where their backups went: for a save that ends after (`saveEnded`).
+    @ObservationIgnored private var left: [BackupChore] = []
     /// The chores being done (tests await it).
     @ObservationIgnored private(set) var tidying: Task<Void, Never>?
     /// "Remove" was asked for a vault that has backups: the question is up.
@@ -213,7 +215,8 @@ final class VaultsModel {
         forget(id)
         change { library in
             if backups != nil, library.records.contains(where: { $0.id == id }) {
-                library.backupChores.append(BackupChore(from: id, into: nil))
+                library.backupChores = BackupChore.removing(id, from: library.backupChores)
+                left = BackupChore.removing(id, from: left)
             }
             library.remove(id)
         }
@@ -231,17 +234,27 @@ final class VaultsModel {
     private func merged(_ gone: VaultRecord.ID, into kept: VaultRecord.ID) {
         biometricStore.delete(for: gone)
         journal?.move(gone, to: kept)
-        if backups != nil { library.backupChores.append(BackupChore(from: gone, into: kept)) }
+        guard backups != nil else { return }
+        library.backupChores.append(BackupChore(from: gone, into: kept))
+        left.append(BackupChore(from: gone, into: kept))
     }
 
     /// "Remove" on a row: true when it can go at once, for no backup goes with it; else the question is asked.
     func canRemoveAtOnce(_ id: VaultRecord.ID) -> Bool {
         guard let backups, let record = library.records.first(where: { $0.id == id }) else { return true }
-        let count = try? VaultBackupFolder.count(for: id, in: backups)
+        let folders = BackupChore.heading(to: id, in: library.backupChores).union([id])
+        let count = try? folders.reduce(0) { try $0 + VaultBackupFolder.count(for: $1, in: backups) }
         if count == 0 { return true }
         removal = VaultRemoval(
             id: id, name: record.name, backups: count, isFileMissing: reachability[id] == .unreachable(.notFound))
         return false
+    }
+
+    /// A save of this row ended. It can have made the folder of a row that left meanwhile again.
+    func saveEnded(_ id: VaultRecord.ID) {
+        guard let chore = left.last(where: { $0.from == id }), !library.records.contains(where: { $0.id == id }) else { return }
+        change { $0.backupChores.append(chore) }
+        tidyBackups()
     }
 
     /// Does the backup chores of the list, in order, then again at the next launch for those that failed.
@@ -261,10 +274,9 @@ final class VaultsModel {
         let rows = Set(library.records.map(\.id))
         // The row is in the list again: its backups are its own.
         guard !rows.contains(chore.from) else { return true }
-        var chore = chore
-        // The row they were to go to is gone too, and its own backups with it.
-        if let row = chore.into, !rows.contains(row), !library.backupChores.contains(where: { $0.from == row }) { chore.into = nil }
-        return await VaultSaveQueue.afterSaves { [chore] in (try? VaultBackupFolder.run(chore, in: backups)) != nil }
+        // The row they were to go to is lost (a damaged list): they stay where they are, for nobody asked to delete them.
+        if let row = chore.into, !rows.contains(row), !library.backupChores.contains(where: { $0.from == row }) { return false }
+        return await VaultSaveQueue.afterSaves { (try? VaultBackupFolder.run(chore, in: backups)) != nil }
     }
 
     private func change(_ edit: (inout VaultLibrary) -> Void) {
@@ -275,6 +287,7 @@ final class VaultsModel {
     /// A failed save keeps the list in memory; the next change retries (the list is a convenience, not the vaults).
     /// While the saved list is unreadable, nothing is written: it is read again first, and kept if it now reads.
     private func save() {
+        let couldSave = canSave
         if !canSave {
             guard case .library(let saved) = store.load() else { return }
             let before = library.records
@@ -286,6 +299,7 @@ final class VaultsModel {
             }
         }
         try? store.save(library)
+        if !couldSave { tidyBackups() }
     }
 
     /// The saved rows, updated by the rows opened while the file could not be read: same path → the saved row keeps
