@@ -115,8 +115,9 @@ None: no new field. The result is an ordinary KDBX vault, of the higher of the t
 ## Pending
 - Unknown header fields and public custom data that another app dropped: part of the `encryption` setting, so gone when that side is
   taken; without `base`, a question (#389).
-- An entry moved out of a group that declares a namespace prefix its unknown XML uses cannot be saved, merged or not: the save
-  refuses it before the file is replaced (#390).
+- An entry moved out of a group that declares a namespace prefix its unknown XML uses is saved without that declaration,
+  merged or not: Linux refuses the save, Apple platforms accept it (seen in CI, macOS 26) and another app may refuse the file.
+  Two versions that bind one prefix to two addresses keep one of the two. Both to be fixed before #41 is released (#390).
 - Product choices no decision covers, for the owner: listed in the PR.
 - KeePass's own window (`File > Synchronize`) and .NET on Windows were not run; nor KeePassXC's merge.
 - `ImportUUIDPolicy.merge` is still refused: merging inside an import is another feature.
