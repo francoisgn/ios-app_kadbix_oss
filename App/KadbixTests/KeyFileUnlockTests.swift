@@ -63,7 +63,7 @@ struct KeyFileUnlockTests {
         session.picked(first)
         session.chooseKeyFile()
         session.isImporting = false  // cancelled
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.openNew()
         let second = try sandbox.file("B.kdbx")
         session.picked(second)
@@ -94,21 +94,21 @@ struct KeyFileUnlockTests {
         session.chooseKeyFile()
         session.picked(keyURL)
         await VaultSessionTests.unlockAndWait(session)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         // Open Vault, same file again.
         session.openNew()
         session.picked(vault)
         await session.keyFileLookup?.value
         #expect(session.unlock.keyFileURL?.lastPathComponent == "a.key")
         // Locate… the row onto a moved copy.
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         let record = try #require(session.vaults.library.records.first)
         session.locate(record)
         session.picked(try sandbox.file("Moved.kdbx"))
         await session.keyFileLookup?.value
         #expect(session.unlock.keyFileURL?.lastPathComponent == "a.key")
         // The key file is gone: reopening the row's file says so ("Locate…" repoints the row only once it opens).
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         try FileManager.default.removeItem(at: keyURL)
         session.openNew()
         session.picked(vault)
@@ -198,7 +198,7 @@ struct KeyFileUnlockTests {
         await VaultSessionTests.unlockAndWait(session)
         let record = try #require(session.vaults.library.records.first)
         #expect(record.keyFileBookmark != nil)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         await session.open(record)
         await session.keyFileLookup?.value
         #expect(session.unlock.keyFileURL?.standardizedFileURL.path(percentEncoded: false)

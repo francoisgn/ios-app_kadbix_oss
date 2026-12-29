@@ -59,8 +59,8 @@ struct SaveFlowEdgeTests {
         try flow.edit("Mine")
         let other = try await OtherWriter(holding: flow.url)
         let save = Task { await flow.session.save() }
-        while !flow.unlock.isSaving { await Task.yield() }
-        let timeIsUp = try #require(await Self.value { expire })
+        await StorageTests.until("the save starts") { flow.unlock.isSaving }
+        let timeIsUp = try #require(expire)
         if lockFirst { flow.session.deviceLocked() }
         timeIsUp()
         #expect(log.events == ["ended"], "the system ends an app that keeps its task")
@@ -86,15 +86,6 @@ struct SaveFlowEdgeTests {
         }
     }
     #endif
-
-    /// `body`'s value once it has one; nil when it does not come.
-    static func value<Value>(_ body: () -> Value?) async -> Value? {
-        for _ in 0..<10_000 {
-            if let value = body() { return value }
-            await Task.yield()
-        }
-        return nil
-    }
 
     @Test("VoiceOver hears that the changes are saved, and only then")
     func announced() async throws {

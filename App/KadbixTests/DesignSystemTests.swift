@@ -142,7 +142,8 @@ struct DesignSystemTests {
     @Test("While saving: Lock is off, Stop is off once the replace starts; Save answers to ⌘S")
     func whileSaving() throws {
         let root = try String(contentsOf: Self.app.appending(path: "Kadbix/Views/RootView.swift"), encoding: .utf8)
-        let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name\)[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
+        let lock = #"Button\("Lock", systemImage: KadbixSymbol\.lock\.name, action: session\.requestLock\)"#
+            + #"[\s\S]*?\.disabled\(model\.isSaving\)\s*\}"#
         #expect(try Self.count(lock, in: root) == 1)
         // An alert, not a confirmation dialog: with this much text at the largest size, the dialog's popover made UIKit lay it
         // out for ever, and the app crashed with the unsaved changes (iOS 27.3). And the dialog hides "Keep Editing".

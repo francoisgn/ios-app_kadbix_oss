@@ -13,14 +13,15 @@ import Foundation
 // - XML 1.0 §2.2 `Char`, through the writer's own check (`DatabaseXMLWriter.canWrite`);
 // - the recycle bin rules of LOT-014 (KDBX-NOTES G23, G24).
 // Whether text changed is decided on UTF-8 bytes: `String ==` is canonical equivalence, so a password retyped in
-// another Unicode normal form would read as unchanged and be lost. Keys are matched as `Entry.field` matches them.
+// another Unicode normal form would read as unchanged and be lost. Stored keys are matched as `Entry.field` matches them;
+// a typed one is also refused when KeePass would take it as another (`comparableKey`).
 
 /// An entry being edited: plain values an edit screen binds to, checked by `validate()`, written by `apply`.
 /// Fields, tags and expiry are edited here; everything else of the entry (icon, colours, attachments, auto-type,
 /// custom data, history, unknown XML) is kept as stored.
 public struct EntryDraft: Sendable {
     /// What `apply` writes to.
-    public let target: Target
+    public private(set) var target: Target
     /// `Title`.
     public var title: Value
     /// `UserName`.
@@ -53,7 +54,7 @@ public struct EntryDraft: Sendable {
     public init?(editing uuid: UUID, in database: Database) {
         guard let entry = database.entry(uuid) else { return nil }
         self.init(target: .existing(uuid), base: entry, meta: database.meta,
-                  inRecycleBin: Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database))
+                  inRecycleBin: database.canRestore(.entry(uuid)))
     }
 
     /// A blank draft for a new entry in the group `parent`, with a fresh UUID: the five standard fields, the vault's
@@ -93,6 +94,11 @@ public struct EntryDraft: Sendable {
         expiryTime = base.times?.expiry
     }
 
+    /// Sends a new entry to another group; the draft of an existing entry does not change (`Database.move` moves it).
+    public mutating func setGroup(_ parent: UUID) {
+        if case .new(_, let uuid) = target { target = .new(parent: parent, uuid: uuid) }
+    }
+
     // MARK: Reading
 
     /// The value of a standard field.
@@ -124,14 +130,14 @@ public struct EntryDraft: Sendable {
     }
 
     /// The issues that keep the draft from being applied, in field order; empty when it can be applied.
-    /// Only keys the draft adds or renames are checked for emptiness, spaces and repeats: keys a file already repeats
-    /// stay as read.
+    /// Only keys the draft adds or renames are checked for emptiness, spaces and repeats: keys a file already repeats,
+    /// or that KeePass takes as equal, stay as read.
     public func validate() -> [EntryDraftIssue] {
         var issues: [EntryDraftIssue] = []
         for field in StandardField.allCases {
             issues += Self.valueIssues(self[field], stored: true, ref: .standard(field))
         }
-        let keys = customFields.map(\.key)
+        let keys = customFields.map { Self.comparableKey($0.key) }
         let storedFields = storedCustomFields()
         for (position, field) in customFields.enumerated() {
             let stored = storedFields[position]?.field
@@ -140,9 +146,9 @@ public struct EntryDraft: Sendable {
                     issues.append(.emptyKey(field.id))
                 } else if field.key.trimmingCharacters(in: .whitespacesAndNewlines) != field.key {
                     issues.append(.untrimmedKey(field.id))
-                } else if StandardField.keys.contains(field.key) {
+                } else if StandardField.keys.contains(keys[position]) {
                     issues.append(.reservedKey(field.id))
-                } else if keys.enumerated().contains(where: { $0.offset != position && $0.element == field.key }) {
+                } else if keys.enumerated().contains(where: { $0.offset != position && $0.element == keys[position] }) {
                     issues.append(.duplicateKey(field.id))
                 }
             }
@@ -169,7 +175,7 @@ public struct EntryDraft: Sendable {
         case .existing(let uuid):
             guard let current = database.entry(uuid) else { throw .edit(.unknownEntry(uuid)) }
             // Deleted into the bin since the draft was made: an edit there would be silent; restoring comes first.
-            if !baseInRecycleBin, Self.isInRecycleBin(group: database.parent(ofEntry: uuid), of: database) {
+            if !baseInRecycleBin, database.canRestore(.entry(uuid)) {
                 throw .inRecycleBin(uuid)
             }
             // Another edit of what the draft edits since it was made: writing the draft would undo it. Anything else
@@ -184,7 +190,7 @@ public struct EntryDraft: Sendable {
                 throw .edit(error)
             }
         case .new(let parent, _):
-            if Self.isInRecycleBin(group: parent, of: database) { throw .inRecycleBin(parent) }
+            if database.isInRecycleBin(group: parent) { throw .inRecycleBin(parent) }
             do throws(DatabaseEditError) {
                 try database.add(build(onto: base).entry, to: parent, now: now)
             } catch {

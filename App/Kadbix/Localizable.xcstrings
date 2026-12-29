@@ -35,6 +35,40 @@
         }
       }
     },
+    "%@ characters": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد الأحرف: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caracteres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ caractères"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ वर्ण"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个字符"
+          }
+        }
+      }
+    },
     "%@ characters · %@": {
       "localizations": {
         "ar": {
@@ -103,6 +137,380 @@
         }
       }
     },
+    "%@ entries": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد الإدخالات: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entradas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entrées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ एंट्रियाँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个条目"
+          }
+        }
+      }
+    },
+    "%@ groups": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد المجموعات: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ grupos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ groupes"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个群组"
+          }
+        }
+      }
+    },
+    "%@ left": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوقت المتبقي: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "quedan %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "encore %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ बाकी"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余 %@"
+          }
+        }
+      }
+    },
+    "%@ words": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد الكلمات: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ mots"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ शब्द"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 个单词"
+          }
+        }
+      }
+    },
+    "1 entry": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إدخال واحد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 entrée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 एंट्री"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个条目"
+          }
+        }
+      }
+    },
+    "1 group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مجموعة واحدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 grupo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 个群组"
+          }
+        }
+      }
+    },
+    "20 characters, from a warning about shorter passphrases, not a recommended length. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 حرفًا، استنادًا إلى تحذير بشأن عبارات المرور الأقصر، وليس طولًا موصى به. فئات الأحرف الأربع من اختيار Kadbix."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caracteres, según una advertencia sobre frases de contraseña más cortas; no es una longitud recomendada. Los cuatro grupos son una elección de Kadbix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 caractères, d’après une mise en garde sur les phrases de passe plus courtes, pas une longueur recommandée. Les quatre groupes sont le choix de Kadbix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 वर्ण: यह संख्या छोटे पासफ़्रेज़ के बारे में दी गई चेतावनी से ली गई है, यह सुझाई गई लंबाई नहीं है। चारों वर्ण-समूह Kadbix ने चुने हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "20 个字符，依据来源中对较短密码短语的警告，并非推荐长度。四类字符是 Kadbix 的选择。"
+          }
+        }
+      }
+    },
+    "A Clipboard That Forgets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حافظة لا تحتفظ بما تنسخه"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un portapapeles que olvida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un presse-papiers qui oublie"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भूल जाने वाला क्लिपबोर्ड"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会自动清除的剪贴板"
+          }
+        }
+      }
+    },
+    "A group cannot go into itself or into a group that it holds.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن نقل مجموعة إلى داخل نفسها أو إلى مجموعة موجودة بداخلها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un grupo no puede moverse dentro de sí mismo ni de uno de sus subgrupos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un groupe ne peut pas aller dans lui-même ni dans un groupe qu’il contient."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी समूह को उसी के अंदर या उसमें मौजूद किसी समूह के अंदर नहीं ले जाया जा सकता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组不能移到自身或其所含的群组中。"
+          }
+        }
+      }
+    },
+    "A password you copy stays on this device, and leaves the clipboard after a while.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى كلمة السر التي تنسخها على هذا الجهاز، وتُمسح من الحافظة بعد فترة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las contraseñas que copias se quedan en este dispositivo y desaparecen del portapapeles al cabo de un rato."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mot de passe copié reste sur cet appareil et quitte le presse-papiers au bout d’un moment."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप जो पासवर्ड कॉपी करते हैं वह इसी डिवाइस पर रहता है और कुछ समय बाद क्लिपबोर्ड से हट जाता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你拷贝的密码只留在此设备上，过一段时间就会从剪贴板中清除。"
+          }
+        }
+      }
+    },
+    "A preset can read Weak even if its source recommends it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قد يظهر إعداد مسبق بتقييم \"ضعيفة\" حتى لو كان مصدره يوصي به."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un preajuste puede aparecer como Débil aunque su fuente lo recomiende."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un préréglage peut être noté Faible même si sa source le recommande."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हो सकता है कि कोई प्रीसेट “कमज़ोर” दिखे, भले ही उसका स्रोत उसकी सलाह देता हो।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "即使来源推荐，预设也可能显示为“弱”。"
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "ar": {
@@ -133,6 +541,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭条目、锁定密码库或 Kadbix 进入后台时，显示的值会重新隐藏。"
+          }
+        }
+      }
+    },
+    "ANSSI (France)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (فرنسا)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (Francia)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (France)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI (फ़्रांस)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ANSSI（法国）"
           }
         }
       }
@@ -273,6 +715,40 @@
         }
       }
     },
+    "Already in this vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "موجودة في هذه الخزنة من قبل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya en esta bóveda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà dans ce coffre"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस वॉल्ट में पहले से मौजूद"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在此密码库中"
+          }
+        }
+      }
+    },
     "An entry or a group was being edited when the vault locked. What you had not confirmed with Done was not kept.": {
       "localizations": {
         "ar": {
@@ -303,6 +779,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码库锁定时，有条目或群组正在编辑。未点“完成”确认的内容没有保留。"
+          }
+        }
+      }
+    },
+    "An entry shows its one-time code and the seconds left. Tap the code to copy it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعرض الإدخال رمزه لمرة واحدة والثواني المتبقية. اضغط على الرمز لنسخه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada entrada muestra su código de un solo uso y los segundos que le quedan. Toca el código para copiarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée affiche son code à usage unique et les secondes restantes. Touchez le code pour le copier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एंट्री अपना वन-टाइम कोड और बचे हुए सेकंड दिखाती है। कोड कॉपी करने के लिए उस पर टैप करें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条目会显示一次性验证码和剩余秒数。轻点验证码即可拷贝。"
           }
         }
       }
@@ -341,6 +851,40 @@
         }
       }
     },
+    "An import starts from a saved vault: if it cannot be saved, the vault goes back to how it was.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يبدأ الاستيراد من خزنة محفوظة: إذا تعذر حفظه، تعود الخزنة إلى ما كانت عليه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una importación parte de una bóveda guardada: si no se puede guardar, la bóveda vuelve a como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un import part d’un coffre enregistré : s’il ne peut pas être enregistré, le coffre revient à son état d’avant."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट सहेजे हुए वॉल्ट से शुरू होता है: अगर उसे सहेजा न जा सके, तो वॉल्ट पहले जैसा हो जाता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入从已保存的密码库开始：如果导入内容无法保存，密码库会恢复原状。"
+          }
+        }
+      }
+    },
     "Another field of this entry has this name.": {
       "localizations": {
         "ar": {
@@ -371,6 +915,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "此条目已有同名字段。"
+          }
+        }
+      }
+    },
+    "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "15 حرفًا على الأقل عندما تكون كلمة السر هي عامل التحقق الوحيد. لا يشترط NIST تنويع الأحرف: فئات الأحرف الأربع من اختيار Kadbix."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al menos 15 caracteres cuando es el único factor. El NIST no exige mezclar tipos: los cuatro grupos son una elección de Kadbix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins 15 caractères quand c’est le seul facteur. Le NIST ne demande aucun mélange : les quatre groupes sont le choix de Kadbix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जब यही एकमात्र फ़ैक्टर हो, तो कम-से-कम 15 वर्ण। NIST अलग-अलग तरह के वर्ण मिलाने को नहीं कहता: चारों वर्ण-समूह Kadbix ने चुने हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作为唯一验证因素时，至少 15 个字符。NIST 不要求混用字符类型：四类字符是 Kadbix 的选择。"
           }
         }
       }
@@ -439,6 +1017,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वापस"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回"
+          }
+        }
+      }
+    },
+    "Back, unavailable: changes not saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رجوع، غير متوفر: التغييرات غير محفوظة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atrás, no disponible: hay cambios sin guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour, indisponible : modifications non enregistrées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वापस, उपलब्ध नहीं: बदलाव सहेजे नहीं गए"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回，不可用：更改未保存"
           }
         }
       }
@@ -541,6 +1187,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "此设备上的生物识别解锁已重置。请用密码解锁，之后会再次询问是否启用。"
+          }
+        }
+      }
+    },
+    "Bring its entries into the open vault. Kadbix reads each one again after the save, and does not change the file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أضِف إدخالاته إلى الخزنة المفتوحة. يعيد Kadbix قراءة كل إدخال بعد الحفظ، ولا يغيّر الملف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añade sus entradas a la bóveda abierta. Kadbix relee cada una después de guardar y no modifica el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutez ses entrées au coffre ouvert. Kadbix relit chacune après l’enregistrement et ne modifie pas le fichier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उसकी एंट्री खुले हुए वॉल्ट में लाएँ। Kadbix सहेजने के बाद हर एंट्री को दोबारा पढ़ता है और फ़ाइल को नहीं बदलता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将其中的条目添加到打开的密码库。保存后，Kadbix 会重新读取每个条目，且不会更改该文件。"
+          }
+        }
+      }
+    },
+    "CCCS (Canada)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (كندا)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (Canadá)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (Canada)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS (कनाडा)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CCCS（加拿大）"
           }
         }
       }
@@ -681,6 +1395,40 @@
         }
       }
     },
+    "Changes Not Saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التغييرات غير محفوظة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios sin guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications non enregistrées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव सहेजे नहीं गए"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改未保存"
+          }
+        }
+      }
+    },
     "Changes saved": {
       "localizations": {
         "ar": {
@@ -783,6 +1531,40 @@
         }
       }
     },
+    "Check Again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التحقق مجددًا"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a comprobar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérifier à nouveau"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से जाँचें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再次检查"
+          }
+        }
+      }
+    },
     "Checking": {
       "localizations": {
         "ar": {
@@ -817,6 +1599,108 @@
         }
       }
     },
+    "Checking every entry…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ التحقق من كل إدخال…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando cada entrada…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification de chaque entrée…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर एंट्री की जाँच हो रही है…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查每个条目…"
+          }
+        }
+      }
+    },
+    "Choose Another File…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار ملف آخر…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir otro archivo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre fichier…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दूसरी फ़ाइल चुनें…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取其他文件…"
+          }
+        }
+      }
+    },
+    "Choose Another Group…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار مجموعة أخرى…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir otro grupo…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un autre groupe…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दूसरा समूह चुनें…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取其他群组…"
+          }
+        }
+      }
+    },
     "Choose Key File…": {
       "localizations": {
         "ar": {
@@ -847,6 +1731,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "选取密钥文件…"
+          }
+        }
+      }
+    },
+    "Choose a Group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختيار مجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un grupo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir un groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह चुनें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取群组"
           }
         }
       }
@@ -1259,6 +2177,40 @@
         }
       }
     },
+    "Create the new entry in:": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إنشاء الإدخال الجديد في:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear la entrada nueva en:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer la nouvelle entrée dans :"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नई एंट्री यहाँ बनाएँ:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将新条目创建在："
+          }
+        }
+      }
+    },
     "Created %@": {
       "localizations": {
         "ar": {
@@ -1293,6 +2245,40 @@
         }
       }
     },
+    "Current group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة الحالية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo actual"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe actuel"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मौजूदा समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前群组"
+          }
+        }
+      }
+    },
     "Custom Fields": {
       "localizations": {
         "ar": {
@@ -1323,6 +2309,210 @@
           "stringUnit": {
             "state": "translated",
             "value": "自定义字段"
+          }
+        }
+      }
+    },
+    "Date shown by the source: %@; read: %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التاريخ المذكور في المصدر: ⁨%@⁩؛ تاريخ الاطلاع: ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fecha que indica la fuente: %@; consulta: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date affichée par la source : %@ ; lue : %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्रोत पर दी गई तारीख़: %@; पढ़ने की तारीख़: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源标注的日期：%@；查阅日期：%@"
+          }
+        }
+      }
+    },
+    "Defaults of a Windows administrator password feature: 14 characters or 6 words, here from Kadbix’s word list.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "القيم الافتراضية لميزة في Windows خاصة بكلمات سر المسؤولين: 14 حرفًا أو 6 كلمات، والكلمات هنا من قائمة Kadbix."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valores por omisión de una función de Windows para contraseñas de administrador: 14 caracteres o 6 palabras, aquí de la lista de Kadbix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valeurs par défaut d’une fonction de Windows pour les mots de passe administrateur : 14 caractères ou 6 mots, tirés ici de la liste de Kadbix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows के ऐडमिनिस्ट्रेटर पासवर्ड वाले फ़ीचर के डिफ़ॉल्ट: 14 वर्ण या 6 शब्द, यहाँ शब्द Kadbix की सूची से लिए गए हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows 管理员密码功能的默认值：14 个字符或 6 个单词，此处单词取自 Kadbix 的词表。"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिलीट करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "Delete Entry": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف الإدخال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’entrée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एंट्री डिलीट करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除条目"
+          }
+        }
+      }
+    },
+    "Delete for Good?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد الحذف نهائيًا؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar definitivamente?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer définitivement ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हमेशा के लिए डिलीट करें?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要永久删除吗？"
+          }
+        }
+      }
+    },
+    "Destination": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوجهة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destino"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Destination"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गंतव्य"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标位置"
           }
         }
       }
@@ -1565,6 +2755,40 @@
         }
       }
     },
+    "Each preset sets the generator from a published text, quoted here word for word.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يضبط كل إعداد مسبق المولّد وفق نص منشور، مقتبس هنا حرفيًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada preajuste configura el generador según un texto publicado, citado aquí palabra por palabra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque préréglage règle le générateur d’après un texte publié, cité ici mot pour mot."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर प्रीसेट किसी प्रकाशित पाठ के अनुसार जनरेटर सेट करता है, जिसे यहाँ शब्दशः उद्धृत किया गया है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个预设都按一份公开文本设置生成器，并在此逐字引用原文。"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "ar": {
@@ -1667,6 +2891,40 @@
         }
       }
     },
+    "Edit Top Group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعديل المجموعة الرئيسية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar grupo principal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le groupe principal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह संपादित करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑顶层群组"
+          }
+        }
+      }
+    },
     "Edit and Save": {
       "localizations": {
         "ar": {
@@ -1735,6 +2993,40 @@
         }
       }
     },
+    "Empty Recycle Bin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إفراغ سلة المحذوفات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vaciar papelera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन ख़ाली करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空回收站"
+          }
+        }
+      }
+    },
     "Empty Vault": {
       "localizations": {
         "ar": {
@@ -1765,6 +3057,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "空密码库"
+          }
+        }
+      }
+    },
+    "Empty the Recycle Bin?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد إفراغ سلة المحذوفات؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Vaciar la papelera?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vider la corbeille ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन ख़ाली करें?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要清空回收站吗？"
           }
         }
       }
@@ -1803,6 +3129,108 @@
         }
       }
     },
+    "Entries already in this vault are not changed: the imported ones are added next to them.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تتغير الإدخالات الموجودة في هذه الخزنة: تُضاف الإدخالات المستوردة إلى جانبها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las entradas que ya están en esta bóveda no cambian: las importadas se añaden junto a ellas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les entrées déjà dans ce coffre ne sont pas modifiées : celles du fichier sont ajoutées à côté."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस वॉल्ट में पहले से मौजूद एंट्री नहीं बदलतीं: इंपोर्ट की गई एंट्री उनके साथ जोड़ी जाती हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此密码库中已有的条目不会更改：导入的条目会添加在它们旁边。"
+          }
+        }
+      }
+    },
+    "Entries in the file’s recycle bin are not imported.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تُستورد الإدخالات الموجودة في سلة محذوفات الملف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las entradas de la papelera del archivo no se importan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les entrées de la corbeille du fichier ne sont pas importées."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल के रीसाइकल बिन की एंट्री इंपोर्ट नहीं की जातीं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件回收站中的条目不会导入。"
+          }
+        }
+      }
+    },
+    "Entries to import": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإدخالات المطلوب استيرادها"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entradas por importar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées à importer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट की जाने वाली एंट्री"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入的条目"
+          }
+        }
+      }
+    },
     "Entry Not Available": {
       "localizations": {
         "ar": {
@@ -1833,6 +3261,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "条目不可用"
+          }
+        }
+      }
+    },
+    "Every entry goes straight into the top group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُوضع كل الإدخالات مباشرةً في المجموعة الرئيسية."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las entradas van directamente al grupo principal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les entrées vont directement dans le groupe principal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर एंट्री सीधे मुख्य समूह में जाती है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有条目都直接放入顶层群组。"
+          }
+        }
+      }
+    },
+    "Every entry was read again in the saved vault and is the same as in the file. The file was not changed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أُعيدت قراءة كل إدخال في الخزنة المحفوظة، وهو مطابق لما في الملف. لم يتغير الملف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha releído cada entrada en la bóveda guardada y es igual que en el archivo. El archivo no se ha modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque entrée a été relue dans le coffre enregistré et est identique à celle du fichier. Le fichier n’a pas été modifié."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजे गए वॉल्ट में हर एंट्री को दोबारा पढ़ा गया और वह फ़ाइल जैसी ही है। फ़ाइल नहीं बदली गई।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在保存后的密码库中重新读取每个条目，均与文件中的一致。文件未被更改。"
           }
         }
       }
@@ -2041,6 +3537,108 @@
         }
       }
     },
+    "File": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الملف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
+          }
+        }
+      }
+    },
+    "Find an entry by its title, user name, URL, notes or tags. Passwords are never searched.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اعثر على إدخال بعنوانه أو اسم المستخدم أو URL أو الملاحظات أو الوسوم. لا يشمل البحث كلمات السر أبدًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encuentra una entrada por su título, nombre de usuario, URL, notas o etiquetas. Nunca se busca en las contraseñas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvez une entrée par son titre, son nom d’utilisateur, son URL, ses notes ou ses étiquettes. La recherche ne porte jamais sur les mots de passe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शीर्षक, यूज़रनेम, URL, नोट्स या टैग से एंट्री ढूँढें। पासवर्ड में कभी नहीं खोजा जाता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按标题、用户名、URL、备注或标签查找条目。绝不会在密码中搜索。"
+          }
+        }
+      }
+    },
+    "For a password nobody has to remember, more than 20 characters: 21. The four groups are Kadbix’s choice.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لكلمة سر لا يحتاج أحد إلى تذكرها، أكثر من 20 حرفًا: 21. فئات الأحرف الأربع من اختيار Kadbix."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para una contraseña que nadie tiene que recordar, más de 20 caracteres: 21. Los cuatro grupos son una elección de Kadbix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour un mot de passe que personne n’a à retenir, plus de 20 caractères : 21. Les quatre groupes sont le choix de Kadbix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐसे पासवर्ड के लिए जिसे किसी को याद नहीं रखना है, 20 से ज़्यादा वर्ण: 21। चारों वर्ण-समूह Kadbix ने चुने हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对于无需任何人记忆的密码，超过 20 个字符：21 个。四类字符是 Kadbix 的选择。"
+          }
+        }
+      }
+    },
     "Generate Password": {
       "localizations": {
         "ar": {
@@ -2139,6 +3737,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成器"
+          }
+        }
+      }
+    },
+    "Go Back Without Locking": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرجوع من دون قفل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve sin bloquear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir sans verrouiller"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लॉक किए बिना वापस जाएँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回而不锁定"
+          }
+        }
+      }
+    },
+    "Go back to My Vaults and your vault stays unlocked. It locks when you tap Lock, open another vault, leave Kadbix for a while, or do not touch it for 5 minutes.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارجع إلى \"خزناتي\" وتبقى خزنتك غير مقفلة. تُقفل عندما تضغط على \"قفل\" أو تفتح خزنة أخرى أو تغادر Kadbix لفترة أو لا تلمسه لمدة 5 دقائق."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a Mis bóvedas y tu bóveda seguirá desbloqueada. Se bloquea cuando tocas Bloquear, abres otra bóveda, sales de Kadbix durante un rato o no lo tocas en 5 minutos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez à Mes coffres : votre coffre reste déverrouillé. Il se verrouille quand vous touchez Verrouiller, ouvrez un autre coffre, quittez Kadbix un moment ou n’y touchez pas pendant 5 minutes."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“मेरे वॉल्ट” पर वापस जाएँ और आपका वॉल्ट अनलॉक ही रहेगा। वह तब लॉक होता है जब आप “लॉक करें” पर टैप करते हैं, कोई दूसरा वॉल्ट खोलते हैं, कुछ देर के लिए Kadbix से बाहर जाते हैं या 5 मिनट तक उसे नहीं छूते।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "返回“我的密码库”后，你的密码库仍保持解锁。轻点“锁定”、打开其他密码库、离开 Kadbix 一段时间或 5 分钟未操作后，它会锁定。"
+          }
+        }
+      }
+    },
+    "Groups": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupes"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群组"
           }
         }
       }
@@ -2415,6 +4115,380 @@
         }
       }
     },
+    "Import": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "Import %@ %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد ⁨%@⁩ ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importación %@ %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import %@ %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 %@ %@"
+          }
+        }
+      }
+    },
+    "Import Another KDBX File": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد ملف KDBX آخر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa otro archivo KDBX"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un autre fichier KDBX"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दूसरी KDBX फ़ाइल इंपोर्ट करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入其他 KDBX 文件"
+          }
+        }
+      }
+    },
+    "Import Complete": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتمل الاستيراد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importación completada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import terminé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट पूरा हुआ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入完成"
+          }
+        }
+      }
+    },
+    "Import Incomplete": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاستيراد غير مكتمل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importación incompleta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import incomplet"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट अधूरा रहा"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入不完整"
+          }
+        }
+      }
+    },
+    "Import, unavailable: the vault is being saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد، غير متاح: يجري حفظ الخزنة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar, no disponible: la bóveda se está guardando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer, indisponible : le coffre est en cours d’enregistrement"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करें, उपलब्ध नहीं: वॉल्ट सहेजा जा रहा है"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入，不可用：正在保存密码库"
+          }
+        }
+      }
+    },
+    "Import, unavailable: this vault cannot be edited": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد، غير متاح: لا يمكن تعديل هذه الخزنة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar, no disponible: esta bóveda no se puede editar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer, indisponible : ce coffre ne peut pas être modifié"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करें, उपलब्ध नहीं: इस वॉल्ट को संपादित नहीं किया जा सकता"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入，不可用：无法编辑此密码库"
+          }
+        }
+      }
+    },
+    "Import, unavailable: this vault cannot be saved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استيراد، غير متاح: لا يمكن حفظ هذه الخزنة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar, no disponible: esta bóveda no se puede guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer, indisponible : ce coffre ne peut pas être enregistré"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करें, उपलब्ध नहीं: इस वॉल्ट को सहेजा नहीं जा सकता"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入，不可用：无法保存此密码库"
+          }
+        }
+      }
+    },
+    "Imported entries": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإدخالات المستوردة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entradas importadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées importées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट की गई एंट्री"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入的条目"
+          }
+        }
+      }
+    },
+    "Imported, Not Checked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم الاستيراد من دون تحقق"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importado, sin comprobar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importé, non vérifié"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट हुआ, जाँच नहीं हुई"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入，未检查"
+          }
+        }
+      }
+    },
+    "Importing…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جارٍ الاستيراد…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import en cours…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट हो रहा है…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在导入…"
+          }
+        }
+      }
+    },
     "In Settings, go to Apps › Kadbix › Language and choose %@. Kadbix then closes: open it again to use it in that language.": {
       "localizations": {
         "ar": {
@@ -2445,6 +4519,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "在“设置”中，前往 App › Kadbix › 语言，然后选取“%@”。Kadbix 随后会关闭：再次打开即可使用该语言。"
+          }
+        }
+      }
+    },
+    "In a new group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في مجموعة جديدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En un grupo nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans un nouveau groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए समूह में"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放入新群组"
           }
         }
       }
@@ -2517,6 +4625,210 @@
         }
       }
     },
+    "In the file’s recycle bin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في سلة محذوفات الملف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la papelera del archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille du fichier"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल के रीसाइकल बिन में"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在文件的回收站中"
+          }
+        }
+      }
+    },
+    "In the group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المجموعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el grupo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस समूह में"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所在群组"
+          }
+        }
+      }
+    },
+    "In the top group, with the file’s groups": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المجموعة الرئيسية، مع مجموعات الملف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el grupo principal, con los grupos del archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe principal, avec les groupes du fichier"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह में, फ़ाइल के समूहों के साथ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放入顶层群组，保留文件的群组"
+          }
+        }
+      }
+    },
+    "In the top group, without the file’s groups": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في المجموعة الرئيسية، من دون مجموعات الملف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el grupo principal, sin los grupos del archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe principal, sans les groupes du fichier"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह में, फ़ाइल के समूहों के बिना"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放入顶层群组，不保留文件的群组"
+          }
+        }
+      }
+    },
+    "In “%@”": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "في \"⁨%@⁩\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En “%@”"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans « %@ »"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” में"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位于“%@”"
+          }
+        }
+      }
+    },
+    "Inside the group being moved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داخل المجموعة الجاري نقلها"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dentro del grupo que estás moviendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le groupe à déplacer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जिस समूह को ले जाया जा रहा है, उसके अंदर"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在要移动的群组内"
+          }
+        }
+      }
+    },
     "It changed while you were editing. You now see the latest version; your changes were not applied.": {
       "localizations": {
         "ar": {
@@ -2551,6 +4863,40 @@
         }
       }
     },
+    "It holds an item that shares its identifier with another item: Kadbix cannot tell them apart, so it does not delete it for good.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتوي ما تريد حذفه على عنصر له المعرّف نفسه الذي لعنصر آخر: لا يستطيع Kadbix التمييز بينهما، لذلك لا ينفّذ الحذف النهائي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contiene un elemento cuyo identificador coincide con el de otro: Kadbix no puede distinguirlos, así que no lo elimina definitivamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément à l’intérieur a le même identifiant qu’un autre élément : Kadbix ne peut pas les distinguer, donc rien n’est supprimé définitivement."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसमें एक ऐसा आइटम है जिसका आइडेंटिफ़ायर किसी दूसरे आइटम से मेल खाता है: Kadbix दोनों में अंतर नहीं कर सकता, इसलिए वह इसे हमेशा के लिए डिलीट नहीं करता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其中有一个项目与另一个项目的标识符相同：Kadbix 无法区分两者，因此不会执行永久删除。"
+          }
+        }
+      }
+    },
     "It is no longer in the vault, or its group is not. Nothing was changed.": {
       "localizations": {
         "ar": {
@@ -2581,6 +4927,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "此项目或其所在群组已不在密码库中。未做任何更改。"
+          }
+        }
+      }
+    },
+    "Kadbix closed this file when you left the app. Unlock it again to go on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أغلق Kadbix هذا الملف عندما غادرت التطبيق. افتح قفله مجددًا للمتابعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix cerró este archivo cuando saliste de la app. Vuelve a desbloquearlo para continuar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix a fermé ce fichier quand vous avez quitté l’app. Déverrouillez-le à nouveau pour continuer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जब आप ऐप से बाहर गए, तो Kadbix ने यह फ़ाइल बंद कर दी। आगे बढ़ने के लिए इसे फिर से अनलॉक करें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你离开 App 时，Kadbix 关闭了此文件。请重新解锁以继续。"
+          }
+        }
+      }
+    },
+    "Kadbix only reads this file. It is not added to My Vaults.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يقرأ Kadbix هذا الملف فقط، ولا يضيفه إلى \"خزناتي\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix solo lee este archivo. No se añade a Mis bóvedas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix ne fait que lire ce fichier. Il n’est pas ajouté à Mes coffres."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix इस फ़ाइल को केवल पढ़ता है। इसे “मेरे वॉल्ट” में नहीं जोड़ा जाता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix 只读取此文件，不会将其添加到“我的密码库”。"
           }
         }
       }
@@ -2823,6 +5237,40 @@
         }
       }
     },
+    "LAPS (Microsoft Windows)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LAPS (Microsoft Windows)"
+          }
+        }
+      }
+    },
     "Language": {
       "localizations": {
         "ar": {
@@ -2993,36 +5441,36 @@
         }
       }
     },
-    "Levels at ANSSI 🇫🇷's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
+    "Levels at ANSSI's 65, 85 and 100 bits. Very strong from %@ characters; beyond, the gain is marginal.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "المستويات عند 65 و85 و100 بت وفق ANSSI 🇫🇷. تُصنَّف كلمة السر \"قوية جدًا\" بدءًا من هذا العدد من الأحرف: ⁨%@⁩؛ وبعد ذلك تكون الفائدة هامشية."
+            "value": "المستويات عند 65 و85 و100 بت وفق ANSSI. تُصنَّف كلمة السر \"قوية جدًا\" بدءًا من هذا العدد من الأحرف: ⁨%@⁩؛ وبعد ذلك تكون الفائدة هامشية."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niveles en 65, 85 y 100 bits, según la ANSSI 🇫🇷. Muy fuerte a partir de %@ caracteres; más allá, la mejora es marginal."
+            "value": "Niveles en 65, 85 y 100 bits, según la ANSSI. Muy fuerte a partir de %@ caracteres; más allá, la mejora es marginal."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niveaux aux 65, 85 et 100 bits de l’ANSSI 🇫🇷. Très fort dès %@ caractères ; au-delà, le gain est marginal."
+            "value": "Niveaux aux 65, 85 et 100 bits de l’ANSSI. Très fort dès %@ caractères ; au-delà, le gain est marginal."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "स्तर ANSSI 🇫🇷 के 65, 85 और 100 बिट पर आधारित हैं। %@ वर्णों से “बहुत मज़बूत”; उसके आगे फ़ायदा मामूली है।"
+            "value": "स्तर ANSSI के 65, 85 और 100 बिट पर आधारित हैं। %@ वर्णों से “बहुत मज़बूत”; उसके आगे फ़ायदा मामूली है।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "强度等级以 ANSSI 🇫🇷 的 65、85 和 100 位为界。达到 %@ 个字符即为“非常强”；再长提升有限。"
+            "value": "强度等级以 ANSSI 的 65、85 和 100 位为界。达到 %@ 个字符即为“非常强”；再长提升有限。"
           }
         }
       }
@@ -3129,40 +5577,6 @@
         }
       }
     },
-    "Locked When You Leave": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "قفل عند المغادرة"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se bloquea cuando sales"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verrouillé quand vous partez"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ऐप से बाहर जाते ही लॉक"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离开即锁定"
-          }
-        }
-      }
-    },
     "Lower Case (a–z)": {
       "localizations": {
         "ar": {
@@ -3197,36 +5611,36 @@
         }
       }
     },
-    "Make passwords and passphrases, and see how strong they are.": {
+    "Make passwords and passphrases, see how strong they are, or start from presets that follow published texts.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "أنشئ كلمات سر وعبارات مرور، واطّلع على مدى قوتها."
+            "value": "أنشئ كلمات سر وعبارات مرور، واطّلع على مدى قوتها، أو ابدأ من إعدادات مسبقة تستند إلى نصوص منشورة."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Crea contraseñas y frases de contraseña, y comprueba lo seguras que son."
+            "value": "Crea contraseñas y frases de contraseña, comprueba lo seguras que son o parte de preajustes basados en textos publicados."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Créez des mots de passe et des phrases de passe, et voyez leur force."
+            "value": "Créez des mots de passe et des phrases de passe, voyez leur force, ou partez de préréglages tirés de textes publiés."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "पासवर्ड और पासफ़्रेज़ बनाएँ और देखें कि वे कितने मज़बूत हैं।"
+            "value": "पासवर्ड और पासफ़्रेज़ बनाएँ, देखें कि वे कितने मज़बूत हैं, या प्रकाशित दस्तावेज़ों पर आधारित प्रीसेट से शुरू करें।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "生成密码和密码短语，并查看其强度。"
+            "value": "生成密码和密码短语，查看其强度，或从依据公开文献制定的预设开始。"
           }
         }
       }
@@ -3265,6 +5679,210 @@
         }
       }
     },
+    "Move entries and groups, or delete them. What you delete goes to the recycle bin, where you can restore it, unless the bin of the vault is turned off.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انقل الإدخالات والمجموعات أو احذفها. ينتقل ما تحذفه إلى سلة المحذوفات، حيث يمكنك استعادته، إلا إذا كانت سلة محذوفات الخزنة متوقفة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mueve entradas y grupos, o elimínalos. Lo que eliminas va a la papelera, desde donde puedes restaurarlo, salvo que la papelera de la bóveda esté desactivada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacez des entrées et des groupes, ou supprimez-les. Ce que vous supprimez va dans la corbeille, d’où vous pouvez le restaurer, sauf si la corbeille du coffre est désactivée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एंट्री और समूहों को दूसरी जगह ले जाएँ या डिलीट करें। आप जो डिलीट करते हैं वह रीसाइकल बिन में जाता है, जहाँ से आप उसे वापस ला सकते हैं, बशर्ते वॉल्ट का रीसाइकल बिन बंद न हो।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动或删除条目和群组。删除的内容会进入回收站，你可以从中恢复，除非密码库的回收站已关闭。"
+          }
+        }
+      }
+    },
+    "Move “%@” to:": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقل \"⁨%@⁩\" إلى:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover “%@” a:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer « %@ » vers :"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” को यहाँ ले जाएँ:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将“%@”移到："
+          }
+        }
+      }
+    },
+    "Move, Delete, Restore": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النقل والحذف والاستعادة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mueve, elimina, restaura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer, supprimer, restaurer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ले जाएँ, डिलीट करें, वापस लाएँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动、删除、恢复"
+          }
+        }
+      }
+    },
+    "Moved to the Recycle Bin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النقل إلى سلة المحذوفات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha movido a la papelera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placé dans la corbeille"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन में डाला गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移到回收站"
+          }
+        }
+      }
+    },
+    "Moved to “%@”": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم النقل إلى \"⁨%@⁩\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha movido a “%@”"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement effectué vers « %@ »"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” में ले जाया गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移到“%@”"
+          }
+        }
+      }
+    },
+    "Move…": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نقل…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मूव करें…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动…"
+          }
+        }
+      }
+    },
     "My Vaults": {
       "localizations": {
         "ar": {
@@ -3299,6 +5917,40 @@
         }
       }
     },
+    "NIST (United States)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (الولايات المتحدة)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (Estados Unidos)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (États-Unis)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST (अमेरिका)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NIST（美国）"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "ar": {
@@ -3329,6 +5981,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "Name of the New Group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم المجموعة الجديدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre del grupo nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du nouveau groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नए समूह का नाम"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新群组的名称"
           }
         }
       }
@@ -3435,6 +6121,346 @@
         }
       }
     },
+    "No code: Kadbix does not support its algorithm.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: لا يدعم Kadbix الخوارزمية المستخدمة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: Kadbix no admite su algoritmo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son algorithme."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: Kadbix इसके एल्गोरिद्म का समर्थन नहीं करता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：Kadbix 不支持其算法。"
+          }
+        }
+      }
+    },
+    "No code: Kadbix does not support its format.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: لا يدعم Kadbix التنسيق المستخدم."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: Kadbix no admite su formato."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : Kadbix ne prend pas en charge son format."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: Kadbix इसके फ़ॉर्मैट का समर्थन नहीं करता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：Kadbix 不支持其格式。"
+          }
+        }
+      }
+    },
+    "No code: it depends on a counter (HOTP), and Kadbix cannot make the next one yet.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: يعتمد على عدّاد (HOTP)، ولا يستطيع Kadbix إنشاء الرمز التالي بعد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: depende de un contador (HOTP), y Kadbix aún no puede generar el siguiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : il dépend d’un compteur (HOTP), et Kadbix ne peut pas encore créer le suivant."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: यह काउंटर (HOTP) पर निर्भर है, और Kadbix अभी अगला कोड नहीं बना सकता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：它依赖计数器 (HOTP)，而 Kadbix 还不能生成下一个验证码。"
+          }
+        }
+      }
+    },
+    "No code: its counter is not a valid number.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: العدّاد ليس رقمًا صالحًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: su contador no es un número válido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : son compteur n’est pas un nombre valide."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: इसका काउंटर मान्य संख्या नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：其计数器不是有效数字。"
+          }
+        }
+      }
+    },
+    "No code: its length must be 6 to 8 digits.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: يجب أن يتراوح طوله بين 6 و8 أرقام."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: debe tener entre 6 y 8 cifras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa longueur doit être de 6 à 8 chiffres."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: इसकी लंबाई 6 से 8 अंक होनी चाहिए।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：其长度必须为 6 至 8 位数字。"
+          }
+        }
+      }
+    },
+    "No code: its period is not a valid number of seconds.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: مدته ليست عددًا صالحًا من الثواني."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: su periodo no es un número de segundos válido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : sa période n’est pas un nombre de secondes valide."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: इसकी अवधि सेकंड की मान्य संख्या नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：其周期不是有效的秒数。"
+          }
+        }
+      }
+    },
+    "No code: the date of this device is not valid.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: تاريخ هذا الجهاز غير صالح."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: la fecha de este dispositivo no es válida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la date de cet appareil n’est pas valide."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: इस डिवाइस की तारीख़ मान्य नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：此设备的日期无效。"
+          }
+        }
+      }
+    },
+    "No code: the secret key is missing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: المفتاح السري مفقود."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: falta la clave secreta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète est absente."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: गुप्त कुंजी मौजूद नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：缺少密钥。"
+          }
+        }
+      }
+    },
+    "No code: the secret key is not valid.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: المفتاح السري غير صالح."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: la clave secreta no es válida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : la clé secrète n’est pas valide."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: गुप्त कुंजी मान्य नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：密钥无效。"
+          }
+        }
+      }
+    },
+    "No code: this entry holds several different secret keys or settings.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد رمز: يحتوي هذا الإدخال على عدة مفاتيح سرية أو إعدادات مختلفة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin código: esta entrada contiene varias claves secretas o ajustes diferentes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de code : cette entrée contient plusieurs clés secrètes ou réglages différents."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोड नहीं: इस एंट्री में कई अलग-अलग गुप्त कुंजियाँ या सेटिंग हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无验证码：此条目包含多个不同的密钥或设置。"
+          }
+        }
+      }
+    },
     "No native speaker has checked this translation yet.": {
       "localizations": {
         "ar": {
@@ -3499,6 +6525,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "无"
+          }
+        }
+      }
+    },
+    "None of these organizations has reviewed or endorsed Kadbix.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تراجع أي من هذه الجهات Kadbix ولم تعتمده."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna de estas organizaciones ha revisado ni avalado Kadbix."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun de ces organismes n’a examiné ni approuvé Kadbix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इनमें से किसी भी संगठन ने Kadbix की समीक्षा या पुष्टि नहीं की है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些机构均未审查或认可 Kadbix。"
+          }
+        }
+      }
+    },
+    "Not Imported": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُستورد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No importadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non importées"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट नहीं की गईं"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未导入"
           }
         }
       }
@@ -3639,6 +6733,74 @@
         }
       }
     },
+    "Nothing Was Changed": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتغير أي شيء"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha modificado nada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été modifié"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ भी नहीं बदला गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未做任何更改"
+          }
+        }
+      }
+    },
+    "Nothing Was Imported": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتم استيراد أي شيء"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha importado nada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’a été importé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुछ भी इंपोर्ट नहीं हुआ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未导入任何内容"
+          }
+        }
+      }
+    },
     "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. Kadbix cannot merge the two versions yet.": {
       "localizations": {
         "ar": {
@@ -3741,6 +6903,108 @@
         }
       }
     },
+    "One-Time Code": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز لمرة واحدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de un solo uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code à usage unique"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वन-टाइम कोड"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性验证码"
+          }
+        }
+      }
+    },
+    "One-Time Codes": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رموز لمرة واحدة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Códigos de un solo uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codes à usage unique"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वन-टाइम कोड"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一次性验证码"
+          }
+        }
+      }
+    },
+    "Only if this file uses one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط إذا كان هذا الملف يستخدم ملف مفتاح."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo si este archivo usa uno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement si ce fichier en utilise un."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल तब, जब यह फ़ाइल उसका उपयोग करती हो।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅当此文件使用密钥文件时才需要。"
+          }
+        }
+      }
+    },
     "Only if this vault uses one. Kadbix remembers where the key file is, never its content.": {
       "localizations": {
         "ar": {
@@ -3805,6 +7069,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "仅限此设备。%@后从剪贴板清除。"
+          }
+        }
+      }
+    },
+    "Only the sources whose quoted text gives a number of words.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فقط المصادر التي يذكر نصها المقتبس عددًا من الكلمات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo las fuentes cuyo texto citado indica un número de palabras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement les sources dont le texte cité donne un nombre de mots."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल वे स्रोत जिनके उद्धृत पाठ में शब्दों की संख्या दी गई है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅列出引文中给出单词数量的来源。"
           }
         }
       }
@@ -4009,6 +7307,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开于 %@"
+          }
+        }
+      }
+    },
+    "Opening text, before the first heading": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النص الافتتاحي، قبل العنوان الأول"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texto inicial, antes del primer título"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte d’ouverture, avant le premier intertitre"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शुरुआती पाठ, पहले शीर्षक से पहले"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开头文字，位于第一个标题之前"
           }
         }
       }
@@ -4353,6 +7685,40 @@
         }
       }
     },
+    "Presets": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعدادات مسبقة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preajustes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préréglages"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रीसेट"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预设"
+          }
+        }
+      }
+    },
     "Protect %@": {
       "localizations": {
         "ar": {
@@ -4417,6 +7783,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "受保护"
+          }
+        }
+      }
+    },
+    "Read again in the saved vault, the entries below were not the same as in the file. Their copies were removed from this vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عند إعادة القراءة في الخزنة المحفوظة، لم تكن الإدخالات أدناه مطابقة لما في الملف. أُزيلت نسخها من هذه الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al releerlas en la bóveda guardada, las entradas de abajo no eran iguales que en el archivo. Sus copias se han quitado de esta bóveda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relues dans le coffre enregistré, les entrées ci-dessous n’étaient pas identiques à celles du fichier. Leurs copies ont été retirées de ce coffre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजे गए वॉल्ट में दोबारा पढ़ने पर नीचे दी गई एंट्री फ़ाइल जैसी नहीं थीं। उनकी कॉपी इस वॉल्ट से हटा दी गई हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在保存后的密码库中重新读取时，以下条目与文件中的不一致。它们的副本已从此密码库中移除。"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "توصيات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recomendaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommandations"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अनुशंसाएँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推荐"
+          }
+        }
+      }
+    },
+    "Recycle Bin": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلة المحذوفات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papelera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站"
+          }
+        }
+      }
+    },
+    "Recycle bin emptied": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم إفراغ سلة المحذوفات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Papelera vaciada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corbeille vidée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन ख़ाली किया गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站已清空"
           }
         }
       }
@@ -4591,6 +8093,176 @@
         }
       }
     },
+    "Removing them is not saved yet. Close this window, then tap Save.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تُحفظ إزالتها بعد. أغلق هذه النافذة، ثم اضغط على \"حفظ\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su retirada aún no está guardada. Cierra esta ventana y luego toca Guardar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leur retrait n’est pas encore enregistré. Fermez cette fenêtre, puis touchez Enregistrer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उन्हें हटाना अभी सहेजा नहीं गया है। यह विंडो बंद करें, फिर “सहेजें” पर टैप करें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除操作尚未保存。请关闭此窗口，然后轻点“保存”。"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीस्टोर करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
+          }
+        }
+      }
+    },
+    "Restore the Entry": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استعادة الإدخال"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar la entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l’entrée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एंट्री रीस्टोर करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复条目"
+          }
+        }
+      }
+    },
+    "Restored": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تمت الاستعادة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauración completada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restauration effectuée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीस्टोर किया गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إعادة المحاولة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reintentar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réessayer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से कोशिश करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
     "Reveal Hidden Values": {
       "localizations": {
         "ar": {
@@ -4659,6 +8331,40 @@
         }
       }
     },
+    "Save and Continue": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حفظ ومتابعة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar y continuar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer et continuer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजें और जारी रखें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存并继续"
+          }
+        }
+      }
+    },
     "Save of “%@” Not Confirmed": {
       "localizations": {
         "ar": {
@@ -4693,6 +8399,40 @@
         }
       }
     },
+    "Save your changes before importing?": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هل تريد حفظ تغييراتك قبل الاستيراد؟"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Guardar los cambios antes de importar?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer vos modifications avant d’importer ?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करने से पहले बदलाव सहेजें?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在导入前保存更改吗？"
+          }
+        }
+      }
+    },
     "Saving…": {
       "localizations": {
         "ar": {
@@ -4723,6 +8463,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在保存…"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بحث"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खोजें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索"
+          }
+        }
+      }
+    },
+    "Search a Vault": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "البحث في خزنة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca en una bóveda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher dans un coffre"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट में खोजें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在密码库中搜索"
+          }
+        }
+      }
+    },
+    "Secondary source: this paper quotes IEEE 802.11i; the standard itself has not been read.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مصدر ثانوي: تقتبس هذه الورقة من IEEE 802.11i؛ ولم يُقرأ المعيار نفسه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuente secundaria: este artículo cita la norma IEEE 802.11i; no se ha leído la norma en sí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source secondaire : ce document cite IEEE 802.11i ; la norme elle-même n’a pas été lue."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "द्वितीयक स्रोत: यह शोधपत्र IEEE 802.11i को उद्धृत करता है; मूल मानक को नहीं पढ़ा गया है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二手来源：这篇论文引用了 IEEE 802.11i；标准原文尚未查阅。"
           }
         }
       }
@@ -4999,6 +8841,40 @@
         }
       }
     },
+    "Show the value to edit it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أظهر القيمة لتعديلها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el valor para editarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichez la valeur pour la modifier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मान को संपादित करने के लिए उसे दिखाएँ।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示该值以进行编辑。"
+          }
+        }
+      }
+    },
     "Shown": {
       "localizations": {
         "ar": {
@@ -5131,6 +9007,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "空格"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रोकें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
           }
         }
       }
@@ -5441,6 +9351,40 @@
         }
       }
     },
+    "The Canadian Centre for Cyber Security recommends at least 12 characters or passphrases of at least 4 words and 15 characters.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يوصي المركز الكندي للأمن السيبراني بما لا يقل عن 12 حرفًا، أو بعبارات مرور لا تقل عن 4 كلمات و15 حرفًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Centro Canadiense de Ciberseguridad recomienda al menos 12 caracteres, o frases de contraseña de al menos 4 palabras y 15 caracteres."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Centre canadien pour la cybersécurité recommande au moins 12 caractères, ou une phrase de passe d’au moins 4 mots et 15 caractères."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canadian Centre for Cyber Security कम-से-कम 12 वर्णों की, या कम-से-कम 4 शब्दों और 15 वर्णों वाले पासफ़्रेज़ की सलाह देता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加拿大网络安全中心建议至少使用 12 个字符，或使用至少 4 个单词且至少 15 个字符的密码短语。"
+          }
+        }
+      }
+    },
     "The backup of the previous version could not be kept, and Kadbix never saves without one. Nothing was written.": {
       "localizations": {
         "ar": {
@@ -5509,6 +9453,40 @@
         }
       }
     },
+    "The change could not be applied.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذر تطبيق التغيير."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido aplicar el cambio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La modification n’a pas pu être appliquée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव लागू नहीं किया जा सका।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法应用此更改。"
+          }
+        }
+      }
+    },
     "The change could not be applied. Nothing was changed.": {
       "localizations": {
         "ar": {
@@ -5543,6 +9521,40 @@
         }
       }
     },
+    "The changes are being saved to the file. You can leave this vault once that is done.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجري حفظ التغييرات في الملف. يمكنك مغادرة هذه الخزنة بعد انتهاء ذلك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los cambios se están guardando en el archivo. Podrás salir de esta bóveda cuando termine."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modifications sont en cours d’enregistrement dans le fichier. Vous pourrez quitter ce coffre une fois l’enregistrement terminé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव फ़ाइल में सहेजे जा रहे हैं। यह पूरा होने पर आप इस वॉल्ट से बाहर जा सकेंगे।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在将更改保存到文件。完成后即可离开此密码库。"
+          }
+        }
+      }
+    },
     "The developer is not a native speaker of this language.": {
       "localizations": {
         "ar": {
@@ -5573,6 +9585,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "开发者的母语不是这种语言。"
+          }
+        }
+      }
+    },
+    "The entries are saved in this vault, but Kadbix could not read it again to compare them with the file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حُفظت الإدخالات في هذه الخزنة، لكن تعذر على Kadbix إعادة قراءتها لمقارنتها بالملف."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las entradas están guardadas en esta bóveda, pero Kadbix no ha podido releerla para compararlas con el archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les entrées sont enregistrées dans ce coffre, mais Kadbix n’a pas pu le relire pour les comparer au fichier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एंट्री इस वॉल्ट में सहेजी गई हैं, लेकिन Kadbix फ़ाइल से उनकी तुलना करने के लिए वॉल्ट को दोबारा नहीं पढ़ सका।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "条目已保存在此密码库中，但 Kadbix 无法重新读取密码库来与文件进行比较。"
+          }
+        }
+      }
+    },
+    "The entries of a group go into the group of the same name when this vault has one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تُوضع إدخالات كل مجموعة في المجموعة التي تحمل الاسم نفسه إن وُجدت في هذه الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las entradas de un grupo van al grupo del mismo nombre, si esta bóveda tiene uno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les entrées d’un groupe vont dans le groupe du même nom quand ce coffre en a un."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगर इस वॉल्ट में उसी नाम का समूह है, तो समूह की एंट्री उसी में जाती हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果此密码库中有同名群组，该群组的条目会放入其中。"
           }
         }
       }
@@ -5815,6 +9895,40 @@
         }
       }
     },
+    "The file is now larger than the 512 MiB that Kadbix can open. Another app or device may have changed it. Nothing was written.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصبح الملف أكبر من 512 MiB، وهو الحد الذي يمكن لـ Kadbix فتحه. ربما غيّره تطبيق أو جهاز آخر. لم تتم كتابة أي شيء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo supera ahora los 512 MiB que Kadbix puede abrir. Puede que otra app u otro dispositivo lo haya modificado. No se ha escrito nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier dépasse maintenant les 512 Mio que Kadbix peut ouvrir. Une autre app ou un autre appareil l’a peut-être modifié. Rien n’a été écrit."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल अब उस 512 MiB से बड़ी है जिसे Kadbix खोल सकता है। हो सकता है कि किसी दूसरे ऐप या डिवाइस ने इसे बदला हो। कुछ भी नहीं लिखा गया।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件现在已超过 Kadbix 可打开的 512 MiB 上限。可能是其他 App 或设备更改了它。未写入任何内容。"
+          }
+        }
+      }
+    },
     "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written.": {
       "localizations": {
         "ar": {
@@ -5849,6 +9963,108 @@
         }
       }
     },
+    "The file still has them: keep it. You can import it again, or copy by hand what you need.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تزال موجودة في الملف: احتفظ به. يمكنك استيراده مجددًا، أو نسخ ما تحتاج إليه يدويًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo aún las tiene: consérvalo. Puedes volver a importarlo o copiar a mano lo que necesites."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier les a toujours : gardez-le. Vous pouvez l’importer à nouveau, ou copier à la main ce dont vous avez besoin."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल में वे अब भी हैं: उसे सँभालकर रखें। आप उसे फिर से इंपोर्ट कर सकते हैं, या जो चाहिए उसे हाथ से कॉपी कर सकते हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件中仍有这些条目：请保留文件。你可以再次导入，或手动抄录所需内容。"
+          }
+        }
+      }
+    },
+    "The file still has them: you can try them again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا تزال موجودة في الملف: يمكنك إعادة المحاولة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo aún las tiene: puedes volver a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier les a toujours : vous pouvez réessayer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल में वे अब भी हैं: आप फिर से कोशिश कर सकते हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件中仍有这些条目：你可以重试。"
+          }
+        }
+      }
+    },
+    "The file was not changed. Keep it until the check has passed, or until you have looked at the entries yourself.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يتغير الملف. احتفظ به إلى أن ينجح التحقق، أو إلى أن تراجع الإدخالات بنفسك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo no se ha modificado. Consérvalo hasta que la comprobación sea correcta o hasta que hayas revisado las entradas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier n’a pas été modifié. Gardez-le tant que la vérification n’a pas réussi, ou que vous n’avez pas regardé les entrées vous-même."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल नहीं बदली गई। जब तक जाँच सफल न हो जाए या आप ख़ुद एंट्री न देख लें, तब तक उसे सँभालकर रखें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件未被更改。请保留文件，直到检查通过，或你已亲自查看这些条目。"
+          }
+        }
+      }
+    },
     "The file was replaced, but it could not be read back: Kadbix does not know whether your changes are in it. The previous version is in this vault's backups, inside Kadbix on this device. There is no screen to open them yet: do not delete the app.": {
       "localizations": {
         "ar": {
@@ -5879,6 +10095,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件已被替换，但无法回读：Kadbix 不知道其中是否包含你的更改。上一版本位于此密码库的备份中，保存在此设备上的 Kadbix 内。目前还没有可打开备份的界面：请勿删除此 App。"
+          }
+        }
+      }
+    },
+    "The file’s groups are kept inside the new group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى مجموعات الملف داخل المجموعة الجديدة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los grupos del archivo se conservan dentro del grupo nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les groupes du fichier sont gardés dans le nouveau groupe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल के समूह नए समूह के अंदर वैसे ही रखे जाते हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件的群组会保留在新群组中。"
+          }
+        }
+      }
+    },
+    "The group being moved": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة الجاري نقلها"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo que estás moviendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe à déplacer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वह समूह जिसे ले जाया जा रहा है"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要移动的群组"
+          }
+        }
+      }
+    },
+    "The group you chose is in the recycle bin. Choose another one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة التي اخترتها في سلة المحذوفات. اختر مجموعة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo que has elegido está en la papelera. Elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi se trouve dans la corbeille. Choisissez-en un autre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका चुना हुआ समूह रीसाइकल बिन में है। कोई दूसरा चुनें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你选取的群组位于回收站中。请选取其他群组。"
+          }
+        }
+      }
+    },
+    "The group you chose is no longer in the vault. Choose another one.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم تعد المجموعة التي اخترتها في الخزنة. اختر مجموعة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo que has elegido ya no está en la bóveda. Elige otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe choisi n’est plus dans le coffre. Choisissez-en un autre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका चुना हुआ समूह अब वॉल्ट में नहीं है। कोई दूसरा चुनें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你选取的群组已不在密码库中。请选取其他群组。"
           }
         }
       }
@@ -6019,6 +10371,74 @@
         }
       }
     },
+    "The open vault changed, or could not take these entries.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيّرت الخزنة المفتوحة، أو تعذر عليها استقبال هذه الإدخالات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bóveda abierta ha cambiado o no ha podido recibir estas entradas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre ouvert a changé, ou n’a pas pu recevoir ces entrées."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खुला हुआ वॉल्ट बदल गया, या वह ये एंट्री नहीं ले सका।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开的密码库已更改，或无法接收这些条目。"
+          }
+        }
+      }
+    },
+    "The password of this file, not of the open vault. Leave it empty if the file has none.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كلمة سر هذا الملف، لا كلمة سر الخزنة المفتوحة. اترك الحقل فارغًا إذا لم تكن للملف كلمة سر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La contraseña de este archivo, no la de la bóveda abierta. Déjala vacía si el archivo no tiene."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mot de passe de ce fichier, pas celui du coffre ouvert. Laissez vide si le fichier n’en a pas."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस फ़ाइल का पासवर्ड, खुले हुए वॉल्ट का नहीं। अगर फ़ाइल का पासवर्ड नहीं है, तो इसे ख़ाली छोड़ें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件的密码，而不是已打开密码库的密码。如果文件没有密码，请留空。"
+          }
+        }
+      }
+    },
     "The password stays on this device, behind %@. You can turn this off in My Vaults.": {
       "localizations": {
         "ar": {
@@ -6049,6 +10469,142 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码只留在此设备上，由 %@ 保护。你可以在“我的密码库”中关闭此功能。"
+          }
+        }
+      }
+    },
+    "The recycle bin cannot be moved or deleted.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يمكن نقل سلة المحذوفات أو حذفها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La papelera no se puede mover ni eliminar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille ne peut être ni déplacée ni supprimée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन को न तो कहीं ले जाया जा सकता है, न डिलीट किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站不能移动或删除。"
+          }
+        }
+      }
+    },
+    "The recycle bin is empty.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلة المحذوفات فارغة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La papelera está vacía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille est vide."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन ख़ाली है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站是空的。"
+          }
+        }
+      }
+    },
+    "The recycle bin of this vault is turned off.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سلة المحذوفات متوقفة في هذه الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La papelera de esta bóveda está desactivada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille de ce coffre est désactivée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस वॉल्ट का रीसाइकल बिन बंद है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此密码库的回收站已关闭。"
+          }
+        }
+      }
+    },
+    "The recycle bin, or a group above it, shares its identifier with another group: nothing can be deleted into it or from it.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لسلة المحذوفات، أو لمجموعة أعلى منها، المعرّف نفسه الذي لمجموعة أخرى: لا يمكن نقل أي شيء إليها ولا حذف أي شيء منها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El identificador de la papelera, o de un grupo que la contiene, coincide con el de otro grupo: no se puede enviar nada a ella ni eliminar nada de ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La corbeille, ou un groupe au-dessus d’elle, a le même identifiant qu’un autre groupe : rien ne peut y être placé ni en être supprimé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रीसाइकल बिन का, या उसके ऊपर के किसी समूह का, आइडेंटिफ़ायर किसी दूसरे समूह से मेल खाता है: न कुछ डिलीट करके उसमें डाला जा सकता है, न उसमें से कुछ डिलीट किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回收站或其上层群组与另一个群组的标识符相同：无法将任何内容移到回收站，也无法从中删除任何内容。"
           }
         }
       }
@@ -6155,6 +10711,40 @@
         }
       }
     },
+    "The strength levels are Kadbix’s own. They start at 65, 85 and 100 bits, figures taken from ANSSI’s guide.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستويات القوة خاصة بـ Kadbix. تبدأ عند 65 و85 و100 بت، وهي أرقام مأخوذة من دليل ANSSI."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los niveles de seguridad son propios de Kadbix. Empiezan en 65, 85 y 100 bits, cifras tomadas de la guía de la ANSSI."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les niveaux de force sont ceux de Kadbix. Ils commencent à 65, 85 et 100 bits, des chiffres repris du guide de l’ANSSI."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मज़बूती के स्तर Kadbix के अपने हैं। वे 65, 85 और 100 बिट से शुरू होते हैं; ये संख्याएँ ANSSI की गाइड से ली गई हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强度等级由 Kadbix 自行设定，分别从 65、85 和 100 位开始，这些数字取自 ANSSI 的指南。"
+          }
+        }
+      }
+    },
     "The tag %@ holds a character the file cannot store.": {
       "localizations": {
         "ar": {
@@ -6185,6 +10775,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "标签“%@”含有文件无法保存的字符。"
+          }
+        }
+      }
+    },
+    "The top group holds every other group. Its name is not the title of the vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تضم المجموعة الرئيسية جميع المجموعات الأخرى. اسمها ليس عنوان الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo principal contiene todos los demás grupos. Su nombre no es el título de la bóveda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tous les autres groupes. Son nom n’est pas le titre du coffre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह में बाक़ी सभी समूह होते हैं। इसका नाम वॉल्ट का शीर्षक नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层群组包含所有其他群组。它的名称不是密码库的标题。"
+          }
+        }
+      }
+    },
+    "The top group holds the whole vault: it cannot be moved or deleted.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تضم المجموعة الرئيسية الخزنة بأكملها: لا يمكن نقلها أو حذفها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El grupo principal contiene toda la bóveda: no se puede mover ni eliminar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe principal contient tout le coffre : il ne peut être ni déplacé ni supprimé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह में पूरा वॉल्ट है: इसे न तो कहीं ले जाया जा सकता है, न डिलीट किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层群组包含整个密码库：不能移动或删除。"
           }
         }
       }
@@ -6257,6 +10915,40 @@
         }
       }
     },
+    "The vault is being saved. Try again once it is done.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يجري حفظ الخزنة. حاول مجددًا بعد الانتهاء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La bóveda se está guardando. Inténtalo de nuevo cuando termine."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est en cours d’enregistrement. Réessayez quand ce sera terminé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट सहेजा जा रहा है। पूरा होने पर फिर से कोशिश करें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在保存密码库。请在完成后重试。"
+          }
+        }
+      }
+    },
     "The vault is locked.": {
       "localizations": {
         "ar": {
@@ -6287,6 +10979,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码库已锁定。"
+          }
+        }
+      }
+    },
+    "There is no entry to import in this file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد في هذا الملف أي إدخال لاستيراده."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna entrada que importar en este archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n’y a aucune entrée à importer dans ce fichier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस फ़ाइल में इंपोर्ट करने के लिए कोई एंट्री नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文件中没有可导入的条目。"
           }
         }
       }
@@ -6529,6 +11255,74 @@
         }
       }
     },
+    "This group holds the recycle bin: it cannot be deleted.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحتوي هذه المجموعة على سلة المحذوفات: لا يمكن حذفها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este grupo contiene la papelera: no se puede eliminar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe contient la corbeille : il ne peut pas être supprimé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस समूह में रीसाइकल बिन है: इसे डिलीट नहीं किया जा सकता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此群组包含回收站：不能删除。"
+          }
+        }
+      }
+    },
+    "This group, or one above it, shares its identifier with another group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لهذه المجموعة، أو لمجموعة أعلى منها، المعرّف نفسه الذي لمجموعة أخرى"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El identificador de este grupo, o de uno que lo contiene, coincide con el de otro grupo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस समूह का, या इसके ऊपर के किसी समूह का, आइडेंटिफ़ायर किसी दूसरे समूह से मेल खाता है"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此群组或其上层群组与另一个群组的标识符相同"
+          }
+        }
+      }
+    },
     "This group, or one above it, shares its identifier with another group: it cannot be edited here.": {
       "localizations": {
         "ar": {
@@ -6563,6 +11357,40 @@
         }
       }
     },
+    "This group, or one above it, shares its identifier with another group: nothing can be moved there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لهذه المجموعة، أو لمجموعة أعلى منها، المعرّف نفسه الذي لمجموعة أخرى: لا يمكن نقل أي شيء إليها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El identificador de este grupo, o de uno que lo contiene, coincide con el de otro grupo: no se puede mover nada aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce groupe, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe : rien ne peut y être déplacé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस समूह का, या इसके ऊपर के किसी समूह का, आइडेंटिफ़ायर किसी दूसरे समूह से मेल खाता है: यहाँ कुछ भी नहीं लाया जा सकता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此群组或其上层群组与另一个群组的标识符相同：无法将任何内容移到其中。"
+          }
+        }
+      }
+    },
     "This is the developer’s native language.": {
       "localizations": {
         "ar": {
@@ -6593,6 +11421,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "这是开发者的母语。"
+          }
+        }
+      }
+    },
+    "This is the vault you have open, or an exact copy of it. Choose another file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه هي الخزنة المفتوحة لديك، أو نسخة مطابقة لها تمامًا. اختر ملفًا آخر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es la bóveda que tienes abierta o una copia exacta de ella. Elige otro archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le coffre ouvert, ou une copie exacte de celui-ci. Choisissez un autre fichier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह वही वॉल्ट है जो आपने खोल रखा है, या उसकी हूबहू कॉपी। कोई दूसरी फ़ाइल चुनें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是你已打开的密码库，或其完全相同的副本。请选取其他文件。"
+          }
+        }
+      }
+    },
+    "This item is already in this group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا العنصر موجود بالفعل في هذه المجموعة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este elemento ya está en este grupo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément est déjà dans ce groupe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह आइटम पहले से इसी समूह में है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目已在此群组中。"
+          }
+        }
+      }
+    },
+    "This item is no longer in the vault.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يعد هذا العنصر في الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este elemento ya no está en la bóveda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est plus dans le coffre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह आइटम अब वॉल्ट में नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目已不在密码库中。"
+          }
+        }
+      }
+    },
+    "This item is not in the recycle bin.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا العنصر ليس في سلة المحذوفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este elemento no está en la papelera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément n’est pas dans la corbeille."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह आइटम रीसाइकल बिन में नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目不在回收站中。"
+          }
+        }
+      }
+    },
+    "This item, or a group above it, shares its identifier with another item: it cannot be changed here.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لهذا العنصر، أو لمجموعة أعلى منه، المعرّف نفسه الذي لعنصر آخر: لا يمكن تغييره هنا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El identificador de este elemento, o de un grupo que lo contiene, coincide con el de otro elemento: no se puede modificar aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet élément, ou un groupe au-dessus de lui, partage son identifiant avec un autre élément : il ne peut pas être modifié ici."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस आइटम का, या इसके ऊपर के किसी समूह का, आइडेंटिफ़ायर किसी दूसरे आइटम से मेल खाता है: इसे यहाँ बदला नहीं जा सकता।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此项目或其上层群组与另一个项目的标识符相同：无法在此更改。"
           }
         }
       }
@@ -6767,6 +11765,40 @@
         }
       }
     },
+    "This vault is as it was before the import, and the file you chose was not changed.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذه الخزنة كما كانت قبل الاستيراد، ولم يتغير الملف الذي اخترته."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta bóveda está como antes de la importación, y el archivo que elegiste no se ha modificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre est tel qu’il était avant l’import, et le fichier choisi n’a pas été modifié."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह वॉल्ट वैसा ही है जैसा इंपोर्ट से पहले था, और आपकी चुनी हुई फ़ाइल नहीं बदली गई।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此密码库与导入前相同，你选取的文件也未被更改。"
+          }
+        }
+      }
+    },
     "This vault is damaged.": {
       "localizations": {
         "ar": {
@@ -6835,36 +11867,36 @@
         }
       }
     },
-    "This vault is larger than this device can open.": {
+    "This vault is too large for Kadbix to open. The limit is %lld MiB, for the file and for its content once decompressed.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "هذه الخزنة أكبر من أن يتمكن هذا الجهاز من فتحها."
+            "value": "هذه الخزنة أكبر من أن يفتحها Kadbix. الحد هو ⁨%lld⁩ MiB، للملف ولمحتواه بعد فك الضغط."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta bóveda es demasiado grande para abrirla en este dispositivo."
+            "value": "Esta bóveda es demasiado grande para Kadbix. El límite es de %lld MiB, tanto para el archivo como para su contenido descomprimido."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce coffre est trop volumineux pour cet appareil."
+            "value": "Ce coffre est trop volumineux pour Kadbix. La limite est de %lld Mio, pour le fichier comme pour son contenu décompressé."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "यह वॉल्ट इतना बड़ा है कि इस डिवाइस पर नहीं खुल सकता।"
+            "value": "यह वॉल्ट इतना बड़ा है कि Kadbix इसे नहीं खोल सकता। सीमा %lld MiB है, फ़ाइल के लिए भी और डीकंप्रेस होने के बाद उसकी सामग्री के लिए भी।"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此密码库过大，无法在此设备上打开。"
+            "value": "此密码库过大，Kadbix 无法打开。文件及其解压后的内容上限均为 %lld MiB。"
           }
         }
       }
@@ -7005,6 +12037,142 @@
         }
       }
     },
+    "To import, lock this vault and unlock it again: Kadbix then reads the latest version of its file.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "للاستيراد، اقفل هذه الخزنة ثم افتح قفلها مجددًا: سيقرأ Kadbix عندئذٍ أحدث نسخة من ملفها."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para importar, bloquea esta bóveda y vuelve a desbloquearla: Kadbix leerá entonces la última versión de su archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour importer, verrouillez ce coffre puis déverrouillez-le : Kadbix lira alors la dernière version de son fichier."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करने के लिए इस वॉल्ट को लॉक करके फिर से अनलॉक करें: तब Kadbix उसकी फ़ाइल का नवीनतम संस्करण पढ़ेगा।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入，请锁定此密码库再重新解锁：Kadbix 随后会读取其文件的最新版本。"
+          }
+        }
+      }
+    },
+    "To import, lock this vault, then find its file again from My Vaults.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "للاستيراد، اقفل هذه الخزنة، ثم حدد موقع ملفها مجددًا من \"خزناتي\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para importar, bloquea esta bóveda y vuelve a localizar su archivo desde Mis bóvedas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour importer, verrouillez ce coffre, puis retrouvez son fichier depuis Mes coffres."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इंपोर्ट करने के लिए इस वॉल्ट को लॉक करें, फिर “मेरे वॉल्ट” से उसकी फ़ाइल दोबारा ढूँढें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入，请锁定此密码库，然后从“我的密码库”重新找到其文件。"
+          }
+        }
+      }
+    },
+    "Top Group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة الرئيسية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo principal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层群组"
+          }
+        }
+      }
+    },
+    "Top group": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة الرئيسية"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grupo principal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe principal"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मुख्य समूह"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顶层群组"
+          }
+        }
+      }
+    },
     "Touch ID": {
       "localizations": {
         "ar": {
@@ -7039,6 +12207,40 @@
         }
       }
     },
+    "Try Again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحاولة من جديد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a empezar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recommencer"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दोबारा शुरू करें"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新开始"
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "ar": {
@@ -7069,6 +12271,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "类型"
+          }
+        }
+      }
+    },
+    "Type a name that is not blank and has no control character.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب اسمًا غير فارغ ولا يحتوي على أحرف تحكم."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe un nombre que no esté vacío y no tenga caracteres de control."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez un nom qui n’est pas vide et sans caractère de contrôle."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऐसा नाम लिखें जो ख़ाली न हो और जिसमें कोई कंट्रोल वर्ण न हो।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入不为空且不含控制字符的名称。"
           }
         }
       }
@@ -7341,6 +12577,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用密码、密钥文件或两者一起解锁；如果愿意，之后还可使用面容ID 或触控ID。"
+          }
+        }
+      }
+    },
+    "Unlocked": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير مقفلة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloqueada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déverrouillé"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अनलॉक किया गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解锁"
           }
         }
       }
@@ -7685,40 +12955,6 @@
         }
       }
     },
-    "Vaults lock by themselves, and what you copy leaves the clipboard after a while.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تُقفل الخزنات تلقائيًا، ويُمسح ما تنسخه من الحافظة بعد فترة."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las bóvedas se bloquean solas, y lo que copias desaparece del portapapeles al cabo de un rato."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les coffres se verrouillent d’eux-mêmes, et ce que vous copiez quitte le presse-papiers au bout d’un moment."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "वॉल्ट अपने-आप लॉक हो जाते हैं, और आप जो कॉपी करते हैं वह कुछ समय बाद क्लिपबोर्ड से हट जाता है।"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密码库会自动锁定，你拷贝的内容过一段时间就会从剪贴板中清除。"
-          }
-        }
-      }
-    },
     "Version %@": {
       "localizations": {
         "ar": {
@@ -7821,6 +13057,40 @@
         }
       }
     },
+    "WPA2 (Wi-Fi)": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "WPA2 (Wi-Fi)"
+          }
+        }
+      }
+    },
     "Weak": {
       "localizations": {
         "ar": {
@@ -7851,6 +13121,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "弱"
+          }
+        }
+      }
+    },
+    "What it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيُحذف المحتوى (⁨%@⁩) نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su contenido (%@) se eliminará definitivamente. Esta acción no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son contenu (%@) sera supprimé définitivement. Cette action est irréversible."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसकी सामग्री (%@) हमेशा के लिए डिलीट हो जाएगी। इस क्रिया को पहले जैसा नहीं किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其中的内容（%@）将被永久删除。此操作不能撤销。"
           }
         }
       }
@@ -8025,6 +13329,108 @@
         }
       }
     },
+    "You can leave this vault once its changes are saved to the file, and saving cannot work now. Copy by hand what you want to keep, then tap Lock: it asks before it drops them.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك مغادرة هذه الخزنة بعد حفظ تغييراتها في الملف، ولا يمكن الحفظ الآن. انسخ يدويًا ما تريد الاحتفاظ به، ثم اضغط على \"قفل\": ستُسأل قبل تجاهل التغييرات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrás salir de esta bóveda cuando sus cambios estén guardados en el archivo, y ahora mismo no se puede guardar. Copia a mano lo que quieras conservar y luego toca Bloquear: se te preguntará antes de descartarlos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier, et l’enregistrement ne peut pas marcher pour l’instant. Copiez à la main ce que vous voulez garder, puis touchez Verrouiller : une confirmation vous sera demandée avant de les abandonner."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव फ़ाइल में सहेजे जाने के बाद ही आप इस वॉल्ट से बाहर जा सकेंगे, और अभी सहेजना संभव नहीं है। जो रखना चाहते हैं उसे हाथ से कॉपी करें, फिर “लॉक करें” पर टैप करें: बदलाव ख़ारिज करने से पहले आपसे पूछा जाएगा।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改保存到文件后，才能离开此密码库，而目前无法保存。请手动抄录要保留的内容，然后轻点“锁定”：放弃更改之前会先询问你。"
+          }
+        }
+      }
+    },
+    "You can leave this vault once its changes are saved to the file. To save them, tap Save. To drop them instead, tap Lock: it asks first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك مغادرة هذه الخزنة بعد حفظ تغييراتها في الملف. لحفظها، اضغط على \"حفظ\". لتجاهلها بدلًا من ذلك، اضغط على \"قفل\": ستُسأل أولًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podrás salir de esta bóveda cuando sus cambios estén guardados en el archivo. Para guardarlos, toca Guardar. Si prefieres descartarlos, toca Bloquear: antes se te preguntará."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les enregistrer, touchez Enregistrer. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव फ़ाइल में सहेजे जाने के बाद आप इस वॉल्ट से बाहर जा सकेंगे। उन्हें सहेजने के लिए “सहेजें” पर टैप करें। अगर आप उन्हें ख़ारिज करना चाहते हैं, तो “लॉक करें” पर टैप करें: पहले आपसे पूछा जाएगा।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改保存到文件后，即可离开此密码库。要保存更改，请轻点“保存”。如果要放弃更改，请轻点“锁定”：Kadbix 会先询问你。"
+          }
+        }
+      }
+    },
+    "You stopped the save before the vault’s file was replaced.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أوقفت الحفظ قبل استبدال ملف الخزنة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has detenido el guardado antes de que se reemplazara el archivo de la bóveda."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez arrêté l’enregistrement avant le remplacement du fichier du coffre."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपने वॉल्ट की फ़ाइल बदली जाने से पहले सहेजना रोक दिया।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在密码库文件被替换之前停止了保存。"
+          }
+        }
+      }
+    },
     "Your KeePass Vaults": {
       "localizations": {
         "ar": {
@@ -8127,6 +13533,40 @@
         }
       }
     },
+    "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تجعل تغييراتك الخزنة أكبر من 512 MiB، وهو الحد الذي يمكن لـ Kadbix فتحه. لم تتم كتابة أي شيء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con tus cambios, la bóveda supera los 512 MiB que Kadbix puede abrir. No se ha escrito nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec vos modifications, le coffre dépasse les 512 Mio que Kadbix peut ouvrir. Rien n’a été écrit."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके बदलावों से वॉल्ट उस 512 MiB से बड़ा हो जाता है जिसे Kadbix खोल सकता है। कुछ भी नहीं लिखा गया।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的更改使密码库超过了 Kadbix 可打开的 512 MiB 上限。未写入任何内容。"
+          }
+        }
+      }
+    },
     "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": {
       "localizations": {
         "ar": {
@@ -8191,6 +13631,346 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的更改已保存。"
+          }
+        }
+      }
+    },
+    "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ستُحذف المجموعة \"⁨%@⁩\" مع محتواها (⁨%@⁩) نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” y su contenido (%@) se eliminarán definitivamente. Esta acción no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » et son contenu (%@) seront supprimés définitivement. Cette action est irréversible."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” और उसकी सामग्री (%@) हमेशा के लिए डिलीट हो जाएगी। इस क्रिया को पहले जैसा नहीं किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”及其中的内容（%@）将被永久删除。此操作不能撤销。"
+          }
+        }
+      }
+    },
+    "“%@” is an empty group. It will be deleted for good. This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" مجموعة فارغة. سيتم حذفها نهائيًا. لا يمكن التراجع عن هذا الإجراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” es un grupo vacío. Se eliminará definitivamente. Esta acción no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le groupe « %@ » est vide. Il sera supprimé définitivement. Cette action est irréversible."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” एक ख़ाली समूह है। यह हमेशा के लिए डिलीट हो जाएगा। इस क्रिया को पहले जैसा नहीं किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是空群组，将被永久删除。此操作不能撤销。"
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin with what it holds (%@). You can restore it from there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المجموعة \"⁨%@⁩\" الآن في سلة المحذوفات مع محتواها (⁨%@⁩). يمكنك استعادتها من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en la papelera con su contenido (%@). Puedes restaurarlo desde allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille avec son contenu (%@). Vous pouvez restaurer ce groupe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अपनी सामग्री (%@) के साथ अब रीसाइकल बिन में है। आप उसे वहाँ से रीस्टोर कर सकते हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”及其中的内容（%@）现在位于回收站。你可以从那里恢复。"
+          }
+        }
+      }
+    },
+    "“%@” is now in the recycle bin. You can restore it from there.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" الآن في سلة المحذوفات. يمكنك استعادة هذا العنصر من هناك."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en la papelera. Puedes restaurar este elemento desde allí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est maintenant dans la corbeille. Vous pouvez restaurer cet élément."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अब रीसाइकल बिन में है। आप उसे वहाँ से रीस्टोर कर सकते हैं।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”现在位于回收站。你可以从那里恢复。"
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is in the recycle bin.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" الآن في المجموعة الرئيسية \"⁨%@⁩\": المجموعة السابقة في سلة المحذوفات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en el grupo principal, “%@”: el grupo en el que estaba antes está en la papelera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant est dans la corbeille."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अब मुख्य समूह “%@” में है: जिस समूह में वह पहले था, वह रीसाइकल बिन में है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”现在位于顶层群组“%@”：之前所在的群组在回收站中。"
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before is not known or no longer exists.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" الآن في المجموعة الرئيسية \"⁨%@⁩\": المجموعة السابقة غير معروفة أو لم تعد موجودة."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en el grupo principal, “%@”: el grupo en el que estaba antes no se conoce o ya no existe."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant n’est pas connu ou n’existe plus."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अब मुख्य समूह “%@” में है: जिस समूह में वह पहले था, उसका पता नहीं है या वह अब मौजूद नहीं है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”现在位于顶层群组“%@”：之前所在的群组未知或已不存在。"
+          }
+        }
+      }
+    },
+    "“%@” is now in the top group, “%@”: the group it was in before, or a group above it, shares its identifier with another group.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" الآن في المجموعة الرئيسية \"⁨%@⁩\": للمجموعة السابقة، أو لمجموعة أعلى منها، المعرّف نفسه الذي لمجموعة أخرى."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en el grupo principal, “%@”: el identificador del grupo en el que estaba antes, o de uno que lo contiene, coincide con el de otro grupo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans le groupe principal, « %@ » : le groupe où cet élément était avant, ou un groupe au-dessus de lui, partage son identifiant avec un autre groupe."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अब मुख्य समूह “%@” में है: जिस समूह में वह पहले था, उसका या उसके ऊपर के किसी समूह का आइडेंटिफ़ायर किसी दूसरे समूह से मेल खाता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”现在位于顶层群组“%@”：之前所在的群组或其上层群组与另一个群组的标识符相同。"
+          }
+        }
+      }
+    },
+    "“%@” is now in “%@”.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"⁨%@⁩\" الآن في \"⁨%@⁩\"."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está ahora en “%@”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve maintenant dans « %@ »."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” अब “%@” में है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”现在位于“%@”。"
+          }
+        }
+      }
+    },
+    "“%@” was deleted": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تم حذف \"⁨%@⁩\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”: eliminación completada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » : suppression effectuée"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” को डिलीट किया गया"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已删除"
+          }
+        }
+      }
+    },
+    "“%@” will be deleted for good, with its history and its attached files. This cannot be undone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سيُحذف الإدخال \"⁨%@⁩\" نهائيًا مع سجله وملفاته المرفقة. لا يمكن التراجع عن هذا الإجراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” se eliminará definitivamente, con su historial y sus archivos adjuntos. Esta acción no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’entrée « %@ » sera supprimée définitivement, avec son historique et ses fichiers joints. Cette action est irréversible."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” एंट्री अपने इतिहास और अटैच की गई फ़ाइलों के साथ हमेशा के लिए डिलीट हो जाएगी। इस क्रिया को पहले जैसा नहीं किया जा सकता है।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”及其历史记录和附件将被永久删除。此操作不能撤销。"
           }
         }
       }

@@ -68,7 +68,7 @@ copy, including the lines under it.
 | 3 | Feature | Vos fichiers restent chez vous | My Vaults with the storage place, close-up on the row |
 | 4 | Feature | Mot de passe + fichier clé · « Kadbix retient l’emplacement du fichier clé, jamais son contenu. » | Unlock: two close-ups (password field, key file) |
 | 5 | Feature | Copié, effacé en 1 minute | Entry detail, close-up on the copy notice |
-| 6 | Feature | 131 bits. Très fort. | Generator, close-up on the value and its strength |
+| 6 | Feature | 137 bits. Très fort. | Generator, close-up on the value and its strength |
 | 7 | Feature | Ou une phrase à retenir | Generator, passphrase |
 | 8 | Statement | Rien à cacher · Code ouvert · Aucun compte · Aucun pistage · Tout est inclus | none (four claims, each with one line; icon and name) |
 

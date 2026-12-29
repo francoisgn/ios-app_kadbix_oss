@@ -83,7 +83,8 @@ Edits address entries and groups by UUID. A UUID absent from the tree is a typed
     - The result says `.recycled`.
   - **Otherwise** (bin off, or the object is already in the bin): it is removed for good. A `DeletedObject(uuid, now)`
     is appended for the object and for every group and entry below it (S1), once per UUID (a malformed file can
-    repeat one, #196). The result says `.deleted`.
+    repeat one, #196), and not for a UUID that another object of the tree still has (G27, #299). The result says
+    `.deleted`.
   - Deleting the root, the bin group itself, or a group that holds the bin is refused (the bin cannot go into itself).
     Emptying the bin is its own command.
 - **Empty the recycle bin**: every child of the bin is deleted for good, with the rule above. The bin group stays.

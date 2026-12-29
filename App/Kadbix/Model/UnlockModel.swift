@@ -73,6 +73,8 @@ final class UnlockModel {
     var isSaving = false
     /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
     var unreadFailures: [UnreadFailure] = []
+    /// The open whose failures an import on screen tells itself (#252): no alert of them until it is gone; nil: none.
+    var toldByImport: Int?
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
@@ -114,6 +116,18 @@ final class UnlockModel {
     /// open and after each edit, so a screen asks without walking the tree.
     private(set) var uneditableUUIDs: Set<UUID> = []
     var password = ""
+    /// What the unlock screen shows in clear (#318). Here and not in the view, so that every unlock, lock and change of
+    /// vault hides it, however it came about.
+    var reveal = RevealState<Reveal>()
+    /// The one hidden value of that screen.
+    enum Reveal: Hashable, Sendable { case password }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
+    }
+
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
@@ -213,6 +227,7 @@ final class UnlockModel {
         let chosen = url
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
+        reveal.hideAll()
         phase = .opening
         let open = open
         openTask = Task {
@@ -255,6 +270,7 @@ final class UnlockModel {
         openTask?.cancel()
         openTask = nil
         password = ""
+        reveal.hideAll()
         biometricCandidate = nil
         // Unsaved edits go with the database: the vault screen says so before the user locks. A save under way goes on.
         if isSaving { lateSave = .saving }
@@ -346,7 +362,7 @@ final class UnlockModel {
     }
 
     /// An edit was applied: the outline shows it and the vault is marked as not saved.
-    private func commit(_ database: Database) {
+    func commit(_ database: Database) {
         self.database = database
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true

@@ -11,7 +11,8 @@ extension DatabaseParseBenchmark {
           arguments: [KDBXSaveSettings.Cipher.aes256, .chaCha20])
     func saveFiveThousandEntries(cipher: KDBXSaveSettings.Cipher) throws {
         let xml = try DatabaseParseBenchmark.syntheticXML(entries: 5_000, stream: DatabaseXMLReaderTests.stream())
-        let document = try DatabaseXMLReader.read(xml[...], configuration: .init(stream: DatabaseXMLReaderTests.stream(), options: .init()))
+        let document = try DatabaseXMLReader.read(
+            xml[...], configuration: .init(stream: DatabaseXMLReaderTests.stream(), options: .tests()))
         var database = Database(formatVersion: .init(major: 4, minor: 0), document: document, binaries: [])
         database.saveSettings = KDBXSaveSettings(cipher: cipher, compression: .gzip, kdfParameters: try KDBXSaveTests.cheapKDF(rounds: 1))
         let key = try KDBXSaveTests.key()
@@ -19,7 +20,7 @@ extension DatabaseParseBenchmark {
         var size = 0
         for _ in 0..<10 {
             var data = Data()
-            let elapsed = try ContinuousClock().measure { data = try KDBXDatabase.save(database, key: key) }
+            let elapsed = try ContinuousClock().measure { data = try KDBXDatabase.save(database, key: key, options: .tests()) }
             best = min(best, elapsed)
             size = data.count
         }

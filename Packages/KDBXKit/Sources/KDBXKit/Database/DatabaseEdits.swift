@@ -23,6 +23,8 @@ public enum DatabaseEditError: Error, Equatable, Sendable {
     case recycleBin
     /// A group cannot move into itself or into one of its descendants.
     case intoOwnSubtree(UUID)
+    /// The group cannot take an object that is moved there, for this reason (a missing one is `unknownGroup`).
+    case destination(UUID, DestinationProblem)
     /// Only an object inside the recycle bin can be restored.
     case notInRecycleBin(UUID)
     /// No history item at this index.

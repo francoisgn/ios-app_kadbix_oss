@@ -53,6 +53,22 @@ struct SaveFailureAlertTests {
         #expect(await Self.alert(in: window, titled: nil) == nil)
     }
 
+    @Test("An alert in a window that is hidden is not on screen: it holds no other alert back")
+    func hiddenWindow() async throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIViewController()
+        window.makeKeyAndVisible()
+        let before = AlertsOnScreen.now()
+        window.rootViewController?.present(UIAlertController(title: "Left", message: nil, preferredStyle: .alert), animated: false)
+        #expect(await Self.alert(in: window, titled: "Left") != nil)
+        #expect(before.hasNewOne)
+        window.isHidden = true
+        #expect(window.rootViewController?.presentedViewController != nil, "still up in its window")
+        #expect(!before.hasNewOne)
+        window.rootViewController?.dismiss(animated: false)
+    }
+
     /// A screen that already shows something else: an editor's sheet.
     struct Busy: View {
         let model: UnlockModel

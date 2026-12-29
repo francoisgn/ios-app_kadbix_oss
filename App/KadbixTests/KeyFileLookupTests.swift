@@ -63,7 +63,7 @@ struct KeyFileLookupTests {
         session.chooseKeyFile()
         session.picked(key)
         await VaultSessionTests.unlockAndWait(session)
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         return Gated(session: session, vault: vault, key: key)
     }
 
@@ -81,7 +81,7 @@ struct KeyFileLookupTests {
         await session.keyFileLookup?.value
         #expect(session.unlock.keyFileURL == other)
 
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.openNew()
         session.picked(vault)
         session.unlock.setKeyFile(try sandbox.file("third.key", bytes: 32))
@@ -182,7 +182,7 @@ struct KeyFileLookupTests {
         session.vaults.rememberKeyFile(URL(filePath: "/nonexistent-\(UUID().uuidString)/x.key"), for: id)
         #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
 
-        session.path = []
+        VaultSessionTests.lockAndLeave(session)
         session.openNew()
         session.picked(try sandbox.file("A.kdbx"))
         await session.keyFileLookup?.value

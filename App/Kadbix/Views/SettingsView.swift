@@ -52,7 +52,7 @@ struct SettingsView: View {
                     }
                 }
                 Section("Contact") {
-                    Button("Write to the Developer") {
+                    Button("Write to the Developer", systemImage: KadbixSymbol.mail.name) {
                         openURL(Contact.mail(version: version)) { accepted in
                             if !accepted { unopened = .link(Contact.address) }
                         }

@@ -21,9 +21,12 @@ extension UnlockModel {
     /// An editor holds changes the user did not confirm.
     var hasDraft: Bool { editing?.confirmsCancel == true }
 
-    /// The failure to say now: the oldest one that nobody has read. Not while a save of the same edits runs: they may land.
+    /// The failure to say now: the oldest one that nobody has read. Not while a save of the same edits runs: they may land. Nor
+    /// while an import is on screen that tells it: the alert would take its sheet away (#252).
     var unread: UnreadFailure? {
-        unreadFailures.first { failure in !saves.contains { $0.open == failure.open } }
+        unreadFailures.first { failure in
+            !saves.contains { $0.open == failure.open } && (toldByImport == nil || failure.open != toldByImport)
+        }
     }
 
     var saveFailure: SaveFailure? { unread?.failure }

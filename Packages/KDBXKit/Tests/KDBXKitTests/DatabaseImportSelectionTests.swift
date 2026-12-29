@@ -213,8 +213,8 @@ struct DatabaseImportSelectionTests {
     func protectedSource(protection: Protection) throws {
         let keyFile = try Self.keyFile()
         let fixture = try DatabaseImportTests.source()
-        let file = try KDBXDatabase.save(fixture.database, key: protection.key(keyFile))
-        let source = try KDBXDatabase.open(file, key: protection.key(keyFile))
+        let file = try KDBXDatabase.save(fixture.database, key: protection.key(keyFile), options: .tests())
+        let source = try KDBXDatabase.open(file, key: protection.key(keyFile), options: .tests())
         var target = try DatabaseImportTests.target().database
         let result = try target.importEntries(from: source, options: Self.options(nil), now: Self.now)
         let reread = try DatabaseImportVerifyTests.reread(target)
@@ -233,9 +233,9 @@ struct DatabaseImportSelectionTests {
     @Test("A wrong key for the source: refused before anything is imported", arguments: Protection.allCases)
     func wrongKey(protection: Protection) throws {
         let keyFile = try Self.keyFile()
-        let file = try KDBXDatabase.save(DatabaseImportTests.source().database, key: protection.key(keyFile))
+        let file = try KDBXDatabase.save(DatabaseImportTests.source().database, key: protection.key(keyFile), options: .tests())
         #expect(throws: KDBXError.wrongKeyOrCorrupted) {
-            try KDBXDatabase.open(file, key: protection.wrongKey(keyFile))
+            try KDBXDatabase.open(file, key: protection.wrongKey(keyFile), options: .tests())
         }
     }
 }

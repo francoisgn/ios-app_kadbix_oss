@@ -37,6 +37,11 @@ enum SaveMessage {
     static func reason(_ error: VaultWriteError) -> LocalizedStringResource {
         switch error {
         case .serialization(let error): reason(error)
+        case .currentFileUnreadable(.tooLarge):
+            """
+            The file is now larger than the 512 MiB that Kadbix can open. Another app or device may have changed it. Nothing was \
+            written.
+            """
         case .access(let error), .currentFileUnreadable(let error), .replace(let error): reason(error)
         case .conflict:
             """
@@ -83,6 +88,7 @@ enum SaveMessage {
         case .noSpace: "There is no space left on this device or in the storage service. Nothing was written."
         case .notPermitted: "The file is read-only, or its storage service does not let Kadbix use it. Nothing was written."
         case .unavailable: "The storage service does not answer: you may be offline. Nothing was written."
+        case .tooLarge: "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written."
         case .failed(let code): "The file could not be reached or written (\(code)). Nothing was written."
         }
     }
@@ -119,6 +125,23 @@ enum SaveMessage {
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
 
+    /// Under "Changes Not Saved", when the vault cannot be left (docs/DECISIONS.md `ui.vault_back`).
+    static func leaveRefused(_ reason: VaultSession.LeaveRefusal) -> LocalizedStringResource {
+        switch reason {
+        case .unsaved:
+            """
+            You can leave this vault once its changes are saved to the file. To save them, tap Save. To drop them instead, \
+            tap Lock: it asks first.
+            """
+        case .saving: "The changes are being saved to the file. You can leave this vault once that is done."
+        case .cannotSave:
+            """
+            You can leave this vault once its changes are saved to the file, and saving cannot work now. Copy by hand what you \
+            want to keep, then tap Lock: it asks before it drops them.
+            """
+        }
+    }
+
     /// Under "Lock and discard your unsaved changes?".
     static func beforeLock(saveCanWork: Bool) -> LocalizedStringResource {
         saveCanWork
@@ -137,8 +160,9 @@ extension VaultWriteError {
     /// Whether the same save may work later. False: the next one is known to fail too, so nobody is told to save again.
     var canBeRetried: Bool {
         switch self {
-        // The last two: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
+        // The last line: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
         case .conflict, .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+             .access(.tooLarge), .currentFileUnreadable(.tooLarge), .replace(.tooLarge),
              .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)):
             false
         default: true
@@ -155,10 +179,22 @@ struct AlertsOnScreen {
     private var alerts: [UIAlertController] = []
     #endif
 
+    /// Returns once no alert is on screen, the one whose button was just tapped included: SwiftUI drops an alert that is asked
+    /// for before that. After two seconds it returns anyway: another alert may be up for good.
+    static func gone() async {
+        #if os(iOS)
+        for _ in 0..<40 where !now().alerts.isEmpty {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        #endif
+    }
+
     static func now() -> AlertsOnScreen {
         var found = AlertsOnScreen()
         #if os(iOS)
-        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
+        // A hidden window can outlive its use with an alert still up: nobody sees it, and it must not hold back another one.
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows)
+        where !window.isHidden {
             var next = window.rootViewController?.presentedViewController
             while let shown = next {
                 if let alert = shown as? UIAlertController, alert.preferredStyle == .alert { found.alerts.append(alert) }
@@ -176,6 +212,43 @@ struct AlertsOnScreen {
         #else
         true
         #endif
+    }
+}
+
+extension AlertsOnScreen {
+    /// No alert is on screen, in any window.
+    var isEmpty: Bool {
+        #if os(iOS)
+        alerts.isEmpty
+        #else
+        false
+        #endif
+    }
+}
+
+extension Binding<Bool> {
+    /// The binding of an alert that `askAgain` watches: off for a moment when SwiftUI dropped it.
+    func unless(_ dropped: Binding<Bool>) -> Binding<Bool> {
+        Binding(get: { wrappedValue && !dropped.wrappedValue }, set: { if !dropped.wrappedValue { wrappedValue = $0 } })
+    }
+}
+
+extension View {
+    /// SwiftUI can drop an alert asked for while another one comes or goes (iOS 26.5), and does not say so. What asked for it
+    /// stays true, so asking again changes nothing: Back or Lock would answer no more. Asked for again, every second, as long as
+    /// `isAsked` and no alert is on screen. `SaveFailureAlert` does the same for failures, which also wait for their turn.
+    func askAgain(while isAsked: Bool, _ dropped: Binding<Bool>) -> some View {
+        task(id: isAsked) {
+            dropped.wrappedValue = false
+            while isAsked {
+                try? await Task.sleep(for: SaveFailureAlert.pause)
+                if Task.isCancelled { return }
+                guard AlertsOnScreen.now().isEmpty else { continue }
+                dropped.wrappedValue = true
+                try? await Task.sleep(for: .milliseconds(50))
+                dropped.wrappedValue = false
+            }
+        }
     }
 }
 

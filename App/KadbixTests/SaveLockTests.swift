@@ -122,7 +122,7 @@ struct SaveLockTests {
         held.end(.failure(.access(.failed("stopped"))))
         let replaced = Task { await model.save(for: SaveStateTests.row) }
         await held.started(2)
-        #expect(held.controls[1].beginReplace())
+        #expect(try #require(held.controls.dropFirst().first).beginReplace())
         expire?()
         held.end(.success(SaveStateTests.landed))
         #expect(await replaced.value == .saved(SaveStateTests.file))
@@ -172,16 +172,16 @@ struct SaveLockTests {
         let model = try await SaveStateTests.opened(held)
         let moved = URL(filePath: "/tmp/kadbix-save-state-moved.kdbx")
         let place = AsyncStream<URL>.makeStream()
-        var asked = false
+        let asked = TestEvent()
         model.locate = {
-            asked = true
+            asked.signal()
             for await url in place.stream { return url }
             return nil
         }
         // The place alone once it is known; before that, the row.
         model.rowOnScreen = { known ? nil : SaveStateTests.row }
         let save = Task { await model.save(for: SaveStateTests.row) }
-        while !asked { await Task.yield() }
+        #expect(await asked.wait(), "the save never looked for its file")
         model.lock()
         if known {
             place.continuation.yield(moved)

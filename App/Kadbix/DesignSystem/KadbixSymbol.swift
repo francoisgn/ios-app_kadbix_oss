@@ -8,6 +8,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case openVault
     /// The action that locks the open vault.
     case lock
+    /// The vault is unlocked (its row in My Vaults, #253).
+    case unlocked
+    /// Back, greyed while the vault has unsaved changes (#253): the system's own back symbol.
+    case back
     /// A group of entries.
     case group
     /// An entry.
@@ -40,6 +44,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case storageLocal
     /// Find a vault that moved ("Locate…").
     case locate
+    /// Search in a vault.
+    case search
+    /// One-time codes.
+    case oneTimeCode
     /// The password generator.
     case generator
     /// Make a new generated value.
@@ -62,12 +70,27 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case recycleBin
     /// Add something: a new entry, a custom field (LOT-040).
     case add
+    /// Bring the entries of another file into the open vault (#252).
+    case importEntries
+    /// The chosen one of a few choices (#252).
+    case chosen
     /// Edit a group (LOT-040).
     case edit
+    /// Take an entry or a group out of the recycle bin (#213).
+    case restore
+    /// Move an entry or a group to another group (#213).
+    case move
+    /// Delete an entry or a group, empty the recycle bin (#299).
+    case delete
     /// The open vault has edits that are not saved to its file (LOT-040).
     case unsaved
     /// The app's settings (#198).
     case settings
+    /// Write to the developer (#304).
+    case mail
+    /// The generator preset the user tapped, while the options are still its own (#136): a radio button's dot, not the
+    /// check mark of a copied value or an available vault.
+    case chosenPreset
 
     /// The storage icon of a vault: iCloud when the system reports the file in iCloud storage (`isUbiquitousItemKey`).
     static func storage(isCloud: Bool) -> KadbixSymbol {
@@ -83,6 +106,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
     /// The action on a hidden value: show it, or hide it again once shown.
     static func revealAction(isShown: Bool) -> KadbixSymbol {
         isShown ? .hide : .show
+    }
+
+    /// How an import ended: every entry in the vault and checked, or something to read.
+    static func importEnding(isComplete: Bool) -> KadbixSymbol {
+        isComplete ? .available : .warning
     }
 
     /// The symbol of a biometry.
@@ -102,6 +130,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         switch self {
         case .openVault: "folder"
         case .lock: "lock"
+        case .unlocked: "lock.open"
+        case .back: "chevron.backward"
         case .group: "folder"
         case .entry: "key"
         case .emptyVault: "tray"
@@ -118,6 +148,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .storageCloud: "icloud"
         case .storageLocal: "internaldrive"
         case .locate: "magnifyingglass"
+        case .search: "text.magnifyingglass"
+        case .oneTimeCode: "timer"
         case .generator: "dice"
         case .regenerate: "arrow.triangle.2.circlepath"
         case .copy: "doc.on.doc"
@@ -131,9 +163,16 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: "opticid"
         case .recycleBin: "xmark.bin"
         case .add: "plus"
+        case .importEntries: "square.and.arrow.down"
+        case .chosen: "checkmark"
         case .edit: "pencil"
+        case .restore: "arrow.uturn.backward"
+        case .move: "folder"
+        case .delete: "trash"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
+        case .mail: "envelope"
+        case .chosenPreset: "circle.inset.filled"
         }
     }
 }

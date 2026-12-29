@@ -70,6 +70,12 @@ public struct RevealState<Key: Hashable & Sendable>: Equatable, Sendable {
         }
     }
 
+    /// Shows a value the user types into an empty hidden field, so it never sits in a secure field: always for 30 s,
+    /// whatever mode the eye button is in, since the user did not tap it. A value already shown keeps its time.
+    public mutating func showWhileTyped(_ key: Key, at now: Instant) {
+        if !isShown(key) { toggle(key, mode: .temporary, at: now) }
+    }
+
     /// Hides the values whose time is up at `now`, except `spared`, the value being edited (its field has focus), when
     /// it was edited in the last 30 s: hiding it would swap its text field for a secure one under the user's fingers
     /// (review round 1 of #216). It then hides 30 s after its last edit instead; a focused value left idle hides on

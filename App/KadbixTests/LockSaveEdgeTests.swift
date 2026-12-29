@@ -95,8 +95,8 @@ struct LockSaveEdgeTests {
         setup.session.deviceLocked()
         await setup.held.started()
         #expect(setup.unlock.canStopSaving)
-        #expect(setup.held.controls[0].beginReplace())
-        for _ in 0..<1_000 where setup.unlock.canStopSaving { await Task.yield() }
+        #expect(try #require(setup.held.controls.first).beginReplace())
+        await StorageTests.until("the replace is known") { !setup.unlock.canStopSaving }
         #expect(!setup.unlock.canStopSaving)
         setup.unlock.stopSaving()
         setup.unlock.unlock()
@@ -117,7 +117,7 @@ struct LockSaveEdgeTests {
         setup.session.picked(try setup.sandbox.file("Work.kdbx"))
         #expect(!setup.unlock.canStopSaving)
         setup.unlock.stopSaving()
-        #expect(!setup.held.controls[0].isStopped)
+        #expect(try !#require(setup.held.controls.first).isStopped)
         setup.held.end(.success(SaveStateTests.landed))
         #expect(await save.value == .saved(setup.url))
     }

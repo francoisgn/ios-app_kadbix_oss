@@ -32,10 +32,10 @@ hotfix/* (from master) ──PR──▶ master, then carried to beta and develo
 Guardrails:
 - Rulesets (`.github/repo-settings.json`): on all three branches, PR required, no force-push, no deletion (admin
   bypass through a PR only, AGENTS.md §6). `develop`: squash only, linear history, required checks = every job of
-  a ready PR ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
+  a ready PR and the `merge-gate` status ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
   branch to the next; required check = the branch-flow guard below, nothing is re-tested on a promotion. Tags `v*`
   cannot be deleted or moved.
-- `harness.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
+- `harness-pr.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
   from `beta` or `hotfix/*`; anything else fails (required check `pr / Flow, issue, changelog`). Towards `develop`, nothing is enforced automatically.
 - Signing secrets stay with Apple: Xcode Cloud holds the distribution certificate and profiles. GitHub holds none,
   and the GitHub CI builds unsigned (`CODE_SIGNING_ALLOWED=NO`).
@@ -50,7 +50,8 @@ Paid account, team `6CG7VUW5Q9`: TestFlight, App Store, Xcode Cloud (25 h/month 
 ### ⬜ 2.2 App Store Connect: the app record
 **Apps → + → New App**: platform iOS, bundle id `app.kadbix` (decision `app.bundle_id`), SKU of your choice. The
 App IDs `app.kadbix` and `app.kadbix.AutoFill` (capability *AutoFill Credential Provider*) are registered by Xcode
-with automatic signing, or on developer.apple.com. Record being created by the owner.
+with automatic signing, or on developer.apple.com. Record being created by the owner. Until M4 the archive holds
+`app.kadbix` alone: Xcode still builds the AutoFill target, but one line of `App/Config/Kadbix.xcconfig` leaves it out.
 
 ### ⬜ 2.3 TestFlight: internal group
 **Apps → Kadbix → TestFlight → Internal Testing → +**: one group, **Enable automatic distribution** ticked, the owner as
@@ -88,8 +89,17 @@ At M6: a second Xcode Cloud workflow on `master` and the submission (as in the o
 2. PR `develop → beta`, **Create a merge commit**.
 3. Xcode Cloud builds (≈ 15 min), Apple processes the build (10 to 30 min), the internal group gets it.
 
+### New iOS version
+With **one** preferred language on the device, open Settings › Apps › Kadbix: the **Language** row must be there, and a
+choice must change Kadbix at its next launch. The row depends on `UIPrefersShowingLanguageSettings`
+(`App/Config/Info.plist`), which Apple does not document (#303): a new iOS may ignore it without notice, and no test can
+see that. The popup of the Languages screen sends the user there.
+
 ### Hotfix
 1. `hotfix/<subject>` from `master`, PR to `master` (the flow allows it).
-2. Carry the fix over: a PR from a `hotfix/…` branch to `beta` (`master → beta` is not in the flow), then to
-   `develop`. The merge deletes the head branch (`delete_branch_on_merge`): open the `beta` and `develop` PRs
-   before merging the `master` one, or cherry-pick the fix into a new `hotfix/<subject>-carry` branch.
+2. Carry the fix over to `beta`: a PR from the same branch (`master → beta` is not in the flow). The merge deletes the
+   head branch (`delete_branch_on_merge`): open this PR before merging the `master` one, or cherry-pick the fix into a
+   new `hotfix/<subject>-beta` branch.
+3. Carry it over to `develop`: cherry-pick the fix into an ordinary `fix/<subject>-carry` branch, cut from `develop`. Never a PR from the
+   `master` or `beta` one's branch: the `merge-gate` status belongs to the commit, so that PR would go through on the
+   other's review ([CI.md](CI.md)).

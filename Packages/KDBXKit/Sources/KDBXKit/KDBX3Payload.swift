@@ -67,7 +67,7 @@ enum KDBX3Payload {
         } catch {
             throw .hashedBlockStream(error)
         }
-        let xml = try KDBXFile.decompress(blocks, header: header, options: options)
+        let xml = try KDBXFile.decompress(consume blocks, header: header, options: options)
         return DecryptedPayload(header: header, headerHash: PlatformCrypto.sha256(Array(data[header.byteRange])), bytes: xml)
     }
 

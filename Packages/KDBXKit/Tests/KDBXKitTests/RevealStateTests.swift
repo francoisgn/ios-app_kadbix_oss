@@ -208,6 +208,25 @@ struct RevealStateTests {
         #expect(RevealMode.toggle.storedValue == "toggle")
     }
 
+    @Test("Shown while typed: always for 30 s, then 30 s after the last edit while focused; the eye button's own reveal keeps its mode")
+    func showWhileTyped() {
+        var state = RevealState<Int>()
+        state.showWhileTyped(1, at: at(0))
+        #expect(state.isShown(1))
+        #expect(state.deadline == at(30), "a bound even when the eye button's mode has none")
+        state.edited(1, at: at(20))
+        state.expire(at: at(30), sparing: 1)
+        #expect(state.deadline == at(50))
+        state.showWhileTyped(1, at: at(40))
+        #expect(state.deadline == at(50), "already shown: nothing changes")
+        state.expire(at: at(50), sparing: 1)
+        #expect(!state.isShown(1))
+        state.toggle(2, mode: .toggle, at: at(60))
+        state.showWhileTyped(2, at: at(61))
+        #expect(state.isShown(2))
+        #expect(state.deadline == nil, "shown by the eye button until tapped again: the user's choice")
+    }
+
     @Test("A missing, unknown or damaged stored mode reads as temporary (tolerant read)")
     func tolerantRead() {
         let values: [Any?] = [nil, "", "Toggle", " toggle", "always", "temporary30", 1, 0, true, 30.0, Data("toggle".utf8),

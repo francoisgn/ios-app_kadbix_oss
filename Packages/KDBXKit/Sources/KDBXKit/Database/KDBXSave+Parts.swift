@@ -46,19 +46,23 @@ enum InnerHeaderWriter {
     static let streamKeyLength = 64
 
     static func bytes(streamKey: [UInt8], binaries: [InnerBinary], unknown: [HeaderField]) -> [UInt8] {
-        var bytes: [UInt8] = []
         var streamID: [UInt8] = []
         streamID.appendLittleEndian(InnerRandomStream.Algorithm.chaCha20.rawValue)
-        OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.innerRandomStreamID.rawValue, value: streamID), to: &bytes)
-        OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.innerRandomStreamKey.rawValue, value: streamKey), to: &bytes)
-        for binary in binaries {
-            var value = [binary.flags] + binary.content
-            OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.binary.rawValue, value: value), to: &bytes)
-            PlatformCrypto.zeroize(&value)
+        // Each field takes its ID (1 byte), its length (4) and its value: the exact size, so the key never moves.
+        let framing = 5
+        let count = 3 * framing + streamID.count + streamKey.count
+            + binaries.reduce(0) { $0 + framing + 1 + $1.content.count } + unknown.reduce(0) { $0 + framing + $1.value.count }
+        return [UInt8](secretCount: count) { bytes in
+            OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.innerRandomStreamID.rawValue, value: streamID), to: &bytes)
+            OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.innerRandomStreamKey.rawValue, value: streamKey), to: &bytes)
+            for binary in binaries {
+                var value = [binary.flags] + binary.content
+                OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.binary.rawValue, value: value), to: &bytes)
+                PlatformCrypto.zeroize(&value)
+            }
+            for field in unknown { OuterHeaderWriter.append(field, to: &bytes) }
+            OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.endOfHeader.rawValue, value: []), to: &bytes)
         }
-        for field in unknown { OuterHeaderWriter.append(field, to: &bytes) }
-        OuterHeaderWriter.append(HeaderField(id: InnerHeader.FieldID.endOfHeader.rawValue, value: []), to: &bytes)
-        return bytes
     }
 }
 

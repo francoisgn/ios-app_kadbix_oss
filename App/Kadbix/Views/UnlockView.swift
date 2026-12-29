@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import KDBXKit
 import SwiftUI
 
 /// Password entry for the chosen file, with the reason of the last failure.
@@ -18,8 +19,7 @@ struct UnlockView: View {
     var body: some View {
         Form {
             Section {
-                SecureField("Password", text: $model.password)
-                    .textContentType(.password)
+                UnlockPasswordField(model: model)
                     .focused($passwordFocused)
                     .onSubmit { model.unlock() }
                     .disabled(model.phase == .opening)
@@ -27,8 +27,12 @@ struct UnlockView: View {
                 Text(model.fileURL?.lastPathComponent ?? "")
             } footer: {
                 if case .failed(let error) = model.phase {
-                    Label(error.message, systemImage: KadbixSymbol.warning.name)
-                        .foregroundStyle(.red)
+                    Label {
+                        Text(error.message)
+                    } icon: {
+                        Image(systemName: KadbixSymbol.warning.name)
+                    }
+                    .foregroundStyle(.red)
                 }
             }
             if let kind = model.biometryKind {
@@ -127,13 +131,58 @@ struct UnlockView: View {
                 }
             }
         }
+        // On the form, not on the row: a row scrolled away at a large text size is not the screen going. The 30 s are not
+        // extended while typing: hiding takes nothing from the field, so nothing is spared.
+        .revealLifetime($model.reveal)
         .onAppear { passwordFocused = true }
+    }
+}
+
+/// The master password, with an eye button that shows what was typed (#318). The text appears under the field, which
+/// stays a secure field: swapped for a plain one, as in the entry editor, it would lose the keyboard and the cursor, and
+/// iOS would open the password to autocorrection, dictation and third-party keyboards.
+struct UnlockPasswordField: View {
+    @Bindable var model: UnlockModel
+
+    /// The typed text while it is shown.
+    struct Shown: Equatable {
+        /// With word joiners, or a line that ends inside a word shows a hyphen nobody typed (seen at the largest text
+        /// size).
+        let drawn: String
+        /// What VoiceOver reads: the text itself.
+        let spoken: String
+    }
+
+    /// Nil while hidden, or when nothing is typed.
+    var shown: Shown? {
+        guard model.reveal.isShown(.password), !model.password.isEmpty else { return nil }
+        return Shown(drawn: GeneratorLayout.withoutLineBreaks(model.password), spoken: model.password)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                SecureField("Password", text: $model.password)
+                    .textContentType(.password)
+                RevealButton(shown: model.reveal.isShown(.password), name: Text("Password")) { model.toggleReveal() }
+            }
+            if let shown {
+                // Spelled out and named, as the generated password is.
+                Text(verbatim: shown.drawn)
+                    .privacySensitive()
+                    .speechSpellsOutCharacters()
+                    .accessibilityLabel(Text("Password"))
+                    .accessibilityValue(Text(verbatim: shown.spoken))
+                    .font(.body.monospaced())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
 extension DatabaseOpenError {
     /// What the user is told.
-    var message: LocalizedStringKey {
+    var message: LocalizedStringResource {
         switch self {
         case .wrongPassword: "Wrong password or key file, or the file was altered."
         case .notADatabase: "This file is not a KeePass database."
@@ -142,7 +191,13 @@ extension DatabaseOpenError {
         case .cancelled: "Unlock cancelled."
         case .damaged: "This vault is damaged."
         case .unreadable: "The file cannot be read. Check that it is downloaded and try again."
-        case .tooLarge: "This vault is larger than this device can open."
+        // Also a content too large once decompressed, or an XML structure over the engine's limits: the words say what
+        // the limit is, not that this file is above it.
+        case .tooLarge:
+            """
+            This vault is too large for Kadbix to open. The limit is \(DatabaseOpener.maximumFileBytes >> 20) MiB, for the \
+            file and for its content once decompressed.
+            """
         case .keyFileUnreadable: "The key file cannot be read. Check that it is downloaded and try again."
         case .keyFileInvalid: "This file is not a valid key file, or it is damaged."
         }

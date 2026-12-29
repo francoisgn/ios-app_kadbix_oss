@@ -20,10 +20,13 @@ final class GroupEditorModel: UnfinishedEdit {
     /// The group as the editor opened it (or last reloaded it).
     private var stored: Group
     let unlock: UnlockModel
+    /// The vault's top group: its name is not the vault's title, and the editor says so (#213).
+    let isTopGroup: Bool
 
     init(group: Group, unlock: UnlockModel) {
         stored = group
         self.unlock = unlock
+        isTopGroup = group.uuid == unlock.database?.root.uuid
         name = group.name
         notes = group.notes
         tagsText = EntryEditorModel.tagsText(group.tagList)

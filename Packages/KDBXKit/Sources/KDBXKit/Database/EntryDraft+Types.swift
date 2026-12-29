@@ -36,10 +36,11 @@ public enum EntryDraftIssue: Equatable, Sendable {
     /// A custom field the draft adds or renames has a key that starts or ends with white space (`" PIN"`): refused
     /// rather than trimmed, so the key stored is the key typed.
     case untrimmedKey(UUID)
-    /// A custom field the draft adds or renames takes a standard key (Title, UserName, Password, URL, Notes).
+    /// A custom field the draft adds or renames takes a standard key (Title, UserName, Password, URL, Notes), or
+    /// one KeePass takes as equal to it (`Paßword`).
     case reservedKey(UUID)
     /// A custom field the draft adds or renames takes the key of another field of the entry (KeePass entry help: the
-    /// name "must be unique (within the entry)"). Keys are compared as `Entry.field` finds them (`String ==`).
+    /// name "must be unique (within the entry)"), or one KeePass takes as equal to it (`Straße`, `Strasse`; KDBX-NOTES G31).
     case duplicateKey(UUID)
     /// A value written in clear holds a character XML 1.0 cannot carry (a control character other than tab, LF and
     /// CR, U+FFFE, U+FFFF): the save would refuse it (`DatabaseXMLWriteError.invalidCharacter`).
@@ -132,10 +133,14 @@ extension EntryDraft {
         public var isProtected: Bool
         /// True while the value is the stored protected bytes that are not UTF-8, as `Value.isNotText`.
         public fileprivate(set) var isNotText = false
+        /// The file holds this value as a one-time-password secret: it stays one for the editor under another name, so a
+        /// stray key in the name does not show the seed.
+        private let isStoredSecret: Bool
 
         /// A new field.
         public init(key: String, text: String, isProtected: Bool) {
             id = UUID()
+            isStoredSecret = false
             self.key = key
             self.text = text
             self.isProtected = isProtected
@@ -143,6 +148,7 @@ extension EntryDraft {
 
         init(_ stored: EntryField) {
             id = UUID()
+            isStoredSecret = EntryField.isOneTimePasswordSecret(stored.key)
             key = stored.key
             text = stored.value.text ?? ""
             isProtected = stored.value.isProtected
@@ -158,6 +164,21 @@ extension EntryDraft {
         /// Replaces the value, a value that is not text included, with the empty text.
         public mutating func clear() {
             replace(with: "")
+        }
+
+        /// An editor hides the value until asked: a protected one, and a one-time-password secret even when the file
+        /// stores it in clear (`isProtected`, what the file gets, is left as stored).
+        public var hidesValue: Bool { isProtected || isOneTimePasswordSecret }
+
+        /// The field holds a one-time-password secret (`EntryField.isOneTimePasswordSecret`), by its name or by the name
+        /// the file gave it.
+        public var isOneTimePasswordSecret: Bool { isStoredSecret || EntryField.isOneTimePasswordSecret(key) }
+
+        /// Whether an editor locks the value, `shown` in clear or not: a hidden one-time-password secret is edited
+        /// once shown. In a secure field, iOS replaces the whole value at the first key after focus, and offers to
+        /// save it in its own password store (both seen on iOS 27.3); a lost seed often exists nowhere else.
+        public func isLocked(shown: Bool) -> Bool {
+            isOneTimePasswordSecret && !shown && !text.isEmpty
         }
 
         var value: Value {

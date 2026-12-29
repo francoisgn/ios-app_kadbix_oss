@@ -10,4 +10,8 @@ KADBIX_BUNDLE_ID = app.kadbix
 // Team of the published app (App Store Connect record app.kadbix); Local.xcconfig, included last, wins.
 DEVELOPMENT_TEAM = 6CG7VUW5Q9
 
+// The AutoFill extension is still a placeholder: built with the app, so that it keeps compiling, but not embedded
+// (docs/DECISIONS.md app.autofill_beta, #184). M4 (LOT-030) removes this line; `EmbeddedExtensionTests` then says so.
+EXCLUDED_SOURCE_FILE_NAMES = AutoFill.appex
+
 #include? "Local.xcconfig"

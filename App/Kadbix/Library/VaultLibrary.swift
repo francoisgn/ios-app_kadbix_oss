@@ -60,16 +60,27 @@ struct VaultLibrary: Equatable, Sendable {
     var sort = VaultSort.lastOpened
     var showHidden = false
 
-    private var visible: [VaultRecord] { records.filter { showHidden || !$0.isHidden } }
-
-    /// Pinned vaults, in pin order.
-    var pinned: [VaultRecord] {
-        visible.filter { $0.pinOrder != nil }.sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+    /// The rows shown. The unlocked vault is always one of them, even hidden: it must be seen and locked
+    /// (docs/DECISIONS.md ui.vault_back).
+    private func visible(keeping unlocked: VaultRecord.ID?) -> [VaultRecord] {
+        records.filter { showHidden || !$0.isHidden || $0.id == unlocked }
     }
 
-    /// The other vaults, by `sort`; ties broken by name so the order is stable.
-    var others: [VaultRecord] {
-        visible.filter { $0.pinOrder == nil }.sorted { lhs, rhs in
+    /// Pinned vaults, in pin order.
+    var pinned: [VaultRecord] { pinned(keeping: nil) }
+
+    /// The other vaults, by `sort`.
+    var others: [VaultRecord] { others(keeping: nil) }
+
+    /// Pinned vaults, in pin order, with the unlocked one even when it is hidden.
+    func pinned(keeping unlocked: VaultRecord.ID?) -> [VaultRecord] {
+        visible(keeping: unlocked).filter { $0.pinOrder != nil }.sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) }
+    }
+
+    /// The other vaults, by `sort`, with the unlocked one even when it is hidden; ties broken by name so the order is
+    /// stable.
+    func others(keeping unlocked: VaultRecord.ID?) -> [VaultRecord] {
+        visible(keeping: unlocked).filter { $0.pinOrder == nil }.sorted { lhs, rhs in
             switch sort {
             case .name: break
             case .lastOpened:
@@ -144,10 +155,10 @@ struct VaultLibrary: Equatable, Sendable {
         renumberPins(pinnedInOrder: records.filter { $0.pinOrder != nil }.sorted { ($0.pinOrder ?? 0) < ($1.pinOrder ?? 0) })
     }
 
-    /// Reorders the pinned section as shown (`pinned`), with `List`'s move semantics; pinned vaults not shown (hidden)
+    /// Reorders the pinned section as shown (`pinned(keeping:)`), with `List`'s move semantics; pinned vaults not shown (hidden)
     /// keep their places among the others.
-    mutating func movePinned(from source: IndexSet, to destination: Int) {
-        var shown = pinned
+    mutating func movePinned(from source: IndexSet, to destination: Int, keeping unlocked: VaultRecord.ID? = nil) {
+        var shown = pinned(keeping: unlocked)
         let moving = source.map { shown[$0] }
         for index in source.sorted(by: >) { shown.remove(at: index) }
         let target = destination - source.filter { $0 < destination }.count

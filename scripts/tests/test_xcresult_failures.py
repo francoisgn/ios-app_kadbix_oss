@@ -98,6 +98,14 @@ class Output(unittest.TestCase):
                 self.assertEqual(xf.main([str(FIXTURES / "xcresult-tests-failed.json")]), 0)
             self.assertIn("### App tests: 3 failures", path.read_text(encoding="utf-8"))
 
+    def test_step_summary_names_the_artifact_of_the_device(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = pathlib.Path(tmp) / "summary.md"
+            with redirect_stdout(io.StringIO()):
+                xf.main([str(FIXTURES / "xcresult-tests-failed.json"), "--summary-file", str(path),
+                         "--artifact", "AppTests-xcresult-iPad"])
+            self.assertIn("artifacts as `AppTests-xcresult-iPad`.", path.read_text(encoding="utf-8"))
+
     def test_carriage_returns_become_line_breaks_everywhere(self):
         out = io.StringIO()
         with tempfile.TemporaryDirectory() as tmp:

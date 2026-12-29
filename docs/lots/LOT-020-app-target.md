@@ -22,8 +22,8 @@ password and lists its groups and entry titles.
 
 ## Behaviour
 - `App/Kadbix.xcodeproj`: targets `Kadbix` (SwiftUI app, iOS/iPadOS 26.0, iPhone + iPad), `KadbixTests` (Swift
-  Testing, hosted by the app), `AutoFill` (credential provider extension, embedded; placeholder that cancels every
-  request). Folder-synchronized groups `App/Kadbix/`, `App/KadbixTests/`, `App/AutoFill/` (`Info.plist` and the
+  Testing, hosted by the app), `AutoFill` (credential provider extension; placeholder that cancels every
+  request, embedded at first, left out of the app since #184: docs/DECISIONS.md `app.autofill_beta`). Folder-synchronized groups `App/Kadbix/`, `App/KadbixTests/`, `App/AutoFill/` (`Info.plist` and the
   entitlements excluded from the extension's resources). Local package `../Packages/KDBXKit`. Shared scheme `Kadbix`;
   scheme auto-creation off.
 - Settings: `App/Config/Kadbix.xcconfig` (bundle id `KADBIX_BUNDLE_ID`, extension `.AutoFill`, tests `.tests`) includes

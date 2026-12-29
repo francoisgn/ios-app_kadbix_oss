@@ -12,6 +12,8 @@ struct VaultSaveRequest: Sendable {
     let vault: VaultRecord.ID
     /// `VaultBackupFolder.root` in the app.
     let backups: URL
+    /// The largest file a save writes; a test sets a smaller one.
+    var maximumFileBytes = DatabaseOpener.maximumFileBytes
 }
 
 /// Where the app's saves run: one serial Dispatch queue of their own. A save blocks its thread (key derivation, file
@@ -38,7 +40,7 @@ enum VaultSaveQueue {
             var options = request.context.saveOptions
             options.shouldCancel = { control.isStopped }
             let file = CoordinatedVaultFile(url: request.url, presenter: request.presenter, control: control)
-            return try VaultWriter(file: file, backups: store)
+            return try VaultWriter(file: file, backups: store, maximumFileBytes: request.maximumFileBytes)
                 .save(request.database, key: request.context.key, options: options, expected: request.context.fingerprint).fingerprint
         }
     }

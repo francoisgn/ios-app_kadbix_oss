@@ -31,6 +31,9 @@ final class GeneratorModel {
     /// The value shown. Kept in memory only.
     private(set) var generated: GeneratedPassword
 
+    /// The last preset tapped since this opening. Never stored: the remembered options come back without a mark.
+    private var tapped: GeneratorPreset.Kind?
+
     private let defaults: UserDefaults
     /// The EFF list, read once (7 776 words); nil when it could not be read.
     @ObservationIgnored private var words: WordList?
@@ -118,6 +121,43 @@ final class GeneratorModel {
         random[keyPath: group] = isOn
     }
 
+    // MARK: Presets (#136)
+
+    /// The presets the current mode offers: all of them for a password, those whose source gives a word count for a
+    /// passphrase.
+    var presets: [GeneratorPreset] {
+        GeneratorPreset.all.filter { mode == .random || $0.passphrase != nil }
+    }
+
+    /// Sets the preset's options, password and passphrase, over the current ones; the mode stays the user's.
+    func apply(_ preset: GeneratorPreset) {
+        random = preset.random
+        if let words = preset.passphrase { passphrase = words }
+        tapped = preset.id
+    }
+
+    /// Whether the preset is marked as chosen: the last one tapped, while the current mode's options equal it. Options
+    /// that equal a preset without a tap (the defaults equal ANSSI's) mark nothing: nobody chose it.
+    func isMarked(_ preset: GeneratorPreset) -> Bool { tapped == preset.id && matches(preset) }
+
+    private func matches(_ preset: GeneratorPreset) -> Bool {
+        switch mode {
+        case .random: random == preset.random
+        case .passphrase: passphrase == preset.passphrase
+        }
+    }
+
+    /// What VoiceOver reads on a preset's button: its source and what it sets.
+    func spokenLabel(of preset: GeneratorPreset) -> String { "\(String(localized: preset.name)), \(detail(of: preset))" }
+
+    /// What the preset sets in the current mode, « 21 caractères » or « 4 mots ».
+    func detail(of preset: GeneratorPreset) -> String {
+        if mode == .passphrase, let words = preset.passphrase {
+            return String(localized: "\(words.wordCount.formatted()) words")
+        }
+        return String(localized: "\(preset.random.length.formatted()) characters")
+    }
+
     private func optionsChanged() {
         save()
         regenerate()
@@ -156,8 +196,8 @@ final class GeneratorModel {
         defaults.set(passphrase.includeDigit, forKey: Key.includeDigit)
     }
 
-    /// Tolerant read (CONVENTIONS.md persistence): a missing or wrongly typed value takes its default; options that
-    /// would leave no group fall back to the standard ones.
+    /// Tolerant read (CONVENTIONS.md persistence): a missing or wrongly typed value takes its default, and so does a
+    /// word count out of range; options that would leave no group fall back to the standard ones.
     private struct Stored {
         var mode: Mode
         var random: RandomPasswordOptions
@@ -175,10 +215,11 @@ final class GeneratorModel {
         if random.groups.isEmpty { random = standard }
         random.length = random.clampedLength
         let base = PassphraseOptions()
-        var passphrase = PassphraseOptions(
-            wordCount: int(Key.wordCount, base.wordCount), separator: defaults.string(forKey: Key.separator) ?? base.separator,
+        let storedWords = defaults.object(forKey: Key.wordCount) as? Int
+        let passphrase = PassphraseOptions(
+            wordCount: PassphraseOptions.wordCount(stored: storedWords),
+            separator: defaults.string(forKey: Key.separator) ?? base.separator,
             capitalize: bool(Key.capitalize, base.capitalize), includeDigit: bool(Key.includeDigit, base.includeDigit))
-        passphrase.wordCount = passphrase.clampedWordCount
         let mode = defaults.string(forKey: Key.mode).flatMap(Mode.init(rawValue:)) ?? .random
         return Stored(mode: mode, random: random, passphrase: passphrase)
     }
