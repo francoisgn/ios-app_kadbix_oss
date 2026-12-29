@@ -32,6 +32,12 @@ extension VaultSession {
         unlock.unlock(with: made.vault)
     }
 
+    /// The app leaves the screen: nothing typed stays, in the sheet or in a vault that waits for it to be gone.
+    func leaveCreation() {
+        creation?.clearFields()
+        created?.password = ""
+    }
+
     /// The app locks: the sheet drops what was typed and its key, and a vault just created is listed, not opened.
     func lockCreation() {
         creation?.lock()
@@ -57,13 +63,21 @@ extension VaultSession {
     }
 
     /// Tried again at each lock and each time the app comes back: a storage service can refuse a bookmark while the device is
-    /// locked.
+    /// locked. Off the main actor: a service that does not answer holds neither the lock nor the screen.
     func listCreated() {
-        for vault in unlisted {
-            guard let row = try? vaults.recordOpened(vault.url) else { continue }
-            listed(vault.url)
-            // Recording saves the list, which can give the row an older id (`VaultsModel.merge`).
-            vaults.rememberKeyFile(vault.keyFile, for: vaults.record(of: vault.url)?.id ?? row)
+        guard !unlisted.isEmpty else { return }
+        let earlier = listing
+        listing = Task { [weak self] in
+            await earlier?.value
+            guard let self else { return }
+            for vault in unlisted {
+                // Not when it got its row, or was taken off the list, while the service was asked.
+                await vaults.list(vault.url, keyFile: vault.keyFile) {
+                    guard self.unlisted.contains(where: { $0.url == vault.url }) else { return false }
+                    self.listed(vault.url)
+                    return true
+                }
+            }
         }
     }
 }

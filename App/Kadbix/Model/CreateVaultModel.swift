@@ -64,7 +64,7 @@ final class CreateVaultModel: Identifiable {
         let keyFile: URL?
         let vault: OpenedVault
         /// For the offer of Face ID / Touch ID; empty when the vault has none, or when the field was cleared meanwhile.
-        let password: String
+        var password: String
 
         var description: String { "Created(keyFile: \(keyFile != nil))" }
         var debugDescription: String { description }

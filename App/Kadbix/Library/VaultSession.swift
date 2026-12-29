@@ -64,6 +64,8 @@ final class VaultSession {
     /// under a sheet.
     @ObservationIgnored var created: CreateVaultModel.Created?
     @ObservationIgnored var unlisted: [Unlisted] = []
+    /// Listing them (tests await it).
+    @ObservationIgnored var listing: Task<Void, Never>?
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -104,7 +106,7 @@ final class VaultSession {
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
         case .background:
-            creation?.clearFields()
+            leaveCreation()
             unlock.enteredBackground()
             imports.appLeft()
             if isLeaving { saveOnLeaving() }

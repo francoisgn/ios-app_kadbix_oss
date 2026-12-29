@@ -87,6 +87,20 @@ final class VaultsModel {
         return file.map { record($0, at: .now, row: nil) }
     }
 
+    /// Lists a file that was just created, with its key file. Off the main actor and within `VaultProbe.timeout`, as `add`.
+    /// `isWanted`: asked once the storage service has answered.
+    func list(_ url: URL, keyFile: URL?, if isWanted: @MainActor () -> Bool) async {
+        let found = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { () -> (file: VaultFile, keyFile: Data?)? in
+            guard let file = try? VaultProbe.vaultFile(for: url) else { return nil }
+            return (file, keyFile.flatMap { try? VaultProbe.bookmark(for: $0) })
+        }
+        guard let found, isWanted() else { return }
+        let row = record(found.file, at: .now, row: nil)
+        if keyFile != nil, found.keyFile == nil { return }
+        // Recording saves the list, which can give the row an older id (`merge`).
+        setKeyFile(found.keyFile, for: record(of: url)?.id ?? row)
+    }
+
     @discardableResult
     private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
@@ -103,6 +117,10 @@ final class VaultsModel {
         let bookmark = url.flatMap { try? VaultProbe.bookmark(for: $0) }
         // A bookmark that could not be made does not erase the one the vault had (review round 1).
         if url != nil, bookmark == nil { return }
+        setKeyFile(bookmark, for: id)
+    }
+
+    private func setKeyFile(_ bookmark: Data?, for id: VaultRecord.ID) {
         guard library.records.first(where: { $0.id == id })?.keyFileBookmark != bookmark else { return }
         library.setKeyFile(bookmark, for: id)
         save()
