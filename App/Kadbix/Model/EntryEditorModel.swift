@@ -51,6 +51,9 @@ final class EntryEditorModel: UnfinishedEdit {
         didSet { draft.tags = TagList.split(tagsText) }
     }
 
+    /// The hidden values that typing replaced (#217).
+    private var typedOver = TypedOver()
+
     /// Why the last Done did not save; nil once read.
     var notice: EditorNotice? {
         didSet { sayPlace() }
@@ -123,6 +126,42 @@ final class EntryEditorModel: UnfinishedEdit {
         draft.customFields[index].clear()
     }
 
+    /// The text of a field, whatever its kind; nil: a custom field that is gone.
+    private subscript(text field: EntryDraftFieldRef) -> String? {
+        get {
+            switch field {
+            case .standard(let field): draft[field].text
+            case .custom(let id): draft.customFields.first { $0.id == id }?.text
+            }
+        }
+        set {
+            guard let newValue else { return }
+            switch field {
+            case .standard(let field): draft[field].text = newValue
+            case .custom(let id):
+                guard let index = draft.customFields.firstIndex(where: { $0.id == id }) else { return }
+                draft.customFields[index].text = newValue
+            }
+        }
+    }
+
+    /// The user typed in a field that shows only dots.
+    func typed(_ text: String, inHidden field: EntryDraftFieldRef) {
+        typedOver.typed(text, over: self[text: field] ?? "", in: field)
+        self[text: field] = text
+    }
+
+    /// Whether typing replaced the hidden value of this field, and it can be put back.
+    func isTypedOver(_ field: EntryDraftFieldRef) -> Bool {
+        self[text: field].map { typedOver.value(of: field, now: $0) != nil } ?? false
+    }
+
+    /// "Put the Previous Value Back".
+    func putBack(_ field: EntryDraftFieldRef) {
+        guard isTypedOver(field) else { return }
+        self[text: field] = typedOver.take(field)
+    }
+
     /// "Expires" turned on or off. Turned on with no date, the date starts at `now` for the picker to change; turned
     /// off again, that seeded date goes, so the entry is back as it was. A stored date stays (the engine keeps it).
     func setExpires(_ expires: Bool, now: Date = .now) {
@@ -165,6 +204,7 @@ final class EntryEditorModel: UnfinishedEdit {
     /// "Use Password" in the generator: the generated value replaces the password.
     func usePassword(_ password: String) {
         draft.password.text = password
+        typedOver.forget(.standard(.password))
     }
 
     /// Done: applies the draft to the open vault. Returns true when the editor closes. On a refusal nothing is written;
@@ -173,6 +213,7 @@ final class EntryEditorModel: UnfinishedEdit {
         guard canSave else { return false }
         do throws(EntryDraftError) {
             try unlock.apply(draft, now: now)
+            typedOver = TypedOver()
             closed()
             return true
         } catch {
@@ -183,6 +224,7 @@ final class EntryEditorModel: UnfinishedEdit {
                     return false
                 }
                 draft = fresh
+                typedOver = TypedOver()
                 seededExpiry = false
                 tagsText = Self.tagsText(fresh.tags)
                 touched = false

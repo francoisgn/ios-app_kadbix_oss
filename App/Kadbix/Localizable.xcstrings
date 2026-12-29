@@ -1901,6 +1901,26 @@
         }
       }
     },
+    "Put the Previous Value Back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre l’ancienne valeur"
+          }
+        }
+      }
+    },
+    "Put the previous value of %@ back": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre l’ancienne valeur de %@"
+          }
+        }
+      }
+    },
     "Recommendations": {
       "localizations": {
         "fr": {
@@ -3247,6 +3267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son contenu (%@) sera supprimé définitivement. Cette action est irréversible."
+          }
+        }
+      }
+    },
+    "What you typed replaced the hidden value.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre saisie a remplacé la valeur masquée."
           }
         }
       }

@@ -4,6 +4,14 @@ import KDBXKit
 
 /// Reading and opening the chosen file.
 extension UnlockModel {
+    /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
+    enum BiometricNotice: Equatable, Sendable {
+        /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.
+        case reset
+        /// Locked out, turned off or not allowed for the app right now.
+        case unavailable
+    }
+
     /// The app's opener: reads the key file then the vault under file coordination (ADR 0004, #268), then
     /// `DatabaseOpener`. The key derivation starts once the coordination is over: it never keeps another program waiting.
     nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<OpenedVault, DatabaseOpenError> {
