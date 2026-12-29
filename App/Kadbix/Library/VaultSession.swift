@@ -10,18 +10,14 @@ import SwiftUI
 @MainActor
 @Observable
 final class VaultSession {
-    enum Route: Hashable {
-        case vault
-        /// An entry of the open vault (LOT-025).
-        case entry(UUID)
-    }
-
     let vaults: VaultsModel
     let unlock: UnlockModel
     /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
     /// Import into the open vault (#252, `VaultSession+Import.swift`).
     let imports: ImportModel
+    /// The search field of the vault's screen (LOT-024).
+    let search: SearchModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
@@ -82,12 +78,14 @@ final class VaultSession {
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
         imports = ImportModel(unlock: unlock)
+        search = SearchModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
         unlock.rowOnScreen = { [weak self] in self?.openRow?.id }
         unlock.locate = { [weak self] in await self?.currentFile() }
         places.announce = { [weak self] in self?.announce($0) }
         places.isShown = { [weak self] in self?.path.isEmpty == false }
+        search.isShown = { [weak self] in self?.isOpened == true && self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
         connectImports()
     }
@@ -143,8 +141,8 @@ final class VaultSession {
         // An unanswered offer stores nothing (the password is dropped); it is asked again after the next unlock.
         biometricOffer = nil
         offeredPassword = nil
-        // The vault stays unlocked behind My Vaults: nothing of it is asked or said there (#299, #300).
-        closeSheets()
+        // The vault stays unlocked behind My Vaults: nothing of it is asked, said or searched there (#299, #300).
+        dropWhatIsOnScreen()
         if unlockedRow == nil { lockOpenVault() }
     }
 
@@ -253,9 +251,10 @@ final class VaultSession {
         }
     }
 
-    /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen.
+    /// Entry screens leave the stack (a lock, a failure, another vault): nothing of an entry stays on screen, nor of what
+    /// was searched.
     private func popEntries() {
-        closeSheets()
+        dropWhatIsOnScreen()
         if path.contains(where: { $0 != .vault }) { path = path.filter { $0 == .vault } }
     }
 

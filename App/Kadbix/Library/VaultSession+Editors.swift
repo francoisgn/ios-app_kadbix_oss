@@ -18,6 +18,14 @@ extension VaultSession {
         }
     }
 
+    /// The editor, the questions and messages about places, the import and the search: they go with the vault's screens.
+    func dropWhatIsOnScreen() {
+        editor = nil
+        places.close()
+        imports.close()
+        search.clear()
+    }
+
     /// "New Entry" in a group: the editor starts from a blank draft (`EntryDraft(newEntryIn:of:)`).
     func newEntry(in group: UUID) {
         guard let draft = unlock.newEntryDraft(in: group) else { return }

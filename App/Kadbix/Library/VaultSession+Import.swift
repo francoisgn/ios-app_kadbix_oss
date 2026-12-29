@@ -27,13 +27,6 @@ extension VaultSession {
         if imports.ownsPicker { imports.picked(url) } else { picked(url) }
     }
 
-    /// The editor, the group picker, the import: whatever is over the vault goes when it locks or is left.
-    func closeSheets() {
-        editor = nil
-        places.close()
-        imports.close()
-    }
-
     /// The file is the open vault's own, a symbolic link to it included.
     private func isOpenVault(_ url: URL) -> Bool {
         guard let open = unlock.fileURL else { return false }
