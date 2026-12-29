@@ -6,21 +6,27 @@ import UniformTypeIdentifiers
 /// The app's root: "My Vaults" (docs/DECISIONS.md ui.home), then the chosen vault's unlock and outline screens. The
 /// navigation rules live in `VaultSession`. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct RootView: View {
-    @State private var session = VaultSession.app()
+    @State private var session: VaultSession
+    private let launchWindows: LaunchWindows
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @State private var cover = PrivacyCoverWindow()
     @State private var grace = BackgroundGrace()
     #endif
 
+    init(session: VaultSession = .app(), launchWindows: LaunchWindows = .shared) {
+        _session = State(initialValue: session)
+        self.launchWindows = launchWindows
+    }
+
     var body: some View {
         @Bindable var session = session
-        VaultStack(session: session)
-            // KDBX has no system UTType: any file (ADR 0004), the engine checks the signature.
-            .fileImporter(isPresented: $session.isImporting, allowedContentTypes: [.item]) { result in
-                if case .success(let url) = result { session.picked(url) }
+        VaultStack(session: session, launchWindows: launchWindows)
+            .fileImporter(isPresented: $session.isPickingFile, allowedContentTypes: session.pickedFileTypes) { result in
+                if case .success(let url) = result { session.pickedFile(url) }
             }
             .task { await session.vaults.checkAll() }
+            .modifier(IdleLocking(session: session))
             // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
             .onChange(of: scenePhase) {
                 session.scenePhaseChanged(scenePhase)
@@ -48,6 +54,10 @@ struct RootView: View {
 /// "My Vaults" and the vault's screens on it, with what follows the session's state; the tests host it as the app does.
 struct VaultStack: View {
     @Bindable var session: VaultSession
+    /// What's New and Languages, in the app; nil in a test of something else.
+    var launchWindows: LaunchWindows?
+    /// This window of the app, for `LaunchWindows`. Outside the stack's identity: a stack built again is the same window.
+    @State private var windowID = UUID()
     @State private var refusalDropped = false
 
     var body: some View {
@@ -60,7 +70,10 @@ struct VaultStack: View {
                 createNew: session.createNew,
                 locate: session.locate,
                 lock: session.requestLock,
-                remove: session.remove)
+                remove: session.remove,
+                launch: launchWindows.map { windows in
+                    .init(windows: windows, window: windowID, isHeld: { session.holdsLaunchWindows })
+                })
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)
@@ -71,6 +84,7 @@ struct VaultStack: View {
         // Inside the stack's identity: SwiftUI closes a sheet whose stack is built again, and would forget the picker. The new
         // stack shows it again.
         .modifier(PlacesPresentation(places: session.places))
+        .modifier(ImportPresentation(imports: session.imports))
         .id(session.stackID)
         .modifier(SaveFailureAlert(model: session.unlock))
         .sheet(item: $session.creation, onDismiss: session.creationClosed) { CreateVaultView(model: $0) }
@@ -139,9 +153,12 @@ struct VaultScreen: View {
     @Bindable var session: VaultSession
     private var model: UnlockModel { session.unlock }
     @State private var askDropped = false
+    @State private var width = CGFloat.infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         content
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Asked once, after a vault first opens with its password (docs/DECISIONS.md security.biometrics).
             .alert(
                 Text(offerTitle), isPresented: Binding(
@@ -174,6 +191,14 @@ struct VaultScreen: View {
                         // A new entry in the vault's top group; a subgroup's is in its row's menu (LOT-040).
                         Button("New Entry", systemImage: KadbixSymbol.add.name) { session.newEntry(in: outline.id) }
                             .disabled(!model.isEditable(outline.id))
+                    }
+                    if hasRoomForImport {
+                        ToolbarItem(placement: .primaryAction) {
+                            // Off, its name says why: a toolbar button drops an accessibility value (#252).
+                            Button("Import", systemImage: KadbixSymbol.importEntries.name, action: session.imports.start)
+                                .disabled(session.imports.unavailable != nil)
+                                .accessibilityLabel(Text(ImportMessage.button(session.imports.unavailable)))
+                        }
                     }
                     // Only with something to save (docs/DECISIONS.md ui.save_button). A word, not a symbol: no symbol
                     // says "save" without also saying "download" or "import".
@@ -214,6 +239,10 @@ struct VaultScreen: View {
             }
     }
 
+    private var hasRoomForImport: Bool {
+        ImportButtonRoom.hasRoom(width: width, isLargeText: typeSize.isAccessibilitySize, showsSave: model.hasUnsavedChanges)
+    }
+
     private var offerTitle: String {
         guard let kind = session.biometricOffer?.kind else { return "" }
         return String(localized: "Use \(kind.name) to unlock this vault next time?")
@@ -236,7 +265,7 @@ struct VaultScreen: View {
         guard model.hasUnsavedChanges else { return nil }
         return UnsavedChanges(
             isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved,
-            nextSaveWouldFail: model.nextSaveWouldFail, stop: model.stopSaving)
+            nextSaveWouldFail: model.nextSaveWouldFail, refusedForSize: model.refusedForSize, stop: model.stopSaving)
     }
 }
 

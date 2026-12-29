@@ -3,6 +3,12 @@ import Foundation
 
 /// Leaving and locking the open vault (docs/DECISIONS.md ui.vault_back, #253).
 extension VaultSession {
+    enum Route: Hashable {
+        case vault
+        /// An entry of the open vault (LOT-025).
+        case entry(UUID)
+    }
+
     /// Whether a vault is unlocked.
     var isOpened: Bool {
         if case .opened = unlock.phase { return true }
@@ -18,6 +24,10 @@ extension VaultSession {
         case .noFile, .locked, .failed: return false
         }
     }
+
+    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening a vault or
+    /// has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in reach.
+    var holdsLaunchWindows: Bool { unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
     func deviceLocked() {
@@ -37,6 +47,12 @@ extension VaultSession {
 
     /// The row of the vault that is unlocked now, on screen or left open behind My Vaults; nil when none is.
     var unlockedRow: VaultRecord.ID? { isOpened ? openRow?.id : nil }
+
+    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
+    struct BiometricOffer: Equatable {
+        let row: VaultRecord.ID
+        let kind: BiometryKind
+    }
 
     /// Why the vault cannot be left, for the alert (`SaveMessage.leaveRefused`).
     enum LeaveRefusal: Sendable {

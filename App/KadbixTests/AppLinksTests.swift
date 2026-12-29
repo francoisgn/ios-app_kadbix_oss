@@ -22,6 +22,14 @@ struct AppLinksTests {
         }
     }
 
+    @Test("The call for help with translations is the one link to GitHub, to this repository's own guide (#303)")
+    func contribute() throws {
+        #expect(!AppLinks.all.contains(AppLinks.contribute))
+        #expect(AppLinks.contribute.absoluteString.hasPrefix("https://github.com/francoisgn/ios-app_kadbix_oss/"))
+        let guide = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../CONTRIBUTING.md")
+        #expect(try String(contentsOf: guide, encoding: .utf8).contains("\n## Translations\n"))
+    }
+
     @Test("Links are distinct")
     func distinct() {
         #expect(Set(AppLinks.all).count == AppLinks.all.count)

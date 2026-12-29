@@ -10,22 +10,20 @@ import SwiftUI
 @MainActor
 @Observable
 final class VaultSession {
-    enum Route: Hashable {
-        case vault
-        /// An entry of the open vault (LOT-025).
-        case entry(UUID)
-    }
-
     let vaults: VaultsModel
     let unlock: UnlockModel
     /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
+    /// Import into the open vault (#252, `VaultSession+Import.swift`).
+    let imports: ImportModel
     /// The search field of the vault's screen (LOT-024).
     let search: SearchModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
-    var isImporting = false
+    var isImporting = false { didSet { if isImporting { imports.ownsPicker = false } } }
+    /// The rows being opened: their bookmarks still resolve, and My Vaults is on screen until then.
+    private(set) var opening = 0
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
@@ -82,6 +80,7 @@ final class VaultSession {
         self.vaults = vaults
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
+        imports = ImportModel(unlock: unlock)
         search = SearchModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
@@ -91,6 +90,7 @@ final class VaultSession {
         places.isShown = { [weak self] in self?.path.isEmpty == false }
         search.isShown = { [weak self] in self?.isOpened == true && self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
+        connectImports()
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -106,6 +106,7 @@ final class VaultSession {
         case .background:
             creation?.clearFields()
             unlock.enteredBackground()
+            imports.appLeft()
             if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()
@@ -168,6 +169,8 @@ final class VaultSession {
 
     /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
     func chooseKeyFile() {
+        // The unlock screen stays visible around the picker on iPad (#318).
+        unlock.reveal.hideAll()
         importTarget = .keyFile
         isImporting = true
     }
@@ -237,6 +240,8 @@ final class VaultSession {
         if refusedForUnsavedChanges() { return }
         // Known to be out of reach. Not asked of the unlocked vault above: it is in memory.
         if case .unreachable = vaults.reachability[record.id] { return locate(record) }
+        opening += 1
+        defer { opening -= 1 }
         let resolution = await vaults.resolve(record)
         // A newer action (another vault, Open Vault, Locate…) superseded this one while the bookmark resolved.
         guard mine == generation else { return }

@@ -99,6 +99,7 @@ enum SaveMessage {
             return "Unlock the vault and look for your last changes. If they are missing, make them again."
         }
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
+        if problem == .write(.replace(.tooLarge)) { return makeSmaller }
         if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
         return """
         Your changes are still here and you can save again. Kadbix also tries when you leave the app or \
@@ -124,6 +125,12 @@ enum SaveMessage {
     /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
+
+    /// The same after a refusal for the size: an edit can help (#319).
+    static let makeSmaller: LocalizedStringResource = """
+        Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want \
+        to keep.
+        """
 
     /// Under "Changes Not Saved", when the vault cannot be left (docs/DECISIONS.md `ui.vault_back`).
     static func leaveRefused(_ reason: VaultSession.LeaveRefusal) -> LocalizedStringResource {
