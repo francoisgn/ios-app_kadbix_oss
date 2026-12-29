@@ -42,14 +42,6 @@ final class UnlockModel {
     private var biometricCandidate: String?
     /// The biometry offered on this screen for the chosen vault (its password is behind it); nil: none.
     var biometryKind: BiometryKind?
-    /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
-    enum BiometricNotice: Equatable, Sendable {
-        /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.
-        case reset
-        /// Locked out, turned off or not allowed for the app right now.
-        case unavailable
-    }
-
     var biometricNotice: BiometricNotice?
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
@@ -77,6 +69,9 @@ final class UnlockModel {
     var toldByImport: Int?
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
+    /// The last save was refused because the edits make the vault too large, and nothing was edited since (#319): the answer
+    /// depends on the content only. An edit clears it, with `nextSaveWouldFail`.
+    var refusedForSize = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
     var lateSave: LateSave?
     /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
@@ -276,6 +271,7 @@ final class UnlockModel {
         if isSaving { lateSave = .saving }
         forgetSave()
         nextSaveWouldFail = false
+        refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
         editing = nil
@@ -367,6 +363,7 @@ final class UnlockModel {
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true
         revision += 1
+        if refusedForSize { (refusedForSize, nextSaveWouldFail) = (false, false) }
         phase = .opened(DatabaseOutline(database: database))
     }
 }
