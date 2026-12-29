@@ -155,6 +155,11 @@ final class EntryEditorModel: UnfinishedEdit {
         announce(String(localized: TypedOverNotice.message))
     }
 
+    /// The text of a field changed, shown or not: a lost value that is there again is not lost any more.
+    func typed(in field: EntryDraftFieldRef) {
+        if let text = self[text: field] { typedOver.settle(text, in: field) }
+    }
+
     /// Whether typing replaced the hidden value of this field, and it can be put back.
     func isTypedOver(_ field: EntryDraftFieldRef) -> Bool {
         self[text: field].map { typedOver.value(of: field, now: $0) != nil } ?? false

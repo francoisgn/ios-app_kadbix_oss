@@ -9,19 +9,25 @@ struct TypedOver {
 
     /// The user typed in a hidden field: `old` is kept when more than one of its characters went at once. True: it is.
     mutating func typed(_ new: String, over old: String, in field: EntryDraftFieldRef) -> Bool {
-        // A lost value that is typed again is not lost any more, nor what was lost after it.
-        if let again = lost.firstIndex(where: { $0.field == field && $0.value == new }) {
-            lost = lost.enumerated().filter { $0.offset < again || $0.element.field != field }.map(\.element)
-            return false
-        }
-        guard Self.replaces(new, old) else { return false }
+        guard !settle(new, in: field), Self.replaces(new, old) else { return false }
         lost.append((field, old))
         return true
     }
 
+    /// A lost value that is there again is not lost any more, nor what was lost after it. True: it was one.
+    @discardableResult
+    mutating func settle(_ text: String, in field: EntryDraftFieldRef) -> Bool {
+        guard let again = lost.firstIndex(where: { $0.field == field && Self.same($0.value, text) }) else { return false }
+        lost = lost.enumerated().filter { $0.offset < again || $0.element.field != field }.map(\.element)
+        return true
+    }
+
+    /// Byte for byte, as the file keeps a value: for `==`, "é" is the same in one character or in two.
+    private static func same(_ one: String, _ other: String) -> Bool { one.utf8.elementsEqual(other.utf8) }
+
     /// The last value lost in this field, unless it is there again.
     func value(of field: EntryDraftFieldRef, now current: String) -> String? {
-        lost.last { $0.field == field }.flatMap { $0.value == current ? nil : $0.value }
+        lost.last { $0.field == field }.flatMap { Self.same($0.value, current) ? nil : $0.value }
     }
 
     /// The last value lost in this field, no longer kept: one lost before it is offered next.

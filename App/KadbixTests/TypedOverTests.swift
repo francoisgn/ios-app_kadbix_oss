@@ -106,6 +106,30 @@ struct TypedOverTests {
         #expect(!editor.isTypedOver(Self.password))
     }
 
+    @Test("The value typed in between, typed again once shown: it is not lost any more, and the one before it is offered")
+    func typedAgainShown() async throws {
+        let editor = try await Self.editor()
+        for text in ["n", "new value", "z"] { Self.type(editor, text, inHidden: Self.password) }
+        editor.draft.password.text = "new value"
+        editor.typed(in: Self.password)
+        #expect(editor.isTypedOver(Self.password))
+        editor.draft.password.text = "new values"
+        editor.typed(in: Self.password)
+        editor.putBack(Self.password)
+        #expect(editor.draft.password.text == "correct horse" && !editor.isTypedOver(Self.password))
+    }
+
+    @Test("The same letters written with other bytes are another value: the file and a site would take them as such")
+    func otherBytes() async throws {
+        let editor = try await Self.editor()
+        editor.draft.password.text = "caf\u{E9} 1234"
+        Self.type(editor, "c", inHidden: Self.password)
+        Self.type(editor, "cafe\u{301} 1234", inHidden: Self.password)
+        #expect(editor.isTypedOver(Self.password))
+        editor.putBack(Self.password)
+        #expect(Array(editor.draft.password.text.utf8) == Array("caf\u{E9} 1234".utf8))
+    }
+
     @Test("A reload of the entry leaves nothing to put back: the value kept was of the draft that is gone")
     func reload() async throws {
         let unlock = try await EntryEditorTests.opened()
@@ -168,7 +192,8 @@ struct TypedOverTests {
     }
     #endif
 
-    @Test("Each field has its own notice, whose button acts on that field", arguments: [
+    @Test("Each field has its own notice, whose button acts on that field; a shown value that is typed is heard too", arguments: [
+        #"\.onChange\(of: text\.wrappedValue\) \{\s*self\.reveal\.edited\(reveal, at: \.now\)\s*model\.typed\(in: reveal\.field\)\s*\}"#,
         #"typedOverNotice\(\.standard\(field\), name: Text\(label\)\)"#,
         #"typedOverNotice\(\.standard\(\.password\), name: Text\("Password"\)\)"#,
         #"typedOverNotice\(\.custom\(field\.id\), name: name\)"#,

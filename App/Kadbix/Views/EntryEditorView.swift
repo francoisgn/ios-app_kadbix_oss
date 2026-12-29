@@ -192,7 +192,10 @@ struct EntryEditorView: View {
         _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
     ) -> some View {
         inputField(label, text: text, secure: secure, reveal: reveal, multiline: multiline)
-            .onChange(of: text.wrappedValue) { self.reveal.edited(reveal, at: .now) }
+            .onChange(of: text.wrappedValue) {
+                self.reveal.edited(reveal, at: .now)
+                model.typed(in: reveal.field)
+            }
     }
 
     @ViewBuilder private func inputField(
