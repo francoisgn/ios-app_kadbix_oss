@@ -36,10 +36,11 @@ public enum EntryDraftIssue: Equatable, Sendable {
     /// A custom field the draft adds or renames has a key that starts or ends with white space (`" PIN"`): refused
     /// rather than trimmed, so the key stored is the key typed.
     case untrimmedKey(UUID)
-    /// A custom field the draft adds or renames takes a standard key (Title, UserName, Password, URL, Notes).
+    /// A custom field the draft adds or renames takes a standard key (Title, UserName, Password, URL, Notes), or
+    /// one KeePass takes as equal to it (`Paßword`).
     case reservedKey(UUID)
     /// A custom field the draft adds or renames takes the key of another field of the entry (KeePass entry help: the
-    /// name "must be unique (within the entry)"). Keys are compared as `Entry.field` finds them (`String ==`).
+    /// name "must be unique (within the entry)"), or one KeePass takes as equal to it (`Straße`, `Strasse`; KDBX-NOTES G31).
     case duplicateKey(UUID)
     /// A value written in clear holds a character XML 1.0 cannot carry (a control character other than tab, LF and
     /// CR, U+FFFE, U+FFFF): the save would refuse it (`DatabaseXMLWriteError.invalidCharacter`).

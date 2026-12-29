@@ -177,7 +177,8 @@ struct DatabaseEditAssetTests {
         try tree.database.update(edited, now: Self.now)
 
         let key = try KDBXSaveTests.key()
-        let reopened = try KDBXDatabase.open(Data(try KDBXDatabase.save(tree.database, key: key)), key: key)
+        let saved = try KDBXDatabase.save(tree.database, key: key, options: .tests())
+        let reopened = try KDBXDatabase.open(saved, key: key, options: .tests())
         let entry = try #require(reopened.entry(tree.entryA))
         #expect(entry.tagList == ["bank"])
         #expect(entry.customIconUUID == icon)

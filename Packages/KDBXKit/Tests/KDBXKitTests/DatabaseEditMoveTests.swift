@@ -235,7 +235,8 @@ extension DatabaseEditTests {
         _ = try tree.database.deleteEntry(tree.entryB, recycleBinName: "Bin", now: Self.now)
 
         let key = try KDBXSaveTests.key()
-        let reopened = try KDBXDatabase.open(Data(try KDBXDatabase.save(tree.database, key: key)), key: key)
+        let saved = try KDBXDatabase.save(tree.database, key: key, options: .tests())
+        let reopened = try KDBXDatabase.open(saved, key: key, options: .tests())
         #expect(try #require(reopened.entry(tree.entryA)).history.map(Self.title) == ["a1"])
         #expect(reopened.parent(ofEntry: tree.rootEntry) == tree.groupB)
         #expect(reopened.entry(tree.rootEntry)?.previousParentGroup == tree.root)

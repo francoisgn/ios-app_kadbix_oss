@@ -45,7 +45,7 @@ the issue you take and the docs it names (`docs/specs/README.md` for anything ab
 1. Comment `/claim ext/<yourname>-<model>` on the issue with a 3–5 bullet plan. Without write access your claim is
    recorded by a maintainer; until then, do not start a long lot.
 2. Draft PR from the first push. Body: `Closes #N`, `Claim: <id>`, problem / change / tests, `Docs:` line,
-   `Author model:` and `Reviewer model:` (must differ).
+   `Author model: … · reviewer: …` on one line (they must differ; the merge gate reads it).
 3. Self-review against `.harness/docs/LESSONS.md` and `docs/agents/LESSONS.md`, then a review by another model,
    posted on the PR. Then "Ready for review": the macOS CI runs, CodeRabbit reviews.
 4. Your PR is labelled `third-party` and `needs: review`: the owner reviews and merges it. Answer every finding,

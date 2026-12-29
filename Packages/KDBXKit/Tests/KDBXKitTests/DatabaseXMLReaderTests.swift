@@ -33,7 +33,7 @@ struct DatabaseXMLReaderTests {
 
     static func read(
         _ xml: String, stream: InnerRandomStream? = nil, headerHash: [UInt8]? = nil, pool: Bool = false,
-        options: KDBXOpenOptions = .init()
+        options: KDBXOpenOptions = .tests()
     ) throws(KDBXError) -> Document {
         let configuration = DatabaseXMLReader.Configuration(
             stream: stream, expectedHeaderHash: headerHash, readsBinaryPool: pool, options: options)
@@ -42,7 +42,7 @@ struct DatabaseXMLReaderTests {
 
     static func error(
         _ xml: String, stream: InnerRandomStream? = nil, headerHash: [UInt8]? = nil, pool: Bool = false,
-        options: KDBXOpenOptions = .init()
+        options: KDBXOpenOptions = .tests()
     ) -> KDBXError? {
         do {
             _ = try read(xml, stream: stream, headerHash: headerHash, pool: pool, options: options)

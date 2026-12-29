@@ -55,7 +55,7 @@ struct XMLPreScanTests {
         let xml = Array(("<?pi?>" + Self.minimal).utf8)
         let data = try KDBXFileTests.rebuilt(plaintext: GZip.compress(DatabaseParseBenchmark.innerHeader(key: key) + xml))
         #expect(throws: KDBXError.xml(.processingInstructionNotAllowed(offset: 0))) {
-            try KDBXDatabase.open(data, key: KDBXFileTests.argon2dAES.key())
+            try KDBXDatabase.open(data, key: KDBXFileTests.argon2dAES.key(), options: .tests())
         }
     }
 

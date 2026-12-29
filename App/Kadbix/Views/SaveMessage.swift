@@ -199,7 +199,9 @@ struct AlertsOnScreen {
     static func now() -> AlertsOnScreen {
         var found = AlertsOnScreen()
         #if os(iOS)
-        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
+        // A hidden window can outlive its use with an alert still up: nobody sees it, and it must not hold back another one.
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows)
+        where !window.isHidden {
             var next = window.rootViewController?.presentedViewController
             while let shown = next {
                 if let alert = shown as? UIAlertController, alert.preferredStyle == .alert { found.alerts.append(alert) }

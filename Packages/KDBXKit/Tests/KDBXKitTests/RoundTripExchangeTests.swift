@@ -13,15 +13,16 @@ struct RoundTripExchangeTests {
     }
 
     static func write(_ database: Database, as name: String, key: CompositeKey) throws {
-        let options = KDBXSaveOptions(upgradesKDBX3: true)
+        let options = KDBXSaveOptions.tests(upgradesKDBX3: true)
         let data = try KDBXDatabase.save(database, key: key, options: options)
         try data.write(to: folder.appendingPathComponent(name + ".kdbx"))
         // The records are the edited model's, not those of the file read back; only the version is the save's choice.
         var saved = database
-        saved.formatVersion = try KDBXDatabase.outputVersion(for: database, options: options)
+        saved.formatVersion = try KDBXDatabase.outputVersion(for: database, upgradesKDBX3: options.upgradesKDBX3)
         try writeRecords(saved, as: name)
         // What no export of the other app says (flags, unreferenced contents, header fields) is held here.
-        let lost = RoundTripFixtureTests.differences(RoundTripRecords.of(try KDBXDatabase.open(data, key: key)), RoundTripRecords.of(saved))
+        let reread = RoundTripRecords.of(try KDBXDatabase.open(data, key: key, options: .tests()))
+        let lost = RoundTripFixtureTests.differences(reread, RoundTripRecords.of(saved))
         #expect(lost == [], "\(name)")
     }
 
@@ -58,7 +59,8 @@ struct RoundTripExchangeTests {
         #expect(!names.isEmpty)
         for name in names {
             let key = try RoundTripCase.KeyType.of(name).key()
-            var database = try KDBXDatabase.open(Data(contentsOf: Self.folder.appendingPathComponent(name + ".kdbx")), key: key)
+            let file = try Data(contentsOf: Self.folder.appendingPathComponent(name + ".kdbx"))
+            var database = try KDBXDatabase.open(file, key: key, options: .tests())
             try Self.writeRecords(database, as: name)
             try RoundTripCase.secondEdit(&database)
             try Self.write(database, as: "kk" + name.dropFirst(), key: key)
@@ -72,7 +74,7 @@ struct RoundTripExchangeTests {
         #expect(!names.isEmpty)
         for name in names {
             let data = try Data(contentsOf: Self.folder.appendingPathComponent(name + ".kdbx"))
-            try Self.writeRecords(KDBXDatabase.open(data, key: RoundTripCase.KeyType.of(name).key()), as: name)
+            try Self.writeRecords(KDBXDatabase.open(data, key: RoundTripCase.KeyType.of(name).key(), options: .tests()), as: name)
         }
     }
 }
@@ -112,7 +114,7 @@ enum RoundTripCase {
 
     static func open(seed: String) throws -> Database {
         try KDBXDatabase.open(
-            Data(contentsOf: KeyFileTests.fixture("keepass-2.62/\(seed).kdbx")), key: KeyType.password.key())
+            Data(contentsOf: KeyFileTests.fixture("keepass-2.62/\(seed).kdbx")), key: KeyType.password.key(), options: .tests())
     }
 
     static func scenario(on seed: String) throws -> Database {
@@ -292,7 +294,7 @@ enum RoundTripCase {
 
     /// The KeePassXC 2.7.6 KDBX 3.1 file with the scenario, saved as 4.x (`format.kdbx31_save`), with a cheap KDF.
     static func upgrade() throws -> Database {
-        let source = try Database(payload: KDBX3FileTests.open(KDBX3FileTests.password.data()).get())
+        let source = try Database(payload: KDBX3FileTests.open(KDBX3FileTests.password.data()).get(), options: .tests())
         var database = try RoundTripScenario.run(on: source, uses41: false)
         database.saveSettings?.kdfParameters = try #require(open(seed: cheapKDF).saveSettings).kdfParameters
         return database

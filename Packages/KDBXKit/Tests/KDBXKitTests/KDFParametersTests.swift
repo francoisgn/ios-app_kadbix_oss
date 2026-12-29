@@ -54,7 +54,7 @@ struct KDFParametersTests {
     @Test("AES-KDF fixture: 1000 rounds, 32-byte seed")
     func aesFixture() throws {
         let header = try OuterHeader(bytes: OuterHeaderFixtureTests.fixture("pykeepass/kdbx40-aeskdf-aes-nocompress"))
-        let parameters = try KDFParameters(dictionary: #require(header.kdfParameters))
+        let parameters = try KDFParameters.tests(dictionary: #require(header.kdfParameters))
         guard case .aesKDF(let seed, let rounds) = parameters else {
             Issue.record("not AES-KDF: \(parameters)")
             return
@@ -68,7 +68,7 @@ struct KDFParametersTests {
     ])
     func argon2Fixture(name: String, variant: Argon2Variant) throws {
         let header = try OuterHeader(bytes: OuterHeaderFixtureTests.fixture("pykeepass/\(name)"))
-        let parameters = try KDFParameters(dictionary: #require(header.kdfParameters))
+        let parameters = try KDFParameters.tests(dictionary: #require(header.kdfParameters))
         guard case .argon2(let argon2) = parameters else {
             Issue.record("not Argon2: \(parameters)")
             return
@@ -141,8 +141,8 @@ struct KDFParametersTests {
     @Test("AES-KDF transform = aesKDF(key, S, R)")
     func aesTransform() throws {
         let key = Backend.sha256(Array(utf8: "composite"))
-        let transformed = try Self.parameters(Self.aesItems()).transform(key)
-        #expect(transformed == (try Backend.aesKDF(key: key, seed: Self.seed, rounds: 1000)))
+        let transformed = try Self.parameters(Self.aesItems()).transform(key, shouldCancel: { false })
+        #expect(transformed == (try Backend.aesKDF(key: key, seed: Self.seed, rounds: 1000, shouldCancel: { false })))
     }
 
     @Test("Argon2 transform = Argon2Parameters.deriveKey")
@@ -153,7 +153,7 @@ struct KDFParametersTests {
             Issue.record("not Argon2")
             return
         }
-        #expect(try parameters.transform(key) == (try argon2.deriveKey(from: key)))
+        #expect(try parameters.transform(key, shouldCancel: { false }) == (try argon2.deriveKey(from: key, shouldCancel: { false })))
     }
 
     @Test("Cancellation: AES-KDF with 2^64 - 1 rounds stops when asked, Argon2 too", arguments: [true, false])

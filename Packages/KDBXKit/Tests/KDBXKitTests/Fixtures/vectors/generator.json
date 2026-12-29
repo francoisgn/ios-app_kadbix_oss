@@ -32,6 +32,13 @@
   "bits": "83.4557656172432"
  },
  {
+  "id": "entropy-passphrase-8",
+  "group": "entropy",
+  "source": "8 words uniform over 7,776: 8·log2(7776); 8 is the default (owner decision 2026-12-24, #170)",
+  "words": "8",
+  "bits": "103.39850002884625"
+ },
+ {
   "id": "strength-thresholds",
   "group": "strength",
   "source": "ANSSI guide ANSSI-PG-078 v2.0 (08/10/2021), table 3 p. 28, « Taille de clé équivalente en bits »: ≈ 65, ≈ 85, ≥ 100 (owner decision 2026-12-09, #135): weak < 65 bits ≤ fair < 85 ≤ strong < 100 ≤ very strong",

@@ -223,7 +223,7 @@ struct VaultScreen: View {
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(
-                outline: outline, unsaved: unsaved, places: session.places,
+                outline: outline, search: session.search, unsaved: unsaved, places: session.places,
                 newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
                 editTopGroup: session.editTopGroup,
                 isEditable: { model.hasOwnIdentifier($0) })

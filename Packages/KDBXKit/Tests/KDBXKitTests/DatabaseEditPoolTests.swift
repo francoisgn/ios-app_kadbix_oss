@@ -23,7 +23,7 @@ struct DatabaseEditPoolTests {
         var database = database
         database.saveSettings = try KDBXSaveTests.settings()
         let key = try KDBXSaveTests.key()
-        return try KDBXDatabase.open(Data(try KDBXDatabase.save(database, key: key)), key: key)
+        return try KDBXDatabase.open(Data(try KDBXDatabase.save(database, key: key, options: .tests())), key: key, options: .tests())
     }
 
     static func refs(_ database: Database, _ entry: UUID) -> [Int] {

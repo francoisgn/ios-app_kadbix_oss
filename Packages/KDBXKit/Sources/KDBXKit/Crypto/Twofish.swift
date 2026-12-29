@@ -35,18 +35,19 @@ final class Twofish: @unchecked Sendable {
     init(key: [UInt8]) throws(CryptoError) {
         var schedule = try KeySchedule(key: key)
         // L = S = (S3, S2, S1, S0) for k = 4 (§4.3, "S lists the words in reverse order"; §4.3.3 g(X) = h(X, S)).
-        let list = [schedule.sboxKey[3], schedule.sboxKey[2], schedule.sboxKey[1], schedule.sboxKey[0]]
-        var material = schedule.subkeys
-        material.reserveCapacity(Self.tableOffset + 4 * 256)
-        for position in 0..<4 {
-            for input in 0...255 {
-                let output = Self.hByte(UInt8(input), position: position, list: list)
-                material.append(Self.mdsColumn[position][Int(output)])
+        var list = [schedule.sboxKey[3], schedule.sboxKey[2], schedule.sboxKey[1], schedule.sboxKey[0]]
+        defer { PlatformCrypto.zeroizeUnshared(&list) }
+        keyMaterial = [UInt32](secretCount: Self.tableOffset + 4 * 256) { material in
+            material += schedule.subkeys
+            for position in 0..<4 {
+                for input in 0...255 {
+                    let output = Self.hByte(UInt8(input), position: position, list: list)
+                    material.append(Self.mdsColumn[position][Int(output)])
+                }
             }
         }
-        keyMaterial = material
-        PlatformCrypto.zeroize(&schedule.subkeys)
-        PlatformCrypto.zeroize(&schedule.sboxKey)
+        PlatformCrypto.zeroizeUnshared(&schedule.subkeys)
+        PlatformCrypto.zeroizeUnshared(&schedule.sboxKey)
     }
 
     deinit {
@@ -55,7 +56,7 @@ final class Twofish: @unchecked Sendable {
 
     /// Overwrites the subkeys and the key-dependent tables with zeros. Only `deinit` calls it; internal for the tests.
     func wipe() {
-        PlatformCrypto.zeroize(&keyMaterial)
+        PlatformCrypto.zeroizeUnshared(&keyMaterial)
     }
 
     /// A copy of the key material, for the zeroisation test only: internal (reached through `@testable import`),
@@ -203,9 +204,14 @@ extension Twofish {
         init(key: [UInt8]) throws(CryptoError) {
             guard key.count == Twofish.keyLength else { throw .invalidKeyLength }
             // §4.3: M_i = Σ m_(4i+j) · 2^(8j); Me = (M0, M2, M4, M6), Mo = (M1, M3, M5, M7).
-            let words = [UInt32](littleEndianWordsOf: key, count: 8)
-            let even = [words[0], words[2], words[4], words[6]]
-            let odd = [words[1], words[3], words[5], words[7]]
+            var words = [UInt32](littleEndianWordsOf: key, count: 8)
+            var even = [words[0], words[2], words[4], words[6]]
+            var odd = [words[1], words[3], words[5], words[7]]
+            defer {
+                PlatformCrypto.zeroizeUnshared(&words)
+                PlatformCrypto.zeroizeUnshared(&even)
+                PlatformCrypto.zeroizeUnshared(&odd)
+            }
             sboxKey = (0..<4).map { index in
                 let group = key[(8 * index)..<(8 * index + 8)]
                 var word: UInt32 = 0
@@ -221,15 +227,14 @@ extension Twofish {
             // §4.3.4: ρ = 2^24 + 2^16 + 2^8 + 2^0; A_i = h(2iρ, Me), B_i = ROL(h((2i+1)ρ, Mo), 8);
             // K_2i = A_i + B_i, K_2i+1 = ROL(A_i + 2 B_i, 9), all mod 2^32.
             let rho: UInt32 = 0x0101_0101
-            var expanded: [UInt32] = []
-            expanded.reserveCapacity(Twofish.subkeyCount)
-            for index in 0..<UInt32(Twofish.subkeyCount / 2) {
-                let a = Twofish.h(2 * index * rho, list: even)
-                let b = Twofish.h((2 * index + 1) * rho, list: odd).rotatedLeft(by: 8)
-                expanded.append(a &+ b)
-                expanded.append((a &+ (b &<< 1)).rotatedLeft(by: 9))
+            subkeys = [UInt32](secretCount: Twofish.subkeyCount) { subkeys in
+                for index in 0..<UInt32(Twofish.subkeyCount / 2) {
+                    let a = Twofish.h(2 * index * rho, list: even)
+                    let b = Twofish.h((2 * index + 1) * rho, list: odd).rotatedLeft(by: 8)
+                    subkeys.append(a &+ b)
+                    subkeys.append((a &+ (b &<< 1)).rotatedLeft(by: 9))
+                }
             }
-            subkeys = expanded
         }
     }
 

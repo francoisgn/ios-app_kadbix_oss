@@ -62,7 +62,7 @@ struct DatabaseFixtureTests {
 
     @Test("Group tree, root name and entries per group (MANIFEST)", arguments: fixtures)
     func tree(fixture: Fixture) throws {
-        let database = try Database(payload: fixture.payload())
+        let database = try Database(payload: fixture.payload(), options: .tests())
         let rootName = try #require(Self.records("root-name", writer: fixture.writer).first)
         #expect(database.root.name == rootName.string("text"))
         let tree = try #require(Self.records("groups", writer: fixture.writer).first)
@@ -76,7 +76,7 @@ struct DatabaseFixtureTests {
 
     @Test("Every field value and its protection, Unicode notes, TOTP fields byte for byte (K4)", arguments: fixtures)
     func fields(fixture: Fixture) throws {
-        let database = try Database(payload: fixture.payload())
+        let database = try Database(payload: fixture.payload(), options: .tests())
         let records = Self.records("field", writer: fixture.writer)
         #expect(records.count == (fixture.writer == "keepassxc-twofish" ? 15 : 14))
         try Self.expectFields(database, records)
@@ -84,7 +84,7 @@ struct DatabaseFixtureTests {
 
     @Test("Tags, attachment content through the pool, history items", arguments: fixtures)
     func tagsAttachmentsHistory(fixture: Fixture) throws {
-        let database = try Database(payload: fixture.payload())
+        let database = try Database(payload: fixture.payload(), options: .tests())
         #expect(Self.records("history", writer: fixture.writer).count == 2)
         try Self.expectTagsAttachmentsHistory(database, Self.vectors.filter {
             $0.string("writers").split(separator: ",").contains(Substring(fixture.writer))
@@ -131,7 +131,7 @@ struct DatabaseFixtureTests {
     @Test("Every protected value is unmasked in document order: the model holds the inner-stream plaintexts (G10, K5)",
           arguments: InnerStreamFixtureTests.fixtures)
     func protectedOrder(fixture: InnerStreamFixtureTests.Fixture) throws {
-        let database = try Database(payload: InnerStreamFixtureTests.payload(fixture))
+        let database = try Database(payload: InnerStreamFixtureTests.payload(fixture), options: .tests())
         // Document order of the protected values as LOT-009 recorded it, against the model's values, history included.
         var modelled: [String: [String]] = [:]
         for (_, entry) in Self.entries(database.root) {
@@ -151,7 +151,7 @@ struct DatabaseFixtureTests {
     @Test("Times and Meta of a KDBX 4 file: Base64 Int64 seconds since 0001-01-01 (XSD TDateTime)")
     func kdbx4Times() throws {
         let fixture = try #require(Self.fixtures.first { $0.name == "kdbx40-argon2d-aes" })
-        let database = try Database(payload: fixture.payload())
+        let database = try Database(payload: fixture.payload(), options: .tests())
         let vector = try #require(Self.records("timestamp", writer: "pykeepass").last)
         // pykeepass wrote this value in every Times field of the Banking group.
         let banking = try #require(database.root.groups.first)
@@ -172,7 +172,7 @@ struct DatabaseFixtureTests {
 
     @Test("The public entry point opens every pykeepass file to its model", arguments: KDBXFileTests.all)
     func publicEntryPoint(fixture: KDBXFileTests.Fixture) throws {
-        let database = try KDBXDatabase.open(fixture.data(), key: fixture.key())
+        let database = try KDBXDatabase.open(fixture.data(), key: fixture.key(), options: .tests())
         #expect(try Self.entry(database, title: "Sample login").field("Password")?.value.text
             == Self.records("field", writer: "pykeepass").first { $0.string("key") == "Password" }?.string("text"))
     }
@@ -182,7 +182,7 @@ struct DatabaseFixtureTests {
     @Test("KDBX 3.1: Meta/HeaderHash matches the outer header's SHA-256; ISO times; pool from Meta/Binaries (GZip)")
     func kdbx31() throws {
         let payload = try Self.kdbx31Payload()
-        let database = try Database(payload: payload)
+        let database = try Database(payload: payload, options: .tests())
         #expect(database.meta.headerHash == payload.headerHash)
         #expect(database.formatVersion == FormatVersion(major: 3, minor: 1))
         let vector = try #require(Self.records("timestamp", writer: "keepassxc31").first { $0.string("iso") == "2026-12-02T09:15:40Z" })
@@ -198,8 +198,8 @@ struct DatabaseFixtureTests {
         // The password and empty fixtures reuse the cached transformed key; the key-file ones run their KDF once.
         let payload = KDBX3FileTests.cached.contains { $0.name == fixture.name }
             ? try KDBX3FileTests.open(data, fixture: fixture).get()
-            : try KDBXFile.decryptPayload(from: data, key: fixture.key())
-        let database = try Database(payload: payload)
+            : try KDBXFile.decryptPayload(from: data, key: fixture.key(), options: .tests())
+        let database = try Database(payload: payload, options: .tests())
         #expect(database.meta.headerHash != nil && database.meta.headerHash == payload.headerHash)
         guard fixture.fullContent else {
             #expect(Self.entries(database.root).isEmpty)
@@ -219,7 +219,7 @@ struct DatabaseFixtureTests {
         let rounds = withUnsafeBytes(of: (legacy.transformRounds + 1).littleEndian) { Array($0) }
         let tampered = try KDBX3FileTests.replacingField(data, id: 6, with: rounds)
         let payload = try Self.kdbx31Payload(tampered)
-        #expect(throws: KDBXError.headerHashMismatch) { try Database(payload: payload) }
+        #expect(throws: KDBXError.headerHashMismatch) { try Database(payload: payload, options: .tests()) }
     }
 
     @Test("KDBX 3.1 HeaderHash mismatch is refused whatever the stored hash: one byte off in the expected hash")
@@ -228,15 +228,15 @@ struct DatabaseFixtureTests {
         var hash = payload.headerHash
         hash[31] ^= 0x01
         let altered = DecryptedPayload(header: payload.header, headerHash: hash, bytes: payload.bytes)
-        #expect(throws: KDBXError.headerHashMismatch) { try Database(payload: altered) }
+        #expect(throws: KDBXError.headerHashMismatch) { try Database(payload: altered, options: .tests()) }
     }
 
     @Test("KDBX 3.1 cross-check: every field, tag, time and attachment equals KeePassXC's own export (password.expected.xml)")
     func kdbx31MatchesExport() throws {
-        let database = try Database(payload: Self.kdbx31Payload())
+        let database = try Database(payload: Self.kdbx31Payload(), options: .tests())
         let url = try #require(Bundle.module.url(forResource: "Fixtures/keepassxc-2.7.6/password.expected", withExtension: "xml"))
         let export = try DatabaseXMLReader.read(
-            Array(try Data(contentsOf: url))[...], configuration: .init(stream: nil, readsBinaryPool: true, options: .init()))
+            Array(try Data(contentsOf: url))[...], configuration: .init(stream: nil, readsBinaryPool: true, options: .tests()))
         #expect(database.meta.databaseName == export.meta.databaseName)
         #expect(Self.groupPaths(database.root) == Self.groupPaths(export.root))
         let fileEntries = Self.entries(database.root), exportEntries = Self.entries(export.root)
