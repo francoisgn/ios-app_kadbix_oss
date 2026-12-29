@@ -14,23 +14,19 @@ final class VaultSession {
     let unlock: UnlockModel
     /// Restore, Move (#213) and Delete (#299), for the vault's screens.
     let places: PlacesModel
+    /// Import into the open vault (#252, `VaultSession+Import.swift`).
+    let imports: ImportModel
     /// The search field of the vault's screen (LOT-024).
     let search: SearchModel
     var path: [Route] = [] {
         didSet { if path.isEmpty { left() } }
     }
-    var isImporting = false
+    var isImporting = false { didSet { if isImporting { imports.ownsPicker = false } } }
     /// The rows being opened: their bookmarks still resolve, and My Vaults is on screen until then.
     private(set) var opening = 0
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
     private(set) var importTarget = ImportTarget.vault
-    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
-    struct BiometricOffer: Equatable {
-        let row: VaultRecord.ID
-        let kind: BiometryKind
-    }
-
     private(set) var biometricOffer: BiometricOffer?
     /// The password the offer would store; kept out of observation, dropped once answered.
     @ObservationIgnored private var offeredPassword: String?
@@ -77,6 +73,7 @@ final class VaultSession {
         self.vaults = vaults
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
+        imports = ImportModel(unlock: unlock)
         search = SearchModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal
@@ -86,6 +83,7 @@ final class VaultSession {
         places.isShown = { [weak self] in self?.path.isEmpty == false }
         search.isShown = { [weak self] in self?.isOpened == true && self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
+        connectImports()
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -100,6 +98,7 @@ final class VaultSession {
         switch phase {
         case .background:
             unlock.enteredBackground()
+            imports.appLeft()
             if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()

@@ -46,6 +46,12 @@ extension VaultSession {
     /// The row of the vault that is unlocked now, on screen or left open behind My Vaults; nil when none is.
     var unlockedRow: VaultRecord.ID? { isOpened ? openRow?.id : nil }
 
+    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
+    struct BiometricOffer: Equatable {
+        let row: VaultRecord.ID
+        let kind: BiometryKind
+    }
+
     /// Why the vault cannot be left, for the alert (`SaveMessage.leaveRefused`).
     enum LeaveRefusal: Sendable {
         /// It has changes that a save can take.

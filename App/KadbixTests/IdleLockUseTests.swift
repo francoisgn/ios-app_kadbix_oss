@@ -148,7 +148,7 @@ struct IdleLockUseTests {
             #"idle \?\? Self\.lock\(session\)"#,
             #"\.task \{ await idle\.run\(clock: ContinuousClock\(\)\) \}"#,
             #"\.onChange\(of: session\.unlock\.opens\) \{ idle\.restart\(\) \}"#,
-            #"\.onChange\(of: session\.isImporting\) \{ idle\.activity\(\) \}"#,
+            #"\.onChange\(of: session\.isPickingFile\) \{ idle\.activity\(\) \}"#,
             #"guard scenePhase == \.active, wasInBackground else \{ return \}\s*wasInBackground = false\s*idle\.activity\(\)"#
         ] {
             #expect(try count(pattern, in: "Views/IdleLocking.swift") == 1, "\(pattern)")

@@ -42,14 +42,6 @@ final class UnlockModel {
     private var biometricCandidate: String?
     /// The biometry offered on this screen for the chosen vault (its password is behind it); nil: none.
     var biometryKind: BiometryKind?
-    /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
-    enum BiometricNotice: Equatable, Sendable {
-        /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.
-        case reset
-        /// Locked out, turned off or not allowed for the app right now.
-        case unavailable
-    }
-
     var biometricNotice: BiometricNotice?
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
@@ -73,6 +65,8 @@ final class UnlockModel {
     var isSaving = false
     /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
     var unreadFailures: [UnreadFailure] = []
+    /// The open whose failures an import on screen tells itself (#252): no alert of them until it is gone; nil: none.
+    var toldByImport: Int?
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
     /// The last save was refused because the edits make the vault too large, and nothing was edited since (#319): the answer
