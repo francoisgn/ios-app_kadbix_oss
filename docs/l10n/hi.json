@@ -403,6 +403,7 @@
     "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": "आपके बदलाव अब भी यहाँ हैं और आप फिर से सहेज सकते हैं। जब आप ऐप से बाहर जाते हैं या वॉल्ट अपने-आप लॉक होता है, तब भी Kadbix कोशिश करता है।",
     "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": "आपके बदलावों से वॉल्ट उस 512 MiB से बड़ा हो जाता है जिसे Kadbix खोल सकता है। कुछ भी नहीं लिखा गया।",
     "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": "आपके बदलाव इस वॉल्ट के लॉक होने तक यहीं रहेंगे। उससे पहले, जो रखना चाहते हैं उसे हाथ से कॉपी कर लें।",
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": "आपके बदलाव इस वॉल्ट के लॉक होने तक यहीं रहेंगे। उससे पहले वॉल्ट का आकार कम करके सहेजें, या जो रखना चाहते हैं उसे हाथ से कॉपी कर लें।",
     "Your changes were saved.": "आपके बदलाव सहेजे गए।",
     "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": "“%@” और उसकी सामग्री (%@) हमेशा के लिए डिलीट हो जाएगी। इस क्रिया को पहले जैसा नहीं किया जा सकता है।",
     "“%@” is an empty group. It will be deleted for good. This cannot be undone.": "“%@” एक ख़ाली समूह है। यह हमेशा के लिए डिलीट हो जाएगा। इस क्रिया को पहले जैसा नहीं किया जा सकता है।",

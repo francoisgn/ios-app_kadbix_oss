@@ -403,6 +403,7 @@
     "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": "Tus cambios siguen aquí y puedes volver a guardar. Kadbix también lo intenta cuando sales de la app o cuando la bóveda se bloquea sola.",
     "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": "Con tus cambios, la bóveda supera los 512 MiB que Kadbix puede abrir. No se ha escrito nada.",
     "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": "Tus cambios se conservan aquí hasta que se bloquee esta bóveda. Antes de eso, copia a mano lo que quieras conservar.",
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": "Tus cambios se conservan aquí hasta que se bloquee esta bóveda. Antes de eso, reduce el tamaño de la bóveda y guarda, o copia a mano lo que quieras conservar.",
     "Your changes were saved.": "Tus cambios se han guardado.",
     "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": "“%@” y su contenido (%@) se eliminarán definitivamente. Esta acción no se puede deshacer.",
     "“%@” is an empty group. It will be deleted for good. This cannot be undone.": "“%@” es un grupo vacío. Se eliminará definitivamente. Esta acción no se puede deshacer.",

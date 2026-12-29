@@ -403,6 +403,7 @@
     "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": "你的更改仍在这里，可以再次保存。你离开 App 或密码库自动锁定时，Kadbix 也会尝试保存。",
     "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": "你的更改使密码库超过了 Kadbix 可打开的 512 MiB 上限。未写入任何内容。",
     "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": "你的更改会保留在这里，直到此密码库锁定。请在此之前手动抄录要保留的内容。",
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": "你的更改会保留在这里，直到此密码库锁定。请在此之前缩小密码库并保存，或手动抄录要保留的内容。",
     "Your changes were saved.": "你的更改已保存。",
     "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": "“%@”及其中的内容（%@）将被永久删除。此操作不能撤销。",
     "“%@” is an empty group. It will be deleted for good. This cannot be undone.": "“%@”是空群组，将被永久删除。此操作不能撤销。",

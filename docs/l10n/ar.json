@@ -403,6 +403,7 @@
     "Your changes are still here and you can save again. Kadbix also tries when you leave the app or when the vault locks by itself.": "لا تزال تغييراتك هنا ويمكنك الحفظ مجددًا. يحاول Kadbix ذلك أيضًا عند مغادرتك التطبيق أو عندما تُقفل الخزنة تلقائيًا.",
     "Your changes make the vault larger than the 512 MiB that Kadbix can open. Nothing was written.": "تجعل تغييراتك الخزنة أكبر من 512 MiB، وهو الحد الذي يمكن لـ Kadbix فتحه. لم تتم كتابة أي شيء.",
     "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep.": "تبقى تغييراتك هنا إلى أن تُقفل هذه الخزنة. قبل ذلك، انسخ يدويًا ما تريد الاحتفاظ به.",
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": "تبقى تغييراتك هنا إلى أن تُقفل هذه الخزنة. قبل ذلك، صغّر حجم الخزنة واحفظ، أو انسخ يدويًا ما تريد الاحتفاظ به.",
     "Your changes were saved.": "تم حفظ تغييراتك.",
     "“%@” and what it holds (%@) will be deleted for good. This cannot be undone.": "ستُحذف المجموعة \"%@\" مع محتواها (%@) نهائيًا. لا يمكن التراجع عن هذا الإجراء.",
     "“%@” is an empty group. It will be deleted for good. This cannot be undone.": "\"%@\" مجموعة فارغة. سيتم حذفها نهائيًا. لا يمكن التراجع عن هذا الإجراء.",

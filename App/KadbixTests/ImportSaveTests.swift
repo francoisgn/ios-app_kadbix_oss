@@ -14,7 +14,7 @@ struct ImportSaveTests {
     nonisolated static let other = VaultFingerprint(contents: Data("other".utf8), modificationDate: nil)
     nonisolated static let failures: [VaultWriteError] = [
         .conflict(found: other), .access(.unavailable), .backup(.noSpace), .serialization(.noSettings),
-        .readBack(.mismatch(previousIntact: true))
+        .readBack(.mismatch(previousIntact: true)), .replace(.tooLarge)
     ]
 
     @Test("The save fails and the file is as it was: so is the vault, nothing is left to save, and only the import says it",
@@ -35,6 +35,7 @@ struct ImportSaveTests {
         #expect(setup.titles() == before)
         #expect(!setup.unlock.hasUnsavedChanges && setup.unlock.unread == nil)
         #expect(setup.recorded == nil, "the next launch has nothing to say")
+        #expect(!setup.unlock.nextSaveWouldFail && !setup.unlock.refusedForSize)
         // Then again, with the same choices.
         #expect(setup.imports.unavailable == nil)
         flow.startOver()

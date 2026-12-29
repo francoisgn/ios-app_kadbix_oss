@@ -64,6 +64,18 @@ struct VaultBackSavingTests {
         Self.expectRefused(setup, reason, "after it was read")
     }
 
+    @Test("Back after a refusal for the size: saving cannot work; an edit can help, so Save is advised again (#319)")
+    func afterARefusalForTheSize() async throws {
+        let setup = try await AutoLockSaveTests.Setup()
+        setup.held.end(.failure(.replace(.tooLarge)))
+        await setup.session.save()
+        setup.session.refuseLeaving()
+        #expect(setup.session.leaveRefusal == .cannotSave)
+        try SaveStateTests.edit(setup.unlock, "Smaller")
+        setup.session.refuseLeaving()
+        #expect(setup.session.leaveRefusal == .unsaved)
+    }
+
     @Test("A KDBX 3.1 vault, never written in place: back says that saving cannot work")
     func kdbx31() async throws {
         let sandbox = try VaultsModelTests.Sandbox()

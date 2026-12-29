@@ -13601,6 +13601,40 @@
         }
       }
     },
+    "Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want to keep.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبقى تغييراتك هنا إلى أن تُقفل هذه الخزنة. قبل ذلك، صغّر حجم الخزنة واحفظ، أو انسخ يدويًا ما تريد الاحتفاظ به."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus cambios se conservan aquí hasta que se bloquee esta bóveda. Antes de eso, reduce el tamaño de la bóveda y guarda, o copia a mano lo que quieras conservar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications restent ici jusqu’au verrouillage de ce coffre. Avant cela, allégez le coffre et enregistrez, ou copiez à la main ce que vous voulez garder."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके बदलाव इस वॉल्ट के लॉक होने तक यहीं रहेंगे। उससे पहले वॉल्ट का आकार कम करके सहेजें, या जो रखना चाहते हैं उसे हाथ से कॉपी कर लें।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的更改会保留在这里，直到此密码库锁定。请在此之前缩小密码库并保存，或手动抄录要保留的内容。"
+          }
+        }
+      }
+    },
     "Your changes were saved.": {
       "localizations": {
         "ar": {
