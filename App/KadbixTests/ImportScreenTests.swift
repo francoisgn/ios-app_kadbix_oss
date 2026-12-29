@@ -61,8 +61,8 @@ struct ImportScreenTests {
         for (name, text) in try DesignSystemTests.sources() where try DesignSystemTests.count(#"\.fileImporter\("#, in: text) > 0 {
             owners.append(URL(filePath: name).lastPathComponent)
         }
-        // The import's sheet has its own, in a presentation of its own.
-        #expect(owners.sorted() == ["ImportSourceForm.swift", "RootView.swift"])
+        // The import's sheet and the one of a new vault (LOT-043) have their own, each in a presentation of its own.
+        #expect(owners.sorted() == ["CreateVaultView.swift", "ImportSourceForm.swift", "RootView.swift"])
     }
 
     @Test("The end has its own Done in the form: on the iPhone Duo the sheet's bar is gone there")
