@@ -115,6 +115,8 @@ extension VaultSession {
             if refusedForUnsavedChanges() { return }
             lockOpenVault()
         }
+        // A created vault still waiting for its row can have one since, from a save: it must not come back.
+        unlisted.removeAll { vaults.record(of: $0.url)?.id == id }
         vaults.remove(id)
     }
 }

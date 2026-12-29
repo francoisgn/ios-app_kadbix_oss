@@ -335,6 +335,24 @@ extension CreateVaultSessionTests {
         #expect(session.vaults.library.records.isEmpty)
     }
 
+    @Test("Opened but not listed, then given its row by a save: taken off the list, it does not come back")
+    func removedAfterSave() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        let url = try await Self.create(session, in: sandbox)
+        session.creationClosed()
+        await session.unlock.openTask?.value
+        let aside = sandbox.folder.appending(path: "aside")
+        try FileManager.default.moveItem(at: url, to: aside)
+        session.unlockChanged()
+        try FileManager.default.moveItem(at: aside, to: url)
+        // As the save of a vault without a row does (`VaultSession+Saving.swift`).
+        let row = try #require(await session.vaults.add(url))
+        session.remove(row)
+        session.scenePhaseChanged(.active)
+        #expect(!session.isOpened && session.vaults.library.records.isEmpty)
+    }
+
     @Test("Two created vaults that could not be listed: both are, later")
     func twoListedLater() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
