@@ -32,10 +32,10 @@ public enum KDFParameters: Sendable, Equatable {
     static let argon2dUUID: [UInt8] = [0xEF, 0x63, 0x6D, 0xDF, 0x8C, 0x29, 0x44, 0x4B, 0x91, 0xF7, 0xA9, 0xA4, 0x03, 0xE3, 0x0A, 0x0C]
     static let argon2idUUID: [UInt8] = [0x9E, 0x29, 0x8B, 0x19, 0x56, 0xDB, 0x47, 0x73, 0xB2, 0x3D, 0xFC, 0x3E, 0xC6, 0xF0, 0xA1, 0xE6]
 
-    /// Reads and validates the parameters. `argon2MemoryCeilingBytes` is the memory the caller can afford (lesson K1);
-    /// its default, the KDBX maximum, refuses nothing KeePass may write (lesson K9).
+    /// Reads and validates the parameters. `argon2MemoryCeilingBytes` is the memory the caller can afford (lesson K1),
+    /// stated by every caller (#363); `Argon2Parameters.maximumMemoryBytes` refuses nothing KeePass may write (K9).
     public init(
-        dictionary: VariantDictionary, argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes
+        dictionary: VariantDictionary, argon2MemoryCeilingBytes: UInt64
     ) throws(KDFError) {
         let reader = Reader(dictionary: dictionary)
         let uuid = try reader.bytes("$UUID")
@@ -63,7 +63,7 @@ public enum KDFParameters: Sendable, Equatable {
 
     /// T = KDF(R), the 32-byte transformed key (kdbx.html "Key computation"). `shouldCancel` is asked during the KDF
     /// (Argon2: before each slice; AES-KDF: every `aesKDFRoundsPerCheck` rounds).
-    func transform(_ compositeKey: [UInt8], shouldCancel: @Sendable () -> Bool = { false }) throws(KDFError) -> [UInt8] {
+    func transform(_ compositeKey: [UInt8], shouldCancel: @Sendable () -> Bool) throws(KDFError) -> [UInt8] {
         switch self {
         case .aesKDF(let seed, let rounds):
             do {

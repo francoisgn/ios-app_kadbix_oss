@@ -145,4 +145,15 @@ struct DatabaseOpenerTests {
     func mapping(error: KDBXError, expected: DatabaseOpenError) {
         #expect(DatabaseOpenError(error) == expected)
     }
+
+    @Test("Too large: the limit is named, in both languages, for the file and for its decompressed content (#348)")
+    func tooLargeMessage() throws {
+        let limit = DatabaseOpener.maximumFileBytes >> 20
+        let message = DatabaseOpenError.tooLarge.message
+        let french = try SaveMessageTests.french(message)
+        #expect(String(localized: message).contains("\(limit)"))
+        #expect(String(format: message.key, limit).contains("\(limit) MiB"), "\(message.key)")
+        #expect(String(format: french, limit).contains("\(limit) Mio"), "\(french)")
+        #expect(message.key.contains("content once decompressed") && french.contains("contenu décompressé"))
+    }
 }

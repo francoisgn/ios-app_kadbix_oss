@@ -36,4 +36,44 @@ extension EntryField {
     public static func isOneTimePasswordSecret(_ key: String) -> Bool {
         key == "otp" || key == "TOTP Seed" || key.hasPrefix("TimeOtp-Secret") || key.hasPrefix("HmacOtp-Secret")
     }
+
+    /// Whether a value holds a Key URI (`otpauth://TYPE/LABEL?secret=…`, Google's Key Uri Format) anywhere: it holds a seed,
+    /// whatever the name of the field. Percent-encoded in another URL or without its slashes included, and so is an
+    /// authenticator's export (`otpauth-migration://`). In capitals too: a scheme has no case (RFC 3986 §3.1). Scans the bytes
+    /// once: a search reads every value.
+    static func holdsKeyURI(_ value: String) -> Bool {
+        let scheme = Array("otpauth".utf8)
+        let utf8 = value.utf8
+        var matched = 0
+        var index = utf8.startIndex
+        while index != utf8.endIndex {
+            let byte = utf8[index] | 0x20
+            index = utf8.index(after: index)
+            // The scheme's first letter is nowhere else in it: a broken match can only start again at this byte.
+            matched = byte == scheme[matched] ? matched + 1 : byte == scheme[0] ? 1 : 0
+            guard matched == scheme.count else { continue }
+            let rest = utf8[index...].lazy.map { $0 | 0x20 }
+            if [":", "%", "-migration"].contains(where: { rest.starts(with: $0.utf8) }) { return true }
+            matched = 0
+        }
+        return false
+    }
+}
+
+extension InheritableSetting {
+    /// The setting in force for a group whose parent's is `parent`: `inherit` takes it, `enabled` and `disabled` set it.
+    public func resolved(parent: Bool) -> Bool {
+        switch self {
+        case .inherit: parent
+        case .enabled: true
+        case .disabled: false
+        }
+    }
+}
+
+extension Optional where Wrapped == InheritableSetting {
+    /// An absent element reads as `inherit` (the XSD's "null").
+    public func resolved(parent: Bool) -> Bool {
+        (self ?? .inherit).resolved(parent: parent)
+    }
 }

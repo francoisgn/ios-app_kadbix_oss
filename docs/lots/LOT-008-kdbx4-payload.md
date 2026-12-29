@@ -40,8 +40,8 @@ Nothing is decrypted before it is authenticated.
 - ChaCha20 outer cipher: IV as nonce, counter 0 (G7). AES-256-CBC: PKCS#7 through `CryptoBackend`.
 - `GZip.decompress`: system zlib, all members (RFC 1952 §2.2), ceiling checked before each 64 KiB chunk is kept
   (`outputAboveCeiling`); CRC and length checked by zlib. `GZip.compress` serves the tests and the writer.
-- `KDBXOpenOptions`: `argon2MemoryCeilingBytes` (default the KDBX maximum), `maximumDecompressedBytes` (default
-  2 GiB − 1), `shouldCancel`. The defaults refuse nothing legitimate; real callers pass what they can afford (K1).
+- `KDBXOpenOptions`: `argon2MemoryCeilingBytes` and `shouldCancel`, stated by every caller (no default, #363; K1),
+  `maximumDecompressedBytes` (default 2 GiB − 1, which refuses nothing legitimate).
 - Secrets: composite key copy, T, header and block keys, cipher key and the compressed plaintext are zeroed after use;
   `DecryptedPayload` keeps the payload in `SecretBytes` (best effort, F-L1). PKCS#7 padding is removed in place and
   the plaintext is wiped when the padding is bad (`PKCS7.removePadding`, shared with Twofish).

@@ -27,8 +27,12 @@ struct UnlockView: View {
                 Text(model.fileURL?.lastPathComponent ?? "")
             } footer: {
                 if case .failed(let error) = model.phase {
-                    Label(error.message, systemImage: KadbixSymbol.warning.name)
-                        .foregroundStyle(.red)
+                    Label {
+                        Text(error.message)
+                    } icon: {
+                        Image(systemName: KadbixSymbol.warning.name)
+                    }
+                    .foregroundStyle(.red)
                 }
             }
             if let kind = model.biometryKind {
@@ -133,7 +137,7 @@ struct UnlockView: View {
 
 extension DatabaseOpenError {
     /// What the user is told.
-    var message: LocalizedStringKey {
+    var message: LocalizedStringResource {
         switch self {
         case .wrongPassword: "Wrong password or key file, or the file was altered."
         case .notADatabase: "This file is not a KeePass database."
@@ -142,7 +146,13 @@ extension DatabaseOpenError {
         case .cancelled: "Unlock cancelled."
         case .damaged: "This vault is damaged."
         case .unreadable: "The file cannot be read. Check that it is downloaded and try again."
-        case .tooLarge: "This vault is larger than this device can open."
+        // Also a content too large once decompressed, or an XML structure over the engine's limits: the words say what
+        // the limit is, not that this file is above it.
+        case .tooLarge:
+            """
+            This vault is too large for Kadbix to open. The limit is \(DatabaseOpener.maximumFileBytes >> 20) MiB, for the \
+            file and for its content once decompressed.
+            """
         case .keyFileUnreadable: "The key file cannot be read. Check that it is downloaded and try again."
         case .keyFileInvalid: "This file is not a valid key file, or it is damaged."
         }

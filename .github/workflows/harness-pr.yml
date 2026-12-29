@@ -13,8 +13,9 @@ name: Harness PR
 # `docs / …` and `security / …`, is started only by a change of code. Never add a scan or a test to this file, and
 # never add those actions to the `pull_request` types of harness.yml.
 #
-# `pr / Flow, issue, changelog` is still a required check of the three rulesets (.github/repo-settings.json). It is
-# safe here because it runs again, for real, on every event of an open ready PR: it is judged on the text it checks.
+# `pr / Flow, issue, changelog` is the required check of the beta and master rulesets (.github/repo-settings.json). It
+# is safe here because it runs again, for real, on every event of an open ready PR: it is judged on the text it checks.
+# `develop` requires the commit status `merge-gate` instead (#349), which reads this check too.
 # No job key of this file exists in harness.yml, or the other way round (CONVENTIONS.md §Pull requests).
 on:
   pull_request:
@@ -23,16 +24,19 @@ on:
   # (never the PR's code) with persist-credentials: false; it reads the PR through the API.
   issue_comment:   # zizmor: ignore[dangerous-triggers] -- merge gate: a verdict or `/merge-override` re-runs the gate
     types: [created, edited, deleted]
-  # No `workflow_run` on CI (harness template, optional): its payload has no draft flag, so it would run the gate on
-  # drafts (docs/DECISIONS.md `ci.baseline`). The `merge-gate` status may stay "pending" after CI until the next PR
-  # comment or push; it is not a required check.
+  # The end of each workflow that owns a required check re-runs the gate: without it, `merge-gate` stays "pending"
+  # after the CI until the next comment or push (#349). Names = the `name:` of ci.yml, codeql.yml and harness.yml
+  # (scripts/tests/test_merge_gate_setup.py). Only the copy of this file on `develop` counts.
+  workflow_run:   # zizmor: ignore[dangerous-triggers] -- same reason: only `gate`, never the PR's code
+    workflows: [CI, CodeQL, Harness]
+    types: [completed]
   # No `schedule` nor `workflow_dispatch` either (harness template): only the `steward` job, off below, uses them.
 
 permissions: {}
 
 jobs:
   pr:
-    # Branch-flow guard (required check of the develop, beta and master rulesets: `pr / Flow, issue, changelog`) +
+    # Branch-flow guard (required check of the beta and master rulesets: `pr / Flow, issue, changelog`) +
     # issue link. Nothing on a draft: it runs on the switch to "Ready for review" (a draft cannot be merged anyway).
     # The "open PRs only" rule is inside pr-hygiene.yml, not here: no guard on `github.event.action` in this file.
     if: github.event_name == 'pull_request' && !github.event.pull_request.draft
@@ -52,18 +56,26 @@ jobs:
 
   # Merge gate as a commit status `merge-gate` on the PR head (CONVENTIONS.md › Pull requests): reads the latest
   # adversarial verdict, the latest run of each check and the PR body lines; the operator overrides with a comment
-  # `/merge-override <sha> <reason>`. Not a required check (.github/repo-settings.json): requiring it is the owner's
-  # decision (#292). Off: `.harness/config.json` › merge_gate.status_check: false. `develop` is the default branch: no
-  # `ref:` needed.
+  # `/merge-override <sha> <reason>`. Required on `develop` (.github/repo-settings.json; owner, #349): never set
+  # `.harness/config.json` › merge_gate.status_check to false while it is, every merge would be blocked. `develop` is
+  # the default branch: no `ref:` needed.
   # Same scope as the CI (docs/DECISIONS.md `ci.baseline`): ready PRs to `develop` and `hotfix/*` PRs, never a draft,
   # never a promotion (develop → beta → master). An `issue_comment` payload carries no base branch: a comment on a
-  # promotion PR still starts the job, which posts no red status there (harness 1.1.0; docs/CI.md).
+  # promotion PR still starts the job, which posts no red status there (harness 1.1.0; docs/CI.md). A `workflow_run`
+  # payload has no draft flag, but on a draft or a promotion every job of those workflows is skipped, so the run's
+  # conclusion is `skipped` and the gate does not start.
   gate:
+    # After `pr`, not beside it: the gate reads that check, and would find it still running after a body edit, with
+    # nothing to start it again (seen on #347). `pr` is skipped on the other events, hence `!cancelled()`.
+    needs: pr
     # The merged-only rule for a `closed` PR is inside merge-gate.yml, not here.
     if: >-
+      !cancelled() && (
       (github.event_name == 'pull_request' && !github.event.pull_request.draft
        && (github.base_ref == 'develop' || startsWith(github.head_ref, 'hotfix/')))
       || (github.event_name == 'issue_comment' && github.event.issue.pull_request && !github.event.issue.draft)
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+          && contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)))
     permissions:
       contents: read
       statuses: write

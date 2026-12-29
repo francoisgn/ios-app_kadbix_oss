@@ -32,7 +32,7 @@ hotfix/* (from master) ──PR──▶ master, then carried to beta and develo
 Guardrails:
 - Rulesets (`.github/repo-settings.json`): on all three branches, PR required, no force-push, no deletion (admin
   bypass through a PR only, AGENTS.md §6). `develop`: squash only, linear history, required checks = every job of
-  a ready PR ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
+  a ready PR and the `merge-gate` status ([CI.md](CI.md)). `beta` and `master`: merge commit only, so the histories stay identical from one
   branch to the next; required check = the branch-flow guard below, nothing is re-tested on a promotion. Tags `v*`
   cannot be deleted or moved.
 - `harness-pr.yml` › `pr` (pr-hygiene, `flow`): a PR to `beta` must come from `develop` or `hotfix/*`, a PR to `master`
@@ -90,6 +90,9 @@ At M6: a second Xcode Cloud workflow on `master` and the submission (as in the o
 
 ### Hotfix
 1. `hotfix/<subject>` from `master`, PR to `master` (the flow allows it).
-2. Carry the fix over: a PR from a `hotfix/…` branch to `beta` (`master → beta` is not in the flow), then to
-   `develop`. The merge deletes the head branch (`delete_branch_on_merge`): open the `beta` and `develop` PRs
-   before merging the `master` one, or cherry-pick the fix into a new `hotfix/<subject>-carry` branch.
+2. Carry the fix over to `beta`: a PR from the same branch (`master → beta` is not in the flow). The merge deletes the
+   head branch (`delete_branch_on_merge`): open this PR before merging the `master` one, or cherry-pick the fix into a
+   new `hotfix/<subject>-beta` branch.
+3. Carry it over to `develop`: cherry-pick the fix into an ordinary `fix/<subject>-carry` branch, cut from `develop`. Never a PR from the
+   `master` or `beta` one's branch: the `merge-gate` status belongs to the commit, so that PR would go through on the
+   other's review ([CI.md](CI.md)).
