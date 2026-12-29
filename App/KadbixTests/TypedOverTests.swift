@@ -193,7 +193,7 @@ struct TypedOverTests {
     #endif
 
     @Test("Each field has its own notice, whose button acts on that field; a shown value that is typed is heard too", arguments: [
-        #"\.onChange\(of: text\.wrappedValue\) \{\s*self\.reveal\.edited\(reveal, at: \.now\)\s*model\.typed\(in: reveal\.field\)\s*\}"#,
+        #"\.onChange\(of: text\.wrappedValue\) \{ model\.typed\(in: reveal\.field\) \}"#,
         #"typedOverNotice\(\.standard\(field\), name: Text\(label\)\)"#,
         #"typedOverNotice\(\.standard\(\.password\), name: Text\("Password"\)\)"#,
         #"typedOverNotice\(\.custom\(field\.id\), name: name\)"#,
