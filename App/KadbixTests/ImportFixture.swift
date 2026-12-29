@@ -57,7 +57,7 @@ struct ImportFixture {
         let options = KDBXSaveOptions(
             argon2MemoryCeilingBytes: opening.argon2MemoryCeilingBytes, readBack: opening,
             shouldCancel: opening.shouldCancel)
-        let key = CompositeKey(password: password, keyFile: keyFile)
+        let key = try CompositeKey(password: password, keyFile: keyFile)
         try Data(KDBXDatabase.save(database, key: key, options: options)).write(to: url)
         return Source(url: url, loose: loose.uuid, card: card.uuid, deleted: deleted.uuid)
     }

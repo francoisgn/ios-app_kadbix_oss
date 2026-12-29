@@ -14,7 +14,7 @@ enum ImportMessage {
         }
     }
 
-    static func problem(_ problem: ImportFlow.SourceProblem) -> LocalizedStringKey {
+    static func problem(_ problem: ImportFlow.SourceProblem) -> LocalizedStringResource {
         switch problem {
         case .openVault: "This is the vault you have open, or an exact copy of it. Choose another file."
         case .open(let error): error.message

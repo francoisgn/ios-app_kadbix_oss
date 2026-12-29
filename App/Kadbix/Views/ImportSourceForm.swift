@@ -28,8 +28,12 @@ struct ImportSourceForm: View {
             .disabled(isOpening)
             if let problem = flow.problem {
                 Section {
-                    Label(ImportMessage.problem(problem), systemImage: KadbixSymbol.warning.name)
-                        .foregroundStyle(problem == .closedOnLeaving ? Color.primary : .red)
+                    Label {
+                        Text(ImportMessage.problem(problem))
+                    } icon: {
+                        Image(systemName: KadbixSymbol.warning.name)
+                    }
+                    .foregroundStyle(problem == .closedOnLeaving ? Color.primary : .red)
                 }
             }
             if flow.problem != .openVault {
