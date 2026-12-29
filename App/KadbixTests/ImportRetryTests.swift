@@ -51,8 +51,9 @@ struct ImportRetryTests {
         #expect(Self.count("Three", setup) == [1, 1])
     }
 
-    @Test("The app was left on that screen: Retry is still there, asks for the file's password, then brings only what is missing")
-    func leftBeforeRetry() async throws {
+    @Test("The app was left on that screen: Retry is still there, asks for the file's password, then brings only what is missing",
+          arguments: [false, true])
+    func leftBeforeRetry(choosesAgain: Bool) async throws {
         let setup = try await Setup()
         let flow = try await Self.differing(setup)
         let screen = flow.step
@@ -61,6 +62,8 @@ struct ImportRetryTests {
         flow.retry()
         #expect(flow.step == .source && flow.problem == .closedOnLeaving)
         #expect(setup.held.requests.count == 2)
+        // The same content, picked again.
+        if choosesAgain { flow.choose(try setup.sandbox.file("Copy.kdbx")) }
         flow.password = "typed"
         try await ImportSaveTests.run(setup, saves: 1) { flow.open() }
         guard case .ended(.imported(let report)) = flow.step else {

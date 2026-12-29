@@ -103,7 +103,6 @@ final class ImportFlow: Identifiable {
         // The name proposed for the last file.
         groupName = ""
         problem = isOpenVault(url) ? .openVault : nil
-        forgetRetry()
     }
 
     /// Chooses or removes the key file; what was said of the last try is no longer true.
