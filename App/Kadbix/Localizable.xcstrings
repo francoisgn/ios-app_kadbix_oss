@@ -1551,6 +1551,16 @@
         }
       }
     },
+    "Kadbix never opens the same vault twice: changes made in two windows could be lost.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix n’ouvre jamais deux fois le même coffre : des modifications faites dans deux fenêtres pourraient se perdre."
+          }
+        }
+      }
+    },
     "Kadbix only reads this file. It is not added to My Vaults.": {
       "localizations": {
         "fr": {
@@ -2291,6 +2301,16 @@
         }
       }
     },
+    "Open in another window": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvert dans une autre fenêtre"
+          }
+        }
+      }
+    },
     "Opened %@": {
       "localizations": {
         "fr": {
@@ -2767,6 +2787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Afficher les coffres masqués"
+          }
+        }
+      }
+    },
+    "Show That Window": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher cette fenêtre"
           }
         }
       }
@@ -4427,6 +4457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "« %@ » se trouve maintenant dans « %@ »."
+          }
+        }
+      }
+    },
+    "“%@” is open in another window": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » est ouvert dans une autre fenêtre"
           }
         }
       }

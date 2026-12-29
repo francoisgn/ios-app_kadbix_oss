@@ -26,7 +26,9 @@ final class VaultSession {
     private(set) var opening = 0
     /// What the file picker is choosing.
     enum ImportTarget: Equatable { case vault, keyFile }
-    private(set) var importTarget = ImportTarget.vault
+    var importTarget = ImportTarget.vault
+    /// This window, among those of the app (`OpenVaults`).
+    let window: SessionWindow
     private(set) var biometricOffer: BiometricOffer?
     /// The password the offer would store; kept out of observation, dropped once answered.
     @ObservationIgnored private var offeredPassword: String?
@@ -76,7 +78,9 @@ final class VaultSession {
     /// What VoiceOver is told (tests listen).
     @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
 
-    init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil) {
+    /// `windows`: `.shared` in the app; a test has its own.
+    init(vaults: VaultsModel, unlock: UnlockModel, journal: SaveJournal? = nil, windows: OpenVaults = OpenVaults()) {
+        window = SessionWindow(all: windows)
         self.vaults = vaults
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
@@ -91,7 +95,9 @@ final class VaultSession {
         places.isShown = { [weak self] in self?.path.isEmpty == false }
         search.isShown = { [weak self] in self?.isOpened == true && self?.path.isEmpty == false }
         places.deleted = { [weak self] in self?.leaveDeleted($0) }
+        unlock.mayOpen = { [weak self] in self.map { !$0.refusedForOtherWindow(row: $0.openRow?.id, file: $0.unlock.fileURL) } ?? true }
         connectImports()
+        windows.join(self)
     }
 
     /// The scene changed phase: the vault locks when the auto-lock policy says so.
@@ -152,14 +158,6 @@ final class VaultSession {
         if unlockedRow == nil { lockOpenVault() }
     }
 
-    /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
-    func chooseKeyFile() {
-        // The unlock screen stays visible around the picker on iPad (#318).
-        unlock.reveal.hideAll()
-        importTarget = .keyFile
-        isImporting = true
-    }
-
     /// The picker returned a file.
     func picked(_ url: URL) {
         if importTarget == .keyFile {
@@ -175,7 +173,7 @@ final class VaultSession {
             path = [.vault]
             return
         }
-        if refusedForUnsavedChanges() { return }
+        if refusedForUnsavedChanges() || refusedForOtherWindow(row: located, file: url) { return }
         choose(url, row: located)
         // "Locate…" on a row, or "Open Vault" on a file already listed: offer that row's key file too.
         let key = url.standardizedFileURL.path(percentEncoded: false)
@@ -222,7 +220,7 @@ final class VaultSession {
             path = [.vault]
             return
         }
-        if refusedForUnsavedChanges() { return }
+        if refusedForUnsavedChanges() || refusedForOtherWindow(row: record.id, file: nil) { return }
         // Known to be out of reach. Not asked of the unlocked vault above: it is in memory.
         if case .unreachable = vaults.reachability[record.id] { return locate(record) }
         opening += 1
@@ -233,7 +231,7 @@ final class VaultSession {
         switch resolution {
         case .url(let url):
             // Again: an edit may have come while the bookmark resolved.
-            if refusedForUnsavedChanges() { return }
+            if refusedForUnsavedChanges() || refusedForOtherWindow(row: record.id, file: url) { return }
             choose(url, row: record.id)
             lookUpKeyFile(record, for: url)
             // A tap on the row of a vault with biometric unlock asks for Face ID / Touch ID at once.

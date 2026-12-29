@@ -16,6 +16,9 @@ struct VaultRemoval: Equatable, Sendable {
 @MainActor
 @Observable
 final class VaultsModel {
+    /// The list of the app, one for all its windows: with one each, a window would write its own over the other's changes.
+    static let shared = VaultsModel()
+
     private(set) var library: VaultLibrary
     /// Last known state per vault; absent until checked.
     private(set) var reachability: [VaultRecord.ID: VaultReachability] = [:]
@@ -34,8 +37,6 @@ final class VaultsModel {
     @ObservationIgnored private var left: [BackupChore] = []
     /// The chores being done (tests await it).
     @ObservationIgnored private(set) var tidying: Task<Void, Never>?
-    /// "Remove" was asked for a vault that has backups: the question is up.
-    var removal: VaultRemoval?
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -239,15 +240,14 @@ final class VaultsModel {
         left.append(BackupChore(from: gone, into: kept))
     }
 
-    /// "Remove" on a row: true when it can go at once, for no backup goes with it; else the question is asked.
-    func canRemoveAtOnce(_ id: VaultRecord.ID) -> Bool {
-        guard let backups, let record = library.records.first(where: { $0.id == id }) else { return true }
+    /// The question before a row goes; nil when it can go at once, for no backup goes with it.
+    func removalQuestion(_ id: VaultRecord.ID) -> VaultRemoval? {
+        guard let backups, let record = library.records.first(where: { $0.id == id }) else { return nil }
         let folders = BackupChore.heading(to: id, in: library.backupChores).union([id])
         let count = try? folders.reduce(0) { try $0 + VaultBackupFolder.count(for: $1, in: backups) }
-        if count == 0 { return true }
-        removal = VaultRemoval(
+        if count == 0 { return nil }
+        return VaultRemoval(
             id: id, name: record.name, backups: count, isFileMissing: reachability[id] == .unreachable(.notFound))
-        return false
     }
 
     /// A save of this row ended. It can have made the folder of a row that left meanwhile again.

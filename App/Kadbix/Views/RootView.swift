@@ -26,6 +26,7 @@ struct RootView: View {
                 if case .success(let url) = result { session.pickedFile(url) }
             }
             .task { await session.vaults.checkAll() }
+            .modifier(OtherWindowAlert(window: session.window))
             .modifier(IdleLocking(session: session))
             // LOT-023: auto-lock and the app-switcher cover follow the scene's phase.
             .onChange(of: scenePhase) {
@@ -39,6 +40,7 @@ struct RootView: View {
             .background {
                 WindowSceneReader {
                     cover.scene = $0
+                    session.window.found($0)
                     // The scene may be found after the phase changed: apply the current phase now.
                     cover.update(scenePhase)
                 }
@@ -65,6 +67,7 @@ struct VaultStack: View {
             MyVaultsView(
                 vaults: session.vaults,
                 unlocked: session.unlockedRow,
+                isOpenElsewhere: session.isOpenElsewhere,
                 open: { record in Task { await session.open(record) } },
                 openNew: session.openNew,
                 createNew: session.createNew,
@@ -74,7 +77,7 @@ struct VaultStack: View {
                 launch: launchWindows.map { windows in
                     .init(windows: windows, window: windowID, isHeld: { session.holdsLaunchWindows })
                 })
-                .modifier(VaultRemovalAlert(vaults: session.vaults, remove: session.remove))
+                .modifier(VaultRemovalAlert(window: session.window, remove: session.remove))
                 .navigationDestination(for: VaultSession.Route.self) { route in
                     switch route {
                     case .vault: VaultScreen(session: session)

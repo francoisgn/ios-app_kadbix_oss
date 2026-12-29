@@ -19,14 +19,14 @@ struct BackupsWithRowScreenTests {
         defer { try? FileManager.default.removeItem(at: store.directory) }
         _ = try store.add(Data("old".utf8), created: .now)
         session.askToRemove(row)
-        #expect(vaults.removal?.id == row && session.unlockedRow == row, "still open while it is asked")
+        #expect(session.window.removal?.id == row && session.unlockedRow == row, "still open while it is asked")
         session.path = []
         #expect(session.holdsLaunchWindows)
-        vaults.removal = nil
+        session.window.removal = nil
         session.remove(row)
         await vaults.tidying?.value
         #expect(session.unlockedRow == nil && vaults.library.records.isEmpty && !session.holdsLaunchWindows)
-        vaults.removal = VaultRemoval(id: row, name: "A", backups: 1, isFileMissing: false)
+        session.window.removal = VaultRemoval(id: row, name: "A", backups: 1, isFileMissing: false)
         #expect(session.holdsLaunchWindows, "by the question alone")
         #expect(!FileManager.default.fileExists(atPath: store.directory.path(percentEncoded: false)))
     }
@@ -41,7 +41,7 @@ struct BackupsWithRowScreenTests {
         _ = try store.add(Data("old".utf8), created: .now)
         try SaveStateTests.edit(session.unlock, "Edited")
         session.askToRemove(row)
-        #expect(vaults.removal == nil && session.leaveRefused && session.unlockedRow == row)
+        #expect(session.window.removal == nil && session.leaveRefused && session.unlockedRow == row)
     }
 
     @Test("What the question says: how many, or not when they cannot be counted, and the missing file")
@@ -56,7 +56,7 @@ struct BackupsWithRowScreenTests {
 
     @Test("The screens: Remove asks, the question's button removes, and the swipe does not take the row away by itself", arguments: [
         ("RootView", #"remove: session\.askToRemove,"#, 1),
-        ("RootView", #"\.modifier\(VaultRemovalAlert\(vaults: session\.vaults, remove: session\.remove\)\)"#, 1),
+        ("RootView", #"\.modifier\(VaultRemovalAlert\(window: session\.window, remove: session\.remove\)\)"#, 1),
         ("VaultRemovalAlert", #"Button\("Remove and Delete Backups", role: \.destructive\) \{ remove\(removal\.id\) \}"#, 1),
         ("../Library/VaultSession+Saving", #"let outcome = await save\.value\s*if let row \{ vaults\.saveEnded\(row\) \}"#, 1),
         ("MyVaultsView", #"Button\("Remove", [^\n]*role: \.destructive"#, 0)

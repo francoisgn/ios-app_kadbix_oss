@@ -4,14 +4,14 @@ import SwiftUI
 /// Asks before a vault that has backups leaves My Vaults, for they are deleted with it (docs/DECISIONS.md
 /// storage.backups_follow_row).
 struct VaultRemovalAlert: ViewModifier {
-    @Bindable var vaults: VaultsModel
+    @Bindable var window: SessionWindow
     let remove: (VaultRecord.ID) -> Void
 
     func body(content: Content) -> some View {
         content.alert(
-            Text("Remove “\(vaults.removal?.name ?? "")” from the list?"),
-            isPresented: Binding(get: { vaults.removal != nil }, set: { if !$0 { vaults.removal = nil } }),
-            presenting: vaults.removal
+            Text("Remove “\(window.removal?.name ?? "")” from the list?"),
+            isPresented: Binding(get: { window.removal != nil }, set: { if !$0 { window.removal = nil } }),
+            presenting: window.removal
         ) { removal in
             Button("Remove and Delete Backups", role: .destructive) { remove(removal.id) }
             Button("Cancel", role: .cancel) {}

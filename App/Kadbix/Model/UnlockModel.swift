@@ -102,6 +102,8 @@ final class UnlockModel {
     let keepRunning: KeepRunning
     /// Counts successful opens: an edit changes `phase` too, and the session handles each open once.
     private(set) var opens = 0
+    /// Asked before the file is opened: false when another window has it open. From the session.
+    @ObservationIgnored var mayOpen: @MainActor () -> Bool = { true }
     /// Bumped by every edit. An edit that keeps every title gives an outline equal to the last one (rows compare by
     /// title), which observers of `phase` are not told about: screens that show an entry read this (review of #211).
     private(set) var revision = 0
@@ -166,15 +168,8 @@ final class UnlockModel {
         guard database == nil else { return }
         password = stored
         unlock()
-    }
-
-    /// What looking up the remembered key file gave.
-    enum RememberedKeyFile: Equatable, Sendable {
-        case found(URL)
-        /// The bookmark no longer resolves: the screen says so.
-        case notFound
-        /// The provider did not answer in time: nothing is said (it may only be slow).
-        case unavailable
+        // Refused (`mayOpen`): it is not left in the field.
+        if phase != .opening { password = "" }
     }
 
     /// The key file remembered for `vault`, once resolved. Ignored when another vault was chosen meanwhile, when the
@@ -213,7 +208,7 @@ final class UnlockModel {
     /// that was just created there, already read back and decrypted (LOT-043): its key is not derived again.
     func unlock(with created: OpenedVault? = nil) {
         // Not while open either: reopening would drop the edits in memory (review of #211).
-        guard let url = fileURL, phase != .opening, database == nil else { return }
+        guard let url = fileURL, phase != .opening, database == nil, created != nil || mayOpen() else { return }
         let chosen = url
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""

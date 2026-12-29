@@ -4,6 +4,15 @@ import KDBXKit
 
 /// Reading and opening the chosen file, and what the unlock screen shows of it.
 extension UnlockModel {
+    /// What looking up the remembered key file gave.
+    enum RememberedKeyFile: Equatable, Sendable {
+        case found(URL)
+        /// The bookmark no longer resolves: the screen says so.
+        case notFound
+        /// The provider did not answer in time: nothing is said (it may only be slow).
+        case unavailable
+    }
+
     /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
     enum BiometricNotice: Equatable, Sendable {
         /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.

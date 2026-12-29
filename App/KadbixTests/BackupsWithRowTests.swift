@@ -64,8 +64,8 @@ struct BackupsWithRowTests {
     @Test("Asked first, with how many there are; nothing is deleted before the answer")
     func asked() async throws {
         let fixture = try Fixture()
-        #expect(!fixture.vaults.canRemoveAtOnce(fixture.first))
-        #expect(fixture.vaults.removal == VaultRemoval(id: fixture.first, name: "A.kdbx", backups: 2, isFileMissing: false))
+        #expect(fixture.vaults.removalQuestion(fixture.first)
+            == VaultRemoval(id: fixture.first, name: "A.kdbx", backups: 2, isFileMissing: false))
         await fixture.vaults.tidying?.value
         #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
         #expect(fixture.vaults.library.records.count == 2)
@@ -75,10 +75,9 @@ struct BackupsWithRowTests {
     func noBackup() throws {
         let fixture = try Fixture()
         try FileManager.default.removeItem(at: fixture.root.appending(path: fixture.first.uuidString))
-        #expect(fixture.vaults.canRemoveAtOnce(fixture.first))
-        #expect(fixture.vaults.removal == nil)
+        #expect(fixture.vaults.removalQuestion(fixture.first) == nil)
         _ = try VaultBackupFolder.store(for: fixture.first, in: fixture.root)
-        #expect(fixture.vaults.canRemoveAtOnce(fixture.first), "an empty folder")
+        #expect(fixture.vaults.removalQuestion(fixture.first) == nil, "an empty folder")
     }
 
     @Test("The vault's file is gone: the question says it, for its backups may be all that is left")
@@ -87,8 +86,7 @@ struct BackupsWithRowTests {
         try FileManager.default.removeItem(at: fixture.sandbox.folder.appending(path: "A.kdbx"))
         await fixture.vaults.check(fixture.first)
         try #require(fixture.vaults.reachability[fixture.first] == .unreachable(.notFound))
-        #expect(!fixture.vaults.canRemoveAtOnce(fixture.first))
-        #expect(fixture.vaults.removal?.isFileMissing == true)
+        #expect(fixture.vaults.removalQuestion(fixture.first)?.isFileMissing == true)
     }
 
     @Test("Removed: its backups go, not the other vault's, nor the vault's own file")
@@ -108,9 +106,9 @@ struct BackupsWithRowTests {
         try await fixture.locked { () async throws in
             fixture.vaults.remove(fixture.first)
             await fixture.vaults.tidying?.value
-            #expect(fixture.vaults.library.records.map(\.id) == [fixture.second])
-            #expect(fixture.vaults.library.backupChores == [BackupChore(from: fixture.first, into: nil)])
-            #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
+        #expect(fixture.vaults.library.records.map(\.id) == [fixture.second])
+        #expect(fixture.vaults.library.backupChores == [BackupChore(from: fixture.first, into: nil)])
+        #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
         }
         let next = await fixture.relaunched()
         #expect(!fixture.hasFolder(fixture.first) && next.library.backupChores.isEmpty)
@@ -126,7 +124,7 @@ struct BackupsWithRowTests {
             try await fixture.locked { () async throws in
                 try merge()
                 await fixture.vaults.tidying?.value
-                #expect(fixture.vaults.library.backupChores == [BackupChore(from: fixture.first, into: fixture.second)])
+        #expect(fixture.vaults.library.backupChores == [BackupChore(from: fixture.first, into: fixture.second)])
             }
             _ = await fixture.relaunched()
         } else {
@@ -164,11 +162,9 @@ struct BackupsWithRowTests {
     @Test("Backups on their way to a row are its own: the question is asked for them, and counts them")
     func countedOnTheirWay() async throws {
         let fixture = try await Self.pendingMove()
-        #expect(!fixture.vaults.canRemoveAtOnce(fixture.second))
-        #expect(fixture.vaults.removal?.backups == 3)
+        #expect(fixture.vaults.removalQuestion(fixture.second)?.backups == 3)
         try FileManager.default.removeItem(at: fixture.root.appending(path: fixture.second.uuidString))
-        #expect(!fixture.vaults.canRemoveAtOnce(fixture.second), "none of its own yet")
-        #expect(fixture.vaults.removal?.backups == 2)
+        #expect(fixture.vaults.removalQuestion(fixture.second)?.backups == 2, "none of its own yet")
     }
 
     @Test("Their row is lost from a damaged list while they are on their way: they stay, for nobody asked to delete them")
@@ -210,7 +206,7 @@ struct BackupsWithRowTests {
             _ = try VaultBackupFolder.store(for: id, in: fixture.root).add(Data("late".utf8), created: .now)
             fixture.vaults.saveEnded(id)
             await fixture.vaults.tidying?.value
-            #expect(fixture.hasFolder(id) == (id != fixture.first), "only a row that left by the user's doing")
+        #expect(fixture.hasFolder(id) == (id != fixture.first), "only a row that left by the user's doing")
         }
         fixture.vaults.saveEnded(fixture.second)
         await fixture.vaults.tidying?.value

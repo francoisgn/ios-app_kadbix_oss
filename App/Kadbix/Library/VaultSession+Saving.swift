@@ -5,7 +5,7 @@ import Foundation
 extension VaultSession {
     /// The session of the app itself.
     static func app() -> VaultSession {
-        VaultSession(vaults: VaultsModel(), unlock: UnlockModel(), journal: .app)
+        VaultSession(vaults: .shared, unlock: UnlockModel(), journal: .app, windows: .shared)
     }
 
     /// What an earlier launch left to say of a save (#286), one alert after the other, the latest first; asked when the app

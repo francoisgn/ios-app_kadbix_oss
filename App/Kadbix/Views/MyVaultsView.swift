@@ -9,6 +9,8 @@ struct MyVaultsView: View {
     @Bindable var vaults: VaultsModel
     /// The row of the vault that is unlocked now, if any.
     let unlocked: VaultRecord.ID?
+    /// Another window has this vault open.
+    var isOpenElsewhere: (VaultRecord.ID) -> Bool = { _ in false }
     /// Opens a vault (row tap) and starts a new one (the primary action).
     let open: (VaultRecord) -> Void
     let openNew: () -> Void
@@ -143,7 +145,7 @@ struct MyVaultsView: View {
         } label: {
             VaultRow(
                 record: record, state: vaults.reachability[record.id], checking: vaults.checking.contains(record.id),
-                isUnlocked: isUnlocked)
+                isUnlocked: isUnlocked, isOpenElsewhere: isOpenElsewhere(record.id))
         }
         // The default style in a List: the whole cell responds, margins included (#109; a plain button only hits
         // what its label draws). The text colour goes on the button, not on its label, where the tint would win
@@ -199,6 +201,7 @@ struct VaultRow: View {
     let state: VaultReachability?
     let checking: Bool
     var isUnlocked = false
+    var isOpenElsewhere = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -260,6 +263,9 @@ struct VaultRow: View {
                 Text("Unlocked")
             }
             .font(.subheadline.weight(.semibold))
+        }
+        if isOpenElsewhere {
+            Text("Open in another window").font(.subheadline.weight(.semibold))
         }
         if let location = record.location {
             Text(location).font(.subheadline).foregroundStyle(.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
