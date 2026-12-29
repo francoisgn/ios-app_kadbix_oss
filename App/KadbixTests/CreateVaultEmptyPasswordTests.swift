@@ -47,12 +47,20 @@ extension CreateVaultTests {
         #expect(model.emptyPasswordQuestion == nil && model.step == .editing && model.task == nil)
     }
 
-    @Test("Cancel, or a lock, right after the answer: back to the sheet, no file, no dialog", arguments: [false, true])
+    @Test("Cancel, or a lock, while the question goes away: back to the sheet at once, no file, no dialog", arguments: [false, true])
     func stoppedAfterAnswer(locks: Bool) async throws {
         let bench = try Bench()
-        let model = bench.model()
+        let prepared = TestEvent()
+        // Longer than the suite's time limit: a stop that waited for its end would fail there.
+        let model = bench.model(prepare: { request, control in
+            let made = await CreateVaultModel.prepareFile(request, control)
+            prepared.signal()
+            return made
+        }, pause: .seconds(600))
         model.create()
         model.createWithoutPassword(.opensForAnyone)
+        #expect(await prepared.wait())
+        #expect(model.step == .encrypting && !model.isChoosingPlace, "the dialog waits for the alert to go")
         if locks { model.lock() } else { model.stop() }
         await model.task?.value
         #expect(model.step == .editing && !model.isChoosingPlace && model.failure == nil)

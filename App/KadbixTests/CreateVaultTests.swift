@@ -20,9 +20,10 @@ struct CreateVaultTests {
 
         func model(
             prepare: @escaping CreateVaultModel.Preparer = CreateVaultModel.prepareFile,
-            check: @escaping CreateVaultModel.Checker = CreateVaultModel.checkFile
+            check: @escaping CreateVaultModel.Checker = CreateVaultModel.checkFile, pause: Duration = .zero
         ) -> CreateVaultModel {
-            CreateVaultModel(name: "Test", prepare: prepare, check: check, folder: temporary, created: { self.created.append($0) })
+            CreateVaultModel(
+                name: "Test", prepare: prepare, check: check, folder: temporary, pause: pause, created: { self.created.append($0) })
         }
 
         /// The folders left by the creations in the temporary folder.

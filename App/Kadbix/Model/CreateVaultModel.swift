@@ -103,6 +103,8 @@ final class CreateVaultModel: Identifiable {
     private let prepare: Preparer
     private let check: Checker
     private let folder: URL
+    /// What is left to the question's alert to go away.
+    private let pause: Duration
     /// Told where the file is as soon as the system says that it is in its place.
     private let landed: @MainActor (URL) -> Void
     /// Given the vault once it is created.
@@ -111,7 +113,8 @@ final class CreateVaultModel: Identifiable {
     init(
         name: String = String(localized: "My Vault"), prepare: @escaping Preparer = CreateVaultModel.prepareFile,
         check: @escaping Checker = CreateVaultModel.checkFile, folder: URL = FileManager.default.temporaryDirectory,
-        landed: @escaping @MainActor (URL) -> Void = { _ in }, created: @escaping @MainActor (Created) -> Void
+        pause: Duration = SaveFailureAlert.pause, landed: @escaping @MainActor (URL) -> Void = { _ in },
+        created: @escaping @MainActor (Created) -> Void
     ) {
         self.name = name
         proposedName = name
@@ -119,6 +122,7 @@ final class CreateVaultModel: Identifiable {
         self.prepare = prepare
         self.check = check
         self.folder = folder
+        self.pause = pause
         self.created = created
     }
 
@@ -201,7 +205,7 @@ final class CreateVaultModel: Identifiable {
         self.control = control
         let prepare = prepare
         // SwiftUI drops what is asked for while an alert still goes away: the system's dialog would never come.
-        let notBefore = answered.map { $0 + SaveFailureAlert.pause }
+        let notBefore = answered.map { $0 + pause }
         task = Task {
             let result = await control.value {
                 let made = await prepare(request, control)
