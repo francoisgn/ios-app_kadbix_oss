@@ -2,7 +2,7 @@
 import Foundation
 import KDBXKit
 
-/// Reading and opening the chosen file.
+/// Reading and opening the chosen file, and what the unlock screen shows of it.
 extension UnlockModel {
     /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
     enum BiometricNotice: Equatable, Sendable {
@@ -58,6 +58,12 @@ extension UnlockModel {
         } catch {
             return .failure(error)
         }
+    }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
     }
 
     /// The vault screen's title (#114): the open database's title, else the chosen file's name.

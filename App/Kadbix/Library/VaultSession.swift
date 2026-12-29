@@ -151,22 +151,6 @@ final class VaultSession {
         if unlockedRow == nil { lockOpenVault() }
     }
 
-    /// "Open Vault": pick a new file.
-    func openNew() {
-        generation += 1
-        locating = nil
-        importTarget = .vault
-        isImporting = true
-    }
-
-    /// "Locate…": pick the file a row should now point to.
-    func locate(_ record: VaultRecord) {
-        generation += 1
-        locating = record.id
-        importTarget = .vault
-        isImporting = true
-    }
-
     /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
     func chooseKeyFile() {
         // The unlock screen stays visible around the picker on iPad (#318).
@@ -338,7 +322,12 @@ final class VaultSession {
     private func biometricsAfterUnlock() {
         let candidate = unlock.takeBiometricCandidate()
         defer { unlockedWithBiometrics = false }
-        guard let row, let candidate, let record = vaults.library.records.first(where: { $0.id == row }) else { return }
+        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return }
+        guard let candidate else {
+            // Opened without a password: a stored one, from before it was taken away, no longer opens this vault.
+            if record.biometrics == .enabled { vaults.resetBiometrics(for: row) }
+            return
+        }
         switch record.biometrics {
         case .enabled:
             // A typed password that opened it replaces the stored one (changed on another device).
@@ -370,9 +359,19 @@ final class VaultSession {
 }
 
 extension VaultSession {
-    /// "Unlock with Face ID next time?", asked once after a vault first opens with a password (LOT-023 part 3).
-    struct BiometricOffer: Equatable {
-        let row: VaultRecord.ID
-        let kind: BiometryKind
+    /// "Open Vault": pick a new file.
+    func openNew() {
+        generation += 1
+        locating = nil
+        importTarget = .vault
+        isImporting = true
+    }
+
+    /// "Locate…": pick the file a row should now point to.
+    func locate(_ record: VaultRecord) {
+        generation += 1
+        locating = record.id
+        importTarget = .vault
+        isImporting = true
     }
 }

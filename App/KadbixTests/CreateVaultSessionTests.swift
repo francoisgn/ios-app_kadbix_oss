@@ -196,4 +196,87 @@ struct CreateVaultSessionTests {
         #expect(session.unlock.title == "Second" && session.unlockedRow != first)
         #expect(Set(session.vaults.library.records.map(\.name)) == ["First.kdbx", "Second.kdbx"])
     }
+
+    // MARK: Without a master password (owner, 2026-12-29, #42)
+
+    @Test("Created without a password: open at once, Face ID not offered; locked, it opens again on an empty field")
+    func emptyPassword() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        session.createNew()
+        let model = try #require(session.creation)
+        model.create()
+        model.createWithoutPassword(.opensForAnyone)
+        await model.task?.value
+        let file = try #require(model.temporaryFile)
+        let url = sandbox.folder.appending(path: file.lastPathComponent)
+        try FileManager.default.moveItem(at: file, to: url)
+        model.isChoosingPlace = false
+        model.placed(.success(url))
+        await model.task?.value
+        await Self.open(session)
+        #expect(session.isOpened && session.biometricOffer == nil, "nothing to put behind Face ID")
+        session.requestLock()
+        #expect(session.unlock.phase == .locked)
+        await VaultSessionTests.unlockAndWait(session)
+        #expect(session.isOpened && session.biometricOffer == nil)
+        #expect(session.vaults.library.records.first?.biometrics == nil)
+    }
+
+    @Test("The unlock button and Return are not held back by an empty field (source scan)")
+    func unlockOnEmptyField() throws {
+        let view = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/UnlockView.swift"), encoding: .utf8)
+        #expect(try DesignSystemTests.count(#"\.kadbixPrimaryAction\(\)\s*\.disabled\(model\.phase == \.opening\)"#, in: view) == 1)
+        #expect(try DesignSystemTests.count(#"\.onSubmit \{ model\.unlock\(\) \}"#, in: view) == 1)
+    }
+
+    @Test("A vault whose password was taken away elsewhere: opened on an empty field, the stored one is forgotten")
+    func storedPasswordOutdated() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let store = BiometricUnlockTests.FakeStore()
+        let session = try BiometricUnlockTests.session(sandbox, store: store, password: "")
+        let file = try sandbox.file("A.kdbx")
+        let row = try session.vaults.recordOpened(file)
+        #expect(session.vaults.enableBiometrics("old", for: row))
+        session.picked(file)
+        await BiometricUnlockTests.unlock(session, with: "")
+        #expect(session.isOpened && session.biometricOffer == nil)
+        #expect(store.stored.isEmpty && session.vaults.library.records.first?.biometrics == nil)
+    }
+
+    // MARK: With what develop brought (#331, #302)
+
+    @Test("Nobody touches the app for 5 minutes with the sheet up: what was typed goes, the sheet stays")
+    func idleLock() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        session.createNew()
+        let model = try #require(session.creation)
+        CreateVaultTests.fill(model)
+        #expect(!session.isOpened)
+        session.lockWhenIdle()
+        #expect(model.password.isEmpty && model.confirmation.isEmpty && session.creation != nil)
+        // The system's dialog up: the key goes too.
+        CreateVaultTests.fill(model)
+        await CreateVaultTests.encrypted(model)
+        session.lockWhenIdle()
+        #expect(!model.holdsSecret)
+        let file = try #require(model.temporaryFile)
+        model.isChoosingPlace = false
+        model.placed(.success(file))
+        #expect(model.failure == .unchecked)
+    }
+
+    @Test("What's New and Languages wait for the sheet, and for the vault it created")
+    func holdsLaunchWindows() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        #expect(!session.holdsLaunchWindows)
+        session.createNew()
+        #expect(session.holdsLaunchWindows)
+        session.creation = nil
+        #expect(!session.holdsLaunchWindows)
+        _ = try await Self.create(session, in: sandbox)
+        #expect(session.creation == nil && session.holdsLaunchWindows, "between the sheet and the vault")
+    }
 }

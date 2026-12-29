@@ -25,9 +25,12 @@ extension VaultSession {
         }
     }
 
-    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening a vault or
-    /// has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in reach.
-    var holdsLaunchWindows: Bool { unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened }
+    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening or creating
+    /// a vault, or has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in
+    /// reach.
+    var holdsLaunchWindows: Bool {
+        unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened || creation != nil || created != nil
+    }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
     func deviceLocked() {

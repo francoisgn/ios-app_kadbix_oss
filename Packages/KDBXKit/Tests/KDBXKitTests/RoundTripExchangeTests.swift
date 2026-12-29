@@ -54,6 +54,10 @@ struct RoundTripExchangeTests {
         for keyType in [RoundTripCase.KeyType.password, .passwordAndXMLKey] {
             try Self.write(RoundTripCase.created(), as: "n-new-\(keyType.rawValue)", key: keyType.key())
         }
+        // The master password left empty: the name says how the other app must open it (KDBX-NOTES G36).
+        let keyFile = try CompositeKeyTests.keyFile(RoundTripCase.KeyType.xmlKeyFile)
+        try Self.write(RoundTripCase.created(), as: "n-new-emptypw", key: CompositeKey(forNewVault: "", keyFile: nil))
+        try Self.write(RoundTripCase.created(), as: "n-new-keyx", key: CompositeKey(forNewVault: "", keyFile: keyFile))
     }
 
     /// Step 4: opens every file the other app edited (`x-…`), writes its records, edits it and saves it as `kk-…`.
@@ -92,8 +96,10 @@ enum RoundTripCase {
     enum KeyType: String, CaseIterable {
         case password = "pw", passwordAndXMLKey = "pwkeyx", xmlKey = "keyx", passwordAndRawKey = "pwraw"
         case emptyPasswordAndXMLKey = "emptykeyx", nonASCIIPassword = "unipw"
+        case emptyPassword = "emptypw"
 
-        static let matrix = allCases.filter { $0 != .nonASCIIPassword }
+        /// The others are the key of one special vault each.
+        static let matrix = allCases.filter { ![.nonASCIIPassword, .emptyPassword].contains($0) }
 
         static let xmlKeyFile = "keepass-2.62/kdbx40-argon2d-aes-keyfile.keyx"
         static let rawKeyFile = "pykeepass/kdbx40-argon2d-chacha20-keyfile.key"
@@ -107,6 +113,7 @@ enum RoundTripCase {
             case .passwordAndRawKey:
                 try CompositeKey(password: CompositeKeyTests.password(), keyFile: CompositeKeyTests.keyFile(Self.rawKeyFile))
             case .emptyPasswordAndXMLKey: try CompositeKey(password: "", keyFile: xml)
+            case .emptyPassword: try CompositeKey(password: "", keyFile: nil)
             case .nonASCIIPassword: try CompositeKey(password: "é 日本 " + CompositeKeyTests.password(), keyFile: nil)
             }
         }
@@ -129,7 +136,7 @@ enum RoundTripCase {
     /// schema knows (G4), values at the limits, an attachment of several HMAC blocks, a KDBX 3.1 file upgraded.
     static let specialNames = [
         "minimal-pw", "unknown-pw", "probesecret-pw", "edge-pw", "large-pw", "upgrade31-pw", "settings-unipw", "keepass-pw",
-        "created-pwkeyx"
+        "created-pwkeyx", "created-emptypw"
     ]
 
     /// The special vault with this name; nil for a name of the matrix.
@@ -143,7 +150,7 @@ enum RoundTripCase {
         case "upgrade31-pw": try upgrade()
         case "settings-unipw": try settings()
         case "keepass-pw": try keepass()
-        case "created-pwkeyx": try createdAndUsed()
+        case "created-pwkeyx", "created-emptypw": try createdAndUsed()
         default: nil
         }
     }

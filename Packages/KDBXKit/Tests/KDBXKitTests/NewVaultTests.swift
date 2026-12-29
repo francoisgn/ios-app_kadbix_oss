@@ -98,6 +98,44 @@ struct NewVaultTests {
         #expect(ModelDump.text(reopened) == ModelDump.text(database))
     }
 
+    /// The keys a vault with an empty master password could have: which one opens it says which one was written.
+    enum EmptyForm: Equatable { case emptyPassword, keyFileAlone, emptyPasswordAndKeyFile }
+
+    @Test("Left empty, the master password is an empty one without a key file, and no password at all with one (G36)",
+          arguments: [false, true])
+    func emptyPassword(hasKeyFile: Bool) throws {
+        let keyFile = try CompositeKeyTests.keyFile("keepassxc-2.7.6/password-and-keyfile.keyx")
+        let database = try Self.vault()
+        let key = try CompositeKey(forNewVault: "", keyFile: hasKeyFile ? keyFile : nil)
+        let new = try VaultCreator.prepare(database, key: key, options: .tests())
+        // Opened with keys made the other way: from their components.
+        let forms: [(EmptyForm, CompositeKey)] = try [
+            (.emptyPassword, CompositeKey(password: "", keyFile: nil)),
+            (.keyFileAlone, CompositeKey(password: nil, keyFile: keyFile)),
+            (.emptyPasswordAndKeyFile, CompositeKey(password: "", keyFile: keyFile))
+        ]
+        var opening: [EmptyForm] = []
+        for (form, candidate) in forms {
+            do {
+                let reopened = try KDBXDatabase.open(new.contents, key: candidate, options: .tests())
+                #expect(ModelDump.text(reopened) == ModelDump.text(database))
+                opening.append(form)
+            } catch KDBXError.wrongKeyOrCorrupted {
+                continue
+            }
+        }
+        #expect(opening == [hasKeyFile ? .keyFileAlone : .emptyPassword])
+    }
+
+    @Test("A typed master password is always a part of the key, a space alone included", arguments: ["a", " ", "\u{0}"])
+    func typedPassword(password: String) throws {
+        let keyFile = try CompositeKeyTests.keyFile("keepassxc-2.7.6/password-and-keyfile.keyx")
+        for file in [nil, keyFile] {
+            let key = try CompositeKey(forNewVault: password, keyFile: file)
+            #expect(key.rawKey == (try CompositeKey(password: password, keyFile: file)).rawKey)
+        }
+    }
+
     @Test("First use: a new entry's password is protected, and a deletion makes the recycle bin")
     func firstUse() throws {
         var database = try Self.vault()

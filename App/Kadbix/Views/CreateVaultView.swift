@@ -59,6 +59,7 @@ struct CreateVaultView: View {
         .fileImporter(isPresented: $isChoosingKeyFile, allowedContentTypes: [.item]) { result in
             if case .success(let url) = result { model.keyFileURL = url }
         }
+        .modifier(EmptyPasswordQuestion(model: model))
         // A swipe would lose a typed password without a word.
         .interactiveDismissDisabled(model.isBusy || model.hasChanges)
         .revealLifetime($reveal, sparing: focus)
@@ -108,7 +109,14 @@ struct CreateVaultView: View {
                     .focused($focus, equals: .confirmation)
                     .font(.body.monospaced())
             }
-            if !model.password.isEmpty {
+            if let emptyPassword = model.emptyPassword {
+                Label {
+                    Text(CreateVaultMessage.warning(emptyPassword))
+                } icon: {
+                    Image(systemName: KadbixSymbol.warning.name)
+                }
+                .font(.footnote)
+            } else if !model.password.isEmpty {
                 StrengthMeter(entropyBits: model.strengthBits, isExact: model.isStrengthExact)
                 if !model.isStrengthExact {
                     Text("Counted as if each character were drawn at random. Words, names and dates make it weaker.")
@@ -155,7 +163,7 @@ struct CreateVaultView: View {
                     Button("Choose Key File…", systemImage: KadbixSymbol.keyFile.name) { isChoosingKeyFile = true }
                         .foregroundStyle(.primary)
                 }
-                Text(CreateVaultMessage.lostKeyFile)
+                Text(model.emptyPassword == .keyFileAlone ? CreateVaultMessage.lostOnlyKeyFile : CreateVaultMessage.lostKeyFile)
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -202,6 +210,31 @@ struct CreateVaultView: View {
     }
 }
 
+/// Asked before a vault is created without a master password (owner, 2026-12-29, #42).
+private struct EmptyPasswordQuestion: ViewModifier {
+    @Bindable var model: CreateVaultModel
+    /// SwiftUI dropped the question (`askAgain`).
+    @State private var dropped = false
+
+    func body(content: Content) -> some View {
+        content
+            // Not a confirmation dialog: it crashed at the largest text size (#295). An alert scrolls.
+            .alert(
+                Text("Create this vault without a master password?"),
+                isPresented: Binding(
+                    get: { model.emptyPasswordQuestion != nil }, set: { if !$0 { model.emptyPasswordQuestion = nil } }
+                ).unless($dropped),
+                presenting: model.emptyPasswordQuestion
+            ) { asked in
+                Button("Continue Without Password") { model.createWithoutPassword(asked) }
+                Button("Cancel", role: .cancel) { model.emptyPasswordQuestion = nil }
+            } message: { asked in
+                Text(CreateVaultMessage.warning(asked))
+            }
+            .askAgain(while: model.emptyPasswordQuestion != nil, $dropped)
+    }
+}
+
 /// What the sheet says: why it cannot go on yet, and why no vault was created.
 enum CreateVaultMessage {
     static let lostPassword: LocalizedStringResource = """
@@ -212,12 +245,23 @@ enum CreateVaultMessage {
         With a key file, the vault opens only with both the password and that exact file. Lose or change the file, \
         and nobody can open the vault.
         """
+    static let lostOnlyKeyFile: LocalizedStringResource = """
+        Without a master password, that exact file is all it takes to open the vault. Lose or change it, and nobody can \
+        open the vault.
+        """
+
+    /// The master password is left empty: the same words in the form and in the question.
+    static func warning(_ emptyPassword: CreateVaultModel.EmptyPassword) -> LocalizedStringResource {
+        switch emptyPassword {
+        case .opensForAnyone: "No master password: anyone who has the vault’s file can open it."
+        case .keyFileAlone: "No master password: only the key file protects this vault. Anyone who has both files can open it."
+        }
+    }
 
     static func hint(_ problem: CreateVaultModel.Problem) -> LocalizedStringResource {
         switch problem {
         case .noName: "Enter a name."
         case .unwritableName: "This name holds a character the file cannot store."
-        case .noPassword: "Enter a master password."
         case .notRepeated: "Repeat the password, or show it to check it."
         case .mismatch: "The two passwords are not the same."
         }

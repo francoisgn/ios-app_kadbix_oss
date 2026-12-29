@@ -56,10 +56,13 @@ struct CreateVaultTests {
 
     // MARK: Fields
 
-    @Test("The button is off until there is a name and a password, repeated the same")
+    @Test("The button is off until there is a name, and a password repeated the same or none at all")
     func problems() throws {
         let model = try Bench().model()
-        #expect(model.problem == .noPassword)
+        #expect(model.problem == nil, "left empty: allowed, with a warning and a question")
+        model.confirmation = "a secret"
+        #expect(model.problem == .mismatch, "typed in the second field only")
+        model.confirmation = ""
         model.typed("a secret", shown: false)
         #expect(model.problem == .notRepeated)
         model.confirmation = "a secre"

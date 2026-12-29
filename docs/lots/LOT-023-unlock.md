@@ -171,6 +171,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 ## Intended differences
 - `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
   to put behind biometrics (its key file is already remembered by location), so it is not offered biometric unlock.
+  A password stored earlier is forgotten once the vault opens without one (#42): it would only fail.
   Gating the remembered key file behind Face ID would add a step without convenience: to confirm with the owner (#32).
 
 ## Data and compatibility

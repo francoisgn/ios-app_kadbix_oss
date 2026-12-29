@@ -21,7 +21,15 @@ final class CreateVaultModel: Identifiable {
 
     /// Why "Choose Where to Save…" is off.
     enum Problem: Equatable {
-        case noName, unwritableName, noPassword, notRepeated, mismatch
+        case noName, unwritableName, notRepeated, mismatch
+    }
+
+    /// What an empty master password means for the vault. Allowed, once the user has confirmed it (owner, 2026-12-29, #42).
+    enum EmptyPassword: Equatable {
+        /// No key file either: whoever has the file can open it.
+        case opensForAnyone
+        /// The key file alone protects it.
+        case keyFileAlone
     }
 
     /// Why no vault was created, or why it is not confirmed.
@@ -55,7 +63,7 @@ final class CreateVaultModel: Identifiable {
         let url: URL
         let keyFile: URL?
         let vault: OpenedVault
-        /// For the offer of Face ID / Touch ID; empty when the field was cleared meanwhile.
+        /// For the offer of Face ID / Touch ID; empty when the vault has none, or when the field was cleared meanwhile.
         let password: String
 
         var description: String { "Created(keyFile: \(keyFile != nil))" }
@@ -75,6 +83,10 @@ final class CreateVaultModel: Identifiable {
     /// The exact entropy of a password that comes from the generator; nil once it is edited.
     private var generatedBits: Double?
     var keyFileURL: URL?
+    /// The question before a vault is created without a master password, while it is up.
+    var emptyPasswordQuestion: EmptyPassword?
+    /// `emptyPassword` when the encryption started.
+    private var emptyPasswordInMaking: EmptyPassword?
     private(set) var step = Step.editing
     private(set) var failure: Failure?
     /// The system's dialog is up. The system clears it before it says how the dialog ended.
@@ -143,11 +155,19 @@ final class CreateVaultModel: Identifiable {
     var problem: Problem? {
         if trimmedName.isEmpty { return .noName }
         if !Group(name: trimmedName).unwritableFields.isEmpty { return .unwritableName }
-        if password.isEmpty { return .noPassword }
-        guard needsConfirmation else { return nil }
+        // Left empty is a choice: the form warns, and `create()` asks. Something in the second field alone is a mistake.
+        guard needsConfirmation, !password.isEmpty || !confirmation.isEmpty else { return nil }
         if confirmation.isEmpty { return .notRepeated }
         // Byte for byte, as the key is made: `==` takes a composed and a decomposed letter as equal.
         return confirmation.utf8.elementsEqual(password.utf8) ? nil : .mismatch
+    }
+
+    /// The master password is left empty: what that means; nil: there is one. While a vault is made, it is about that vault:
+    /// the field can be erased meanwhile.
+    var emptyPassword: EmptyPassword? {
+        if isBusy { return emptyPasswordInMaking }
+        guard password.isEmpty else { return nil }
+        return keyFileURL == nil ? .opensForAnyone : .keyFileAlone
     }
 
     /// Something was typed or chosen: closing the sheet asks first.
@@ -158,10 +178,23 @@ final class CreateVaultModel: Identifiable {
 
     // MARK: Steps
 
-    /// "Choose Where to Save…": encrypts and verifies, then shows the system's dialog.
+    /// "Choose Where to Save…": encrypts and verifies, then shows the system's dialog. Without a master password, asks first.
     func create() {
         guard canCreate else { return }
+        if let emptyPassword { emptyPasswordQuestion = emptyPassword } else { encrypt() }
+    }
+
+    /// "Continue Without Password", in answer to `asked`: goes on only if that is still what the vault would be.
+    func createWithoutPassword(_ asked: EmptyPassword) {
+        emptyPasswordQuestion = nil
+        guard canCreate, emptyPassword == asked else { return }
+        encrypt(answered: .now)
+    }
+
+    /// `answered`: when the question about the empty password was, if it was asked.
+    private func encrypt(answered: ContinuousClock.Instant? = nil) {
         failure = nil
+        emptyPasswordInMaking = emptyPassword
         step = .encrypting
         let request = Request(name: trimmedName, password: password, keyFile: keyFileURL)
         let control = SaveControl()
@@ -169,6 +202,8 @@ final class CreateVaultModel: Identifiable {
         let prepare = prepare
         task = Task {
             let result = await control.value { await prepare(request, control) }
+            // SwiftUI drops what is asked for while an alert still goes away: the system's dialog would never come.
+            if let answered, !control.isStopped { try? await Task.sleep(until: answered + SaveFailureAlert.pause, clock: .continuous) }
             // Stopped, by the user or by a lock: no file exists yet, nothing to say.
             guard let result, !control.isStopped else { return end(nil) }
             switch result {
@@ -249,12 +284,16 @@ final class CreateVaultModel: Identifiable {
 
     // MARK: Leaving
 
+    /// A typed password, or the key: what a lock must drop.
+    var holdsSecret: Bool { !password.isEmpty || !confirmation.isEmpty || prepared != nil }
+
     /// The app left the screen, or the sheet closed: nothing typed stays.
     func clearFields() {
         password = ""
         confirmation = ""
         wasSeen = false
         generatedBits = nil
+        emptyPasswordQuestion = nil
     }
 
     /// The app locks: the key goes with the typed passwords, and what runs is stopped. A file already in its place stays
@@ -287,10 +326,10 @@ extension CreateVaultModel {
         let key: CompositeKey
         let database: Database
         do {
-            key = try CompositeKey(password: request.password, keyFile: keyFile)
+            key = try CompositeKey(forNewVault: request.password, keyFile: keyFile)
             database = try Database(newVaultNamed: request.name, now: KDBXTimestamp(.now))
         } catch {
-            // The key has a password; only the system's random source can fail here.
+            // The key always has a component; only the system's random source can fail here.
             return .failure(.engine(.serialization(.backendFailure)))
         }
         let options = DatabaseOpener.options(shouldCancel: { control.isStopped })

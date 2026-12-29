@@ -621,6 +621,16 @@
         }
       }
     },
+    "Continue Without Password": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer sans mot de passe"
+          }
+        }
+      }
+    },
     "Copied": {
       "localizations": {
         "fr": {
@@ -697,6 +707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Créer la nouvelle entrée dans :"
+          }
+        }
+      }
+    },
+    "Create this vault without a master password?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créer ce coffre sans mot de passe maître ?"
           }
         }
       }
@@ -967,16 +987,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chiffrement…"
-          }
-        }
-      }
-    },
-    "Enter a master password.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saisissez un mot de passe maître."
           }
         }
       }
@@ -2007,6 +2017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pas de code : cette entrée contient plusieurs clés secrètes ou réglages différents."
+          }
+        }
+      }
+    },
+    "No master password: anyone who has the vault’s file can open it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de mot de passe maître : toute personne qui a le fichier du coffre peut l’ouvrir."
+          }
+        }
+      }
+    },
+    "No master password: only the key file protects this vault. Anyone who has both files can open it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de mot de passe maître : seul le fichier clé protège ce coffre. Toute personne qui a les deux fichiers peut l’ouvrir."
           }
         }
       }
@@ -4087,6 +4117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Avec un fichier clé, le coffre ne s’ouvre qu’avec le mot de passe et ce fichier exact. Si le fichier est perdu ou modifié, personne ne pourra ouvrir le coffre."
+          }
+        }
+      }
+    },
+    "Without a master password, that exact file is all it takes to open the vault. Lose or change it, and nobody can open the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans mot de passe maître, ce fichier exact suffit pour ouvrir le coffre. S’il est perdu ou modifié, personne ne pourra ouvrir le coffre."
           }
         }
       }

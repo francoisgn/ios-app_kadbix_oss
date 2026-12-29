@@ -25,6 +25,7 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
   SECOND RECOMMENDED option." The first one takes 2 GiB.
   [keepass.info, Security](https://keepass.info/help/base/security.html): KeePass recommends Argon2d for a database file, and
   Argon2id when side-channel attacks are a concern.
+- An empty master password: owner, 2026-12-29 (#42; `vault.empty_password`); which key it makes: KDBX-NOTES G36.
 - Strength: docs/research/PASSWORD-RECOMMENDATIONS.md, ANSSI-PG-078 v2.0 table 3; `generator.strength_reference`.
 
 ## Defaults
@@ -46,6 +47,10 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
 2. **The sheet.** Name (filled in), master password with the eye and the generator, its strength, "Advanced" with the key file.
    The password is typed twice, or once if it was in clear since its last change. A generated one counts as seen. The two are
    compared byte for byte, as the key is made. A weak password is allowed: the meter says so.
+   **Left empty**, it is allowed too. In place of the strength, the form says what that means: without a key file, anyone who
+   has the vault's file can open it; with one, only the key file protects it. "Choose Where to Save…" then asks, in the same
+   words, and goes on with "Continue Without Password" only. An alert, not a confirmation dialog (#295). Something typed in
+   the second field alone is still a mistake.
 3. **Strength.** Exact for a generated password. For a typed one, "about", counted as if it were drawn at random, with a
    sentence saying that words, names and dates make it weaker (common passwords: #99).
 4. **"Choose Where to Save…"**: `VaultCreator.prepare` encrypts, then checks the bytes in memory. The file goes to a folder of its
@@ -54,19 +59,26 @@ file is optional), and it is open at once. KeePass and KeePassXC open the same f
    is to be checked by hand (Tests). A file replaced that way has no backup: Kadbix never had it.
 5. **`VaultCreator.check`**, inside one coordinated access: read, compare byte for byte; then decrypt with the typed credentials.
    Two key derivations in all.
-6. The sheet closes, then the vault opens without a third one, is listed, and Face ID / Touch ID is offered as after any
-   first unlock. If the file takes the place of a listed vault's, what was kept for that row (password in the
+6. **The key of a vault without a master password** (`CompositeKey(forNewVault:keyFile:)`, KDBX-NOTES G36): an empty password
+   without a key file, the key file alone with one. The unlock screen opens both on an empty field: its button was never off
+   there, and with a key file it tries "no password", then the empty one (LOT-023).
+7. The sheet closes, then the vault opens without a third one, is listed, and Face ID / Touch ID is offered as after any
+   first unlock with a password; without one there is nothing to put behind them. If the file takes the place of a listed vault's, what was kept for that row (password in the
    Keychain, key file, record of a save) goes as soon as the dialog ends.
 
 | Case | What happens |
 |---|---|
 | Key file unreadable or invalid | Said; no file is made |
+| Master password left empty | Said in the form, then asked; Cancel, a lock or leaving the app: nothing starts |
 | Dialog cancelled | Back to the sheet, fields kept, temporary file deleted |
 | The system cannot put the file there | Said by its cause; temporary file deleted |
 | What landed is a part of our file, or starts with our header and goes on otherwise | Deleted, and said, when our random seed is in it, which no other file has. Shorter than that (empty, or what every vault starts with), it could be anybody's: said, not deleted |
 | What landed is anything else | Not touched: it may be the user's own file, which the service kept. Said |
 | Not readable, no answer, stopped, or locked meanwhile | "Could not read it back. It may be complete": nothing deleted, not called created |
 | Cancel while something runs | Ends the wait at once (`SaveControl`), except while a part of the file is being deleted, as a save cannot be stopped in its replace |
+
+The app also locks by itself after 5 minutes without a touch (#331): what was typed in the sheet goes then too, and its key, even
+with no vault open. What's New and Languages (#302) wait until the sheet, and the vault it created, are gone.
 
 If the app locks between the check and the moment the sheet is gone, the vault is listed, not opened. While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.
@@ -81,15 +93,16 @@ only used by the generator's own Copy, under its rules.
 - Kadbix does not let the user choose the cipher or the KDF, and does not create a key file.
 
 ## Data and compatibility
-None persisted. The empty-state sentence of My Vaults changed.
+None persisted. A vault that opens without a password forgets the one stored behind Face ID / Touch ID for it, if any. The empty-state sentence of My Vaults changed.
 
 ## Tests
-- Engine (Linux): `NewVaultTests` (defaults, fresh randomness, round trip with and without a key file, first use),
+- Engine (Linux): `NewVaultTests` (defaults, fresh randomness, round trip with and without a key file, which key opens a vault
+  whose password was left empty, first use),
   `VaultCreatorTests` (each way to land), `PasswordEstimateTests`.
 - Other apps: `gate.py` (LOT-015) now also has both apps read two empty vaults as Kadbix creates them, and runs its six steps
   on one with an entry. Run on 2026-12-26 with KeePassXC 2.7.6 and with KeePass 2.62 on Mono: 0 differences.
-- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultSessionTests` (list, key file, the vault open
-  before, biometrics, locks at each step).
+- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultEmptyPasswordTests.swift` (warning, question,
+  both vaults opened again), `CreateVaultSessionTests` (list, key file, the vault open before, biometrics, locks at each step).
 - By hand, on a simulator or a device: the system's dialog itself (its question before it replaces a file, the access it gives
   to iCloud Drive and to other providers), VoiceOver, the largest text sizes.
 
@@ -98,7 +111,6 @@ None persisted. The empty-state sentence of My Vaults changed.
   advises Argon2 at 32 MB or less; Strongbox advice is 64 MB or less (PLATFORM.md §3, vendor and forum figures). The 64 MiB
   of a new vault may not fit. To measure on a device; if it does not fit, vaults created before then need a way to change
   their KDF, or AutoFill a key kept from the app's unlock.
-- Product choices for the owner to confirm: listed in the PR.
 - iPhone and iPad screenshots: from the Mac session.
 
 ## Lessons

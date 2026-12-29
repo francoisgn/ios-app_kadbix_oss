@@ -38,6 +38,15 @@ extension Database {
     }
 }
 
+extension CompositeKey {
+    /// The key of a new vault, whose master password may be left empty (KDBX-NOTES G36). With a key file, it is then no
+    /// component at all: the key file alone. Without one, it is an empty password, the only component there is: the key is
+    /// never made of nothing.
+    public init(forNewVault password: String, keyFile: KeyFile?) throws(CompositeKeyError) {
+        try self.init(password: password.isEmpty && keyFile != nil ? nil : password, keyFile: keyFile)
+    }
+}
+
 extension KDBXSaveSettings {
     /// RFC 9106 §4, "SECOND RECOMMENDED option", for when "much less memory is available" than 2 GiB: Argon2id, 3
     /// iterations, 4 lanes, 64 MiB. That is 1/48 of the memory of a 3 GB iPhone, where the app accepts up to 1/4 (K1), and
