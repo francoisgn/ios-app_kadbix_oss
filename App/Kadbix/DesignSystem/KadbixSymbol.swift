@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import SwiftUI
 
 /// Every SF Symbol the app shows, in one place (docs/DESIGN.md): screens never spell a symbol name, so a concept keeps
 /// one symbol everywhere and a test checks each one exists on the platform.
@@ -43,6 +44,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case storageLocal
     /// Find a vault that moved ("Locate…").
     case locate
+    /// One-time codes.
+    case oneTimeCode
     /// The password generator.
     case generator
     /// Make a new generated value.
@@ -81,6 +84,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case unsaved
     /// The app's settings (#198).
     case settings
+    /// Write to the developer (#304).
+    case mail
     /// The generator preset the user tapped, while the options are still its own (#136): a radio button's dot, not the
     /// check mark of a copied value or an available vault.
     case chosenPreset
@@ -115,6 +120,9 @@ enum KadbixSymbol: CaseIterable, Sendable {
         }
     }
 
+    /// The symbol as a view, where the concept is data (a note of What's New).
+    var image: Image { Image(systemName: name) }
+
     /// The SF Symbols name.
     var name: String {
         switch self {
@@ -138,6 +146,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .storageCloud: "icloud"
         case .storageLocal: "internaldrive"
         case .locate: "magnifyingglass"
+        case .oneTimeCode: "timer"
         case .generator: "dice"
         case .regenerate: "arrow.triangle.2.circlepath"
         case .copy: "doc.on.doc"
@@ -159,6 +168,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .delete: "trash"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
+        case .mail: "envelope"
         case .chosenPreset: "circle.inset.filled"
         }
     }

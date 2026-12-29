@@ -17,6 +17,8 @@ struct MyVaultsView: View {
     let lock: () -> Void
     /// Removes a vault from the list; the session does it, as the unlocked one locks with its row.
     let remove: (VaultRecord.ID) -> Void
+    /// What's New and Languages, opened over this screen; nil: none (a test of something else).
+    var launch: LaunchWindowsPresentation.Host?
 
     @State private var generator: GeneratorModel?
     @State private var showsSettings = false
@@ -59,6 +61,8 @@ struct MyVaultsView: View {
             }
         }
         .navigationTitle("My Vaults")
+        // Held by its own sheets too: a launch window asked for then takes their place under the user's eyes.
+        .modifier(LaunchWindowsPresentation(host: launch, isBusy: { showsSettings || generator != nil }))
         .sheet(item: $generator) { GeneratorView(model: $0, purpose: .copy) }
         .sheet(isPresented: $showsSettings) { SettingsView(version: .current) }
         .toolbar {
