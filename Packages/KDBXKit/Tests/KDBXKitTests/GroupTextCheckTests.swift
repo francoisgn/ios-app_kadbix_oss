@@ -29,10 +29,10 @@ struct GroupTextCheckTests {
         group.name = "Renamed\u{1}"
         #expect(group.unwritableFields == [.name])
         try database.update(group, now: KDBXTimestamp(secondsSinceYearOne: 63_000_000_000))
-        #expect(throws: KDBXSaveError.self) { try KDBXDatabase.save(database, key: KDBXSaveTests.key()) }
+        #expect(throws: KDBXSaveError.self) { try KDBXDatabase.save(database, key: KDBXSaveTests.key(), options: .tests()) }
         group.name = "Renamed"
         #expect(group.unwritableFields.isEmpty)
         try database.update(group, now: KDBXTimestamp(secondsSinceYearOne: 63_000_000_000))
-        _ = try KDBXDatabase.save(database, key: KDBXSaveTests.key())
+        _ = try KDBXDatabase.save(database, key: KDBXSaveTests.key(), options: .tests())
     }
 }

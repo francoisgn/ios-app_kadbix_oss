@@ -15,7 +15,7 @@ final class SaveJournal {
         case saved
         /// The app left the screen with unsaved changes, and no save of them ran.
         case unsaved
-        case timeUp, conflict, notFound, noSpace, notPermitted, unavailable, failed
+        case timeUp, conflict, notFound, noSpace, notPermitted, unavailable, tooLarge, fileTooLarge, failed
         case kdbx31, readOnlyFormat, notVerified
         case noBackup, noSpaceForBackup, backupNotVerified
         case notConfirmed, previousKept, damaged
@@ -162,6 +162,7 @@ final class SaveJournal {
 extension SaveJournal.Ending {
     init(_ problem: UnlockModel.SaveProblem) {
         switch problem {
+        case .write(.currentFileUnreadable(.tooLarge)): self = .fileTooLarge
         case .write(let error): self.init(error)
         case .timeUp: self = .timeUp
         case .interrupted: self = .underway
@@ -191,6 +192,7 @@ extension SaveJournal.Ending {
         case .noSpace: self = .noSpace
         case .notPermitted: self = .notPermitted
         case .unavailable: self = .unavailable
+        case .tooLarge: self = .tooLarge
         case .failed: self = .failed
         }
     }
@@ -217,6 +219,8 @@ extension SaveJournal.Ending {
         case .noSpace: .replace(.noSpace)
         case .notPermitted: .replace(.notPermitted)
         case .unavailable: .replace(.unavailable)
+        case .tooLarge: .replace(.tooLarge)
+        case .fileTooLarge: .currentFileUnreadable(.tooLarge)
         case .kdbx31: .serialization(.kdbx3RequiresUpgrade)
         case .readOnlyFormat: .serialization(.noSettings)
         case .notVerified: .serialization(.structureMismatch)

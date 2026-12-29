@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Prints the failing tests of an Xcode result bundle in a CI log and step summary (#235).
 
-Usage: xcresult-failures.py JSON_FILE [--summary-file PATH]
+Usage: xcresult-failures.py JSON_FILE [--summary-file PATH] [--artifact NAME]
   JSON_FILE  the output of `xcrun xcresulttool get test-results tests --path <bundle>` (preferred: the failure
              messages carry `File.swift:line:`) or of `... get test-results summary --path <bundle>` (fallback).
   --summary-file  Markdown is appended there (default: $GITHUB_STEP_SUMMARY when set).
+  --artifact      the artifact that holds the result bundle, named in the summary (one per device in ci.yml).
 Exit codes: 0 failures reported; 3 no failing test found in the JSON (the caller may try the other shape);
 2 unreadable or too deeply nested JSON, or usage error (argparse).
 
@@ -18,6 +19,7 @@ import os
 import sys
 from dataclasses import dataclass
 
+ARTIFACT = "AppTests-xcresult"
 MAX_ANNOTATIONS = 10  # GitHub shows at most 10 error annotations per step; the log lists every failure
 NO_MESSAGE = "(no failure message recorded: crash, timeout or a failure outside an expectation)"
 CONTEXT_NODES = {"Device", "Arguments", "Test Plan Configuration", "Repetition", "Test Case Run"}
@@ -130,7 +132,7 @@ def _clean(text):
     return text.encode("utf-8", "replace").decode("utf-8")
 
 
-def report(found, summary_file):
+def report(found, summary_file, artifact=ARTIFACT):
     found = [Failure(_clean(f.test), _clean(f.context), _clean(f.message)) for f in found]
     for i, f in enumerate(found):
         # Continuation lines get a marker: a message line starting with `::` must not become a workflow command
@@ -145,13 +147,14 @@ def report(found, summary_file):
         plural = "s" if len(found) != 1 else ""
         with open(summary_file, "a", encoding="utf-8") as out:
             out.write(f"### App tests: {len(found)} failure{plural}\n\n{fence}text\n{text}\n{fence}\n\n"
-                      "The result bundle, if its upload succeeds, is in this run's artifacts as `AppTests-xcresult`.\n")
+                      f"The result bundle, if its upload succeeds, is in this run's artifacts as `{artifact}`.\n")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("json_file")
     parser.add_argument("--summary-file", default=os.environ.get("GITHUB_STEP_SUMMARY") or None)
+    parser.add_argument("--artifact", default=ARTIFACT)
     args = parser.parse_args(argv)
     # A runner locale that cannot encode a test name must not turn the report into a traceback
     if hasattr(sys.stdout, "reconfigure"):  # absent on a redirected in-memory stream
@@ -166,7 +169,7 @@ def main(argv=None):
     if not found:
         print(f"xcresult-failures: no failing test in {args.json_file}")
         return 3
-    report(found, args.summary_file)
+    report(found, args.summary_file, args.artifact)
     return 0
 
 

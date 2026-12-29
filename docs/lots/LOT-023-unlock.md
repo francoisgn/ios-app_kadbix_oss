@@ -135,7 +135,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   active, when the key file picker opens and when the screen goes. Every unlock and every lock hides it too
   (`UnlockModel`), so it is hidden after a wrong password and for another vault.
 - Always 30 s here, also when Settings shows an entry's hidden values until tapped again: `entry.reveal_default` is about
-  entries, not the master password (agent's choice, to confirm by the owner). The 30 s are not extended while typing, unlike
+  entries, not the master password (owner decision `unlock.reveal_limit`). The 30 s are not extended while typing, unlike
   in the entry editor: hiding takes nothing from the field.
 - The text appears on a line under the field. The field stays a secure field: a plain one in its place loses the keyboard
   and the cursor, and opens the password to autocorrection, dictation and third-party keyboards. The cost: a character
@@ -202,6 +202,6 @@ the shown text's lines at the largest size, the wiring. Screenshots: `docs/asset
 
 ## Pending
 - Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
-- Owner: the shown master password always hides after 30 s, whatever Settings says (#318, agent's choice).
+- Owner: the shown master password always hides after 30 s, whatever Settings says (`unlock.reveal_limit`, 2026-12-24).
 
 ## Lessons

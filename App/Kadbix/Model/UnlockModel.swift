@@ -121,7 +121,7 @@ final class UnlockModel {
     enum Reveal: Hashable, Sendable { case password }
 
     /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
-    /// until tapped again (agent's choice, to confirm: #318).
+    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
     func toggleReveal(at now: ContinuousClock.Instant = .now) {
         reveal.toggle(.password, mode: .temporary, at: now)
     }

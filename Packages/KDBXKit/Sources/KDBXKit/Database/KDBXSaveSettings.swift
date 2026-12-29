@@ -74,7 +74,8 @@ public struct KDBXSaveSettings: Sendable {
     static let lastKnownOuterID = OuterHeader.FieldID.publicCustomData.rawValue
 }
 
-/// How a database is saved.
+/// How a database is saved. The Argon2 memory ceiling, `readBack` and `shouldCancel` have no default (#363), as for
+/// `KDBXOpenOptions`.
 public struct KDBXSaveOptions: Sendable {
     /// Allows saving a database read from KDBX 3.1, as KDBX 4.x. The app writes that copy to a new file and leaves the
     /// original untouched (owner decision `format.kdbx31_save`); without this flag such a save is refused.
@@ -88,8 +89,8 @@ public struct KDBXSaveOptions: Sendable {
     public var readBack: KDBXOpenOptions
 
     public init(
-        upgradesKDBX3: Bool = false, argon2MemoryCeilingBytes: UInt64 = Argon2Parameters.maximumMemoryBytes,
-        readBack: KDBXOpenOptions = .init(), shouldCancel: @escaping @Sendable () -> Bool = { false }
+        upgradesKDBX3: Bool = false, argon2MemoryCeilingBytes: UInt64, readBack: KDBXOpenOptions,
+        shouldCancel: @escaping @Sendable () -> Bool
     ) {
         self.upgradesKDBX3 = upgradesKDBX3
         self.argon2MemoryCeilingBytes = argon2MemoryCeilingBytes

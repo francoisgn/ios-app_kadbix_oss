@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MPL-2.0
 import Foundation
+import Synchronization
 import Testing
 @testable import KDBXKit
 
@@ -11,7 +12,9 @@ import Testing
 /// The fixtures use 4 to 6 million AES-KDF rounds (about 15 s each in a Linux debug build): each file costs one KDF
 /// per run. The key-file fixtures are opened through the public entry point; the two password fixtures, which the
 /// tamper tests use, derive T once (cached here, never in production code) and go through the stages after the KDF.
-@Suite("KDBX 3.1 payload")
+///
+/// The suite's time limit is only there to name a test that hangs; no test asserts a duration (#157).
+@Suite("KDBX 3.1 payload", .timeLimit(.minutes(10)))
 struct KDBX3FileTests {
     private typealias Backend = PlatformCrypto
 
@@ -48,7 +51,7 @@ struct KDBX3FileTests {
         static let empty = derive(KDBX3FileTests.empty)
 
         static func derive(_ fixture: Fixture) -> [UInt8]? {
-            try? KDBX3Payload.transformedKey(header: OuterHeader(bytes: fixture.data()), key: fixture.key(), options: .init())
+            try? KDBX3Payload.transformedKey(header: OuterHeader(bytes: fixture.data()), key: fixture.key(), options: .tests())
         }
     }
 
@@ -66,7 +69,7 @@ struct KDBX3FileTests {
 
     /// The stages after the KDF, with the fixture's cached T (the header of `data` is parsed again: tampering shows).
     static func open(
-        _ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .init()
+        _ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .tests()
     ) throws -> Result<DecryptedPayload, KDBXError> {
         let transformed = try transformedKey(fixture)
         do {
@@ -79,17 +82,18 @@ struct KDBX3FileTests {
         }
     }
 
-    static func error(_ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .init()) throws -> KDBXError? {
+    static func error(_ data: Data, fixture: Fixture = password, options: KDBXOpenOptions = .tests()) throws -> KDBXError? {
         guard case .failure(let error) = try open(data, fixture: fixture, options: options) else { return nil }
         return error
     }
 
-    /// The public entry point with a throwaway key: for the refusals that must come before the KDF.
-    static func errorBeforeKDF(_ data: Data, options: KDBXOpenOptions = .init()) throws -> KDBXError? {
-        let started = ContinuousClock.now
-        defer { #expect(ContinuousClock.now - started < .seconds(1), "the KDF ran") }
+    /// The public entry point with a throwaway key: for the refusals that must come before the KDF. `shouldCancel` is
+    /// first asked right before the KDF, and here it always says yes: an open that gets that far gives `.cancelled`
+    /// (`cancellation` checks it on a valid file), so any other error came before the KDF.
+    static func errorBeforeKDF(_ data: Data) throws -> KDBXError? {
         do {
-            _ = try KDBXFile.decryptPayload(from: data, key: CompositeKey(password: "", keyFile: nil), options: options)
+            _ = try KDBXFile.decryptPayload(
+                from: data, key: CompositeKey(password: "", keyFile: nil), options: .tests(shouldCancel: { true }))
             return nil
         } catch let error as KDBXError {
             return error
@@ -113,7 +117,7 @@ struct KDBX3FileTests {
         // One KDF per fixture: the public entry point, or the cached T for the fixtures the tamper tests share.
         let payload = Self.cached.contains { $0.name == fixture.name }
             ? try Self.open(data, fixture: fixture).get()
-            : try KDBXFile.decryptPayload(from: data, key: fixture.key())
+            : try KDBXFile.decryptPayload(from: data, key: fixture.key(), options: .tests())
         let header = try OuterHeader(bytes: data)
         #expect(payload.header == header)
         let text = Self.xmlText(payload)
@@ -165,7 +169,7 @@ struct KDBX3FileTests {
         // One KDF; any other wrong key only changes T, which `wrongTransformedKey` covers without a KDF.
         let data = try Self.passwordAndKeyFile.data()
         let passwordOnly = try CompositeKey(password: CompositeKeyTests.password(), keyFile: nil)
-        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly) }
+        #expect(throws: KDBXError.wrongKeyOrCorrupted) { try KDBXFile.decryptPayload(from: data, key: passwordOnly, options: .tests()) }
     }
 
     @Test("Any other transformed key (what a wrong password gives): wrongKeyOrCorrupted", arguments: cached)
@@ -174,7 +178,7 @@ struct KDBX3FileTests {
         var transformed = try Self.transformedKey(fixture)
         transformed[0] ^= 0x01
         #expect(throws: KDBXError.wrongKeyOrCorrupted) {
-            try KDBX3Payload.decryptPayload(from: data, header: OuterHeader(bytes: data), transformedKey: transformed, options: .init())
+            try KDBX3Payload.decryptPayload(from: data, header: OuterHeader(bytes: data), transformedKey: transformed, options: .tests())
         }
     }
 
@@ -292,8 +296,17 @@ struct KDBX3FileTests {
     @Test("Cancellation: during the KDF, and in the block stream stage")
     func cancellation() throws {
         let data = try Self.password.data()
-        #expect(try Self.errorBeforeKDF(data, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
-        #expect(try Self.error(data, options: KDBXOpenOptions(shouldCancel: { true })) == .cancelled)
+        #expect(try Self.errorBeforeKDF(data) == .cancelled)
+        // The KDF stage alone, since the stages after it ask too. Yes at the third call: the KDF has run a few times
+        // 65 536 rounds at most, of millions.
+        let calls = Atomic<Int>(0)
+        let options = KDBXOpenOptions.tests(shouldCancel: { calls.add(1, ordering: .relaxed).newValue >= 3 })
+        let key = try Self.password.key()
+        #expect(throws: KDBXError.cancelled) {
+            _ = try KDBX3Payload.transformedKey(header: OuterHeader(bytes: data), key: key, options: options)
+        }
+        #expect(calls.load(ordering: .relaxed) == 3)
+        #expect(try Self.error(data, options: KDBXOpenOptions.tests(shouldCancel: { true })) == .cancelled)
     }
 
 }
@@ -333,7 +346,7 @@ extension KDBX3FileTests {
         let notGZip = HashedBlockStreamTests.encode(Array(utf8: "<KeePassFile/>"), blockSize: 1 << 20)
         #expect(try Self.error(Self.rebuilt(plaintext: start + notGZip)) == .decompression(.corrupted))
         let bomb = HashedBlockStreamTests.encode(try GZip.compress([UInt8](repeating: 0, count: 32 << 20)), blockSize: 1 << 20)
-        let options = KDBXOpenOptions(maximumDecompressedBytes: 1 << 20)
+        let options = KDBXOpenOptions.tests(maximumDecompressedBytes: 1 << 20)
         #expect(try Self.error(Self.rebuilt(plaintext: start + bomb), options: options) == .decompression(.outputAboveCeiling(1 << 20)))
     }
 }

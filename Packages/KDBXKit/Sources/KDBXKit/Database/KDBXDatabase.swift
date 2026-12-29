@@ -58,7 +58,7 @@ public enum DatabaseXMLError: Error, Equatable, Sendable {
 /// Opening a KDBX file to its database model (docs/specs/README.md §1.2, §1.4, §1.8).
 public enum KDBXDatabase {
     /// Verifies, decrypts and parses a KDBX 4.x or 3.1 file: `KDBXFile.decryptPayload`, then `Database(payload:)`.
-    public static func open(_ data: Data, key: CompositeKey, options: KDBXOpenOptions = .init()) throws(KDBXError) -> Database {
+    public static func open(_ data: Data, key: CompositeKey, options: KDBXOpenOptions) throws(KDBXError) -> Database {
         let payload = try KDBXFile.decryptPayload(from: data, key: key, options: options)
         return try Database(payload: payload, options: options)
     }
@@ -69,7 +69,7 @@ extension Database {
     /// it. KDBX 3.1: the outer header gives the inner stream (fields 10, 8), the pool is `Meta/Binaries`, and
     /// `Meta/HeaderHash`, when present, must equal the SHA-256 of the outer header (lesson K8; absent: accepted,
     /// KDBX-NOTES G1).
-    public init(payload: DecryptedPayload, options: KDBXOpenOptions = .init()) throws(KDBXError) {
+    public init(payload: DecryptedPayload, options: KDBXOpenOptions) throws(KDBXError) {
         let bytes = payload.bytes
         if payload.header.version.major >= 4 {
             let innerHeader: InnerHeader
