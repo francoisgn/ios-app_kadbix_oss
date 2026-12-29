@@ -83,7 +83,8 @@ read back, as after any lock. What's New and Languages (#302) wait until the she
 
 If the app locks between the check and the moment the vault is open, it is listed, not opened. When it
 cannot be listed then, that is tried again at each lock and each time the app comes back, off the main thread: the lock never waits
-for a storage service. While something runs, the
+for a storage service. The vault is listed first, its key file remembered next: one that does not answer does not keep the vault out
+of the list, and an answer that comes once another vault took that place is dropped (#391). While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.
 
 **Secrets.** The typed passwords are erased when the app goes to the background, when it locks, when the sheet closes and once
@@ -106,6 +107,8 @@ None persisted. A vault that opens without a password forgets the one stored beh
   on one with an entry. Run on 2026-12-26 with KeePassXC 2.7.6 and with KeePass 2.62 on Mono: 0 differences.
 - App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultEmptyPasswordTests.swift` (warning, question,
   both vaults opened again), `CreateVaultSessionTests` (list, key file, the vault open before, biometrics, locks at each step).
+- By hand, on an iOS 26.5 simulator, not done yet: the save dialog and the key file picker show. They are on two views side by side, as a
+  file dialog below another one never showed there (#252).
 - By hand, on a simulator or a device: the system's dialog itself (its question before it replaces a file, the access it gives
   to iCloud Drive and to other providers), VoiceOver, the largest text sizes.
 

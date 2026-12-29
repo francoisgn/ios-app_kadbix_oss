@@ -119,3 +119,111 @@ extension CreateVaultSessionTests {
         #expect(Self.names(session) == ["First.kdbx", "Second.kdbx"])
     }
 }
+
+/// A storage service that answers when the test says so (#391). It holds its first answer about `held`.
+final class SlowService: @unchecked Sendable {
+    enum Question { case file, keyFile }
+    private let held: Question
+    private let lock = NSLock()
+    private var isHeld = false
+    let asked = TestEvent()
+    let answer = Meeting("the service answers")
+
+    init(holding held: Question) { self.held = held }
+
+    func access(limit: Duration = .seconds(90)) -> VaultsModel.StorageService {
+        VaultsModel.StorageService(
+            file: { url in
+                self.hold(.file)
+                return try VaultProbe.vaultFile(for: url)
+            },
+            // Its name, to tell which key file was remembered.
+            keyFile: { url in
+                self.hold(.keyFile)
+                return Data(url.lastPathComponent.utf8)
+            },
+            limit: limit)
+    }
+
+    private func hold(_ question: Question) {
+        let holds = lock.withLock {
+            defer { if question == held { isHeld = true } }
+            return question == held && !isHeld
+        }
+        guard holds else { return }
+        asked.signal()
+        answer.wait()
+    }
+}
+
+extension CreateVaultSessionTests {
+    static func session(_ sandbox: VaultsModelTests.Sandbox, service: VaultsModel.StorageService) -> VaultSession {
+        VaultSession(
+            vaults: VaultsModel(store: sandbox.store, biometricStore: BiometricUnlockTests.FakeStore(), service: service),
+            unlock: UnlockModel())
+    }
+
+    static func keyFileName(_ session: VaultSession) -> String? {
+        session.vaults.library.records.first?.keyFileBookmark.flatMap { String(bytes: $0, encoding: .utf8) }
+    }
+
+    @Test("Another vault created at the same place while the service still answers for the first: listed, with its own key file")
+    func samePlaceTwice() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let slow = SlowService(holding: .file)
+        let session = Self.session(sandbox, service: slow.access())
+        _ = try await Self.create(session, in: sandbox, keyFile: sandbox.file("first.key"))
+        session.deviceLocked()
+        #expect(await slow.asked.wait())
+        _ = try await Self.create(session, in: sandbox, keyFile: sandbox.file("second.key"))
+        session.deviceLocked()
+        slow.answer.signal()
+        await session.listing?.value
+        #expect(Self.names(session) == ["Fresh.kdbx"] && Self.keyFileName(session) == "second.key")
+        #expect(session.unlisted.isEmpty)
+    }
+
+    @Test("The key file's service is slow: the vault is listed at once, its key file once it has answered")
+    func slowKeyFile() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let slow = SlowService(holding: .keyFile)
+        let session = Self.session(sandbox, service: slow.access())
+        _ = try await Self.create(session, in: sandbox, keyFile: sandbox.file("any.key"))
+        session.deviceLocked()
+        #expect(await slow.asked.wait())
+        #expect(Self.names(session) == ["Fresh.kdbx"] && Self.keyFileName(session) == nil)
+        slow.answer.signal()
+        await session.listing?.value
+        #expect(Self.keyFileName(session) == "any.key")
+    }
+
+    @Test("The key file's service never answers: the vault is listed, without a remembered key file")
+    func silentKeyFile() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let slow = SlowService(holding: .keyFile)
+        defer { slow.answer.signal() }
+        let vaults = VaultsModel(
+            store: sandbox.store, biometricStore: BiometricUnlockTests.FakeStore(), service: slow.access(limit: .seconds(10)))
+        let url = try sandbox.file("Fresh.kdbx")
+        await vaults.list(url, keyFile: try sandbox.file("any.key")) { true }
+        #expect(vaults.library.records.map(\.name) == ["Fresh.kdbx"])
+        #expect(vaults.library.records.first?.keyFileBookmark == nil)
+    }
+
+    @Test("A key file's answer that comes once another vault is open at that place is dropped")
+    func lateKeyFile() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let slow = SlowService(holding: .keyFile)
+        let session = Self.session(sandbox, service: slow.access())
+        _ = try await Self.create(session, in: sandbox, keyFile: sandbox.file("first.key"))
+        session.deviceLocked()
+        #expect(await slow.asked.wait())
+        // The second one has no key file, and opens.
+        _ = try await Self.create(session, in: sandbox)
+        await Self.open(session)
+        #expect(session.isOpened)
+        slow.answer.signal()
+        await session.listing?.value
+        #expect(Self.names(session) == ["Fresh.kdbx"] && Self.keyFileName(session) == nil)
+    }
+}

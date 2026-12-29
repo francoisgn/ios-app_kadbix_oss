@@ -46,8 +46,10 @@ extension VaultSession {
         listCreated()
     }
 
-    /// A created vault that has no row yet: where it is, no secret.
+    /// A created vault that has no row yet: where it is, no secret. Known by its own identity: another one can be created at
+    /// the same place before a slow storage service has answered for the first.
     struct Unlisted {
+        let id = UUID()
         let url: URL
         let keyFile: URL?
     }
@@ -73,8 +75,8 @@ extension VaultSession {
             for vault in unlisted {
                 // Not when it got its row, or was taken off the list, while the service was asked.
                 await vaults.list(vault.url, keyFile: vault.keyFile) {
-                    guard self.unlisted.contains(where: { $0.url == vault.url }) else { return false }
-                    self.listed(vault.url)
+                    guard let index = self.unlisted.firstIndex(where: { $0.id == vault.id }) else { return false }
+                    self.unlisted.remove(at: index)
                     return true
                 }
             }

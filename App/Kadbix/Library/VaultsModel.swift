@@ -18,6 +18,10 @@ final class VaultsModel {
     let biometricStore: any BiometricStore
     /// The records of saves, which go with their rows (`SaveJournal`); from the session.
     @ObservationIgnored var journal: SaveJournal?
+    /// What a new vault's storage service is asked (`list`).
+    private let service: StorageService
+    /// How often the key file of the file at a path was set or forgotten: a late answer about it knows less.
+    @ObservationIgnored private var keyFileChanges: [String: Int] = [:]
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -25,9 +29,10 @@ final class VaultsModel {
         store: VaultLibraryStore = .app(),
         probe: @escaping @Sendable (Data) async -> VaultProbe.Result = { await VaultProbe.check($0) },
         resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = { await VaultProbe.resolve($0) },
-        biometricStore: any BiometricStore = KeychainBiometricStore()
+        biometricStore: any BiometricStore = KeychainBiometricStore(), service: StorageService = StorageService()
     ) {
         self.store = store
+        self.service = service
         self.biometricStore = biometricStore
         self.probe = probe
         self.resolver = resolver
@@ -87,20 +92,6 @@ final class VaultsModel {
         return file.map { record($0, at: .now, row: nil) }
     }
 
-    /// Lists a file that was just created, with its key file. Off the main actor and within `VaultProbe.timeout`, as `add`.
-    /// `isWanted`: asked once the storage service has answered.
-    func list(_ url: URL, keyFile: URL?, if isWanted: @MainActor () -> Bool) async {
-        let found = await VaultProbe.withTimeout(VaultProbe.timeout, fallback: nil) { () -> (file: VaultFile, keyFile: Data?)? in
-            guard let file = try? VaultProbe.vaultFile(for: url) else { return nil }
-            return (file, keyFile.flatMap { try? VaultProbe.bookmark(for: $0) })
-        }
-        guard let found, isWanted() else { return }
-        let row = record(found.file, at: .now, row: nil)
-        if keyFile != nil, found.keyFile == nil { return }
-        // Recording saves the list, which can give the row an older id (`merge`).
-        setKeyFile(found.keyFile, for: record(of: url)?.id ?? row)
-    }
-
     @discardableResult
     private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
@@ -114,10 +105,16 @@ final class VaultsModel {
 
     /// Remembers the key file a vault unlocked with (a bookmark of its location), or forgets it with nil.
     func rememberKeyFile(_ url: URL?, for id: VaultRecord.ID) {
+        keyFileChanged(for: id)
         let bookmark = url.flatMap { try? VaultProbe.bookmark(for: $0) }
         // A bookmark that could not be made does not erase the one the vault had (review round 1).
         if url != nil, bookmark == nil { return }
         setKeyFile(bookmark, for: id)
+    }
+
+    private func keyFileChanged(for id: VaultRecord.ID) {
+        guard let key = library.records.first(where: { $0.id == id })?.key else { return }
+        keyFileChanges[key, default: 0] += 1
     }
 
     private func setKeyFile(_ bookmark: Data?, for id: VaultRecord.ID) {
@@ -211,6 +208,7 @@ final class VaultsModel {
     func setShowHidden(_ show: Bool) { change { $0.showHidden = show } }
 
     func remove(_ id: VaultRecord.ID) {
+        keyFileChanged(for: id)
         forget(id)
         change { $0.remove(id) }
         reachability[id] = nil
@@ -267,5 +265,31 @@ final class VaultsModel {
             }
         }
         return merged
+    }
+}
+
+/// Listing a file that was just created (LOT-043, #391).
+extension VaultsModel {
+    /// What a storage service is asked, off the main actor, and how long each answer may take. Tests play a slow one.
+    struct StorageService: Sendable {
+        var file: @Sendable (URL) throws -> VaultFile = { try VaultProbe.vaultFile(for: $0) }
+        var keyFile: @Sendable (URL) throws -> Data = { try VaultProbe.bookmark(for: $0) }
+        var limit = VaultProbe.timeout
+    }
+
+    /// Lists the file, then remembers its key file: one that does not answer does not keep the vault out of the list.
+    /// `isWanted`: asked once the vault's service has answered.
+    func list(_ url: URL, keyFile: URL?, if isWanted: @MainActor () -> Bool) async {
+        let service = service
+        let file = await VaultProbe.withTimeout(service.limit, fallback: nil) { try? service.file(url) }
+        guard let file, isWanted() else { return }
+        let row = record(file, at: .now, row: nil)
+        // Recording saves the list, which can give the row an older id (`merge`): asked by its file.
+        guard let keyFile else { return setKeyFile(nil, for: record(of: url)?.id ?? row) }
+        let changes = keyFileChanges[file.key]
+        let bookmark = await VaultProbe.withTimeout(service.limit, fallback: nil) { try? service.keyFile(keyFile) }
+        // Meanwhile another vault can have taken the place of this one, or been opened there with a key file of its own.
+        guard let bookmark, keyFileChanges[file.key] == changes, let now = record(of: url) else { return }
+        setKeyFile(bookmark, for: now.id)
     }
 }

@@ -50,15 +50,8 @@ struct CreateVaultView: View {
                     }
                 }
             }
-            .fileMover(isPresented: $model.isChoosingPlace, file: model.temporaryFile) { result in
-                model.placed(result)
-            } onCancellation: {
-                model.placeCancelled()
-            }
         }
-        .fileImporter(isPresented: $isChoosingKeyFile, allowedContentTypes: [.item]) { result in
-            if case .success(let url) = result { model.keyFileURL = url }
-        }
+        .background { fileDialogs }
         .modifier(EmptyPasswordQuestion(model: model))
         // A swipe would lose a typed password without a word.
         .interactiveDismissDisabled(model.isBusy || model.hasChanges)
@@ -74,6 +67,21 @@ struct CreateVaultView: View {
             AccessibilityNotification.Announcement(String(localized: CreateVaultMessage.text(failure))).post()
         }
         .onDisappear { model.clearFields() }
+    }
+
+    /// The two file dialogs, each on a view of its own, side by side: on iOS 26.5 a file dialog below another one never shows
+    /// (#252).
+    @ViewBuilder private var fileDialogs: some View {
+        Color.clear
+            .fileImporter(isPresented: $isChoosingKeyFile, allowedContentTypes: [.item]) { result in
+                if case .success(let url) = result { model.keyFileURL = url }
+            }
+        Color.clear
+            .fileMover(isPresented: $model.isChoosingPlace, file: model.temporaryFile) { result in
+                model.placed(result)
+            } onCancellation: {
+                model.placeCancelled()
+            }
     }
 
     private var nameSection: some View {
