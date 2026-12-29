@@ -126,4 +126,18 @@ struct DatabaseImportEdgeTests {
         #expect(target.database.firstEntry(inA.uuid) == nil)
         #expect(target.database.deletedObjects.map(\.uuid) == [inA.uuid])
     }
+
+    @Test("A source group with the UUID the vault names as its missing bin gets a new one: the import never makes a recycle bin")
+    func danglingBin() throws {
+        let source = try DatabaseImportTests.source()
+        var target = try DatabaseImportTests.target()
+        target.database.meta.recycleBinUUID = source.groupA
+        #expect(target.database.recycleBinGroup == nil)
+        let result = try target.database.importEntries(
+            from: source.database, options: DatabaseImportTests.options, now: DatabaseImportTests.now)
+        #expect(target.database.recycleBinGroup == nil)
+        #expect(target.database.group(result.group)?.groups.map(\.name) == ["A"])
+        target.database.emptyRecycleBin(now: DatabaseImportTests.now)
+        #expect(target.database.verifyImport(result).isFullyVerified)
+    }
 }

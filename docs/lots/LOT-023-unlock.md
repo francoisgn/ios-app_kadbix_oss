@@ -52,7 +52,26 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
   pass while the background task (`BackgroundGrace`) still keeps the app running, so a timer could lock it in the
   background then; this is not done. How long the system lets that task run is not stated in the source
   `BackgroundGrace` cites (`beginBackgroundTask`, UIKit): to measure on a device before relying on it.
-- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. Lock after inactivity in the app: still an open question on #32.
+- Delays (owner decision 2026-12-09, #32, `security.autolock_delay`): 30 s in the background when Face ID / Touch ID can reopen the vault (password stored and biometry available), 60 s when it needs the password; device lock immediate. In the app: next section.
+
+### Locking when nobody uses the app (#331, docs/DECISIONS.md `security.idle_lock`)
+- 5 minutes without a touch or a key lock the vault (`IdleLock`), as when it locks by itself: unsaved changes are saved, an
+  editor whose Done was not tapped is dropped and the unlock screen says so, and whatever is on screen (a sheet, a question, a
+  message, a shown value) goes. This is what locks an iPad window moved aside by the Home gesture, or left beside another
+  app: the system tells the app nothing there (measured on #331).
+- One clock per window, for each window has its own vault. What starts the 5 minutes again: a touch, a hardware key, the
+  pointer (its wheel, its moves), sheets and alerts included; text that changes (the system keyboard, dictation and AutoFill are outside
+  the app), the element VoiceOver or Switch Control moves to, the file picker opened or closed, a vault that opens, and the
+  return from the background. Not a timer, a save, another app, nor the end of a call or of a system alert.
+- Choices no decision covers (agent's, to confirm):
+  - A save under way does not hold the lock back: the save goes on, and the unlock screen says how it ends.
+  - Nor does an open file picker, whose touches the app cannot see: it stays up, over a locked vault.
+  - Nor does a video call beside the app or over it: that is not using Kadbix.
+  - Nor does a question or a message that waits. Only the message of a save that failed stays, as after any lock.
+  - A password typed on the unlock screen and left there is cleared too. An opening under way is not stopped; once open, the
+    vault has its 5 minutes.
+- **Known limits**: reading for 5 minutes without touching anything locks, without a warning. A move of the VoiceOver cursor
+  counts even when the system made it. A password in the generator opened from My Vaults belongs to no vault and stays.
 
 ### Leaving a vault (#253, docs/DECISIONS.md `ui.vault_back`)
 - Back at the vault's root returns to My Vaults and **does not lock**: the row says "Unlocked", has a Lock button, and a
@@ -130,6 +149,25 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - The password is a Swift `String`: its copies cannot be wiped (AGENTS.md §3.8, "when the type allows"); it is held
   only between the unlock and the answer to the offer.
 
+### Showing the typed password (#318)
+- The eye button is the one of the other hidden values. Hidden by default, 30 s after the tap, as soon as the app is not
+  active, when the key file picker opens and when the screen goes. Every unlock and every lock hides it too
+  (`UnlockModel`), so it is hidden after a wrong password and for another vault.
+- Always 30 s here, also when Settings shows an entry's hidden values until tapped again: `entry.reveal_default` is about
+  entries, not the master password (owner decision `unlock.reveal_limit`). The 30 s are not extended while typing, unlike
+  in the entry editor: hiding takes nothing from the field.
+- The text appears on a line under the field. The field stays a secure field: a plain one in its place loses the keyboard
+  and the cursor, and opens the password to autocorrection, dictation and third-party keyboards. The cost: a character
+  that iOS does not let the user type in a secure field cannot be typed here, shown or not, as before.
+- The shown line is ordinary text: a screenshot, a screen recording or a mirrored screen carries it, as every revealed
+  value of the app.
+- iPad with windows: the Home gesture moves the window to the edge of the screen and iPadOS keeps the app active, so nothing
+  hides until the 30 s end (seen on iPadOS 27.3; another app over the full screen does hide it). Expected of every revealed
+  value, not tested: #331.
+- Not handled: when the field lost the focus and gets it back, iOS clears it at the next key, Delete included (seen on
+  iOS 26.5 and 27.3, as before #318). With the text shown, the user sees it. The eye itself never takes the focus.
+- Not shown: a space at the end draws nothing, as in every revealed value (#328).
+
 ## Intended differences
 - `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
   to put behind biometrics (its key file is already remembered by location), so it is not offered biometric unlock.
@@ -156,6 +194,9 @@ locks that still apply, the unlocked row always listed; on the app's own stack, 
 button hidden and restored with the unsaved state, the greyed one, and a vault popped by UIKit coming back
 (iOS 26.5 and 27.3). `VaultRowWordsTests`: "Unlocked" read in the rendered row. The swipes were checked with real gestures on the simulators (PR #275).
 
+`IdleLockTests` and `IdleLockUseTests` (#331): the clock, injected; what locks and what goes with it; what counts as using the app, on a real window.
+Screenshots: `docs/assets/screenshots/idle-lock/`.
+
 `KeyFileUnlockTests` (part 2, 11) and `KeyFileLookupTests` (7): password + key file (pykeepass), and the two KeePassXC 2.7.10 vaults with a key file
 and no password or an empty password (`keepassxc-2.7.10/kdbx-keyfile-{only,emptypw}.*`) open; the attempts rule; the
 default opener's key-file errors; the model carrying the key file (and never showing the password in description,
@@ -178,7 +219,12 @@ cancel, item invalidated, resync of a changed password, opt-out and removal dele
 offer call removed; the resync removed; the deletion on removal removed; the reset on invalidation removed. The real
 Keychain and the prompt: on a device only (the simulator has no enrolled biometry for the tests).
 
+`UnlockRevealTests` (10, #318): when it hides, the real field in a window (secure when shown), what VoiceOver is given,
+the shown text's lines at the largest size, the wiring. Screenshots: `docs/assets/screenshots/lot-023/unlock-reveal-*`.
+
 ## Pending
-- Owner: lock after inactivity in the foreground (#32 comment); the delay becomes a setting with #103/#87.
+- The delays become a setting with #103/#87.
+- Owner: the shown master password always hides after 30 s, whatever Settings says (`unlock.reveal_limit`, 2026-12-24).
+- Owner: the agent's choices of "Locking when nobody uses the app" (#331).
 
 ## Lessons

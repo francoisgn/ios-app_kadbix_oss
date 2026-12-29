@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
+import SwiftUI
 
 /// Every SF Symbol the app shows, in one place (docs/DESIGN.md): screens never spell a symbol name, so a concept keeps
 /// one symbol everywhere and a test checks each one exists on the platform.
@@ -43,6 +44,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case storageLocal
     /// Find a vault that moved ("Locate…").
     case locate
+    /// One-time codes.
+    case oneTimeCode
     /// The password generator.
     case generator
     /// Make a new generated value.
@@ -65,6 +68,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case recycleBin
     /// Add something: a new entry, a custom field (LOT-040).
     case add
+    /// Bring the entries of another file into the open vault (#252).
+    case importEntries
+    /// The chosen one of a few choices (#252).
+    case chosen
     /// Edit a group (LOT-040).
     case edit
     /// Take an entry or a group out of the recycle bin (#213).
@@ -77,6 +84,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case unsaved
     /// The app's settings (#198).
     case settings
+    /// Write to the developer (#304).
+    case mail
     /// The generator preset the user tapped, while the options are still its own (#136): a radio button's dot, not the
     /// check mark of a copied value or an available vault.
     case chosenPreset
@@ -97,6 +106,11 @@ enum KadbixSymbol: CaseIterable, Sendable {
         isShown ? .hide : .show
     }
 
+    /// How an import ended: every entry in the vault and checked, or something to read.
+    static func importEnding(isComplete: Bool) -> KadbixSymbol {
+        isComplete ? .available : .warning
+    }
+
     /// The symbol of a biometry.
     static func biometry(_ kind: BiometryKind) -> KadbixSymbol {
         switch kind {
@@ -105,6 +119,9 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: .opticID
         }
     }
+
+    /// The symbol as a view, where the concept is data (a note of What's New).
+    var image: Image { Image(systemName: name) }
 
     /// The SF Symbols name.
     var name: String {
@@ -129,6 +146,7 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .storageCloud: "icloud"
         case .storageLocal: "internaldrive"
         case .locate: "magnifyingglass"
+        case .oneTimeCode: "timer"
         case .generator: "dice"
         case .regenerate: "arrow.triangle.2.circlepath"
         case .copy: "doc.on.doc"
@@ -142,12 +160,15 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .opticID: "opticid"
         case .recycleBin: "xmark.bin"
         case .add: "plus"
+        case .importEntries: "square.and.arrow.down"
+        case .chosen: "checkmark"
         case .edit: "pencil"
         case .restore: "arrow.uturn.backward"
         case .move: "folder"
         case .delete: "trash"
         case .unsaved: "square.and.pencil"
         case .settings: "gearshape"
+        case .mail: "envelope"
         case .chosenPreset: "circle.inset.filled"
         }
     }

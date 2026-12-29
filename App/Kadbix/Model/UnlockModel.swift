@@ -42,14 +42,6 @@ final class UnlockModel {
     private var biometricCandidate: String?
     /// The biometry offered on this screen for the chosen vault (its password is behind it); nil: none.
     var biometryKind: BiometryKind?
-    /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
-    enum BiometricNotice: Equatable, Sendable {
-        /// The stored password is gone (re-enrolled, passcode removed): offered again after the next unlock.
-        case reset
-        /// Locked out, turned off or not allowed for the app right now.
-        case unavailable
-    }
-
     var biometricNotice: BiometricNotice?
     /// A remembered key file that arrived while an unlock ran: applied if that unlock fails (review round 3).
     private var heldRememberedKeyFile: (result: RememberedKeyFile, vault: URL)?
@@ -73,8 +65,13 @@ final class UnlockModel {
     var isSaving = false
     /// Why saves did not land, the oldest first. Each one stays until it was read, whatever other saves do meanwhile.
     var unreadFailures: [UnreadFailure] = []
+    /// The open whose failures an import on screen tells itself (#252): no alert of them until it is gone; nil: none.
+    var toldByImport: Int?
     /// The last save failed in a way the next one would too (`VaultWriteError.canBeRetried`): no screen advises Save then.
     var nextSaveWouldFail = false
+    /// The last save was refused because the edits make the vault too large, and nothing was edited since (#319): the answer
+    /// depends on the content only. An edit clears it, with `nextSaveWouldFail`.
+    var refusedForSize = false
     /// The vault on this screen locked while it was being saved: how that save is doing; nil: nothing to say.
     var lateSave: LateSave?
     /// What the next launch must say of a save (`UnlockModel+Journal.swift`), from the session; nil: nothing is recorded.
@@ -114,6 +111,18 @@ final class UnlockModel {
     /// open and after each edit, so a screen asks without walking the tree.
     private(set) var uneditableUUIDs: Set<UUID> = []
     var password = ""
+    /// What the unlock screen shows in clear (#318). Here and not in the view, so that every unlock, lock and change of
+    /// vault hides it, however it came about.
+    var reveal = RevealState<Reveal>()
+    /// The one hidden value of that screen.
+    enum Reveal: Hashable, Sendable { case password }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
+    }
+
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
@@ -213,6 +222,7 @@ final class UnlockModel {
         let chosen = url
         let credentials = Credentials(password: password, keyFile: keyFileURL)
         self.password = ""
+        reveal.hideAll()
         phase = .opening
         let open = open
         openTask = Task {
@@ -255,11 +265,13 @@ final class UnlockModel {
         openTask?.cancel()
         openTask = nil
         password = ""
+        reveal.hideAll()
         biometricCandidate = nil
         // Unsaved edits go with the database: the vault screen says so before the user locks. A save under way goes on.
         if isSaving { lateSave = .saving }
         forgetSave()
         nextSaveWouldFail = false
+        refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
         editing = nil
@@ -351,6 +363,7 @@ final class UnlockModel {
         uneditableUUIDs = database.uneditableUUIDs
         hasUnsavedChanges = true
         revision += 1
+        if refusedForSize { (refusedForSize, nextSaveWouldFail) = (false, false) }
         phase = .opened(DatabaseOutline(database: database))
     }
 }

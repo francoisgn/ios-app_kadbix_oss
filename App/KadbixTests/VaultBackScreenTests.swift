@@ -28,7 +28,12 @@ struct VaultBackScreenTests {
             window.isHidden = false
         }
 
-        func close() { window.isHidden = true }
+        /// Takes down what is presented too: the search field's controller can keep the screen alive into the next test.
+        func close() {
+            host.dismiss(animated: false)
+            window.isHidden = true
+            window.rootViewController = nil
+        }
 
         var navigation: UINavigationController? { VaultBackScreenTests.navigation(host) }
 

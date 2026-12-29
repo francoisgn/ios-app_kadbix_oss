@@ -99,6 +99,7 @@ enum SaveMessage {
             return "Unlock the vault and look for your last changes. If they are missing, make them again."
         }
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
+        if problem == .write(.replace(.tooLarge)) { return makeSmaller }
         if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
         return """
         Your changes are still here and you can save again. Kadbix also tries when you leave the app or \
@@ -124,6 +125,12 @@ enum SaveMessage {
     /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
+
+    /// The same after a refusal for the size: an edit can help (#319).
+    static let makeSmaller: LocalizedStringResource = """
+        Your changes stay here until this vault locks. Before that, make the vault smaller and save, or copy by hand what you want \
+        to keep.
+        """
 
     /// Under "Changes Not Saved", when the vault cannot be left (docs/DECISIONS.md `ui.vault_back`).
     static func leaveRefused(_ reason: VaultSession.LeaveRefusal) -> LocalizedStringResource {
@@ -192,7 +199,9 @@ struct AlertsOnScreen {
     static func now() -> AlertsOnScreen {
         var found = AlertsOnScreen()
         #if os(iOS)
-        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows) {
+        // A hidden window can outlive its use with an alert still up: nobody sees it, and it must not hold back another one.
+        for window in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).flatMap(\.windows)
+        where !window.isHidden {
             var next = window.rootViewController?.presentedViewController
             while let shown = next {
                 if let alert = shown as? UIAlertController, alert.preferredStyle == .alert { found.alerts.append(alert) }
