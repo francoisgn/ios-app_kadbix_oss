@@ -7787,6 +7787,74 @@
         }
       }
     },
+    "Put the Previous Value Back": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرجاع القيمة السابقة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperar el valor anterior"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre l’ancienne valeur"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछला मान वापस लाएँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复之前的值"
+          }
+        }
+      }
+    },
+    "Put the previous value of %@ back": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استرجاع القيمة السابقة لـ ⁨%@⁩"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperar el valor anterior de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remettre l’ancienne valeur de %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का पिछला मान वापस लाएँ"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复“%@”之前的值"
+          }
+        }
+      }
+    },
     "Read again in the saved vault, the entries below were not the same as in the file. Their copies were removed from this vault.": {
       "localizations": {
         "ar": {
@@ -13155,6 +13223,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "其中的内容（%@）将被永久删除。此操作不能撤销。"
+          }
+        }
+      }
+    },
+    "What you typed replaced the hidden value.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حلّ ما كتبته محل القيمة المخفية."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que has escrito ha reemplazado el valor oculto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre saisie a remplacé la valeur masquée."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपने जो लिखा, उसने छिपे हुए मान की जगह ले ली।"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你输入的内容替换了隐藏的值。"
           }
         }
       }

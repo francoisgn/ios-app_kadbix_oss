@@ -24,6 +24,13 @@ struct EntryEditorView: View {
     enum Reveal: Hashable, Sendable {
         case standard(StandardField)
         case custom(UUID)
+
+        var field: EntryDraftFieldRef {
+            switch self {
+            case .standard(let field): .standard(field)
+            case .custom(let id): .custom(id)
+            }
+        }
     }
 
     var body: some View {
@@ -85,6 +92,7 @@ struct EntryEditorView: View {
                         .standardInput(field)
                     if value.isProtected { revealButton(.standard(field), name: Text(label)) }
                 }
+                typedOverNotice(.standard(field), name: Text(label))
             }
             issueTexts(model.issues(for: field))
         }
@@ -107,6 +115,7 @@ struct EntryEditorView: View {
                     Button("Generate Password", systemImage: KadbixSymbol.generator.name) { generator = GeneratorModel() }
                         .buttonStyle(CardIconButtonStyle())
                 }
+                typedOverNotice(.standard(.password), name: Text("Password"))
             }
             issueTexts(model.issues(for: .password))
         }
@@ -136,6 +145,7 @@ struct EntryEditorView: View {
                                 .accessibilityLabel(Text("Value of \(name)"))
                             if field.hidesValue { revealButton(.custom(field.id), name: name) }
                         }
+                        typedOverNotice(.custom(field.id), name: name)
                     }
                     Toggle("Protected", isOn: $field.isProtected)
                         .accessibilityLabel(Text("Protect \(name)"))
@@ -183,13 +193,17 @@ struct EntryEditorView: View {
     ) -> some View {
         inputField(label, text: text, secure: secure, reveal: reveal, multiline: multiline)
             .onChange(of: text.wrappedValue) { self.reveal.edited(reveal, at: .now) }
+            .onChange(of: text.wrappedValue) { model.typed(in: reveal.field) }
     }
 
     @ViewBuilder private func inputField(
         _ label: LocalizedStringKey, text: Binding<String>, secure: Bool, reveal: Reveal, multiline: Bool
     ) -> some View {
         if secure && !self.reveal.isShown(reveal) {
-            SecureField(label, text: text)
+            SecureField(label, text: Binding(get: { text.wrappedValue }, set: { new in
+                model.willType(new, inHidden: reveal.field)
+                text.wrappedValue = new
+            }))
                 .focused($editing, equals: reveal)
         } else if multiline {
             TextField(label, text: text, axis: .vertical)
@@ -247,6 +261,10 @@ struct EntryEditorView: View {
             Spacer()
             revealButton(key, name: name)
         }
+    }
+
+    @ViewBuilder private func typedOverNotice(_ field: EntryDraftFieldRef, name: Text) -> some View {
+        if model.isTypedOver(field) { TypedOverNotice(name: name) { model.putBack(field) } }
     }
 
     private func revealButton(_ key: Reveal, name: Text) -> some View {
