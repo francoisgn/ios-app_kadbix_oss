@@ -10,10 +10,13 @@ import Testing
 @Suite("Create a vault from My Vaults", .timeLimit(.minutes(2)))
 struct CreateVaultSessionTests {
     /// Creates a vault through the session, as the sheet and the dialog do, up to the moment the sheet is gone.
-    static func create(_ session: VaultSession, in sandbox: VaultsModelTests.Sandbox, named name: String = "Fresh") async throws -> URL {
+    static func create(
+        _ session: VaultSession, in sandbox: VaultsModelTests.Sandbox, named name: String = "Fresh", keyFile: URL? = nil
+    ) async throws -> URL {
         session.createNew()
         let model = try #require(session.creation)
         model.name = name
+        model.keyFileURL = keyFile
         CreateVaultTests.fill(model)
         await CreateVaultTests.encrypted(model)
         let file = try #require(model.temporaryFile)
@@ -293,5 +296,76 @@ extension CreateVaultSessionTests {
         #expect(!session.holdsLaunchWindows)
         _ = try await Self.create(session, in: sandbox)
         #expect(session.creation == nil && session.holdsLaunchWindows, "between the sheet and the vault")
+    }
+}
+
+/// A created vault always gets its row, whatever comes between the sheet and the open vault (review of CodeRabbit).
+extension CreateVaultSessionTests {
+    static func names(_ session: VaultSession) -> Set<String> { Set(session.vaults.library.records.map(\.name)) }
+
+    @Test("Locked while the created vault opens: listed, not opened")
+    func lockedWhileOpening() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        _ = try await Self.create(session, in: sandbox)
+        session.creationClosed()
+        #expect(session.unlock.phase == .opening)
+        session.deviceLocked()
+        #expect(!session.isOpened && Self.names(session) == ["Fresh.kdbx"])
+        #expect(session.unlisted.isEmpty)
+    }
+
+    @Test("Opened but not listed, its bookmark refused: listed when the app comes back, once")
+    func openedNotListed() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        let url = try await Self.create(session, in: sandbox)
+        session.creationClosed()
+        await session.unlock.openTask?.value
+        let aside = sandbox.folder.appending(path: "aside")
+        try FileManager.default.moveItem(at: url, to: aside)
+        session.unlockChanged()
+        #expect(session.isOpened && session.vaults.library.records.isEmpty)
+        try FileManager.default.moveItem(at: aside, to: url)
+        session.scenePhaseChanged(.active)
+        #expect(Self.names(session) == ["Fresh.kdbx"])
+        // Listed: taken off the list by the user, it does not come back.
+        session.vaults.remove(try #require(session.vaults.library.records.first).id)
+        session.scenePhaseChanged(.active)
+        #expect(session.vaults.library.records.isEmpty)
+    }
+
+    @Test("Two created vaults that could not be listed: both are, later")
+    func twoListedLater() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let session = Self.session(sandbox)
+        let aside = sandbox.folder.appending(path: "aside")
+        try FileManager.default.createDirectory(at: aside, withIntermediateDirectories: true)
+        var files: [URL] = []
+        for name in ["First", "Second"] {
+            let url = try await Self.create(session, in: sandbox, named: name)
+            try FileManager.default.moveItem(at: url, to: aside.appending(path: url.lastPathComponent))
+            session.deviceLocked()
+            files.append(url)
+        }
+        #expect(session.vaults.library.records.isEmpty)
+        for url in files { try FileManager.default.moveItem(at: aside.appending(path: url.lastPathComponent), to: url) }
+        session.scenePhaseChanged(.active)
+        #expect(Self.names(session) == ["First.kdbx", "Second.kdbx"])
+    }
+
+    @Test("Listed as the saved list becomes readable again: the key file goes to the row that stays")
+    func keyFileOnOlderRow() async throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let older = try VaultsModelTests.patient(sandbox.store).recordOpened(sandbox.file("Fresh.kdbx"))
+        let path = sandbox.store.file.path(percentEncoded: false)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        let session = Self.session(sandbox)
+        #expect(!session.vaults.canSave)
+        _ = try await Self.create(session, in: sandbox, keyFile: sandbox.file("any.key"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        session.deviceLocked()
+        let row = try #require(session.vaults.library.records.first)
+        #expect(session.vaults.library.records.count == 1 && row.id == older && row.keyFileBookmark != nil)
     }
 }

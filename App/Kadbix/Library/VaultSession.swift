@@ -63,7 +63,7 @@ final class VaultSession {
     /// The vault it created, opened once the sheet is gone: a vault that opens can show an alert, which SwiftUI would drop
     /// under a sheet.
     @ObservationIgnored var created: CreateVaultModel.Created?
-    @ObservationIgnored var unlisted: Unlisted?
+    @ObservationIgnored var unlisted: [Unlisted] = []
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -261,7 +261,10 @@ final class VaultSession {
         handledOpens = unlock.opens
         row = try? vaults.recordOpened(url, row: row)
         // Recording saves the list, which can give the row an older id (`openRow`).
-        if row != nil { row = openRow?.id }
+        if row != nil {
+            row = openRow?.id
+            listed(url)
+        }
         tellSaveCutShort()
         // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
         if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }

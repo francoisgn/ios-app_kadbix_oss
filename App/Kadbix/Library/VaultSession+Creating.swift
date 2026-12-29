@@ -23,7 +23,9 @@ extension VaultSession {
         guard let made = created else { return }
         created = nil
         generation += 1
-        if refusedForUnsavedChanges() { return list(made) }
+        // Until its row is there: a lock can come before it opens, and listing it can fail.
+        keepUntilListed(made)
+        if refusedForUnsavedChanges() { return listCreated() }
         choose(made.url, row: nil)
         unlock.setKeyFile(made.keyFile)
         unlock.password = made.password
@@ -33,14 +35,8 @@ extension VaultSession {
     /// The app locks: the sheet drops what was typed and its key, and a vault just created is listed, not opened.
     func lockCreation() {
         creation?.lock()
-        guard let made = created else { return }
+        if let made = created { keepUntilListed(made) }
         created = nil
-        list(made)
-    }
-
-    /// A row for a created vault that does not open now: its file is there, and its sheet has nothing left to say.
-    private func list(_ made: CreateVaultModel.Created) {
-        unlisted = Unlisted(url: made.url, keyFile: made.keyFile)
         listCreated()
     }
 
@@ -50,10 +46,24 @@ extension VaultSession {
         let keyFile: URL?
     }
 
-    /// Tried again each time the app comes back: a storage service can refuse a bookmark while the device is locked.
+    private func keepUntilListed(_ made: CreateVaultModel.Created) {
+        listed(made.url)
+        unlisted.append(Unlisted(url: made.url, keyFile: made.keyFile))
+    }
+
+    /// The vault at `url` has its row.
+    func listed(_ url: URL) {
+        unlisted.removeAll { $0.url == url }
+    }
+
+    /// Tried again at each lock and each time the app comes back: a storage service can refuse a bookmark while the device is
+    /// locked.
     func listCreated() {
-        guard let vault = unlisted, let row = try? vaults.recordOpened(vault.url) else { return }
-        unlisted = nil
-        vaults.rememberKeyFile(vault.keyFile, for: row)
+        for vault in unlisted {
+            guard let row = try? vaults.recordOpened(vault.url) else { continue }
+            listed(vault.url)
+            // Recording saves the list, which can give the row an older id (`VaultsModel.merge`).
+            vaults.rememberKeyFile(vault.keyFile, for: vaults.record(of: vault.url)?.id ?? row)
+        }
     }
 }

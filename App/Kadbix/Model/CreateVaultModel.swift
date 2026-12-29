@@ -258,7 +258,8 @@ final class CreateVaultModel: Identifiable {
             let result = await control.value { await check(url, prepared, control) }
             guard let result else { return end(.unchecked) }
             switch result {
-            case .success where self.prepared == nil: end(.unchecked)
+            // Locked, or stopped once the check had its answer.
+            case .success where self.prepared == nil || control.isStopped: end(.unchecked)
             case .success(let vault):
                 let made = Created(url: url, keyFile: keyFileURL, vault: vault, password: password)
                 end(nil)

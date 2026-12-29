@@ -49,6 +49,8 @@ struct CreateVaultTests {
         model.confirmation = password
     }
 
+    static func holdMainActor() { Thread.sleep(forTimeInterval: 0.2) }
+
     static func encrypted(_ model: CreateVaultModel) async {
         model.create()
         #expect(model.step == .encrypting)
@@ -313,6 +315,34 @@ extension CreateVaultTests {
         await model.task?.value
         #expect(model.failure == .unchecked && model.step == .editing && bench.created.isEmpty)
         release.signal()
+    }
+
+    @Test("Cancel once the check had its answer, before the sheet heard it: not created all the same")
+    func cancelledAtTheEnd() async throws {
+        let bench = try Bench()
+        let checked = TestEvent(), answer = Meeting("the sheet waits for the check")
+        let model = bench.model(check: { url, prepared, control in
+            let result = await CreateVaultModel.checkFile(url, prepared, control)
+            checked.signal()
+            answer.wait()
+            return result
+        })
+        Self.fill(model)
+        await Self.encrypted(model)
+        let file = try #require(model.temporaryFile)
+        let url = bench.sandbox.folder.appending(path: file.lastPathComponent)
+        try FileManager.default.moveItem(at: file, to: url)
+        model.isChoosingPlace = false
+        model.placed(.success(url))
+        #expect(await checked.wait())
+        // The answer comes while this holds the main actor, so the sheet hears it after Cancel. Were it later, Cancel would
+        // simply come first: the result is the same.
+        answer.signal()
+        Self.holdMainActor()
+        model.stop()
+        await model.task?.value
+        #expect(model.failure == .unchecked && bench.created.isEmpty)
+        #expect(FileManager.default.fileExists(atPath: url.path(percentEncoded: false)))
     }
 
     @Test("A part already deleted when the app locks is said to be deleted, not to be opened and checked")

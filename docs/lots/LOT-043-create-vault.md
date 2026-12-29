@@ -81,7 +81,8 @@ The app also locks by itself after 5 minutes without a touch (#331): what was ty
 with no vault open. The system's dialog counts as no touch: more than 5 minutes in it, and the file that lands is said not to be
 read back, as after any lock. What's New and Languages (#302) wait until the sheet, and the vault it created, are gone.
 
-If the app locks between the check and the moment the sheet is gone, the vault is listed, not opened. While something runs, the
+If the app locks between the check and the moment the vault is open, it is listed, not opened. When it
+cannot be listed then, that is tried again at each lock and each time the app comes back. While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.
 
 **Secrets.** The typed passwords are erased when the app goes to the background, when it locks, when the sheet closes and once
