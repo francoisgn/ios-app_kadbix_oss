@@ -33,7 +33,7 @@ struct ReleaseNotes: Sendable {
                     unless the bin of the vault is turned off.
                     """),
             Item(
-                symbol: .check, title: "One-Time Codes",
+                symbol: .oneTimeCode, title: "One-Time Codes",
                 text: "An entry shows its one-time code and the seconds left. Tap the code to copy it."),
             Item(
                 symbol: .generator, title: "Password Generator",
