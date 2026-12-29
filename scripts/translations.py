@@ -11,7 +11,7 @@ Exit codes: 0 done; 1 a translation is wrong (placeholders, empty), or --strict 
 One file per language, `{"InfoPlist": {key: text}, "Localizable": {key: text}}`, is what a translator edits. The catalogs
 are the build's input: running it again after other strings landed writes the same thing. French and English live in
 the catalogs only. In a right-to-left language each value (%@) is isolated, so that a user name, a URL or a file name
-keeps its own direction (Unicode UAX #9, FSI U+2068 and PDI U+2069).
+keeps its own direction (Unicode UAX #9, FSI U+2068 and PDI U+2069); not in a text that is stored in the vault (STORED).
 """
 
 import argparse
@@ -26,6 +26,8 @@ CATALOGS = {
 }
 SOURCES = pathlib.Path("docs/l10n")
 RIGHT_TO_LEFT = {"ar"}
+# Written in the vault, not only shown: no invisible character. The name proposed for the group of an import (#252).
+STORED = {"Import %@ %@"}
 PLACEHOLDER = re.compile(r"%(?:(\d+)\$)?(@|l{0,2}[du]|\.?\d*l?f)|%%")
 
 
@@ -82,7 +84,7 @@ def main(argv=None):
                     wrong += 1
                     print(f"{language}: wrong placeholders or empty: {name}: {key}")
                 else:
-                    value = isolated(text) if language in RIGHT_TO_LEFT else text
+                    value = isolated(text) if language in RIGHT_TO_LEFT and key not in STORED else text
                     places = entry.setdefault("localizations", {})
                     places[language] = {"stringUnit": {"state": "translated", "value": value}}
                     entry["localizations"] = dict(sorted(places.items()))

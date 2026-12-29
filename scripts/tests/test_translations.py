@@ -114,6 +114,12 @@ class TranslationsTest(unittest.TestCase):
         self.run_tool("apply")
         self.assertEqual(self.value("Open %@", "ar"), "فتح \u2068%@\u2069")
 
+    def test_a_text_stored_in_the_vault_gets_no_invisible_character(self):
+        self.write(self.catalog, {"Import %@ %@": {}, "Open %@": {}})
+        self.translate("ar", {"Import %@ %@": "استيراد %@ %@", "Open %@": "فتح %@"})
+        self.run_tool("apply")
+        self.assertEqual(self.value("Import %@ %@", "ar"), "استيراد %@ %@")
+
     def test_check_tells_a_catalog_that_was_not_updated(self):
         self.translate("es", {"Lock": "Bloquear"})
         self.assertEqual(self.run_tool("check", "--applied")[0], 1)

@@ -60,6 +60,13 @@ struct LocalizationTests {
         #expect(bundle.localizedString(forKey: "My Vaults", value: nil, table: nil) == home[language])
     }
 
+    @Test("The name proposed for the group of an import is stored in the vault: no invisible character in it", arguments: translations)
+    func storedName(language: String) throws {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let name = try #require(Bundle(path: path)).localizedString(forKey: "Import %@ %@", value: "MISSING", table: nil)
+        #expect(name != "MISSING" && !name.unicodeScalars.contains { $0.properties.generalCategory == .format })
+    }
+
     /// Literal UI strings of the app's screens, read from the sources: the first string argument of the SwiftUI calls
     /// that take a `LocalizedStringKey`, and the message switches (`case .x: "…"`); an interpolation becomes `%@`.
     static func sourceStrings() throws -> Set<String> {
