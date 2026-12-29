@@ -48,20 +48,23 @@ extension ImportFlow {
     /// "Import".
     func start() {
         guard canImport else { return }
+        // Now, not once the task runs: a second tap must find it begun.
+        step = .running(.importing)
         begin { [weak self] in await self?.bring(only: nil) }
     }
 
-    /// "Retry": the entries whose copies differed, at most `retries` times.
+    /// "Retry": the entries whose copies differed, at most `retries` times. The file is unlocked again when it was closed.
     func retry() {
         guard case .ended(.differing) = step, canRetry else { return }
-        retriesLeft -= 1
+        guard source != nil else { return refuse(.closedOnLeaving) }
+        step = .running(.importing)
         begin { [weak self] in
             guard let self else { return }
             await bring(only: toRetry)
         }
     }
 
-    var canRetry: Bool { retriesLeft > 0 && source != nil && !toRetry.isEmpty && !unlock.hasUnsavedChanges }
+    var canRetry: Bool { retriesLeft > 0 && !toRetry.isEmpty && !unlock.hasUnsavedChanges }
 
     /// "Try Again" after an import that was not saved: the choices are kept; the file is unlocked again when it was closed.
     func startOver() {
@@ -73,6 +76,7 @@ extension ImportFlow {
     /// "Check Again".
     func checkAgain() {
         guard case .ended(.unchecked) = step, toCheck != nil else { return }
+        step = .running(.checking)
         begin { [weak self] in await self?.check() }
     }
 
@@ -97,7 +101,7 @@ extension ImportFlow {
 
     // MARK: Steps
 
-    private func bring(only: Set<UUID>?) async {
+    func bring(only: Set<UUID>?) async {
         guard let source, let before = unlock.database, !unlock.isSaving, !unlock.hasUnsavedChanges else { return fail(.refused) }
         step = .running(.importing)
         let state = unlock.editState
@@ -111,6 +115,7 @@ extension ImportFlow {
         guard !Task.isCancelled else { return }
         guard let imported, unlock.editState == state, !unlock.isSaving else { return fail(.refused) }
         unlock.toldByImport = unlock.opens
+        if only != nil { retriesLeft -= 1 }
         // From here to the start of the save in one turn: nothing can come between the two.
         unlock.commit(imported.vault)
         step = .running(.saving)
@@ -179,6 +184,7 @@ extension ImportFlow {
         guard !checked.verification.isFullyVerified else {
             self.report?.missing = []
             source = nil
+            toRetry = []
             return end(.imported(self.report ?? report))
         }
         await remove(checked, from: report)
@@ -193,12 +199,10 @@ extension ImportFlow {
         report.imported -= failed.count
         report.retryFailure = nil
         toRetry = Set(vault.removeFailedImports(checked.verification, now: KDBXTimestamp(.now)))
-        // An entry that the file does not have at all leaves nothing to remove.
-        if failed.contains(where: { $0.check != .missing }) {
-            unlock.commit(vault)
-            step = .running(.saving)
-            if case .saved = await save() {} else { report.removalUnsaved = true }
-        }
+        // Also when the file has no copy to remove: the open vault still has it.
+        unlock.commit(vault)
+        step = .running(.saving)
+        if case .saved = await save() {} else { report.removalUnsaved = true }
         guard !isClosed else { return }
         self.report = report
         end(.differing(report))

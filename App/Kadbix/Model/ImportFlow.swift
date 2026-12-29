@@ -49,6 +49,8 @@ final class ImportFlow: Identifiable {
     // The run (`ImportFlow+Run.swift`, the only other file that sets these).
     /// The opened file, for as long as something may still be imported from it.
     @ObservationIgnored var source: Database?
+    /// The content it was opened from: a retry is of the same one only.
+    @ObservationIgnored private var sourceContent: VaultFingerprint?
     /// What was imported so far.
     @ObservationIgnored var report: ImportReport?
     /// The entries to import again: their copies differed.
@@ -101,6 +103,7 @@ final class ImportFlow: Identifiable {
         // The name proposed for the last file.
         groupName = ""
         problem = isOpenVault(url) ? .openVault : nil
+        forgetRetry()
     }
 
     /// Chooses or removes the key file; what was said of the last try is no longer true.
@@ -139,12 +142,29 @@ final class ImportFlow: Identifiable {
             // has nothing that the vault does not have.
             guard !opened.saving.fingerprint.sameContents(as: saving.fingerprint) else { return refuse(.openVault) }
             let source = opened.database
+            // Unlocked again for a Retry: only what is missing comes, not the whole file a second time.
+            if !toRetry.isEmpty {
+                if let sourceContent, opened.saving.fingerprint.sameContents(as: sourceContent) {
+                    self.source = source
+                    return await bring(only: toRetry)
+                }
+                forgetRetry()
+            }
+            sourceContent = opened.saving.fingerprint
             let preview = await Task.detached(priority: .userInitiated) { vault.importPreview(of: source) }.value
             guard !Task.isCancelled else { return }
             self.source = source
             if groupName.isEmpty { groupName = Self.proposedName(for: file) }
             step = .preview(preview)
         }
+    }
+
+    /// Another file, or another content: a new import, which owes nothing to the last one.
+    private func forgetRetry() {
+        report = nil
+        toRetry = []
+        toCheck = nil
+        retriesLeft = Self.retries
     }
 
     /// Back to the file, with the reason.
@@ -186,7 +206,7 @@ final class ImportFlow: Identifiable {
     }
 
     /// The app left the screen: the file is closed and its password forgotten. A save that started goes on, since it holds
-    /// the whole import, and so does its check, which only reads the open vault.
+    /// the whole import, and so does its check, which only reads the open vault. Retry stays: it asks for the password again.
     func appLeft() {
         password = ""
         source = nil
@@ -215,6 +235,7 @@ final class ImportFlow: Identifiable {
     }
 
     func begin(_ work: @escaping @MainActor () async -> Void) {
-        task = Task { await work() }
+        // Closed, or the app left, before it began: nothing to do.
+        task = Task { if !Task.isCancelled { await work() } }
     }
 }
