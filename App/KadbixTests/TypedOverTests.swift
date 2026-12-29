@@ -90,7 +90,10 @@ struct TypedOverTests {
         #expect(editor.isTypedOver(.custom(ids[0])) && !editor.isTypedOver(.custom(ids[1])))
         editor.putBack(.custom(ids[0]))
         #expect(editor.draft.customFields.first { $0.id == ids[0] }?.text == "PIN 1234")
+        Self.type(editor, "x", inHidden: Self.password)
         Self.type(editor, "9", inHidden: .custom(ids[1]))
+        Self.type(editor, "correct horse", inHidden: Self.password)
+        #expect(editor.isTypedOver(.custom(ids[1])), "a value typed again in another field")
         editor.draft.customFields.removeAll { $0.id == ids[1] }
         #expect(!editor.isTypedOver(.custom(ids[1])))
     }
