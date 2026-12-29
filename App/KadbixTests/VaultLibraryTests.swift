@@ -237,4 +237,18 @@ struct VaultLibraryTests {
         #expect(library.records.first { $0.id == vaultA }?.pinOrder != nil)
         #expect(library.pinned.map(\.id) == [vaultA])
     }
+
+    @Test("The backup chores (#276) are saved and read again; one that does not read is dropped, never taken for a deletion")
+    func stored() throws {
+        let (one, two) = (UUID(), UUID())
+        let library = VaultLibrary(backupChores: [BackupChore(from: one, into: two), BackupChore(from: two, into: nil)])
+        #expect(try VaultLibraryStore.decode(VaultLibraryStore.encode(library)) == library)
+        for bad in [#"{"from":"\#(one)"}"#, #"{"from":"\#(one)","into":"\#(two)"}"#, #"{"action":"move","from":"\#(one)"}"#,
+                    #"{"action":"move","from":"\#(one)","into":"?"}"#, #"{"action":"delete","from":"\#(one)","into":"\#(two)"}"#,
+                    #"{"action":"delete"}"#, #"{"action":"wipe","from":"\#(one)"}"#] {
+            let read = try VaultLibraryStore.decode(Data(#"{"version":1,"records":[],"backupChores":[\#(bad)]}"#.utf8))
+            #expect(read.backupChores.isEmpty, "\(bad)")
+        }
+        #expect(try VaultLibraryStore.decode(Data(#"{"version":1,"records":[]}"#.utf8)).backupChores.isEmpty)
+    }
 }

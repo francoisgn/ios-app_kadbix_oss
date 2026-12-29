@@ -217,6 +217,22 @@ struct BackupsWithRowTests {
         #expect(try fixture.contents(fixture.second) == (isMerged ? ["a1", "a2", "b1", "late"] : ["b1"]))
     }
 
+    @Test("The same, once its row was merged twice, or merged and then removed: it goes where the last one went", arguments: [false, true])
+    func lateSaveFurther(isRemoved: Bool) async throws {
+        let fixture = try Fixture()
+        let file = fixture.sandbox.folder.appending(path: "A.kdbx")
+        try fixture.vaults.recordOpened(file, row: fixture.second)
+        let third = try fixture.vaults.recordOpened(try fixture.sandbox.file("C.kdbx"))
+        if isRemoved { fixture.vaults.remove(fixture.second) } else { try fixture.vaults.recordOpened(file, row: third) }
+        await fixture.vaults.tidying?.value
+        _ = try VaultBackupFolder.store(for: fixture.first, in: fixture.root).add(Data("late".utf8), created: .now)
+        fixture.vaults.saveEnded(fixture.first)
+        await fixture.vaults.tidying?.value
+        #expect(!fixture.hasFolder(fixture.first) && !fixture.hasFolder(fixture.second))
+        #expect(try fixture.contents(third) == (isRemoved ? [] : ["a1", "a2", "b1", "late"]))
+        #expect(fixture.vaults.library.backupChores.isEmpty)
+    }
+
     @Test("While the saved list cannot be read, nothing is deleted or moved; then what was asked is done")
     func unreadableList() async throws {
         let fixture = try Fixture()
@@ -261,19 +277,5 @@ struct BackupsWithRowTests {
         let next = await fixture.relaunched()
         #expect(try fixture.contents(fixture.first) == ["a1", "a2"])
         #expect(next.library.backupChores.isEmpty)
-    }
-
-    @Test("The chores are saved and read again; one that does not read is dropped, never taken for a deletion")
-    func stored() throws {
-        let (one, two) = (UUID(), UUID())
-        let library = VaultLibrary(backupChores: [BackupChore(from: one, into: two), BackupChore(from: two, into: nil)])
-        #expect(try VaultLibraryStore.decode(VaultLibraryStore.encode(library)) == library)
-        for bad in [#"{"from":"\#(one)"}"#, #"{"from":"\#(one)","into":"\#(two)"}"#, #"{"action":"move","from":"\#(one)"}"#,
-                    #"{"action":"move","from":"\#(one)","into":"?"}"#, #"{"action":"delete","from":"\#(one)","into":"\#(two)"}"#,
-                    #"{"action":"delete"}"#, #"{"action":"wipe","from":"\#(one)"}"#] {
-            let read = try VaultLibraryStore.decode(Data(#"{"version":1,"records":[],"backupChores":[\#(bad)]}"#.utf8))
-            #expect(read.backupChores.isEmpty, "\(bad)")
-        }
-        #expect(try VaultLibraryStore.decode(Data(#"{"version":1,"records":[]}"#.utf8)).backupChores.isEmpty)
     }
 }

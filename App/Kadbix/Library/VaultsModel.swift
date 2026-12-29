@@ -252,7 +252,13 @@ final class VaultsModel {
 
     /// A save of this row ended. It can have made the folder of a row that left meanwhile again.
     func saveEnded(_ id: VaultRecord.ID) {
-        guard let chore = left.last(where: { $0.from == id }), !library.records.contains(where: { $0.id == id }) else { return }
+        let rows = Set(library.records.map(\.id))
+        guard !rows.contains(id), var chore = left.last(where: { $0.from == id }) else { return }
+        // Where the last row it was merged into went, each one once.
+        var passed: Set = [id]
+        while let row = chore.into, !rows.contains(row), passed.insert(row).inserted, let next = left.last(where: { $0.from == row }) {
+            chore.into = next.into
+        }
         change { $0.backupChores.append(chore) }
         tidyBackups()
     }
