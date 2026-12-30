@@ -1,0 +1,18 @@
+{
+  "_doc": "Fiche App Store, fr-FR. Mêmes messages que fiche.en-US.json, écrits pour le français. Seulement ce que l'app fait aujourd'hui.",
+  "version": "1.0",
+  "locale": "fr-FR",
+  "appInfoLocalization": {
+    "name": "Kadbix",
+    "subtitle": "Mots de passe, coffres KDBX",
+    "privacyPolicyUrl": ""
+  },
+  "appStoreVersionLocalization": {
+    "promotionalText": "Vos mots de passe dans un seul fichier .kdbx chiffré, rangé où vous le décidez. Code ouvert, sans compte, sans pub, sans pistage. Compatible avec vos coffres KeePass.",
+    "keywords": "gestionnaire,phrase,generateur,otp,totp,2fa,code,identifiant,chiffrement,securite,hors ligne,cle",
+    "description": "Kadbix ouvre vos coffres .kdbx sur iPhone et iPad. Le fichier reste là où vous le rangez : iCloud Drive, votre appareil ou un autre service de stockage de l'app Fichiers. Aucun compte à créer, aucun serveur entre les deux.\n\nVOS FICHIERS, OÙ VOUS VOULEZ\n• Ouvrez plusieurs coffres, épinglez ceux que vous utilisez, triez les autres\n• Kadbix retient où se trouve chaque fichier et travaille sur ce fichier, pas sur une copie à part\n• Un fichier modifié ailleurs n'est jamais écrasé : Kadbix vous le dit\n\nDÉVERROUILLEZ À VOTRE FAÇON\n• Mot de passe maître, fichier clé, ou les deux\n• Puis Face ID ou Touch ID, si vous le souhaitez\n• Le coffre se verrouille seul : quand l'appareil se verrouille, après un moment en arrière-plan, ou après 5 minutes sans toucher l'écran\n\nTROUVEZ, COPIEZ, OUBLIEZ\n• Groupes, entrées et recherche dans tout le coffre\n• Codes à usage unique (TOTP) à côté du mot de passe, avec les secondes restantes\n• Ce que vous copiez reste sur l'appareil et quitte le presse-papiers après 1 minute, ou le délai de votre choix\n\nMODIFIEZ SANS CRAINTE\n• Créez, modifiez, déplacez et supprimez entrées et groupes ; la corbeille permet de les restaurer\n• Chaque enregistrement est vérifié avant de remplacer votre fichier, puis relu\n• Une copie de secours de la version précédente est gardée sur l'appareil\n• Importez les entrées d'un autre fichier .kdbx dans le coffre ouvert\n\nDES MOTS DE PASSE SOLIDES\n• Mots de passe et phrases de passe, avec leur force en bits\n• Des préréglages fondés sur des textes publiés par l'ANSSI, le NIST et d'autres, cités dans l'app\n\nRIEN À CACHER\n• Code ouvert, sous licence Mozilla Public License 2.0\n• Ni compte, ni publicité, ni pistage : Kadbix ne collecte aucune donnée\n• Toutes les fonctions sont incluses\n• Français et anglais, mode clair et sombre, texte dynamique et VoiceOver\n\nBON À SAVOIR\n• Les coffres KDBX 4 s'ouvrent et s'enregistrent. Les coffres KDBX 3.1 s'ouvrent en lecture seule\n• Les coffres chiffrés avec Twofish ne s'ouvrent pas\n• Cette version ne remplit pas les mots de passe dans les autres apps : copiez-les depuis Kadbix\n\nSi vous perdez votre mot de passe maître ou votre fichier clé, personne ne peut ouvrir le coffre, pas même nous. Gardez-en une copie en lieu sûr.\n\nKeePass est le gestionnaire de mots de passe de Dominik Reichl. Kadbix est une app indépendante qui lit et écrit le même format de fichier ; elle n'est pas affiliée au projet KeePass.",
+    "whatsNew": "",
+    "supportUrl": "",
+    "marketingUrl": ""
+  }
+}

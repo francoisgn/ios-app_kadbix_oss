@@ -1,0 +1,18 @@
+{
+  "_doc": "App Store listing, en-US (primary language). Keys = App Store Connect API attributes. Only what the app does today. No GitHub (app.no_github). URLs are filled by site-pages.py once the pages are online.",
+  "version": "1.0",
+  "locale": "en-US",
+  "appInfoLocalization": {
+    "name": "Kadbix",
+    "subtitle": "KDBX password manager",
+    "privacyPolicyUrl": ""
+  },
+  "appStoreVersionLocalization": {
+    "promotionalText": "Your passwords in one encrypted .kdbx file, kept where you decide. Open source, no account, no ads, no tracking. Works with your KeePass vaults.",
+    "keywords": "vault,passphrase,generator,otp,totp,2fa,login,offline,encrypted,key file,open source,security,safe",
+    "description": "Kadbix opens your .kdbx vaults on iPhone and iPad. The file stays where you keep it: iCloud Drive, your device, or another storage service in the Files app. There is no account to create and no server in between.\n\nYOUR FILES, WHERE YOU WANT THEM\n• Open several vaults, pin the ones you use, sort the others\n• Kadbix remembers where each file is and works on that file, not on a copy of its own\n• A file that changed elsewhere is never overwritten: Kadbix tells you\n\nUNLOCK YOUR WAY\n• Master password, key file, or both\n• Face ID or Touch ID after that, if you want it\n• The vault locks by itself: when your device locks, after a while in the background, or after 5 minutes without a touch\n\nFIND, COPY, FORGET\n• Groups, entries and search across the whole vault\n• One-time codes (TOTP) next to the password, with the seconds left\n• What you copy stays on your device and leaves the clipboard after 1 minute, or the delay you choose\n\nEDIT WITHOUT FEAR\n• Create, change, move and delete entries and groups; the recycle bin lets you restore them\n• Each save is checked before it replaces your file, then read back\n• A backup of the previous version is kept on your device\n• Import the entries of another .kdbx file into the open vault\n\nSTRONG PASSWORDS\n• Passwords and passphrases, with their strength in bits\n• Presets that follow texts published by ANSSI, NIST and others, quoted in the app\n\nNOTHING TO HIDE\n• Open source, under the Mozilla Public License 2.0\n• No account, no ads, no tracking: Kadbix collects no data\n• Every feature is included\n• English and French, light and dark, Dynamic Type and VoiceOver\n\nGOOD TO KNOW\n• KDBX 4 vaults open and save. KDBX 3.1 vaults open for reading only\n• Vaults encrypted with Twofish do not open\n• This version does not fill in passwords in other apps: copy them from Kadbix\n\nIf you lose your master password or your key file, nobody can open the vault, not even us. Keep a copy in a safe place.\n\nKeePass is the password manager by Dominik Reichl. Kadbix is an independent app that reads and writes the same file format; it is not affiliated with the KeePass project.",
+    "whatsNew": "",
+    "supportUrl": "",
+    "marketingUrl": ""
+  }
+}
