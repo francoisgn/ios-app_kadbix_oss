@@ -49,7 +49,8 @@ struct LaunchOrderTests {
             resolver: @escaping @Sendable (Data) async -> VaultProbe.Resolution = { await VaultProbeTests.patientResolve($0) }
         ) throws {
             let sandbox = try VaultsModelTests.Sandbox()
-            let vaults = VaultsModel(store: sandbox.store, probe: VaultProbeTests.patientCheck, resolver: resolver)
+            let vaults = VaultsModel(
+                store: sandbox.store, probe: VaultProbeTests.patientCheck, resolver: resolver, service: VaultsModelTests.patientService)
             let id = try vaults.recordOpened(try sandbox.file("Family.kdbx"))
             let record = try #require(vaults.library.records.first { $0.id == id })
             let folder = sandbox.folder.appending(path: "Saves")

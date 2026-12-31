@@ -44,8 +44,14 @@ final class CreateVaultModel: Identifiable {
     /// What the sheet asks for. It holds the password, and shows nothing of it.
     struct Request: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         let name: String
-        let password: String
+        let password: TypedPassword
         let keyFile: URL?
+
+        init(name: String, password: String, keyFile: URL?) {
+            self.name = name
+            self.password = TypedPassword(password)
+            self.keyFile = keyFile
+        }
 
         var description: String { "Request(keyFile: \(keyFile != nil))" }
         var debugDescription: String { description }
@@ -97,6 +103,8 @@ final class CreateVaultModel: Identifiable {
     private var prepared: Prepared?
     /// The step under way, which the user can stop.
     private var control: SaveControl?
+    /// The password handed to the encryption under way, until the key is made.
+    private var passwordInMaking: TypedPassword?
     /// The work under way (tests await it).
     private(set) var task: Task<Void, Never>?
 
@@ -201,6 +209,7 @@ final class CreateVaultModel: Identifiable {
         emptyPasswordInMaking = emptyPassword
         step = .encrypting
         let request = Request(name: trimmedName, password: password, keyFile: keyFileURL)
+        passwordInMaking = request.password
         let control = SaveControl()
         self.control = control
         let prepare = prepare
@@ -275,6 +284,7 @@ final class CreateVaultModel: Identifiable {
         discardTemporaryFile()
         prepared = nil
         control = nil
+        passwordInMaking = nil
         step = .editing
         self.failure = failure
     }
@@ -289,6 +299,7 @@ final class CreateVaultModel: Identifiable {
     func stop() {
         if step == .choosingPlace, !isChoosingPlace { return placeCancelled() }
         control?.stop()
+        passwordInMaking?.erase()
     }
 
     // MARK: Leaving
@@ -305,82 +316,18 @@ final class CreateVaultModel: Identifiable {
         emptyPasswordQuestion = nil
     }
 
+    /// The app leaves the screen: nothing typed stays (docs/DECISIONS.md `vault.typed_passwords`). An encryption that still waits
+    /// for its key file has the password: it is stopped. Once the key is made it goes on.
+    func leave() {
+        clearFields()
+        if passwordInMaking?.isErased == false { stop() }
+    }
+
     /// The app locks: the key goes with the typed passwords, and what runs is stopped. A file already in its place stays
     /// there; the sheet says that it was not checked.
     func lock() {
         clearFields()
         prepared = nil
         stop()
-    }
-}
-
-// MARK: - The app's own steps
-
-extension CreateVaultModel {
-    /// Reads the key file, then makes, encrypts and verifies the new vault, on a Dispatch queue (it blocks its thread).
-    nonisolated static func prepareFile(_ request: Request, _ control: SaveControl) async -> Result<Prepared, Failure> {
-        await prepareFile(request, control, settings: { $0 })
-    }
-
-    /// The same with other file settings than a new vault's own (tests: a light key derivation).
-    nonisolated static func prepareFile(
-        _ request: Request, _ control: SaveControl, settings: @escaping @Sendable (KDBXSaveSettings) -> KDBXSaveSettings
-    ) async -> Result<Prepared, Failure> {
-        var keyFile: KeyFile?
-        if let url = request.keyFile {
-            switch await UnlockModel.readKeyFile(url) {
-            case .success(let read): keyFile = read
-            case .failure(let error): return .failure(.keyFile(error))
-            }
-        }
-        return await onQueue { [keyFile] in prepare(request, keyFile: keyFile, control, settings: settings) }
-    }
-
-    nonisolated private static func prepare(
-        _ request: Request, keyFile: KeyFile?, _ control: SaveControl, settings: (KDBXSaveSettings) -> KDBXSaveSettings
-    ) -> Result<Prepared, Failure> {
-        let key: CompositeKey
-        var database: Database
-        do {
-            key = try CompositeKey(forNewVault: request.password, keyFile: keyFile)
-            database = try Database(newVaultNamed: request.name, now: KDBXTimestamp(.now))
-        } catch {
-            // The key always has a component; only the system's random source can fail here.
-            return .failure(.engine(.serialization(.backendFailure)))
-        }
-        database.saveSettings = database.saveSettings.map(settings)
-        let options = DatabaseOpener.options(shouldCancel: { control.isStopped })
-        do throws(VaultCreateError) {
-            let saving = KDBXSaveOptions(
-                argon2MemoryCeilingBytes: options.argon2MemoryCeilingBytes, readBack: options, shouldCancel: options.shouldCancel)
-            return .success(Prepared(file: try VaultCreator.prepare(database, key: key, options: saving), key: key))
-        } catch {
-            return .failure(.engine(error))
-        }
-    }
-
-    /// Reads the file in its place under file coordination (ADR 0004), and decrypts it.
-    nonisolated static func checkFile(
-        _ url: URL, _ prepared: Prepared, _ control: SaveControl
-    ) async -> Result<OpenedVault, Failure> {
-        await onQueue {
-            let file = CoordinatedVaultFile(url: url, presenter: nil, control: control)
-            do throws(VaultCreateError) {
-                let created = try VaultCreator.check(
-                    prepared.file, in: file, key: prepared.key, options: DatabaseOpener.options(shouldCancel: { control.isStopped }))
-                return .success(OpenedVault(
-                    database: created.database,
-                    saving: VaultSaveContext(key: prepared.key, openOptions: DatabaseOpener.options(), fingerprint: created.fingerprint)))
-            } catch {
-                return .failure(.engine(error))
-            }
-        }
-    }
-
-    /// Neither the main thread nor Swift's cooperative pool: a storage service can hold the thread.
-    nonisolated private static func onQueue<Value: Sendable>(_ work: @escaping @Sendable () -> Value) async -> Value {
-        await withCheckedContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: work()) }
-        }
     }
 }

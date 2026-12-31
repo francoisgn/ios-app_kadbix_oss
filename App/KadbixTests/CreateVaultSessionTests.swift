@@ -46,12 +46,14 @@ struct CreateVaultSessionTests {
     static func comeBack(_ session: VaultSession) async {
         session.scenePhaseChanged(.active)
         await session.listing?.value
+        await session.recording?.value
     }
 
     static func open(_ session: VaultSession) async {
         session.creationClosed()
         await session.unlock.openTask?.value
         session.unlockChanged()
+        await session.recording?.value
     }
 
     @Test("A created vault opens once the sheet is gone, with no second unlock, joins the list, and saves")
@@ -80,14 +82,16 @@ struct CreateVaultSessionTests {
         let session = Self.session(sandbox)
         let row = try session.vaults.recordOpened(sandbox.file("Fresh.kdbx"))
         #expect(session.vaults.enableBiometrics("old password", for: row))
-        session.vaults.rememberKeyFile(try sandbox.file("old.key"), for: row)
+        try await session.vaults.rememberKeyFile(sandbox.file("old.key"), of: sandbox.file("Fresh.kdbx"))
         #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
+        session.vaults.setMergesAutomatically(true, for: row)
         let model = try await Self.choosingPlace(session)
         model.isChoosingPlace = false
         // Not the new vault: the check fails, and the old secrets are gone all the same.
         model.placed(.success(sandbox.folder.appending(path: "Fresh.kdbx")))
         #expect(session.vaults.library.records.first?.biometrics == nil)
         #expect(session.vaults.library.records.first?.keyFileBookmark == nil)
+        #expect(session.vaults.library.records.first?.mergesAutomatically == false)
         #expect(session.vaults.biometricStore.storedVaults().isEmpty)
         await model.task?.value
         #expect(model.failure == .engine(.otherContents))

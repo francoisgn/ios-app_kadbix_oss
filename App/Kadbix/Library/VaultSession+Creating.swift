@@ -10,8 +10,11 @@ extension VaultSession {
         locating = nil
         creation = CreateVaultModel(prepare: prepareNewVault, landed: { [weak self] url in
             // At once, not when it is read back: the old file is gone whatever comes next.
-            guard let self, let replaced = vaults.record(of: url) else { return }
-            vaults.fileReplaced(replaced.id)
+            guard let self else { return }
+            // One created there before and not listed yet has lost its file: it must not come back with its key file.
+            listed(url)
+            if let open = unrecorded, VaultsModel.key(of: open.url) == VaultsModel.key(of: url) { unrecorded = nil }
+            vaults.fileReplaced(at: url)
         }, created: { [weak self] made in
             self?.created = made
             self?.creation = nil
@@ -34,7 +37,7 @@ extension VaultSession {
 
     /// The app leaves the screen: nothing typed stays, in the sheet or in a vault that waits for it to be gone.
     func leaveCreation() {
-        creation?.clearFields()
+        creation?.leave()
         created?.password = ""
     }
 
@@ -61,7 +64,8 @@ extension VaultSession {
 
     /// The vault at `url` has its row.
     func listed(_ url: URL) {
-        unlisted.removeAll { $0.url == url }
+        let place = VaultsModel.key(of: url)
+        unlisted.removeAll { VaultsModel.key(of: $0.url) == place }
     }
 
     /// Tried again at each lock and each time the app comes back: a storage service can refuse a bookmark while the device is
@@ -74,11 +78,11 @@ extension VaultSession {
             guard let self else { return }
             for vault in unlisted {
                 // Not when it got its row, or was taken off the list, while the service was asked.
-                await vaults.list(vault.url, keyFile: vault.keyFile) {
+                await vaults.list(vault.url, keyFile: { vault.keyFile }, if: {
                     guard let index = self.unlisted.firstIndex(where: { $0.id == vault.id }) else { return false }
                     self.unlisted.remove(at: index)
                     return true
-                }
+                })
             }
         }
     }

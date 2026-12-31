@@ -39,7 +39,7 @@ final class VaultSession {
     /// The remembered key file being resolved for the vault on screen (tests await it).
     private(set) var keyFileLookup: Task<Void, Never>?
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
-    private(set) var row: VaultRecord.ID?
+    var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
     var locating: VaultRecord.ID?
     /// Bumped by every user action: an open still resolving its bookmark when a newer action came is dropped.
@@ -70,6 +70,10 @@ final class VaultSession {
     @ObservationIgnored var unlisted: [Unlisted] = []
     /// Listing them (tests await it).
     @ObservationIgnored var listing: Task<Void, Never>?
+    /// The open vault's row or key file that its service has not given (`VaultSession+Recording.swift`).
+    @ObservationIgnored var unrecorded: Unrecorded?
+    /// Asking for them (tests await it).
+    @ObservationIgnored var recording: Task<Void, Never>?
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -118,6 +122,7 @@ final class VaultSession {
         case .active:
             unlock.becameActive()
             listCreated()
+            recordAgain()
             tellSaveCutShort()
         default: break
         }
@@ -266,16 +271,7 @@ final class VaultSession {
         if case .failed = unlock.phase { unlockedWithBiometrics = false }
         guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
         handledOpens = unlock.opens
-        row = try? vaults.recordOpened(url, row: row)
-        // Recording saves the list, which can give the row an older id (`openRow`).
-        if row != nil {
-            row = openRow?.id
-            listed(url)
-        }
-        tellSaveCutShort()
-        // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
-        if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
-        biometricsAfterUnlock()
+        recordOpen(url)
     }
 
     // MARK: Biometric unlock (LOT-023 part 3, docs/DECISIONS.md security.biometrics)
@@ -329,7 +325,7 @@ final class VaultSession {
     }
 
     /// After an unlock: offer biometric unlock the first time, keep a stored password in step with a typed one.
-    private func biometricsAfterUnlock() {
+    func biometricsAfterUnlock() {
         let candidate = unlock.takeBiometricCandidate()
         defer { unlockedWithBiometrics = false }
         guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return }

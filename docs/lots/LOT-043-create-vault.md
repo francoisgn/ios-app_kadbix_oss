@@ -64,7 +64,7 @@ left empty, after a warning; a key file is optional), and it is open at once. Ke
    there, and with a key file it tries "no password", then the empty one (LOT-023).
 7. The sheet closes, then the vault opens without a third one, is listed, and Face ID / Touch ID is offered as after any
    first unlock with a password; without one there is nothing to put behind them. If the file takes the place of a listed vault's, what was kept for that row (password in the
-   Keychain, key file, record of a save) goes as soon as the dialog ends.
+   Keychain, key file, "Always Merge Automatically", record of a save) goes as soon as the dialog ends.
 
 | Case | What happens |
 |---|---|
@@ -84,12 +84,14 @@ read back, as after any lock. What's New and Languages (#302) wait until the she
 If the app locks between the check and the moment the vault is open, it is listed, not opened. When it
 cannot be listed then, that is tried again at each lock and each time the app comes back, off the main thread: the lock never waits
 for a storage service. The vault is listed first, its key file remembered next: one that does not answer does not keep the vault out
-of the list, and an answer that comes once another vault took that place is dropped (#391). While something runs, the
+of the list, and an answer that comes once another vault took that place is dropped (#391). A vault not listed yet whose file is
+replaced by another new one is not listed any more. While something runs, the
 app keeps its short background task, as for an open vault, so that it hears the device lock and drops the key.
 
 **Secrets.** The typed passwords are erased when the app goes to the background, when it locks, when the sheet closes and once
 the vault is created. This is stricter than the unlock screen, which keeps them until the auto-lock. A lock also drops the key and
-stops what runs. The temporary file is encrypted. Nothing is logged; `Request` shows no password when printed. The pasteboard is
+stops what runs. A key file that its storage service does not give holds the encryption, not the password: Cancel, a
+lock or leaving the app erases it at once, and no vault is made if the answer comes later. The temporary file is encrypted. Nothing is logged; `Request` shows no password when printed. The pasteboard is
 only used by the generator's own Copy, under its rules.
 
 ## Intended differences
@@ -106,7 +108,8 @@ None persisted. A vault that opens without a password forgets the one stored beh
 - Other apps: `gate.py` (LOT-015) now also has both apps read two empty vaults as Kadbix creates them, and runs its six steps
   on one with an entry. Run on 2026-12-26 with KeePassXC 2.7.6 and with KeePass 2.62 on Mono: 0 differences.
 - App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultEmptyPasswordTests.swift` (warning, question,
-  both vaults opened again), `CreateVaultSessionTests` (list, key file, the vault open before, biometrics, locks at each step).
+  both vaults opened again), `CreateVaultSessionTests` (list, key file, the vault open before, biometrics, locks at each step),
+  `VaultRecordingTests` (a storage service that is slow, silent or refuses, for every vault that opens, #399).
 - By hand, on an iOS 26.5 simulator, not done yet: the save dialog and the key file picker show. They are on two views side by side, as a
   file dialog below another one never showed there (#252).
 - By hand, on a simulator or a device: the system's dialog itself (its question before it replaces a file, the access it gives

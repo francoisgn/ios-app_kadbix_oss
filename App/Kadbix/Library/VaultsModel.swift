@@ -18,10 +18,12 @@ final class VaultsModel {
     let biometricStore: any BiometricStore
     /// The records of saves, which go with their rows (`SaveJournal`); from the session.
     @ObservationIgnored var journal: SaveJournal?
-    /// What a new vault's storage service is asked (`list`).
+    /// What a vault's storage service is asked (`list`).
     private let service: StorageService
     /// How often the key file of the file at a path was set or forgotten: a late answer about it knows less.
     @ObservationIgnored private var keyFileChanges: [String: Int] = [:]
+    /// How often another vault took the place of the file at a path: an answer asked for before is about a file that is gone.
+    @ObservationIgnored private var replacements: [String: Int] = [:]
     /// False while the saved list exists but cannot be read (protected data locked): saving would replace it.
     private(set) var canSave: Bool
 
@@ -62,13 +64,6 @@ final class VaultsModel {
         for vault in biometricStore.storedVaults() where !rows.contains(vault) { biometricStore.delete(for: vault) }
     }
 
-    /// Adds or refreshes a vault after it opened successfully (the URL must still be accessible); returns its row.
-    /// `row`: the row the open started from (reopen, "Locate…"), so a renamed or relocated file keeps its row.
-    @discardableResult
-    func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
-        record(try VaultProbe.vaultFile(for: url), at: date, row: row)
-    }
-
     /// Refreshes a row after a save put a new file in place of the old one. The bookmark is made off the main actor and
     /// within `VaultProbe.timeout` (a provider can be slow to answer); without an answer the row keeps the one it has.
     func recordSaved(_ url: URL, row: VaultRecord.ID) async {
@@ -81,9 +76,12 @@ final class VaultsModel {
 
     /// The row of a file, by where it is.
     func record(of url: URL) -> VaultRecord? {
-        let key = url.standardizedFileURL.path(percentEncoded: false)
+        let key = Self.key(of: url)
         return library.records.first { $0.key == key }
     }
+
+    /// Where a file is, as `VaultRecord.key` says it.
+    static func key(of url: URL) -> String { url.standardizedFileURL.path(percentEncoded: false) }
 
     /// Gives a file that could not be listed when it opened its row, for a save. Off the main actor and within
     /// `VaultProbe.timeout`, as `recordSaved`; nil: it still cannot be listed.
@@ -92,8 +90,10 @@ final class VaultsModel {
         return file.map { record($0, at: .now, row: nil) }
     }
 
+    /// Adds or refreshes the row of a file; returns it. `row`: the row the open started from (reopen, "Locate…"), so a renamed or
+    /// relocated file keeps its row.
     @discardableResult
-    private func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
+    func record(_ file: VaultFile, at date: Date, row: VaultRecord.ID?) -> VaultRecord.ID {
         let before = Set(library.records.map(\.id))
         let id = library.recordOpen(file, at: date, row: row)
         // Rows merged into this one leave the list: their stored passwords leave the Keychain (review of #121).
@@ -103,13 +103,10 @@ final class VaultsModel {
         return id
     }
 
-    /// Remembers the key file a vault unlocked with (a bookmark of its location), or forgets it with nil.
-    func rememberKeyFile(_ url: URL?, for id: VaultRecord.ID) {
+    /// Forgets the key file of a vault.
+    func forgetKeyFile(for id: VaultRecord.ID) {
         keyFileChanged(for: id)
-        let bookmark = url.flatMap { try? VaultProbe.bookmark(for: $0) }
-        // A bookmark that could not be made does not erase the one the vault had (review round 1).
-        if url != nil, bookmark == nil { return }
-        setKeyFile(bookmark, for: id)
+        setKeyFile(nil, for: id)
     }
 
     private func keyFileChanged(for id: VaultRecord.ID) {
@@ -197,11 +194,14 @@ final class VaultsModel {
         change { $0.setBiometrics(nil, for: id) }
     }
 
-    /// Another vault took the place of this row's file: what is kept for the old one (password, key file, record of a save)
-    /// says nothing of it.
-    func fileReplaced(_ id: VaultRecord.ID) {
+    /// Another vault took the place of the file at `url`: what is kept for the old one (password, key file, automatic merges,
+    /// record of a save), or was asked about it, says nothing of the new one.
+    func fileReplaced(at url: URL) {
+        replacements[Self.key(of: url), default: 0] += 1
+        guard let id = record(of: url)?.id else { return }
         resetBiometrics(for: id)
-        rememberKeyFile(nil, for: id)
+        forgetKeyFile(for: id)
+        setMergesAutomatically(false, for: id)
         journal?.remove(id)
     }
 
@@ -271,7 +271,7 @@ final class VaultsModel {
     }
 }
 
-/// Listing a file that was just created (LOT-043, #391).
+/// The row of a file that opened (#399) or was just created (LOT-043, #391), and its key file.
 extension VaultsModel {
     /// What a storage service is asked, off the main actor, and how long each answer may take. Tests play a slow one.
     struct StorageService: Sendable {
@@ -280,19 +280,44 @@ extension VaultsModel {
         var limit = VaultProbe.timeout
     }
 
-    /// Lists the file, then remembers its key file: one that does not answer does not keep the vault out of the list.
-    /// `isWanted`: asked once the vault's service has answered.
-    func list(_ url: URL, keyFile: URL?, if isWanted: @MainActor () -> Bool) async {
+    /// Lists the file, then remembers its key file (nil: forgets any): one that does not answer does not keep the vault out of the
+    /// list. `keyFile` is asked for only then, since a merge can have changed the key meanwhile (#41).
+    /// `isWanted`: asked once the vault's service has answered; `isStillWanted`: once the key file's has. `listed`: given the row
+    /// at once. False: a service did not answer, or could not; to be tried again.
+    @discardableResult
+    func list(
+        _ url: URL, keyFile: @MainActor () -> URL?, at date: Date = .now, row: VaultRecord.ID? = nil,
+        if isWanted: @MainActor () -> Bool,
+        then isStillWanted: @MainActor () -> Bool = { true }, listed: @MainActor (VaultRecord.ID) -> Void = { _ in }
+    ) async -> Bool {
         let service = service
+        let key = Self.key(of: url)
+        let place = replacements[key]
         let file = await VaultProbe.withTimeout(service.limit, fallback: nil) { try? service.file(url) }
-        guard let file, isWanted() else { return }
-        let row = record(file, at: .now, row: nil)
+        guard let file else { return false }
+        guard replacements[key] == place, isWanted() else { return true }
+        let recorded = record(file, at: date, row: row)
         // Recording saves the list, which can give the row an older id (`merge`): asked by its file.
-        guard let keyFile else { return setKeyFile(nil, for: record(of: url)?.id ?? row) }
-        let changes = keyFileChanges[file.key]
+        listed(record(of: url)?.id ?? recorded)
+        return await rememberKeyFile(keyFile(), of: url, if: isStillWanted)
+    }
+
+    /// Remembers the key file of the vault at `url` (a bookmark of its location), or forgets it with nil. One that cannot be made
+    /// does not erase the one the vault had (review round 1): false.
+    @discardableResult
+    func rememberKeyFile(_ keyFile: URL?, of url: URL, if isWanted: @MainActor () -> Bool = { true }) async -> Bool {
+        let key = Self.key(of: url)
+        keyFileChanges[key, default: 0] += 1
+        guard let keyFile else {
+            if let row = record(of: url) { setKeyFile(nil, for: row.id) }
+            return true
+        }
+        let (service, changes, place) = (service, keyFileChanges[key], replacements[key])
         let bookmark = await VaultProbe.withTimeout(service.limit, fallback: nil) { try? service.keyFile(keyFile) }
+        guard let bookmark else { return false }
         // Meanwhile another vault can have taken the place of this one, or been opened there with a key file of its own.
-        guard let bookmark, keyFileChanges[file.key] == changes, let now = record(of: url) else { return }
-        setKeyFile(bookmark, for: now.id)
+        guard keyFileChanges[key] == changes, replacements[key] == place, isWanted(), let row = record(of: url) else { return true }
+        setKeyFile(bookmark, for: row.id)
+        return true
     }
 }

@@ -30,6 +30,7 @@ extension CreateVaultSessionTests {
         let aside = sandbox.folder.appending(path: "aside")
         try FileManager.default.moveItem(at: url, to: aside)
         session.unlockChanged()
+        await session.recording?.value
         #expect(session.isOpened && session.vaults.library.records.isEmpty)
         try FileManager.default.moveItem(at: aside, to: url)
         await Self.comeBack(session)
@@ -50,6 +51,7 @@ extension CreateVaultSessionTests {
         let aside = sandbox.folder.appending(path: "aside")
         try FileManager.default.moveItem(at: url, to: aside)
         session.unlockChanged()
+        await session.recording?.value
         try FileManager.default.moveItem(at: aside, to: url)
         // As the save of a vault without a row does (`VaultSession+Saving.swift`).
         let row = try #require(await session.vaults.add(url))
@@ -207,7 +209,9 @@ extension CreateVaultSessionTests {
         let vaults = VaultsModel(
             store: sandbox.store, biometricStore: BiometricUnlockTests.FakeStore(), service: slow.access(limit: .seconds(10)))
         let url = try sandbox.file("Fresh.kdbx")
-        await vaults.list(url, keyFile: try sandbox.file("any.key")) { true }
+        let keyFile = try sandbox.file("any.key")
+        let isDone = await vaults.list(url, keyFile: { keyFile }, if: { true })
+        #expect(!isDone, "to be tried again")
         #expect(vaults.library.records.map(\.name) == ["Fresh.kdbx"])
         #expect(vaults.library.records.first?.keyFileBookmark == nil)
     }

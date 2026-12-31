@@ -12,8 +12,11 @@ struct VaultsModelTests {
     static func patient(_ store: VaultLibraryStore, biometricStore: any BiometricStore = KeychainBiometricStore()) -> VaultsModel {
         VaultsModel(
             store: store, probe: VaultProbeTests.patientCheck, resolver: VaultProbeTests.patientResolve,
-            biometricStore: biometricStore)
+            biometricStore: biometricStore, service: patientService)
     }
+
+    /// Real answers, with the tests' own limit (`VaultProbeTests.patience`).
+    static let patientService = VaultsModel.StorageService(limit: VaultProbeTests.patience)
 
     /// A temporary store folder and a real vault-like file in it.
     final class Sandbox {
@@ -173,5 +176,13 @@ extension VaultLibraryStore {
     /// The saved list, or nil when the file cannot be read.
     var saved: VaultLibrary? {
         if case .library(let library) = load() { library } else { nil }
+    }
+}
+
+extension VaultsModel {
+    /// Lists a file at once: how a test sets up a list. The app asks off the main actor (`list`, #399).
+    @discardableResult
+    func recordOpened(_ url: URL, at date: Date = .now, row: VaultRecord.ID? = nil) throws -> VaultRecord.ID {
+        record(try VaultProbe.vaultFile(for: url), at: date, row: row)
     }
 }
