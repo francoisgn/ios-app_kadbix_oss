@@ -11,18 +11,29 @@ extension Database {
     /// `history` within `HistoryMaxItems` and `HistoryMaxSize`, the oldest items removed first; −1 and absent mean
     /// no limit (XSD; KDBX-NOTES G21).
     static func limited(_ history: [Entry], maxItems: Int32?, maxSize: Int64?, pool: [InnerBinary]) -> [Entry] {
-        var history = history
-        if let maxItems, maxItems >= 0, history.count > Int(maxItems) {
-            history.removeFirst(history.count - Int(maxItems))
+        withinLimits(history, maxItems: maxItems, maxSize: maxSize, pool: pool, keeping: nil).map { history[$0] }
+    }
+
+    /// The indexes of the items those limits leave. The item at `kept` stays, and is over the limits unless
+    /// `isCounted` (a merge, G37).
+    static func withinLimits(
+        _ history: [Entry], maxItems: Int32?, maxSize: Int64?, pool: [InnerBinary], keeping kept: Int?, isCounted: Bool = false
+    ) -> [Int] {
+        let removable = history.indices.filter { $0 != kept }
+        var removed = 0
+        if let maxItems, maxItems >= 0 {
+            removed = min(max((isCounted ? history.count : removable.count) - Int(maxItems), 0), removable.count)
         }
         if let maxSize, maxSize >= 0 {
-            var size = historySize(history, pool: pool)
-            while size > maxSize, let oldest = history.first {
-                size -= historySize([oldest], pool: pool)
-                history.removeFirst()
+            var size = historySize(removable.dropFirst(removed).map { history[$0] }, pool: pool)
+            if isCounted, let kept { size += historySize([history[kept]], pool: pool) }
+            while size > maxSize, removed < removable.count {
+                size -= historySize([history[removable[removed]]], pool: pool)
+                removed += 1
             }
         }
-        return history
+        let gone = Set(removable.prefix(removed))
+        return history.indices.filter { !gone.contains($0) }
     }
 
     /// The estimated size of history items in bytes (KDBX-NOTES G22): UTF-8 bytes of field keys and values, of custom
