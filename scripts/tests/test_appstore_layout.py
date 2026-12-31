@@ -85,6 +85,18 @@ class Texts(unittest.TestCase):
 class Sets(unittest.TestCase):
     """The whole set of each device and language, from captures whose trees hold the elements the layout looks for."""
 
+    # Capture and close-ups of each image, in order (storyboard of docs/lots/LOT-054-app-store.md).
+    DRAWN = [
+        [],
+        [("shot", "vaults")],
+        [("shot", "vaults"), ("loupe", "vaults")],
+        [("shot", "unlock"), ("loupe", "unlock"), ("loupe", "unlock")],
+        [("shot", "copied"), ("loupe", "copied")],
+        [("shot", "gen"), ("loupe", "gen")],
+        [("shot", "phrase")],
+        [],
+    ]
+
     def test_every_set_is_complete(self):
         with tempfile.TemporaryDirectory() as name:
             for device in layout.DEVICES:
@@ -95,6 +107,10 @@ class Sets(unittest.TestCase):
                         self.assertEqual(len(frames), 8)
                         in_use = [f for f in frames if any(i["type"] in ("shot", "loupe") for i in f["items"])]
                         self.assertEqual(len(in_use), 6)
+                        drawn = [[(i["type"], i["src"]) for i in f["items"] if i["type"] in ("shot", "loupe")] for f in frames]
+                        self.assertEqual(drawn, self.DRAWN)
+                        for key, frame in zip(("vaults", "files", "unlock", "copied", "gen", "phrase"), frames[1:7]):
+                            self.assertIn(text[key][0], json.dumps(frame, ensure_ascii=False))
                         self.assertEqual([a["id"] for a in spec.get("assets", [])], ["header", "search"] if device == "iphone" else [])
                         written = json.dumps(spec, ensure_ascii=False)
                         for claim in text["claims"]:
