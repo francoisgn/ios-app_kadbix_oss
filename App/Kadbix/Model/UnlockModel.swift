@@ -277,6 +277,7 @@ final class UnlockModel {
         refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
+        merging.hasConflict = false
         editing = nil
         if let fileURL { editsAreGone(from: fileURL) }
         database = nil

@@ -128,6 +128,12 @@ enum SaveMessage {
         them.
         """
 
+    /// "Not Saved", once a save has met the conflict.
+    static let mergeBeforeLock: LocalizedStringResource = """
+        The file was changed by another app or device. Tap Save to compare the two versions and merge them. Until the merge is \
+        saved, your changes stay only until this vault locks.
+        """
+
     /// Saving again would fail again: what can be done instead (#107 for KDBX 3.1).
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."

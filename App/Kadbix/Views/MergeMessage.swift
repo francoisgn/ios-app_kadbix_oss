@@ -7,7 +7,7 @@ enum MergeMessage {
     static let title: LocalizedStringResource = "Merge Changes"
     static let intro: LocalizedStringResource = """
         The file of this vault was changed by another app or device while you were editing it. Here is what differs. Nothing \
-        changes until you tap Merge and Save.
+        changes until you tap Merge and Save. Your changes are lost if the vault locks before that.
         """
     static let changedAgain: LocalizedStringResource =
         "The file changed again before the merge was saved. What you chose is kept; here is what is new."
@@ -19,7 +19,8 @@ enum MergeMessage {
         """
     /// Asking for the key of the file.
     static let locked: LocalizedStringResource = """
-        The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions.
+        The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions. \
+        The merged vault keeps it.
         """
 
     /// The two versions, as the screen calls them everywhere.
@@ -153,7 +154,7 @@ enum MergeMessage {
 
     /// Under each failure.
     static let editsKept: LocalizedStringResource =
-        "This vault is as it was before the merge, with your changes. They are not saved yet: copy by hand what you must not lose."
+        "This vault is as it was before the merge, with your changes. Do not count on them being in the file: copy by hand what matters."
 
     static func title(_ report: MergeReport) -> LocalizedStringResource {
         report.isAutomatic ? "Merged Automatically" : "Merged"

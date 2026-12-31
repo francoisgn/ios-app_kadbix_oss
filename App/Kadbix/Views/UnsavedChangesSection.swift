@@ -7,8 +7,10 @@ struct UnsavedChanges {
     var canStop = false
     /// False for a file Kadbix reads but does not write in place (KDBX 3.1…): said before the user edits more.
     var canBeSaved = true
-    /// The last save failed and the next one would too (a conflict…).
+    /// The last save failed and the next one would too (a file that is gone…).
     var nextSaveWouldFail = false
+    /// The file has changes that this vault does not have: only a merge saves these, and no lock makes one that has to ask.
+    var hasConflict = false
     /// That failure is about the size of the edited vault: an edit can solve it.
     var refusedForSize = false
     var stop: () -> Void = {}
@@ -20,6 +22,7 @@ struct UnsavedChanges {
             return "Kadbix reads the format of this vault but does not write it: your changes stay only until it locks."
         }
         if nextSaveWouldFail { return refusedForSize ? SaveMessage.makeSmaller : SaveMessage.copyByHand }
+        if hasConflict { return SaveMessage.mergeBeforeLock }
         return """
         Tap Save to write your changes to the file. Kadbix also tries to save them when you leave the app \
         or when the vault locks by itself.

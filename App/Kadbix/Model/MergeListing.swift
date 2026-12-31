@@ -104,11 +104,15 @@ struct MergeListing: Equatable, Sendable {
             MergeSide.allCases.contains { isHidden(difference, of: plan.entry(conflict.subject, on: $0)) }
         })
         let shown = differences.filter { !hidden.contains($0) && $0.isText }
+        func full(_ difference: MergeDifference, _ side: MergeSide) -> String {
+            text(difference, entry: plan.entry(conflict.subject, on: side), group: plan.group(conflict.subject, on: side))
+        }
         func version(_ side: MergeSide) -> Version {
             let entry = plan.entry(conflict.subject, on: side), group = plan.group(conflict.subject, on: side)
-            var values = shown.map { Value(difference: $0, text: text($0, entry: entry, group: group)) }
+            var values = shown.map { Value(difference: $0, text: excerpt(of: full($0, side), against: full($0, side.other))) }
             if case .setting(let setting) = conflict.subject, let text = text(setting, in: plan.database(side).meta) {
-                values = [Value(difference: .other, text: text)]
+                let other = Self.text(setting, in: plan.database(side.other).meta) ?? ""
+                values = [Value(difference: .other, text: excerpt(of: text, against: other))]
             }
             return Version(
                 modified: (entry?.times ?? group?.times)?.lastModification?.date,
@@ -117,6 +121,16 @@ struct MergeListing: Equatable, Sendable {
         return Question(
             id: conflict.id, item: item(conflict.subject, in: plan, first: .mine), kind: conflict.kind, suggested: conflict.suggested,
             mine: version(.mine), theirs: version(.theirs), named: differences.filter { !shown.contains($0) })
+    }
+
+    /// From just before the first difference: the screen shows a few lines of each version, and two long notes can start alike.
+    static func excerpt(of text: String, against other: String) -> String {
+        let common = zip(text, other).prefix { $0 == $1 }.count
+        let start = text.prefix(common)
+        guard common > 80 || start.count(where: \.isNewline) > 2 else { return text }
+        var near = start.suffix(40)
+        if let line = near.lastIndex(where: \.isNewline) { near = near[near.index(after: line)...] }
+        return "…" + near + text.dropFirst(common)
     }
 
     /// As on the entry's screen (`EntryDetail`): what it masks is not shown here either.

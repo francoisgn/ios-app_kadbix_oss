@@ -10,6 +10,8 @@ final class MergeState {
     /// What the last merge brought, until the user has read it. Kept over a lock: a vault that locks by itself can be merged after
     /// that. Shown through `UnlockModel.shownMergeReport`.
     fileprivate(set) var report: MergeReport?
+    /// The last save found another version of the file, and none has landed since: a lock would lose the changes (#41).
+    var hasConflict = false
     /// Shows a conflict in the merge screen, from the session; false: not now, an alert says it.
     @ObservationIgnored var showConflict: @MainActor () -> Bool = { false }
     /// The app is on screen again, for a merge that waits for it; from the session.

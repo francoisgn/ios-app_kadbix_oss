@@ -39,9 +39,12 @@ final class MergeFlow: Identifiable {
     private(set) var keyFile: URL?
 
     /// The version to merge into: the open vault, or what was merged already when the file changed again.
-    @ObservationIgnored private var mine: Database
+    @ObservationIgnored private var mine: Database?
     /// What `mine` is saved with, and the last version it has in common with the file.
-    @ObservationIgnored private var context: VaultSaveContext
+    @ObservationIgnored private var context: VaultSaveContext?
+    /// The master key was changed in the open vault since the last common version. Kadbix cannot do that yet: a later date that was
+    /// there when the vault was opened says nothing.
+    @ObservationIgnored private let hasOwnNewKey: Bool
     @ObservationIgnored private var report: MergeReport?
     /// The key typed here last, by its key file, and whether the merge is saved with it.
     @ObservationIgnored private var newKey: TypedKey?
@@ -69,6 +72,7 @@ final class MergeFlow: Identifiable {
         self.unlock = unlock
         mine = database
         context = saving
+        hasOwnNewKey = saving.base.map { $0.meta.masterKeyChanged != database.meta.masterKeyChanged } ?? false
         state = unlock.editState
     }
 
@@ -85,9 +89,9 @@ final class MergeFlow: Identifiable {
     // MARK: The file
 
     private func read() {
-        guard let url = unlock.fileURL else { return }
+        guard let url = unlock.fileURL, let context else { return }
         step = .reading
-        let (reread, context) = (unlock.merging.reread, context)
+        let reread = unlock.merging.reread
         open { await reread(url, context) }
     }
 
@@ -129,7 +133,8 @@ final class MergeFlow: Identifiable {
     }
 
     private func compare(with theirs: OpenedVault) async {
-        let (mine, base) = (mine, context.base)
+        guard let mine, let context else { return }
+        let base = context.base
         let compared = await Task.detached(priority: .userInitiated) { () -> (plan: MergePlan, listing: MergeListing)? in
             guard let plan = try? mine.mergePlan(with: theirs.database, base: base) else { return nil }
             return (plan, MergeListing(plan))
@@ -156,7 +161,6 @@ final class MergeFlow: Identifiable {
     /// "Merge and Save".
     func merge() {
         guard case .choosing(let listing) = step, let plan, let theirs else { return }
-        guard unlock.editState == state, !unlock.isSaving else { return step = .failed(.vaultChanged) }
         step = .saving
         let (choices, report, context) = (choices, report, contextToSave(plan, theirs))
         begin { [weak self] in
@@ -171,13 +175,14 @@ final class MergeFlow: Identifiable {
         }
     }
 
-    /// The key of the side that changed it last. When the dates do not tell, the file's: it is the one that was just typed.
+    /// The file's key, which was just typed: a password changed elsewhere must not come back in silence, whatever the clocks say.
+    /// The open vault's only when it was changed here since, and later.
     private func contextToSave(_ plan: MergePlan, _ theirs: OpenedVault) -> VaultSaveContext {
         guard newKey != nil else { return theirs.saving }
-        let isMine = plan.keyChange == .mine
-        newKey?.isUsed = !isMine
-        guard isMine else { return theirs.saving }
-        var kept = context
+        guard hasOwnNewKey, plan.keyChange == .mine, var kept = context else {
+            newKey?.isUsed = true
+            return theirs.saving
+        }
         kept.fingerprint = theirs.saving.fingerprint
         return kept
     }
@@ -227,6 +232,8 @@ final class MergeFlow: Identifiable {
     var canStop: Bool { step == .saving && unlock.canStopSaving }
     /// It can go away by Cancel; while it is saved it cannot.
     var canClose: Bool { step != .saving }
+    /// Nothing the user chose or typed would go with a swipe.
+    var canSwipeAway: Bool { canClose && choices.isEmpty && !hasChangedAgain && password.isEmpty && keyFile == nil }
 
     /// Off the screen, or the vault locked. A save under way goes on: it holds the whole merge.
     func close() {
@@ -236,8 +243,7 @@ final class MergeFlow: Identifiable {
         password = ""
         keyFile = nil
         (newKey, takenKey) = (nil, nil)
-        theirs = nil
-        plan = nil
+        (mine, context, theirs, plan) = (nil, nil, nil, nil)
         choices = [:]
         // What was listed too: the sheet can be on screen for a moment more.
         step = .waiting

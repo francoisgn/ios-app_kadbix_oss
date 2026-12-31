@@ -26,7 +26,9 @@ extension VaultSession {
     private func keyChanged(keyFile: URL?) {
         unlock.setKeyFile(keyFile)
         guard let record = openRow else { return }
-        vaults.rememberKeyFile(keyFile, for: record.id)
+        // Forgotten first: one that cannot be remembered must not leave the old one there.
+        vaults.rememberKeyFile(nil, for: record.id)
+        if let keyFile { vaults.rememberKeyFile(keyFile, for: record.id) }
         if record.biometrics == .enabled { vaults.resetBiometrics(for: record.id) }
     }
 

@@ -34,13 +34,13 @@ Save → conflict → read the file again → same key? ── no ──→ ask 
 | Save, the file changed | the merge opens at once; no alert |
 | The save made on leaving the app meets it | the merge is on screen on return; it reads the file only then |
 | Something is being edited, imported or asked | the alert says to finish, then to tap Save |
-| Conflict | the side the engine suggests is chosen and marked "Suggested"; the user can choose the other. Each side: what choosing it does, its date, the values that differ |
+| Conflict | the side the engine suggests is chosen and marked "Suggested"; the user can choose the other. Each side: what choosing it does, its date, the values that differ, long ones from their first difference |
 | Password, protected field, one-time-password seed | named, never shown, on both sides even if one side does not protect it |
 | The merged vault is refused, or its save fails | the open vault with its changes stays, with its own `base`; the screen says why; Try Again keeps the choices |
 | The file changed again before the merge landed | compared again from the merge just made; what was decided is not asked again. Cancel still goes back to the vault as it was |
 | Cancel | the changes stay, not saved; Save opens the merge again |
 | The vault locks | the screen goes. A merge being saved goes on; else the lock's own save tries, and a loss is said at the unlock (`security.autolock_unsaved`) |
-| The file has another key | its password and key file are asked for. The merge is saved with the key of the side that changed it last (`keyChange`), the file's when the dates do not tell. The device then forgets the old key file, and Face ID is offered again after the next unlock |
+| The file has another key | its password and key file are asked for. The merge is saved with that key, whatever the dates of the two versions say: a password changed elsewhere never comes back in silence. (The open vault's would win if it was changed here since, and later; Kadbix cannot change a key yet.) The device then forgets the old key file, and Face ID is offered again after the next unlock |
 | The file is another vault, damaged or out of reach | said; nothing is written |
 
 **Always Merge Automatically** (menu of the vault in My Vaults, and the merge screen): the save itself reads the file, merges and
@@ -66,11 +66,12 @@ continues from that version (LOT-016, step 4). After an ordinary save it is what
 
 ## Tests
 - `MergeDifferenceTests` (engine): each part, alone; every edit of 404 random pairs has a name.
-- `MergeFlowTests`, `MergeShowingTests`, `AutomaticMergeTests`: the table above, the write and the file played. `MergeFileTests`: real
+- `MergeFlowTests`, `MergeShowingTests`, `AutomaticMergeTests`, `MergeGuardTests`: the table above, the write and the file played. `MergeFileTests`: real
   files, from the conflict to the file read again; the lists; the words in both languages.
 
 ## Pending
 - **Offline last-known-good copy**, the other half of #41: a lot of its own, proposed on #41 (it belongs with #95).
-- A lock with a conflict to settle still loses the unsaved changes, and says so: `security.autolock_unsaved`.
+- A lock with a conflict to settle still loses the unsaved changes (`security.autolock_unsaved`). "Not Saved" and the merge screen warn of
+  it, and the unlock says it. Keeping them is the owner's choice: #398.
 - Backups made with the old key after a key change elsewhere: #209.
 - Screenshots (iPhone, iPad, light, dark, largest text) and VoiceOver on a device: Mac session.

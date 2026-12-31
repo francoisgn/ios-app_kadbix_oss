@@ -3541,12 +3541,12 @@
         }
       }
     },
-    "The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions.": {
+    "The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions. The merged vault keeps it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier a maintenant un autre mot de passe ou un autre fichier clé : une autre app ou un autre appareil l’a changé. Saisissez le nouveau pour comparer les deux versions."
+            "value": "Le fichier a maintenant un autre mot de passe ou un autre fichier clé : une autre app ou un autre appareil l’a changé. Saisissez le nouveau pour comparer les deux versions. Le coffre fusionné le garde."
           }
         }
       }
@@ -3561,12 +3561,12 @@
         }
       }
     },
-    "The file of this vault was changed by another app or device while you were editing it. Here is what differs. Nothing changes until you tap Merge and Save.": {
+    "The file of this vault was changed by another app or device while you were editing it. Here is what differs. Nothing changes until you tap Merge and Save. Your changes are lost if the vault locks before that.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier de ce coffre a été modifié par une autre app ou un autre appareil pendant que vous le modifiiez. Voici ce qui diffère. Rien ne change tant que vous ne touchez pas Fusionner et enregistrer."
+            "value": "Le fichier de ce coffre a été modifié par une autre app ou un autre appareil pendant que vous le modifiiez. Voici ce qui diffère. Rien ne change tant que vous ne touchez pas Fusionner et enregistrer. Vos modifications sont perdues si le coffre se verrouille avant."
           }
         }
       }
@@ -3587,6 +3587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier les a toujours : vous pouvez réessayer."
+          }
+        }
+      }
+    },
+    "The file was changed by another app or device. Tap Save to compare the two versions and merge them. Until the merge is saved, your changes stay only until this vault locks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a été modifié par une autre app ou un autre appareil. Touchez Enregistrer pour comparer les deux versions et les fusionner. Tant que la fusion n’est pas enregistrée, vos modifications ne restent que jusqu’au verrouillage du coffre."
           }
         }
       }
@@ -4141,12 +4151,12 @@
         }
       }
     },
-    "This vault is as it was before the merge, with your changes. They are not saved yet: copy by hand what you must not lose.": {
+    "This vault is as it was before the merge, with your changes. Do not count on them being in the file: copy by hand what matters.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce coffre est tel qu’avant la fusion, avec vos modifications. Elles ne sont pas encore enregistrées : copiez à la main ce que vous ne devez pas perdre."
+            "value": "Ce coffre est tel qu’avant la fusion, avec vos modifications. Ne comptez pas les retrouver dans le fichier : copiez à la main ce qui compte."
           }
         }
       }

@@ -235,6 +235,7 @@ extension UnlockModel {
         nextSaveWouldFail = false
         refusedForSize = false
         fileInDoubt = nil
+        merging.hasConflict = false
         heardEndings = []
     }
 
@@ -262,6 +263,7 @@ extension UnlockModel {
                 refusedForSize = error == .replace(.tooLarge)
             }
             fileInDoubt = doubt
+            if ending == .conflict { merging.hasConflict = true }
         }
         // The user hears how the try they made ended. The doubt, and where the previous version is, come first when the edits
         // are gone, when nobody has read of it, or when they made no try.

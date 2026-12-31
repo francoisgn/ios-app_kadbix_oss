@@ -81,6 +81,12 @@ struct MergeSetup {
         return nil
     }
 
+    nonisolated static func renameSub(_ new: String, in database: inout Database, after: TimeInterval = 0) throws {
+        var sub = try #require(database.root.groups.first)
+        sub.name = new
+        try database.update(sub, now: KDBXTimestamp(Date.now.addingTimeInterval(after)))
+    }
+
     /// `after`: seconds from now, for a version that is later than the others.
     nonisolated static func rename(_ title: String, _ new: String, in database: inout Database, after: TimeInterval = 0) throws {
         var found = try #require(Self.entry(title, in: database))

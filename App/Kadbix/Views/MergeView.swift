@@ -49,8 +49,8 @@ struct MergeView: View {
                     Button("Cancel", action: flow.dismiss).disabled(!flow.canClose)
                 }
             }
-            // A swipe would lose what was chosen.
-            .interactiveDismissDisabled(!flow.canClose || !flow.choices.isEmpty)
+            // A swipe would lose what was chosen or typed.
+            .interactiveDismissDisabled(!flow.canSwipeAway)
     }
 
     @ViewBuilder private var content: some View {
@@ -134,6 +134,8 @@ private struct MergeChoiceList: View {
                 Toggle("Always Merge Automatically", isOn: Binding(
                     get: { session.mergesAutomatically }, set: { session.mergesAutomatically = $0 }))
                     .kadbixControlTint()
+                    // Kept with the row of the vault: a vault that could not be listed has none.
+                    .disabled(session.openRow == nil)
             } footer: {
                 Text(MergeMessage.automatic)
             }
