@@ -155,7 +155,7 @@ struct AutoLockSaveTests {
     @Test("After a save that failed: tried again, whatever the failure was; the last word is what the new save did")
     func afterAFailure() async throws {
         let setup = try await Setup()
-        setup.held.end(.failure(.conflict(found: SaveMessageTests.fingerprint)))
+        setup.held.end(.failure(.access(.notFound)))
         await setup.session.save()
         #expect(setup.unlock.nextSaveWouldFail && setup.unlock.saveFailure != nil)
         setup.held.end(.success(SaveStateTests.landed))

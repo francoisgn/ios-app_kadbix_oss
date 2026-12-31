@@ -124,10 +124,12 @@ private struct StoredRecord: Codable {
     var keyFileBookmark: Data?
     /// Added by LOT-023 part 3: absent or unknown in other documents (read as "not asked").
     var biometrics: String?
+    /// Added by LOT-042: absent in older documents (read as off).
+    var mergesAutomatically = false
 
     private enum CodingKeys: String, CodingKey {
         case id, key, bookmark, name, location, lastOpened, lastModified, fileSize, isCloud, pinOrder, isHidden
-        case keyFileBookmark, biometrics
+        case keyFileBookmark, biometrics, mergesAutomatically
     }
 
     init(from decoder: any Decoder) throws {
@@ -148,6 +150,7 @@ private struct StoredRecord: Codable {
         isHidden = field(Bool.self, .isHidden) ?? false
         keyFileBookmark = field(Data.self, .keyFileBookmark)
         biometrics = field(String.self, .biometrics)
+        mergesAutomatically = field(Bool.self, .mergesAutomatically) ?? false
     }
 
     init(_ record: VaultRecord) {
@@ -164,6 +167,7 @@ private struct StoredRecord: Codable {
         isHidden = record.isHidden
         keyFileBookmark = record.keyFileBookmark
         biometrics = record.biometrics?.rawValue
+        mergesAutomatically = record.mergesAutomatically
     }
 
     /// A row needs its identity, bookmark and name; one without them cannot be reopened and is dropped.
@@ -173,7 +177,7 @@ private struct StoredRecord: Codable {
             id: id, key: key, bookmark: bookmark, name: name, location: location, lastOpened: lastOpened,
             lastModified: lastModified, fileSize: fileSize, isCloud: isCloud, pinOrder: pinOrder,
             isHidden: isHidden, keyFileBookmark: keyFileBookmark,
-            biometrics: biometrics.flatMap(BiometricChoice.init(rawValue:)))
+            biometrics: biometrics.flatMap(BiometricChoice.init(rawValue:)), mergesAutomatically: mergesAutomatically)
     }
 }
 

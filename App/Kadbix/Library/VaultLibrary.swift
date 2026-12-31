@@ -35,6 +35,8 @@ struct VaultRecord: Identifiable, Equatable, Sendable {
     var keyFileBookmark: Data?
     /// The user's answer to "unlock with Face ID next time?" (LOT-023 part 3); nil: not asked yet (or asked again).
     var biometrics: BiometricChoice?
+    /// "Always merge automatically" (#41): a save that finds another version of the file merges it when there is nothing to ask.
+    var mergesAutomatically = false
 }
 
 /// Whether a vault unlocks with biometrics (docs/DECISIONS.md security.biometrics).
@@ -100,6 +102,11 @@ struct VaultLibrary: Equatable, Sendable {
     mutating func setBiometrics(_ choice: BiometricChoice?, for id: VaultRecord.ID) {
         guard let index = records.firstIndex(where: { $0.id == id }) else { return }
         records[index].biometrics = choice
+    }
+
+    mutating func setMergesAutomatically(_ merges: Bool, for id: VaultRecord.ID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records[index].mergesAutomatically = merges
     }
 
     /// Remembers (or forgets, with nil) the key file of a vault.

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: MPL-2.0
+// What KeePass 2.62 makes of the pairs of files of the merge tests (LOT-016). Run on Mono 6.8.0.105 by merge.sh.
+//
+// Our own code (MPL-2.0) that calls the public API of KeePassLib in the official KeePass.exe as a black box (ADR 0002 §1,
+// ADR 0007), like ../keepass-2.62/generate.cs.txt: `PwDatabase.MergeIn(PwDatabase, PwMergeMethod, IStatusLogger)` with
+// `PwMergeMethod.Synchronize`, found with `Type.GetMembers` on public types. No KeePass source read or decompiled.
+// `File > Synchronize` of KeePass's window is not driven: what it does besides this call is not known here.
+//
+// Usage: mono merge.exe FOLDER PASSWORD   for each NAME.mine.kdbx: merges NAME.theirs.kdbx into it, saves NAME.keepass.kdbx
+using System;
+using System.IO;
+
+using KeePassLib;
+using KeePassLib.Keys;
+using KeePassLib.Serialization;
+
+static class Merge
+{
+	static PwDatabase Open(string path, string password)
+	{
+		CompositeKey key = new CompositeKey();
+		key.AddUserKey(new KcpPassword(password));
+		PwDatabase database = new PwDatabase();
+		database.Open(IOConnectionInfo.FromPath(path), key, null);
+		return database;
+	}
+
+	static int Main(string[] args)
+	{
+		if (PwDefs.VersionString != "2.62") { Console.Error.WriteLine("KeePass 2.62 expected"); return 1; }
+		foreach (string mine in Directory.GetFiles(args[0], "*.mine.kdbx"))
+		{
+			string name = mine.Substring(0, mine.Length - ".mine.kdbx".Length);
+			PwDatabase database = Open(mine, args[1]);
+			database.MergeIn(Open(name + ".theirs.kdbx", args[1]), PwMergeMethod.Synchronize, null);
+			database.SaveAs(IOConnectionInfo.FromPath(name + ".keepass.kdbx"), false, null);
+		}
+		return 0;
+	}
+}

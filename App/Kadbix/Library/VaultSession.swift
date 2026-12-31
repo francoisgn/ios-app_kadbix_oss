@@ -16,6 +16,8 @@ final class VaultSession {
     let places: PlacesModel
     /// Import into the open vault (#252, `VaultSession+Import.swift`).
     let imports: ImportModel
+    /// The merge screen (#41, `VaultSession+Merge.swift`).
+    let merges: MergeModel
     /// The search field of the vault's screen (LOT-024).
     let search: SearchModel
     var path: [Route] = [] {
@@ -74,6 +76,7 @@ final class VaultSession {
         self.unlock = unlock
         places = PlacesModel(unlock: unlock)
         imports = ImportModel(unlock: unlock)
+        merges = MergeModel(unlock: unlock)
         search = SearchModel(unlock: unlock)
         vaults.journal = journal
         unlock.journal = journal

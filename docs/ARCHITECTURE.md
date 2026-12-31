@@ -5,7 +5,7 @@
   <img src="diagrams/architecture.svg" alt="What Kadbix is made of: the app (screens, models, security, storage, AutoFill placeholder), the KDBXKit engine (storage, database, crypto), and outside the repository the Files app, Apple crypto and Belayline">
 </picture>
 
-The diagram shows what is built. The table also covers what is planned: merge, AutoFill.
+The diagram shows what is built. The table also covers what is planned: AutoFill.
 
 | Part | Responsibility | Never |
 |---|---|---|
@@ -21,7 +21,7 @@ code, never a copy; anything testable lives in `KDBXKit` and is tested on Linux.
 
 What the app does today: the first diagram of the [README](../README.md#how-it-works). The two flows below are the
 target; not built yet: the local copy and the last-known-good copy, attachments on the
-entry screen, everything in AutoFill, and the merge (a file changed elsewhere refuses the save).
+entry screen, and everything in AutoFill.
 
 ![Open, unlock, fill: pick a file once, bookmark and coordinated read, unlock by password, key file or Face ID, derive and decrypt with HMAC verification, browse; in AutoFill, a memory pre-flight either fills or explains that the KDF is too heavy](diagrams/flow-unlock-autofill.svg)
 
