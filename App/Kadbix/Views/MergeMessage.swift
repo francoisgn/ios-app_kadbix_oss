@@ -9,8 +9,10 @@ enum MergeMessage {
         The file of this vault was changed by another app or device while you were editing it. Here is what differs. Nothing \
         changes until you tap Merge and Save. Your changes are lost if the vault locks before that.
         """
-    static let changedAgain: LocalizedStringResource =
-        "The file changed again before the merge was saved. What you chose is kept; here is what is new."
+    static let changedAgain: LocalizedStringResource = """
+        The file changed again before the merge was saved. What you chose is kept; here is what is new. Your changes are lost if the \
+        vault locks before you save the merge.
+        """
     static let nothingNew: LocalizedStringResource = "The file holds nothing that this vault does not have. Your changes can be saved."
     /// Under "Always Merge Automatically".
     static let automatic: LocalizedStringResource = """
@@ -19,8 +21,8 @@ enum MergeMessage {
         """
     /// Asking for the key of the file.
     static let locked: LocalizedStringResource = """
-        The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions. \
-        The merged vault keeps it.
+        The file now has another password or key file: another app or device changed it. Type the one of the file to compare the two \
+        versions. The merged vault keeps it.
         """
 
     /// The two versions, as the screen calls them everywhere.

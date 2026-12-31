@@ -141,6 +141,7 @@ struct MergeGuardTests {
         setup.held.end(.failure(MergeSetup.conflict))
         await StorageTests.until("the second comparison") { flow.hasChangedAgain && flow.step != .reading }
         #expect(try Setup.listing(flow).questions.isEmpty)
+        #expect(flow.choices.isEmpty && !flow.canSwipeAway, "what was decided would go with a swipe")
     }
 
     @Test("Renamed there twice, between two automatic merges: the second name is taken without a question")

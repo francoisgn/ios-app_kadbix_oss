@@ -3441,12 +3441,12 @@
         }
       }
     },
-    "The file changed again before the merge was saved. What you chose is kept; here is what is new.": {
+    "The file changed again before the merge was saved. What you chose is kept; here is what is new. Your changes are lost if the vault locks before you save the merge.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier a encore changé avant l’enregistrement de la fusion. Vos choix sont conservés ; voici ce qui est nouveau."
+            "value": "Le fichier a encore changé avant l’enregistrement de la fusion. Vos choix sont conservés ; voici ce qui est nouveau. Vos modifications sont perdues si le coffre se verrouille avant l’enregistrement de la fusion."
           }
         }
       }
@@ -3541,12 +3541,12 @@
         }
       }
     },
-    "The file now has another password or key file: another app or device changed it. Type the new one to compare the two versions. The merged vault keeps it.": {
+    "The file now has another password or key file: another app or device changed it. Type the one of the file to compare the two versions. The merged vault keeps it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier a maintenant un autre mot de passe ou un autre fichier clé : une autre app ou un autre appareil l’a changé. Saisissez le nouveau pour comparer les deux versions. Le coffre fusionné le garde."
+            "value": "Le fichier a maintenant un autre mot de passe ou un autre fichier clé : une autre app ou un autre appareil l’a changé. Saisissez celui du fichier pour comparer les deux versions. Le coffre fusionné le garde."
           }
         }
       }

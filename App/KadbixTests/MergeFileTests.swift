@@ -121,6 +121,16 @@ struct MergeFileTests {
         #expect(question.suggested == .theirs && listing.fromFile.isEmpty && listing.toFile.isEmpty, "shown once")
     }
 
+    @Test("Two long notes that start alike: each version is listed from the first difference")
+    func longNotes() throws {
+        let start = String(repeating: "the same line\n", count: 20)
+        let listing = try Self.listing(
+            mine: { $0.fields.append(EntryField(key: "Notes", value: .plain(start + "mine"))) },
+            theirs: { $0.fields.append(EntryField(key: "Notes", value: .plain(start + "theirs"))) })
+        let question = try #require(listing.questions.first)
+        #expect(question.mine.values.map(\.text) == ["…mine"] && question.theirs.values.map(\.text) == ["…theirs"])
+    }
+
     @Test("Protected on one side only: hidden on both")
     func protectedOnOneSide() throws {
         let listing = try Self.listing(
