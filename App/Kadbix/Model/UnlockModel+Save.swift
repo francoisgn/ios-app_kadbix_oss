@@ -74,6 +74,8 @@ extension UnlockModel {
         let doubt: SaveJournal.Ending?
         /// Started because the app left the screen, not asked for.
         let isQuiet: Bool
+        /// It saves a merge from the merge screen, which tells how it ended.
+        var isMerge = false
         let control: SaveControl
         /// It replaces the file: it can no longer be stopped.
         var isReplacing = false
@@ -104,12 +106,15 @@ extension UnlockModel {
     /// Starts to save the open vault: when this returns, the save has all it needs and its own background time, so the
     /// caller may lock in the same turn. `vault`: its row; without one, `addRow` is asked, and a vault that gets none is not
     /// saved, since its backup would be out of reach. `quiet`: `RunningSave.isQuiet`. `automatic`: nobody asked for it, so
-    /// after a refusal for the size with no edit since, it ends the same way without the writer (#319). Nil: nothing to save,
-    /// or a save under way already takes the edits.
+    /// after a refusal for the size with no edit since, it ends the same way without the writer (#319). `merged`: saved in place
+    /// of the open vault, which becomes it once it has landed (#41). `merges`: `AutomaticMerge`. Nil: nothing to save, or a save
+    /// under way already takes the edits.
     func startSave(
-        for vault: VaultRecord.ID?, quiet: Bool = false, automatic: Bool = false, addRow: @escaping AddRow = { nil }
+        for vault: VaultRecord.ID?, quiet: Bool = false, automatic: Bool = false, merged: MergedVault? = nil, merges: Bool = false,
+        addRow: @escaping AddRow = { nil }
     ) -> Task<SaveOutcome, Never>? {
-        guard let database, let saving, let url = fileURL, hasUnsavedChanges else { return nil }
+        guard let database = merged?.database ?? database, let saving = merged?.context ?? saving, let url = fileURL,
+              hasUnsavedChanges else { return nil }
         // A save that was stopped does not take the edits, even while it has yet to end.
         guard !isSaving || saves.last(where: { $0.open == opens })?.control.isStopped == true else { return nil }
         let (id, open) = (UUID(), opens)
@@ -122,25 +127,40 @@ extension UnlockModel {
         let isKnownTooLarge = automatic && refusedForSize
         if let vault { journal?.write(fileInDoubt ?? (isKnownTooLarge ? .tooLarge : .underway), for: vault) }
         let (title, presenter, write, backups) = (title, presenter, write, backups)
+        let alone = merges && merged == nil
+            ? saving.base.map { [reread = merging.reread] in AutomaticMerge(base: $0, reread: reread, write: write) } : nil
         let finished = keepRunning { control.stop(.timeUp) }
         let task = Task { () -> SaveOutcome in
             defer { finished() }
-            let result = await control.value { @MainActor in
-                if isKnownTooLarge { return (url, Result<VaultFingerprint, VaultWriteError>.failure(.replace(.tooLarge))) }
+            let end = await control.value { @MainActor () -> SaveEnd in
+                if isKnownTooLarge { return SaveEnd(url: url, result: .failure(.replace(.tooLarge))) }
                 let url = await self.follow(url, save: id)
                 guard let row = await self.row(vault, of: id, orElse: addRow) else {
-                    return (url, Result<VaultFingerprint, VaultWriteError>.failure(.backup(.failed("not in My Vaults"))))
+                    return SaveEnd(url: url, result: .failure(.backup(.failed("not in My Vaults"))))
                 }
                 let request = VaultSaveRequest(
                     database: database, context: saving, url: url, presenter: self.isOpen(open) ? self.presenter : presenter,
                     vault: row, backups: backups)
-                return (url, await write(request, control))
+                let result = await write(request, control)
+                guard let alone, case .failure(let error) = result else {
+                    return SaveEnd(url: url, result: result, merged: merged)
+                }
+                let end = await alone.run(after: error, of: request, control)
+                return SaveEnd(url: url, result: end.result, merged: end.merged)
             }
-            return ended(id, result?.1, stop: control.stopReason, at: result?.0 ?? url, title: title)
+            return ended(id, end, stop: control.stopReason, at: end?.url ?? url, title: title)
         }
         saves.append(RunningSave(
-            id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, isQuiet: quiet, control: control, task: task))
+            id: id, open: open, vault: vault, places: [Self.place(url)], doubt: fileInDoubt, isQuiet: quiet, isMerge: merged != nil,
+            control: control, task: task))
         return task
+    }
+
+    /// What the write gave: the file it was for, and the merge that it holds, if any.
+    private struct SaveEnd: Sendable {
+        let url: URL
+        let result: Result<VaultFingerprint, VaultWriteError>
+        var merged: MergedVault?
     }
 
     private func row(_ known: VaultRecord.ID?, of save: UUID, orElse add: AddRow) async -> VaultRecord.ID? {
@@ -176,7 +196,7 @@ extension UnlockModel {
     }
 
     private func ended(
-        _ id: UUID, _ result: Result<VaultFingerprint, VaultWriteError>?, stop: SaveControl.StopReason?, at url: URL, title: String
+        _ id: UUID, _ end: SaveEnd?, stop: SaveControl.StopReason?, at url: URL, title: String
     ) -> SaveOutcome {
         guard let save = saves.first(where: { $0.id == id }) else { return .nothingToSave }
         let isOnScreen = fileURL.flatMap(runningSave)?.id == id
@@ -187,7 +207,7 @@ extension UnlockModel {
         if isOpen { forgetSave() }
         if isOnScreen { lateSave = nil }
         let vault = isOpen ? title : Self.fileName(url)
-        switch result {
+        switch end?.result {
         case nil, .failure(.serialization(.cancelled)):
             guard stop == .timeUp else {
                 recordWhatIsUnsaid(of: save.vault)
@@ -197,8 +217,8 @@ extension UnlockModel {
             missed(.timeUp, of: vault, save, isOpen: isOpen)
             return .timeUp
         case .success(let written):
-            if isOpen { landed(written) } else if isOnScreen { lateSave = .saved }
-            recordLanding(of: save, isOpen: isOpen)
+            if isOpen { landed(written, merged: end?.merged) } else if isOnScreen { lateSave = .saved }
+            recordLanding(of: save, isOpen: isOpen, report: end?.merged?.report)
             return .saved(url)
         case .failure(let error):
             missed(.write(error), of: vault, save, isOpen: isOpen)
@@ -206,8 +226,9 @@ extension UnlockModel {
         }
     }
 
-    /// The file holds the open vault's edits, read back.
-    private func landed(_ written: VaultFingerprint) {
+    /// The file holds the open vault's edits, read back. With a merge, the open vault becomes what the file holds.
+    private func landed(_ written: VaultFingerprint, merged: MergedVault?) {
+        if let merged { take(merged) } else { saving?.base = database }
         saving?.fingerprint = written
         hasUnsavedChanges = false
         fileChangedElsewhere = false
@@ -218,7 +239,8 @@ extension UnlockModel {
     }
 
     /// The record of a save that landed. Its edits are in the file: a failure of an earlier try to save them is no longer true.
-    private func recordLanding(of save: RunningSave, isOpen: Bool) {
+    private func recordLanding(of save: RunningSave, isOpen: Bool, report: MergeReport?) {
+        if let report { merging.say(report, of: save.vault) }
         unreadFailures.removeAll { $0.open == save.open }
         guard isOpen else { return recordWhatIsUnsaid(of: save.vault, otherwise: .saved) }
         guard isInBackground else { return recordWhatIsUnsaid(of: save.vault) }
@@ -246,7 +268,9 @@ extension UnlockModel {
         let isUnread = earlier.map { SaveJournal.Ending(unreadFailures[$0].failure.problem) } == doubt
         let problem = ending.leavesDoubt || (isOpen && !isUnread && !save.isQuiet) ? found : doubt?.problem ?? found
         if let row = save.vault { journal?.update(doubt ?? ending, for: row) }
-        if isOpen, save.isQuiet, earlier == nil, heardEndings.contains(SaveJournal.Ending(problem)) {
+        let isShown = isOpen && isShownByMerge(ending, save, isUnread: earlier != nil)
+        if isShown { heardEndings.insert(ending) }
+        if isShown || (isOpen && save.isQuiet && earlier == nil && heardEndings.contains(SaveJournal.Ending(problem))) {
             // The changes are still here, Not Saved shows them, and the user knows why: no alert at each return. The record
             // stands until then, in case iOS closes the app.
             if isInBackground { leavingRow = save.vault } else { recordWhatIsUnsaid(of: save.vault) }

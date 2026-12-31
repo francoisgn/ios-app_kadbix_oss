@@ -25,11 +25,9 @@ extension UnlockModel {
             }
         }
         let snapshot: VaultFileSnapshot
-        switch await read(url, { url in Result { () throws(DatabaseOpenError) in try VaultFileSnapshot(opening: url) } }) {
-        case .success(.success(let read)): snapshot = read
-        case .success(.failure(let error)): return .failure(error)
-        case .failure(.cancelled): return .failure(.cancelled)
-        case .failure(.access): return .failure(.unreadable)
+        switch await vaultFile(url) {
+        case .success(let read): snapshot = read
+        case .failure(let error): return .failure(error)
         }
         return Result { () throws(DatabaseOpenError) in
             let options = DatabaseOpener.options()
@@ -60,4 +58,33 @@ extension UnlockModel {
 
     /// What a vault is called while it is locked.
     static func fileName(_ url: URL) -> String { url.deletingPathExtension().lastPathComponent }
+
+    /// Reads the open vault's file again and opens it with the vault's own key: what a merge compares with (#41).
+    typealias Reread = @Sendable (URL, VaultSaveContext) async -> Result<OpenedVault, DatabaseOpenError>
+
+    /// `Reread` in the app.
+    nonisolated static func reread(_ url: URL, with context: VaultSaveContext) async -> Result<OpenedVault, DatabaseOpenError> {
+        let snapshot: VaultFileSnapshot
+        switch await vaultFile(url) {
+        case .success(let read): snapshot = read
+        case .failure(let error): return .failure(error)
+        }
+        do {
+            let database = try KDBXDatabase.open(snapshot.contents, key: context.key, options: context.openOptions)
+            var saving = context
+            saving.fingerprint = VaultFingerprint(snapshot)
+            return .success(OpenedVault(database: database, saving: saving))
+        } catch {
+            return .failure(DatabaseOpenError(error))
+        }
+    }
+
+    /// The bytes of a vault's file, under file coordination.
+    nonisolated private static func vaultFile(_ url: URL) async -> Result<VaultFileSnapshot, DatabaseOpenError> {
+        switch await read(url, { url in Result { () throws(DatabaseOpenError) in try VaultFileSnapshot(opening: url) } }) {
+        case .success(let read): read
+        case .failure(.cancelled): .failure(.cancelled)
+        case .failure(.access): .failure(.unreadable)
+        }
+    }
 }

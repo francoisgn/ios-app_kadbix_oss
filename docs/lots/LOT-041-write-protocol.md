@@ -236,9 +236,8 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
   the version opened, so the next save is a conflict (#284). There the advice is to copy by hand, in the alert, in the "Not
   Saved" section and in the question before a lock. The Save button stays: the file may come back.
   The two that send to the backups also say that no screen opens them yet and not to delete the app.
-- **Conflict.** Nothing is overwritten, the edits stay in memory, Save stays. The merge is LOT-042 (#41). Until then a
-  save cannot work again, so the message says to copy by hand what matters before the vault locks. A better way out is
-  the owner's choice (#40).
+- **Conflict.** Nothing is overwritten, the edits stay in memory, Save stays. The merge screen then opens
+  ([LOT-042](LOT-042-merge-screen.md), #41).
 - **KDBX 3.1** (`format.kdbx31_save`) and files the engine does not write: the engine refuses before the key derivation
   and before it reads the file. The "Not Saved" section says it as soon as there is an edit (`UnlockModel.canBeSaved`,
   from the engine's own `outputVersion`). The upgrade to a 4.x copy is #107.

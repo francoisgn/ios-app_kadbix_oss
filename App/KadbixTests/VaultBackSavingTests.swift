@@ -51,7 +51,7 @@ struct VaultBackSavingTests {
 
     @Test("After a failed save back stays blocked, and does not advise a save that cannot work",
           arguments: [(VaultWriteError.replace(.noSpace), VaultSession.LeaveRefusal.unsaved),
-                      (.conflict(found: SaveMessageTests.fingerprint), .cannotSave), (.access(.notFound), .cannotSave)])
+                      (.access(.notFound), .cannotSave)])
     func afterAFailure(error: VaultWriteError, reason: VaultSession.LeaveRefusal) async throws {
         let setup = try await Setup()
         setup.held.end(.failure(error))

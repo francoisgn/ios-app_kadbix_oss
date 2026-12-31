@@ -101,7 +101,7 @@ struct TooLargeRetryTests {
     }
 
     @Test("Any other failure keeps its rule: each leaving tries, and an edit does not change what the screen advises", arguments: [
-        VaultWriteError.conflict(found: SaveMessageTests.fingerprint), .replace(.noSpace), .backup(.noSpace), .access(.unavailable),
+        VaultWriteError.replace(.noSpace), .backup(.noSpace), .access(.unavailable),
         .replace(.notFound), .currentFileUnreadable(.tooLarge)
     ])
     func others(error: VaultWriteError) async throws {

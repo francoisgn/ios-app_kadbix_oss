@@ -26,8 +26,10 @@ extension VaultSession {
     /// The Save button. VoiceOver hears the end: the button and "Not Saved" go away, a failure is an alert.
     func startSave() {
         Task {
+            let before = unlock.merging.report
             if case .saved = await save() {
-                announce(String(localized: "Changes saved"))
+                announce(unlock.merging.report == before
+                    ? String(localized: "Changes saved") : String(localized: "Changes merged and saved"))
             }
         }
     }
@@ -64,16 +66,24 @@ extension VaultSession {
     /// `storage.save_on_leaving`). The lock that may follow finds this save running. Not tried for a file that Kadbix cannot
     /// write in place (KDBX 3.1…): Not Saved says so all along.
     func saveOnLeaving() {
-        leavingSave = unlock.canBeSaved ? saveTask(quiet: true, automatic: true) : nil
+        merges.appLeft()
+        // With the merge screen up the conflict is known, and what the user chooses there would be lost.
+        leavingSave = unlock.canBeSaved && merges.flow == nil ? saveTask(quiet: true, automatic: true) : nil
     }
 
-    /// Starts to save the open vault, then takes note of the new file. Nil: nothing to save, or a save under way does it.
-    private func saveTask(quiet: Bool = false, automatic: Bool = false) -> Task<UnlockModel.SaveOutcome, Never>? {
+    /// Starts to save the open vault, or `merged` in its place, then takes note of the new file. Nil: nothing to save, or a save
+    /// under way does it.
+    func saveTask(
+        quiet: Bool = false, automatic: Bool = false, merged: MergedVault? = nil
+    ) -> Task<UnlockModel.SaveOutcome, Never>? {
         guard let url = unlock.fileURL else { return nil }
         let row = openRow?.id
         let vaults = vaults
+        // Not under an open editor, whose draft is of the entry as it was: the conflict waits until it is closed.
+        let merges = mergesAutomatically && !(quiet && unlock.editing != nil)
         guard let save = unlock.startSave(
-            for: row, quiet: quiet, automatic: automatic, addRow: { await vaults.add(url) }) else { return nil }
+            for: row, quiet: quiet, automatic: automatic, merged: merged, merges: merges,
+            addRow: { await vaults.add(url) }) else { return nil }
         return Task {
             let outcome = await save.value
             // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move

@@ -23,6 +23,7 @@ extension VaultSession {
         editor = nil
         places.close()
         imports.close()
+        merges.close()
         search.clear()
     }
 

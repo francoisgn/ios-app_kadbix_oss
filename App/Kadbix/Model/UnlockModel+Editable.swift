@@ -2,7 +2,7 @@
 import Foundation
 import KDBXKit
 
-/// What the editors start from (LOT-040 part 2), and what cannot be edited.
+/// What the editors start from (LOT-040 part 2), what cannot be edited, and what their Done does.
 extension UnlockModel {
     /// Whether the object with this UUID can be edited: the vault is open, the UUID names one object of its kind, and no
     /// group above it has a repeated UUID. Nothing is while the vault is being saved.
@@ -33,5 +33,35 @@ extension UnlockModel {
     func group(_ id: UUID) -> Group? {
         guard isEditable(id) else { return nil }
         return database?.group(id)
+    }
+
+    // MARK: Edits (LOT-040 part 2)
+
+    /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
+    /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote: never
+    /// while the vault is being saved (the editors' Done is disabled then).
+    @discardableResult
+    func apply(_ draft: EntryDraft, now: Date = .now) throws(EntryDraftError) -> Bool {
+        guard !isSaving else { return false }
+        guard var copy = database else {
+            switch draft.target {
+            case .existing(let uuid): throw .edit(.unknownEntry(uuid))
+            case .new(let parent, _): throw .edit(.unknownGroup(parent))
+            }
+        }
+        guard try draft.apply(to: &copy, now: KDBXTimestamp(now)) else { return false }
+        commit(copy)
+        return true
+    }
+
+    /// Replaces a group's own fields (name, notes, tags) through LOT-014 `update(_:now:)`, in memory, not saved. As
+    /// `apply`, it writes nothing and returns false while the vault is being saved.
+    @discardableResult
+    func update(_ group: Group, now: Date = .now) throws(DatabaseEditError) -> Bool {
+        guard !isSaving else { return false }
+        guard var copy = database else { throw .unknownGroup(group.uuid) }
+        try copy.update(group, now: KDBXTimestamp(now))
+        commit(copy)
+        return true
     }
 }
