@@ -62,8 +62,8 @@ jobs:
           # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363).
           if grep -qE '^Packages/KDBXKit/(Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(Argon2|BLAKE2b|ChaCha20|Keystream))' <<< "$changed"; then
             echo "crypto=true" >> "$GITHUB_OUTPUT"; else echo "crypto=false" >> "$GITHUB_OUTPUT"; fi
-          # The crypto code, all its tests and the package's settings (#403; scripts/tests/test_ci_release_filter.py).
-          if grep -qE '^Packages/KDBXKit/(Package\.swift$|Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(AESKDF|Argon2|BLAKE2b|ChaCha20|CryptoBackend|InnerStream|KDBX4Keys|Keystream|Salsa20|Secret|Twofish))' <<< "$changed"; then
+          # The crypto code, all its tests, their vectors and the package's settings (#403; scripts/tests/test_ci_release_filter.py).
+          if grep -qE '^Packages/KDBXKit/(Package\.swift$|Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(AESKDF|Argon2|BLAKE2b|ChaCha20|CryptoBackend|InnerStream|KDBX4Keys|Keystream|Salsa20|Secret|Twofish|Fixtures/(vectors|argon2-cli)/))' <<< "$changed"; then
             echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; fi
 
   lint:

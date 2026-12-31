@@ -32,6 +32,20 @@ class ReleaseFilter(unittest.TestCase):
         for path in tests:
             self.assertTrue(self.starts(path), path)
 
+    def test_the_test_vectors_start_it(self):
+        fixtures = KIT / "Tests" / "KDBXKitTests" / "Fixtures"
+        for folder in ("vectors", "argon2-cli"):
+            files = [p for p in (fixtures / folder).rglob("*") if p.is_file()]
+            self.assertTrue(files, folder)
+            for path in files:
+                self.assertTrue(self.starts(path), path)
+
+    def test_the_step_follows_this_filter_and_runs_when_the_detection_fails(self):
+        self.assertIn("      release: ${{ steps.diff.outputs.release || 'true' }}\n", WORKFLOW)
+        step = WORKFLOW.split("- name: Test the optimised build on macOS\n")[1].split("- name:")[0]
+        self.assertIn("if: ${{ needs.changes.outputs.release == 'true' }}\n", step)
+        self.assertIn("-c release", step)
+
     def test_other_changes_do_not(self):
         for path in (
             "App/Kadbix/Model/DatabaseOpener.swift",
