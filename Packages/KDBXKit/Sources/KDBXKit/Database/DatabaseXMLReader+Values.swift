@@ -73,6 +73,9 @@ extension DatabaseXMLReader {
         var expectedHeaderHash: [UInt8]?
         /// True for KDBX 3.1 and plain XML: `Meta/Binaries` is the binary pool (in KDBX 4 it is unknown content).
         var readsBinaryPool = false
+        /// True for the read-back of a save: a prefix that nothing declares is `malformed`, whatever the platform's parser says of
+        /// it. When a file is opened, it gets an address (`XMLNamespace.placeholder`), and the next save declares it.
+        var refusesUndeclaredPrefixes = false
         var options: KDBXOpenOptions
     }
 

@@ -56,6 +56,10 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
     let limits: Limits
     /// Unknown items and bytes kept so far (`charge(items:bytes:)`).
     var unknownItems = 0, unknownBytes = 0
+    /// The namespaces of the unknown content (KDBX-NOTES G42).
+    var namespaces = XMLNamespaceTracker()
+    /// Whether an open element declares a namespace: false throughout nearly every file, and asked at each end tag.
+    private var hasDeclarations = false
     private var failure: KDBXError?
     private var document: Document?
     /// KDBX 3.1 pool binaries by `ID` (`addPoolBinary`).
@@ -88,7 +92,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
             parser.delegate = reader
             // swift-corelibs-foundation returns true from `parse()` for some malformed documents (LOT-007): the error
             // callback and `parserError` are checked too.
-            let parsed = parser.parse() && parser.parserError == nil
+            let parsed = parser.parse() && (parser.parserError.map(XMLNamespaceTracker.isNamespaceError) ?? true)
             return parsed ? .success(()) : .failure(.xml(.malformed(line: parser.lineNumber, column: parser.columnNumber)))
         }
         if reader.failure == nil, case .failure(let error) = parsedCleanly { throw error }
@@ -110,8 +114,13 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         parser.abortParsing()
     }
 
+    private func checkPrefixes(_ parser: XMLParser) {
+        guard namespaces.hasUndeclaredPrefix else { return }
+        fail(parser, .xml(.malformed(line: parser.lineNumber, column: parser.columnNumber)))
+    }
+
     func parser(_ parser: XMLParser, parseErrorOccurred parseError: any Error) {
-        if failure == nil {
+        if failure == nil, !XMLNamespaceTracker.isNamespaceError(parseError) {
             failure = .xml(.malformed(line: parser.lineNumber, column: parser.columnNumber))
         }
     }
@@ -127,6 +136,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         guard document == nil else { return fail(parser, .xml(.malformed(line: parser.lineNumber, column: parser.columnNumber))) }
         do {
             try start(elementName, attributes: attributes)
+            if configuration.refusesUndeclaredPrefixes { checkPrefixes(parser) }
         } catch {
             fail(parser, error)
         }
@@ -136,6 +146,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         guard failure == nil else { return parser.abortParsing() }
         do {
             try end()
+            if configuration.refusesUndeclaredPrefixes { checkPrefixes(parser) }
         } catch {
             fail(parser, error)
         }
@@ -195,7 +206,8 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         guard let parentIndex = levels.indices.last else {
             guard name == "KeePassFile" else { throw .xml(.notKeePassFile(name)) }
             let builder = DocumentBuilder()
-            builder.keep(attributes: attributes, of: "", known: [])
+            declare(attributes)
+            builder.keep(attributes: attributes, of: "", known: [], reader: self)
             levels.append(Level(name: name, kind: .node(builder), position: 0))
             return
         }
@@ -204,23 +216,40 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         let kind: LevelKind
         switch levels[parentIndex].kind {
         case .node(let builder):
+            declare(attributes)
             kind = try childKind(name, attributes: attributes, owner: builder, container: "")
         case .list(let container, let owner):
+            declare(attributes)
             kind = try childKind(name, attributes: attributes, owner: owner, container: container)
         case .leaf(let leafAttributes):
             // A child element: the "leaf" is unknown content after all; its text so far is kept in order.
             let fragment = FragmentBuilder(name: levels[parentIndex].name, attributes: leafAttributes)
             try charge(items: 1, bytes: levels[parentIndex].name.utf8.count, at: name)
             try flushText(into: fragment)
+            // Before the child's declarations, which are not in force in its parent.
+            namespaces.startUnknown(levels[parentIndex].name, attributes: leafAttributes, depth: parentIndex)
             levels[parentIndex].kind = .unknown(fragment)
             try charge(items: 1, bytes: name.utf8.count, at: name)
-            kind = .unknown(FragmentBuilder(name: name, attributes: attributes))
+            declare(attributes)
+            kind = unknown(name, attributes: attributes)
         case .unknown(let fragment):
             try flushText(into: fragment)
             try charge(items: 1, bytes: name.utf8.count, at: name)
-            kind = .unknown(FragmentBuilder(name: name, attributes: attributes))
+            declare(attributes)
+            kind = unknown(name, attributes: attributes)
         }
         levels.append(Level(name: name, kind: kind, position: position))
+    }
+
+    /// Puts the namespace declarations of a start tag in force. Most tags have no attribute: nothing is touched then.
+    private func declare(_ attributes: [String: String]) {
+        if !attributes.isEmpty, namespaces.declare(attributes, depth: levels.count) { hasDeclarations = true }
+    }
+
+    /// An element inside unknown content.
+    private func unknown(_ name: String, attributes: [String: String]) -> LevelKind {
+        namespaces.use(name, attributes: attributes)
+        return .unknown(FragmentBuilder(name: name, attributes: attributes))
     }
 
     private func childKind(
@@ -228,10 +257,10 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
     ) throws(KDBXError) -> LevelKind {
         switch try owner.child(name, in: container, reader: self) {
         case .node(let builder):
-            builder.keep(attributes: attributes, of: "", known: [])
+            builder.keep(attributes: attributes, of: "", known: [], reader: self)
             return .node(builder)
         case .list(let list):
-            owner.keep(attributes: attributes, of: list, known: [])
+            owner.keep(attributes: attributes, of: list, known: [], reader: self)
             return .list(list, owner: owner)
         case .leaf:
             return .leaf(attributes)
@@ -240,6 +269,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
 
     private func end() throws(KDBXError) {
         guard let level = levels.popLast() else { return }
+        defer { if hasDeclarations { hasDeclarations = namespaces.leave(depth: levels.count) } }
         let parent = levels.last
         switch level.kind {
         case .node(let builder):
@@ -262,7 +292,7 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         case .unknown(let fragment):
             let isProtected = XMLLeaf(name: level.name, text: "", attributes: fragment.attributes).isProtected
             try finishFragment(fragment, protected: isProtected, path: path(level.name))
-            try keep(fragment.fragment, position: level.position, parent: parent)
+            keep(fragment.fragment, position: level.position, parent: parent)
         }
     }
 
@@ -274,10 +304,11 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         case .leaf, .unknown, nil: break
         }
         try charge(items: 1, bytes: leaf.name.utf8.count + leaf.text.utf8.count, at: leaf.name)
+        namespaces.startUnknown(leaf.name, attributes: leaf.attributes, depth: levels.count)
         let fragment = FragmentBuilder(name: leaf.name, attributes: leaf.attributes)
         if !leaf.text.isEmpty { fragment.fragment.content.append(.text(leaf.text)) }
         try finishFragment(fragment, protected: leaf.isProtected, path: path(leaf.name))
-        try keep(fragment.fragment, position: position, parent: parent)
+        keep(fragment.fragment, position: position, parent: parent)
     }
 
     /// Unknown protected content: its text is unmasked as one value (KDBX-NOTES G10); with child elements it is refused.
@@ -291,16 +322,24 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         }
         fragment.fragment.content = [.protectedText(try unprotect(masked, path: path))]
     }
+}
 
+// MARK: - Unknown elements and text
+
+extension DatabaseXMLReader {
     /// Keeps an unknown element in its parent: inside unknown content, or beside the nearest modelled element.
-    private func keep(_ fragment: XMLFragment, position: Int, parent: Level?) throws(KDBXError) {
+    private func keep(_ fragment: XMLFragment, position: Int, parent: Level?) {
         switch parent?.kind {
-        case .node(let owner): owner.keep(UnknownXMLElement(container: "", position: position, fragment: fragment))
-        case .list(let container, let owner):
-            owner.keep(UnknownXMLElement(container: container, position: position, fragment: fragment))
+        case .node(let owner): keep(fragment, position: position, container: "", owner: owner)
+        case .list(let container, let owner): keep(fragment, position: position, container: container, owner: owner)
         case .unknown(let owner): owner.fragment.content.append(.element(fragment))
         case .leaf, nil: break // a leaf with a child became unknown content; the document element is modelled
         }
+    }
+
+    private func keep(_ fragment: XMLFragment, position: Int, container: String, owner: any XMLNodeBuilder) {
+        owner.keep(UnknownXMLElement(
+            container: container, position: position, fragment: fragment, namespaces: namespaces.endUnknown()))
     }
 
     // MARK: - Text
@@ -324,5 +363,4 @@ final class DatabaseXMLReader: NSObject, XMLParserDelegate {
         fragment.fragment.content.append(.text(text))
         text = ""
     }
-
 }

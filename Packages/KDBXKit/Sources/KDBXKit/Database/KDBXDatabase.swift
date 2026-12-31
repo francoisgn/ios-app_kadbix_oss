@@ -4,7 +4,8 @@ import Foundation
 /// Why the XML document of a database is refused. `path` is the element path from the document element, joined with
 /// "/" (for example "KeePassFile/Root/Group/Entry/Times/CreationTime").
 public enum DatabaseXMLError: Error, Equatable, Sendable {
-    /// Not well-formed XML (Foundation `XMLParser` error), at a 1-based line and column; also an empty document.
+    /// Not well-formed XML (Foundation `XMLParser` error), at a 1-based line and column; also an empty document, and, in the
+    /// read-back of a save only, a prefix that nothing declares (KDBX-NOTES G42).
     case malformed(line: Int, column: Int)
     /// The document is not UTF-8 (kdbx.html: strings are UTF-8): a byte sequence that is not well-formed UTF-8 or
     /// a NUL byte (UTF-16, UCS-4) at `offset`, or an XML declaration naming another encoding (its offset). Checked
@@ -70,6 +71,11 @@ extension Database {
     /// `Meta/HeaderHash`, when present, must equal the SHA-256 of the outer header (lesson K8; absent: accepted,
     /// KDBX-NOTES G1).
     public init(payload: DecryptedPayload, options: KDBXOpenOptions) throws(KDBXError) {
+        try self.init(payload: payload, options: options, refusesUndeclaredPrefixes: false)
+    }
+
+    /// `refusesUndeclaredPrefixes`: see `DatabaseXMLReader.Configuration`.
+    init(payload: DecryptedPayload, options: KDBXOpenOptions, refusesUndeclaredPrefixes: Bool) throws(KDBXError) {
         let bytes = payload.bytes
         if payload.header.version.major >= 4 {
             let innerHeader: InnerHeader
@@ -80,13 +86,15 @@ extension Database {
             }
             let stream = try Self.stream { () throws(InnerRandomStreamError) in try innerHeader.makeInnerRandomStream() }
             let document = try DatabaseXMLReader.read(
-                bytes[innerHeader.xmlOffset...], configuration: .init(stream: stream, options: options))
+                bytes[innerHeader.xmlOffset...],
+                configuration: .init(stream: stream, refusesUndeclaredPrefixes: refusesUndeclaredPrefixes, options: options))
             self.init(formatVersion: payload.header.version, document: document, binaries: innerHeader.binaries)
             saveSettings = KDBXSaveSettings(header: payload.header, innerHeader: innerHeader)
         } else {
             let stream = try Self.stream { () throws(InnerRandomStreamError) in try payload.makeLegacyInnerRandomStream() }
             let configuration = DatabaseXMLReader.Configuration(
-                stream: stream, expectedHeaderHash: payload.headerHash, readsBinaryPool: true, options: options)
+                stream: stream, expectedHeaderHash: payload.headerHash, readsBinaryPool: true,
+                refusesUndeclaredPrefixes: refusesUndeclaredPrefixes, options: options)
             let document = try DatabaseXMLReader.read(bytes[...], configuration: configuration)
             self.init(formatVersion: payload.header.version, document: document, binaries: document.binaryPool)
             saveSettings = KDBXSaveSettings(header: payload.header, innerHeader: nil)

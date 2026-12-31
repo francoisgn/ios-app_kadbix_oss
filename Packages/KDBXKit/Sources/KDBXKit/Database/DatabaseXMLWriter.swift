@@ -21,7 +21,8 @@ public enum DatabaseXMLWriteError: Error, Equatable, Sendable {
 ///   except for" their lists, whose order is kept), as KeePass 2.62 writes them (LOT-011 fixtures, black box).
 /// - Unknown content goes back where it was read (KDBX-NOTES G4): each unknown element before the first known child
 ///   whose index in its container reaches the element's `position` (so at the same index when the writer writes the
-///   same known children), past the end last; unknown attributes on the element that carried them.
+///   same known children), past the end last; unknown attributes on the element that carried them. It keeps the namespaces
+///   it was read with: a declaration that is not in force here is written again (KDBX-NOTES G42).
 /// - Protected values (entry `String/Value` that is `.protected`, a known leaf that kept `Protected="True"`, protected
 ///   unknown text) are masked with `stream`, a fresh inner stream, in document order (kdbx.html "Inner encryption",
 ///   KDBX-NOTES G10, lesson K5): the order the reader unmasks them in.
@@ -36,7 +37,7 @@ final class DatabaseXMLWriter {
     /// The unknown elements of one container and how many children have been written there: the writer's cursor for
     /// interleaving them (`UnknownXML`, LOT-013 note).
     struct Children {
-        private let pending: [UnknownXMLElement]
+        fileprivate let pending: [UnknownXMLElement]
         private var next = 0
         /// Element children written so far in the container, known and unknown.
         fileprivate(set) var count = 0
@@ -51,11 +52,11 @@ final class DatabaseXMLWriter {
         var isEmpty: Bool { pending.isEmpty }
 
         /// The next unknown element due before the next known child (all of them when `all`).
-        fileprivate mutating func due(all: Bool) -> XMLFragment? {
+        fileprivate mutating func due(all: Bool) -> UnknownXMLElement? {
             guard next < pending.count, all || pending[next].position <= count else { return nil }
             next += 1
             count += 1
-            return pending[next - 1].fragment
+            return pending[next - 1]
         }
     }
 
@@ -74,6 +75,8 @@ final class DatabaseXMLWriter {
     /// known, so the storage left at each growth is wiped.
     private var output = SecretBuffer()
     private var depth = 0
+    /// The namespace declarations in force among the known elements that are open.
+    private var scope = XMLNamespaceScope()
     private var path: [String] = []
 
     private init(stream: InnerRandomStream) {
@@ -116,7 +119,8 @@ final class DatabaseXMLWriter {
         body: (inout Children) throws(WriteError) -> Void
     ) throws(WriteError) {
         var children = Children(unknown, container: containerPath)
-        try open(name, attributes: Self.attributes(unknown, of: containerPath), in: &parent) { () throws(WriteError) in
+        let needs = children.isEmpty ? [] : children.pending.flatMap(\.namespaces)
+        try open(name, attributes: Self.attributes(unknown, of: containerPath), needs: needs, in: &parent) { () throws(WriteError) in
             try body(&children)
             try flush(&children, all: true)
         }
@@ -158,7 +162,7 @@ final class DatabaseXMLWriter {
     }
 
     func element(
-        _ name: String, attributes: [XMLAttribute], content: LeafContent, in parent: inout Children
+        _ name: String, attributes: [UnknownXMLAttribute], content: LeafContent, in parent: inout Children
     ) throws(WriteError) {
         try open(name, attributes: attributes, in: &parent, inline: true) { () throws(WriteError) in
             switch content {
@@ -170,21 +174,22 @@ final class DatabaseXMLWriter {
 
     /// Writes the unknown elements due before the next known child of `children` (all that are left when `all`).
     private func flush(_ children: inout Children, all: Bool = false) throws(WriteError) {
-        while let fragment = children.due(all: all) {
-            try self.fragment(fragment, indented: true)
+        while let element = children.due(all: all) {
+            try fragment(element.fragment, declaring: scope.missing(for: element), indented: true)
         }
     }
 
     /// One element: the unknown elements due first, then the start tag, `body`, the end tag (`<name/>` when `body`
-    /// wrote nothing). `inline`: the content is text, written without indentation.
+    /// wrote nothing). `inline`: the content is text, written without indentation. `needs`: the namespaces of its unknown children.
     private func open(
-        _ name: String, attributes: [XMLAttribute], in parent: inout Children, inline: Bool = false,
+        _ name: String, attributes: [UnknownXMLAttribute], needs: [XMLNamespace] = [], in parent: inout Children, inline: Bool = false,
         body: () throws(WriteError) -> Void
     ) throws(WriteError) {
         try flush(&parent)
         newline()
         path.append(name)
-        try startTag(name, attributes: attributes)
+        let entered = attributes.isEmpty && needs.isEmpty ? (attributes: [], changes: []) : scope.enter(attributes, needs: needs)
+        try startTag(name, attributes: entered.attributes)
         let mark = output.count
         depth += 1
         try body()
@@ -196,17 +201,18 @@ final class DatabaseXMLWriter {
             if !inline { newline() }
             endTag(name)
         }
+        if !entered.changes.isEmpty { scope.restore(entered.changes) }
         path.removeLast()
         parent.count += 1
     }
 
     /// A kept unknown element, content as read: text, protected text masked again, child elements inline (no
-    /// indentation inside, which would add text the element did not have).
-    private func fragment(_ fragment: XMLFragment, indented: Bool) throws(WriteError) {
+    /// indentation inside, which would add text the element did not have). `declaring`: the namespace declarations it lacks here.
+    private func fragment(_ fragment: XMLFragment, declaring: [XMLAttribute] = [], indented: Bool) throws(WriteError) {
         try checkName(fragment.name)
         if indented { newline() }
         path.append(fragment.name)
-        try startTag(fragment.name, attributes: fragment.attributes)
+        try startTag(fragment.name, attributes: fragment.attributes + declaring)
         if fragment.content.isEmpty {
             output.removeLast()
             output.append(contentsOf: [0x2F, 0x3E])
@@ -354,7 +360,7 @@ final class DatabaseXMLWriter {
         }
     }
 
-    static func attributes(_ unknown: UnknownXML, of element: String) -> [XMLAttribute] {
-        unknown.attributes.lazy.filter { $0.element == element }.map { XMLAttribute(name: $0.name, value: $0.value) }
+    static func attributes(_ unknown: UnknownXML, of element: String) -> [UnknownXMLAttribute] {
+        unknown.attributes.filter { $0.element == element }
     }
 }

@@ -16,6 +16,9 @@
 /// - An unknown attribute is kept with the name of the element that carried it: "" for the modelled element itself,
 ///   the name of a known child (`Value`, `UUID`, `History`…) otherwise.
 ///
+/// Each piece also carries the namespaces it had from outside itself (KDBX-NOTES G42), so that it keeps them wherever its object
+/// goes: another group, another vault, a merge.
+///
 /// What the SAX parser (Foundation `XMLParser`) does not report cannot be kept: attribute order (the parser gives a
 /// dictionary; attributes are kept sorted by name), quoting, the spelling of character references, CDATA boundaries
 /// (kept as text), comments and processing instructions. The content is kept, not the bytes (KDBX-NOTES G4).
@@ -40,6 +43,9 @@ public struct UnknownXMLElement: Sendable {
     public var position: Int
     /// The element, its attributes and its content.
     public var fragment: XMLFragment
+    /// The declarations outside `fragment` that the names in it use, sorted by prefix. A name without a prefix and without an
+    /// entry here is in no namespace.
+    public var namespaces: [XMLNamespace] = []
 }
 
 /// An unknown attribute of a known element.
@@ -50,6 +56,8 @@ public struct UnknownXMLAttribute: Sendable, Equatable {
     public var name: String
     /// The attribute value, entities resolved.
     public var value: String
+    /// The address its prefix stands for; nil without a prefix (no namespace: Namespaces in XML 1.0 §6.2), and for a declaration.
+    public var namespace: String?
 }
 
 /// A kept XML element: name, attributes (sorted by name), and content in document order.

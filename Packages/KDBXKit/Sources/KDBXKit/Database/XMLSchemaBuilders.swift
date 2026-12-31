@@ -74,7 +74,8 @@ final class MetaBuilder: ModelBuilder<Meta> {
         if container == "Binaries", leaf.name == "Binary" {
             let id = try reader.addPoolBinary(leaf)
             // Like every other element's: kept for the writer, under the binary's ID.
-            keep(attributes: leaf.attributes, of: "Binaries/Binary#" + String(id), known: ["ID", "Compressed", "Protected"])
+            keep(attributes: leaf.attributes, of: "Binaries/Binary#" + String(id), known: ["ID", "Compressed", "Protected"],
+                 reader: reader)
             return true
         }
         return try super.take(leaf, in: container, reader: reader)
@@ -203,7 +204,7 @@ final class FieldBuilder: ModelBuilder<EntryField> {
         } else {
             model.value = .plain(leaf.text)
         }
-        keep(attributes: leaf.attributes, of: leaf.name, known: Self.valueAttributes)
+        keep(attributes: leaf.attributes, of: leaf.name, known: Self.valueAttributes, reader: reader)
         return true
     }
 }
@@ -225,7 +226,7 @@ final class BinaryReferenceBuilder: ModelBuilder<EntryBinary> {
             throw .xml(.invalidValue(path: reader.path(leaf.name)))
         }
         model.ref = ref
-        keep(attributes: leaf.attributes, of: leaf.name, known: ["Ref"])
+        keep(attributes: leaf.attributes, of: leaf.name, known: ["Ref"], reader: reader)
         return true
     }
 }

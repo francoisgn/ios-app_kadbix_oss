@@ -359,30 +359,26 @@ extension MergeUnknownTests {
         #expect(Self.names(try #require(read.firstEntry(Fixture.id(11))).unknown) == ["p:x"])
     }
 
-    /// The limit of #390, not a wanted behaviour. A prefix without its declaration is an error for the parser of Linux, which reads
-    /// the save back; the parser of Apple platforms accepts it, so the file is saved, and another app may refuse it.
-    @Test("An entry moved out of the group that declares its prefix: nothing is lost, but Linux refuses the save (#390)")
+    /// #390; every other case is in `NamespaceTests`.
+    @Test("An entry moved out of the group that declares its prefix keeps all its unknown content, and is saved on every platform")
     func declarationLeftBehind() throws {
         var start = try Self.prefixed()
         start.unknown = UnknownXML()
         start.root.groups[0].unknown = Self.unknown([], [Self.declaration])
-        _ = try KDBXDatabase.reopened(start, key: KDBXSaveTests.key())
+        // From a file: the reader is what knows the namespaces.
+        start = try KDBXDatabase.reopened(start, key: KDBXSaveTests.key())
+        let before = try #require(start.firstEntry(Fixture.id(11))).unknown
         // The same without a merge.
         var moved = start
         try moved.moveEntry(11, to: 2, at: 5)
         let merged = try MergeRun(from: start, theirs: { try $0.moveEntry(11, to: 2, at: 5) }).database()
         for database in [moved, merged] {
-            #if canImport(Darwin)
             let read = try KDBXDatabase.reopened(database, key: KDBXSaveTests.key())
-            #expect(Self.names(try #require(read.firstEntry(Fixture.id(11))).unknown) == ["p:x"])
-            #else
-            #expect {
-                try KDBXDatabase.save(database, key: KDBXSaveTests.key(), options: .tests())
-            } throws: { error in
-                if case .verification? = error as? KDBXSaveError { return true }
-                return false
-            }
-            #endif
+            // The same element, text included; the entry now declares the prefix, and the group still does.
+            let unknown = try #require(read.firstEntry(Fixture.id(11))).unknown
+            #expect(ModelDump.text(of: unknown.elements) == ModelDump.text(of: before.elements))
+            #expect(before.attributes.isEmpty && Self.values(unknown) == [Self.declaration])
+            #expect(Self.values(read.root.groups[0].unknown) == [Self.declaration])
         }
     }
 }

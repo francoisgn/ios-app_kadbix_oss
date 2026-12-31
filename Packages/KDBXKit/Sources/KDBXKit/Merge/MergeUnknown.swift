@@ -34,8 +34,10 @@ extension UnknownXML {
         }.map(\.0)
     }
 
-    /// One value for each name of each element: XML has no attribute twice, and such a file cannot be saved. A namespace
-    /// declaration is never removed: something kept from the other side may use its prefix, and could not be saved either.
+    /// One value for each name of each element, in its namespace: XML has no attribute twice (Namespaces in XML 1.0 §6.3), and
+    /// such a file cannot be saved. When the two sides give one prefix two addresses, one declaration stays, that of the version
+    /// taken unless only the other changed it; names keep their namespace all the same, since they carry it and the writer declares
+    /// what is missing (KDBX-NOTES G42). A declaration is never removed: a text may use its prefix, which nothing here can see.
     private mutating func mergeAttributes(_ other: [UnknownXMLAttribute], base: [UnknownXMLAttribute]?) {
         func byPlace(_ attributes: [UnknownXMLAttribute]) -> [[UInt8]: UnknownXMLAttribute] {
             Dictionary(attributes.map { (Self.place($0), $0) }, uniquingKeysWith: { first, _ in first })
@@ -45,7 +47,7 @@ extension UnknownXML {
         attributes = (attributes + other).compactMap { attribute in
             let place = Self.place(attribute)
             guard seen.insert(place).inserted else { return nil }
-            let isDeclaration = attribute.name == "xmlns" || attribute.name.hasPrefix("xmlns:")
+            let isDeclaration = XMLNamespace.declaredPrefix(attribute.name) != nil
             return Self.resolved(own[place], new[place], base: before.map { $0[place] }, both: own[place] ?? new[place])
                 ?? (isDeclaration ? attribute : nil)
         }
@@ -56,16 +58,32 @@ extension UnknownXML {
         return own == base ? new : new == base ? own : both
     }
 
-    /// Bytes, not `String`: two names that only Unicode takes as the same are two names in XML (no name holds a zero).
+    /// Bytes, not `String`: two names that only Unicode takes as the same are two names in XML (no name or address holds a zero).
+    /// With a namespace: that and the local name, whatever the prefix.
     private static func place(_ attribute: UnknownXMLAttribute) -> [UInt8] {
-        Array(attribute.element.utf8) + [0] + Array(attribute.name.utf8)
+        let element = Array(attribute.element.utf8) + [0]
+        guard let namespace = attribute.namespace else { return element + Array(attribute.name.utf8) }
+        return element + Array(XMLNamespace.split(attribute.name).local.utf8) + [0] + Array(namespace.utf8)
     }
 
-    /// Without recursion: a fragment is as deep as the file allows.
+    /// Without recursion: a fragment is as deep as the file allows. The declarations its content takes from outside count as its
+    /// own, so that the same content is the same wherever they are written (a save may move them, KDBX-NOTES G42).
     private static func digest(_ element: UnknownXMLElement) -> [UInt8] {
         var writer = CanonicalWriter()
         writer.text(element.container)
-        var pending: [XMLFragmentContent?] = [.element(element.fragment)]
+        var root = element.fragment
+        let own = root.attributes.compactMap { attribute in
+            XMLNamespace.declaredPrefix(attribute.name).map { XMLNamespace(prefix: $0, address: attribute.value) }
+        }
+        root.attributes.removeAll { XMLNamespace.declaredPrefix($0.name) != nil }
+        let namespaces = (own + element.namespaces).filter { !$0.address.isEmpty }
+            .sorted { $0.prefix.utf8.lexicographicallyPrecedes($1.prefix.utf8) }
+        writer.int(namespaces.count)
+        for namespace in namespaces {
+            writer.text(namespace.prefix)
+            writer.text(namespace.address)
+        }
+        var pending: [XMLFragmentContent?] = [.element(root)]
         while let next = pending.popLast() {
             switch next {
             case .element(let fragment):
