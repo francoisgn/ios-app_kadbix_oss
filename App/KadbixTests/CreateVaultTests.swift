@@ -19,7 +19,7 @@ struct CreateVaultTests {
         init() throws { sandbox = try VaultsModelTests.Sandbox() }
 
         func model(
-            prepare: @escaping CreateVaultModel.Preparer = CreateVaultModel.prepareFile,
+            prepare: @escaping CreateVaultModel.Preparer = CreateVaultTests.prepareLight,
             check: @escaping CreateVaultModel.Checker = CreateVaultModel.checkFile, pause: Duration = .zero
         ) -> CreateVaultModel {
             CreateVaultModel(

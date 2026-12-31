@@ -319,6 +319,13 @@ final class CreateVaultModel: Identifiable {
 extension CreateVaultModel {
     /// Reads the key file, then makes, encrypts and verifies the new vault, on a Dispatch queue (it blocks its thread).
     nonisolated static func prepareFile(_ request: Request, _ control: SaveControl) async -> Result<Prepared, Failure> {
+        await prepareFile(request, control, settings: { $0 })
+    }
+
+    /// The same with other file settings than a new vault's own (tests: a light key derivation).
+    nonisolated static func prepareFile(
+        _ request: Request, _ control: SaveControl, settings: @escaping @Sendable (KDBXSaveSettings) -> KDBXSaveSettings
+    ) async -> Result<Prepared, Failure> {
         var keyFile: KeyFile?
         if let url = request.keyFile {
             switch await UnlockModel.readKeyFile(url) {
@@ -326,14 +333,14 @@ extension CreateVaultModel {
             case .failure(let error): return .failure(.keyFile(error))
             }
         }
-        return await onQueue { [keyFile] in prepare(request, keyFile: keyFile, control) }
+        return await onQueue { [keyFile] in prepare(request, keyFile: keyFile, control, settings: settings) }
     }
 
     nonisolated private static func prepare(
-        _ request: Request, keyFile: KeyFile?, _ control: SaveControl
+        _ request: Request, keyFile: KeyFile?, _ control: SaveControl, settings: (KDBXSaveSettings) -> KDBXSaveSettings
     ) -> Result<Prepared, Failure> {
         let key: CompositeKey
-        let database: Database
+        var database: Database
         do {
             key = try CompositeKey(forNewVault: request.password, keyFile: keyFile)
             database = try Database(newVaultNamed: request.name, now: KDBXTimestamp(.now))
@@ -341,6 +348,7 @@ extension CreateVaultModel {
             // The key always has a component; only the system's random source can fail here.
             return .failure(.engine(.serialization(.backendFailure)))
         }
+        database.saveSettings = database.saveSettings.map(settings)
         let options = DatabaseOpener.options(shouldCancel: { control.isStopped })
         do throws(VaultCreateError) {
             let saving = KDBXSaveOptions(

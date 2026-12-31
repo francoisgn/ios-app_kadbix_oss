@@ -8,7 +8,7 @@ extension VaultSession {
         if refusedForUnsavedChanges() { return }
         generation += 1
         locating = nil
-        creation = CreateVaultModel(landed: { [weak self] url in
+        creation = CreateVaultModel(prepare: prepareNewVault, landed: { [weak self] url in
             // At once, not when it is read back: the old file is gone whatever comes next.
             guard let self, let replaced = vaults.record(of: url) else { return }
             vaults.fileReplaced(replaced.id)

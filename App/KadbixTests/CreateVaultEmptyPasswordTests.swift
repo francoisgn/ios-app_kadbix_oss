@@ -53,7 +53,7 @@ extension CreateVaultTests {
         let prepared = TestEvent()
         // Longer than the suite's time limit: a stop that waited for its end would fail there.
         let model = bench.model(prepare: { request, control in
-            let made = await CreateVaultModel.prepareFile(request, control)
+            let made = await CreateVaultTests.prepareLight(request, control)
             prepared.signal()
             return made
         }, pause: .seconds(600))

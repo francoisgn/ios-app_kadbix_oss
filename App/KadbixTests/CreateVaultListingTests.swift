@@ -158,9 +158,11 @@ final class SlowService: @unchecked Sendable {
 
 extension CreateVaultSessionTests {
     static func session(_ sandbox: VaultsModelTests.Sandbox, service: VaultsModel.StorageService) -> VaultSession {
-        VaultSession(
+        let session = VaultSession(
             vaults: VaultsModel(store: sandbox.store, biometricStore: BiometricUnlockTests.FakeStore(), service: service),
             unlock: UnlockModel())
+        session.prepareNewVault = CreateVaultTests.prepareLight
+        return session
     }
 
     static func keyFileName(_ session: VaultSession) -> String? {

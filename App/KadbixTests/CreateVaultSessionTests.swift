@@ -29,9 +29,12 @@ struct CreateVaultSessionTests {
         return url
     }
 
-    static func session(_ sandbox: VaultsModelTests.Sandbox) -> VaultSession {
-        VaultSession(
+    /// `light`: false for the app's own key derivation.
+    static func session(_ sandbox: VaultsModelTests.Sandbox, light: Bool = true) -> VaultSession {
+        let session = VaultSession(
             vaults: VaultsModelTests.patient(sandbox.store, biometricStore: BiometricUnlockTests.FakeStore()), unlock: UnlockModel())
+        if light { session.prepareNewVault = CreateVaultTests.prepareLight }
+        return session
     }
 
     /// The device locks, or the app comes back; then the listing that follows has ended.
@@ -54,12 +57,17 @@ struct CreateVaultSessionTests {
     @Test("A created vault opens once the sheet is gone, with no second unlock, joins the list, and saves")
     func opensAfterCreation() async throws {
         let sandbox = try VaultsModelTests.Sandbox()
-        let session = Self.session(sandbox)
+        // The one creation with nothing replaced, key derivation included.
+        let session = Self.session(sandbox, light: false)
         let url = try await Self.create(session, in: sandbox)
         #expect(session.creation == nil && !session.isOpened)
         await Self.open(session)
         #expect(session.isOpened && session.path == [.vault])
         #expect(session.unlock.title == "Fresh")
+        // The salt aside, which is drawn for each file, the derivation of a new vault as the engine sets it.
+        let written = try #require(session.unlock.database?.saveSettings).kdfParameters.items
+        let expected = try #require(Database(newVaultNamed: "Fresh", now: KDBXTimestamp(.now)).saveSettings).kdfParameters.items
+        #expect(written.filter { $0.key != "S" } == expected.filter { $0.key != "S" }, "not the light one")
         #expect(session.vaults.library.records.map(\.name) == [url.lastPathComponent])
         #expect(session.biometricOffer?.kind == .faceID, "offered as after a first unlock")
         #expect(session.unlock.saving?.fingerprint.sameContents(
@@ -307,5 +315,30 @@ extension CreateVaultSessionTests {
         #expect(!session.holdsLaunchWindows)
         _ = try await Self.create(session, in: sandbox)
         #expect(session.creation == nil && session.holdsLaunchWindows, "between the sheet and the vault")
+    }
+}
+
+/// Creating a vault derives its key twice, over 64 MiB each time: tens of seconds in the CI's simulator, for each test.
+extension CreateVaultTests {
+    /// The app's own steps with a light key derivation.
+    nonisolated static func prepareLight(
+        _ request: CreateVaultModel.Request, _ control: SaveControl
+    ) async -> Result<CreateVaultModel.Prepared, CreateVaultModel.Failure> {
+        await CreateVaultModel.prepareFile(request, control, settings: { light($0) })
+    }
+
+    /// One iteration over 64 KiB; Argon2 needs 8 KiB per lane (RFC 9106 section 3.1), and a new vault has 4.
+    nonisolated static func light(_ settings: KDBXSaveSettings) -> KDBXSaveSettings {
+        let light: [String: UInt64] = ["I": 1, "M": 64 << 10]
+        let items = settings.kdfParameters.items.map { item in
+            light[item.key].map { VariantDictionary.Item(key: item.key, value: .uint64($0)) } ?? item
+        }
+        var changed = settings
+        do {
+            changed.kdfParameters = try VariantDictionary(items: items)
+        } catch {
+            Issue.record("no light key derivation: \(error)")
+        }
+        return changed
     }
 }

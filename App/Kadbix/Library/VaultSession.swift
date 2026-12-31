@@ -63,6 +63,8 @@ final class VaultSession {
     /// The vault it created, opened once the sheet is gone: a vault that opens can show an alert, which SwiftUI would drop
     /// under a sheet.
     @ObservationIgnored var created: CreateVaultModel.Created?
+    /// Makes the file of a new vault (tests: with a light key derivation).
+    @ObservationIgnored var prepareNewVault: CreateVaultModel.Preparer = CreateVaultModel.prepareFile
     @ObservationIgnored var unlisted: [Unlisted] = []
     /// Listing them (tests await it).
     @ObservationIgnored var listing: Task<Void, Never>?
