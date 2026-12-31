@@ -211,26 +211,4 @@ struct MergeFlowTests {
         #expect(setup.unlock.saving?.key.rawKey == theirs.saving.key.rawKey)
         #expect(setup.session.openRow?.biometrics == nil, "the stored password opens the file no more")
     }
-
-    @Test("An older copy came back with its old key: the open vault's key, changed later, stays")
-    func olderKey() async throws {
-        let setup = try await Setup(edits: false)
-        var mine = try #require(setup.unlock.database)
-        mine.meta.masterKeyChanged = KDBXTimestamp(.now)
-        try MergeSetup.rename("One", "Mine", in: &mine)
-        setup.unlock.commit(mine)
-        let key = try #require(setup.unlock.saving?.key.rawKey)
-        let theirs = try setup.theirs(password: "older") { $0.meta.masterKeyChanged = KDBXTimestamp(secondsSinceYearOne: 1) }
-        setup.file.holds(.failure(.wrongPassword))
-        setup.session.merges.openFile = { _, _ in .success(theirs) }
-        let flow = try await setup.meetConflict()
-        flow.unlockFile()
-        await flow.task?.value
-        flow.merge()
-        await setup.held.started(2)
-        #expect(setup.held.requests.last?.context.key.rawKey == key)
-        #expect(setup.held.requests.last?.context.fingerprint == MergeSetup.fingerprint("theirs"))
-        setup.held.end(.success(SaveStateTests.landed))
-        await flow.task?.value
-    }
 }

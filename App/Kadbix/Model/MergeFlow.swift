@@ -42,9 +42,6 @@ final class MergeFlow: Identifiable {
     @ObservationIgnored private var mine: Database?
     /// What `mine` is saved with, and the last version it has in common with the file.
     @ObservationIgnored private var context: VaultSaveContext?
-    /// The master key was changed in the open vault since the last common version. Kadbix cannot do that yet: a later date that was
-    /// there when the vault was opened says nothing.
-    @ObservationIgnored private let hasOwnNewKey: Bool
     @ObservationIgnored private var report: MergeReport?
     /// The key typed here last, by its key file.
     @ObservationIgnored private var typedKey: MergedVault.NewKey?
@@ -68,7 +65,6 @@ final class MergeFlow: Identifiable {
         self.unlock = unlock
         mine = database
         context = saving
-        hasOwnNewKey = saving.base.map { $0.meta.masterKeyChanged != database.meta.masterKeyChanged } ?? false
         state = unlock.editState
     }
 
@@ -86,6 +82,8 @@ final class MergeFlow: Identifiable {
 
     private func read() {
         guard let url = unlock.fileURL, let context else { return }
+        // This reading is with the vault's key: one that was typed and did not open the file says nothing of it.
+        typedKey = nil
         step = .reading
         let reread = unlock.merging.reread
         open { await reread(url, context) }
@@ -158,7 +156,7 @@ final class MergeFlow: Identifiable {
     func merge() {
         guard case .choosing(let listing) = step, let plan, let theirs else { return }
         step = .saving
-        let (choices, report, (context, newKey)) = (choices, report, contextToSave(plan, theirs))
+        let (choices, report, (context, newKey)) = (choices, report, contextToSave(theirs))
         begin { [weak self] in
             let merged = await Task.detached(priority: .userInitiated) {
                 try? MergedVault(plan, choices: choices, context: context, newKey: newKey, earlier: report)
@@ -171,15 +169,11 @@ final class MergeFlow: Identifiable {
         }
     }
 
-    /// The file's key, which was just typed: a password changed elsewhere must not come back in silence, whatever the clocks say.
-    /// The open vault's only when it was changed here since, and later.
-    private func contextToSave(_ plan: MergePlan, _ theirs: OpenedVault) -> (VaultSaveContext, MergedVault.NewKey?) {
-        guard let typedKey else { return (theirs.saving, takenKey) }
-        guard hasOwnNewKey, plan.keyChange == .mine, var kept = context else {
-            return (theirs.saving, typedKey)
-        }
-        kept.fingerprint = theirs.saving.fingerprint
-        return (kept, takenKey)
+    /// Always the key that opens the file now: a password changed elsewhere must not come back in silence. The dates of the versions
+    /// are not asked: clocks disagree, and a merge keeps the later date with either key. Kadbix cannot change a key itself; once it
+    /// can, a key changed in the open vault is to be told by that change, never by a date.
+    private func contextToSave(_ theirs: OpenedVault) -> (VaultSaveContext, MergedVault.NewKey?) {
+        (theirs.saving, typedKey ?? takenKey)
     }
 
     private func ended(_ outcome: UnlockModel.SaveOutcome, of merged: MergedVault, _ listing: MergeListing) {

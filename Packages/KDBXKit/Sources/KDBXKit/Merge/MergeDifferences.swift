@@ -27,7 +27,8 @@ extension MergePlan {
         return MergeDigester.differences(first, second)
     }
 
-    /// When one version of an object or a setting was last changed, as that version says; nil when it does not have it, or no date.
+    /// When one version of an object was last changed, as that version says, or of a setting that the two versions do not have alike;
+    /// nil without a date, and for a setting that is the same in both.
     public func lastChange(of subject: MergeSubject, on side: MergeSide) -> KDBXTimestamp? {
         if case .setting(let setting) = subject {
             let times = engine.settings.first { $0.setting == setting }?.times

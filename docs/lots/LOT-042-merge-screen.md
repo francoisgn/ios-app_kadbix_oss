@@ -40,7 +40,7 @@ Save → conflict → read the file again → same key? ── no ──→ ask 
 | The file changed again before the merge landed | compared again from the merge just made; what was decided is not asked again. Cancel still goes back to the vault as it was |
 | Cancel | the changes stay, not saved; Save opens the merge again |
 | The vault locks | the screen goes. A merge being saved goes on; else the lock's own save tries, and a loss is said at the unlock (`security.autolock_unsaved`) |
-| The file has another key | its password and key file are asked for. The merge is saved with that key, whatever the dates of the two versions say: a password changed elsewhere never comes back in silence. (The open vault's would win if it was changed here since, and later; Kadbix cannot change a key yet.) The device then forgets the old key file, and Face ID is offered again after the next unlock, also when the vault locked during that save |
+| The file has another key | its password and key file are asked for. The merge is saved with that key, whatever the dates of the two versions say: a password changed elsewhere never comes back in silence. (Kadbix cannot change a key itself. Once it can, `MergeFlow.contextToSave` has to know of that change; the plan's `keyChange` compares dates only.) The device then forgets the old key file, and Face ID is offered again after the next unlock, also when the vault locked during that save |
 | The file is another vault, damaged or out of reach | said; nothing is written |
 
 **Always Merge Automatically** (menu of the vault in My Vaults, and the merge screen): the save itself reads the file, merges and
@@ -67,7 +67,7 @@ continues from that version (LOT-016, step 4). After an ordinary save it is what
 
 ## Tests
 - `MergeDifferenceTests` (engine): each part, alone; every edit of 404 random pairs has a name.
-- `MergeFlowTests`, `MergeShowingTests`, `AutomaticMergeTests`, `MergeGuardTests`: the table above, the write and the file played. `MergeFileTests`: real
+- `MergeFlowTests`, `MergeShowingTests`, `AutomaticMergeTests`, `MergeGuardTests`, `MergeKeyTests`: the table above, the write and the file played. `MergeFileTests`: real
   files, from the conflict to the file read again; the lists; the words in both languages.
 
 ## Pending
