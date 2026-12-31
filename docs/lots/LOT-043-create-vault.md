@@ -19,13 +19,13 @@ left empty, after a warning; a key file is optional), and it is open at once. Ke
   of [`fileExporter`](https://developer.apple.com/documentation/swiftui/view/fileexporter(ispresented:document:contenttype:defaultfilename:oncompletion:))
   says nothing of access to the new file, which Kadbix needs to read it back and to save later. (Read 2026-12-26.)
 - KDBX_XML.xsd: `MasterKeyChangeRec` / `MasterKeyChangeForce` "-1 means never"; `RecycleBinUUID` "Zero UUID = create new group
-  when necessary". What it leaves open: KDBX-NOTES G35.
+  when necessary". What it leaves open: KDBX-NOTES G40.
 - Argon2: [RFC 9106 §4](https://www.rfc-editor.org/rfc/rfc9106#section-4), "If much less memory is available, a uniformly safe
   option is Argon2id with t=3 iterations, p=4 lanes, m=2^(16) (64 MiB of RAM), 128-bit salt, and 256-bit tag size. This is the
   SECOND RECOMMENDED option." The first one takes 2 GiB.
   [keepass.info, Security](https://keepass.info/help/base/security.html): KeePass recommends Argon2d for a database file, and
   Argon2id when side-channel attacks are a concern.
-- An empty master password: owner, 2026-12-29 (#42; `vault.empty_password`); which key it makes: KDBX-NOTES G36.
+- An empty master password: owner, 2026-12-29 (#42; `vault.empty_password`); which key it makes: KDBX-NOTES G41.
 - Strength: docs/research/PASSWORD-RECOMMENDATIONS.md, ANSSI-PG-078 v2.0 table 3; `generator.strength_reference`.
 
 ## Defaults
@@ -37,8 +37,8 @@ left empty, after a warning; a key file is optional), and it is open at once. Ke
 | Salt, seed, IV, inner key | 32, 32, 16, 64 bytes from the system's random source | New at each save (`KDBXDatabase.save`); the salt is drawn at creation too |
 | Top group | named as the vault, random UUID, no sample group | The name of the vault is in `DatabaseName` |
 | Recycle bin | on, no group yet | Made at the first deletion, in the app's language |
-| Memory protection | password only | KDBX-NOTES G26, G35 |
-| History | 10 items, 6 MiB per entry | KDBX-NOTES G35 |
+| Memory protection | password only | KDBX-NOTES G26, G40 |
+| History | 10 items, 6 MiB per entry | KDBX-NOTES G40 |
 | Key change | never asked for | −1 |
 
 ## Behaviour
@@ -59,7 +59,7 @@ left empty, after a warning; a key file is optional), and it is open at once. Ke
    is to be checked by hand (Tests). A file replaced that way has no backup: Kadbix never had it.
 5. **`VaultCreator.check`**, inside one coordinated access: read, compare byte for byte; then decrypt with the typed credentials.
    Two key derivations in all.
-6. **The key of a vault without a master password** (`CompositeKey(forNewVault:keyFile:)`, KDBX-NOTES G36): an empty password
+6. **The key of a vault without a master password** (`CompositeKey(forNewVault:keyFile:)`, KDBX-NOTES G41): an empty password
    without a key file, the key file alone with one. The unlock screen opens both on an empty field: its button was never off
    there, and with a key file it tries "no password", then the empty one (LOT-023).
 7. The sheet closes, then the vault opens without a third one, is listed, and Face ID / Touch ID is offered as after any

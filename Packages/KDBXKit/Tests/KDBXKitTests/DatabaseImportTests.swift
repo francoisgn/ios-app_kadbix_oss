@@ -125,7 +125,7 @@ struct DatabaseImportTests {
         #expect(target.database.repeatedUUIDs.isEmpty)
     }
 
-    @Test("Merge is refused with a typed error until LOT-016 (#25), the vault unchanged")
+    @Test("Merge is refused with a typed error, the vault unchanged")
     func mergeRefused() throws {
         let source = try Self.source()
         var target = try Self.target()

@@ -333,11 +333,12 @@ struct ImportContext {
             items.append((own, parent))
             pending += item.history.reversed().map { ($0, items.count - 1) }
         }
-        // Children come after their parent: in reverse, each item is complete when it joins its parent, and inserting
-        // at the front restores document order.
+        // Children come after their parent: in reverse, each item is complete when it joins its parent, last one
+        // first: turned round at the end (inserting at the front would cost the square of a history's length).
         for index in items.indices.reversed() {
+            items[index].entry.history.reverse()
             guard let parent = items[index].parent else { continue }
-            items[parent].entry.history.insert(items[index].entry, at: 0)
+            items[parent].entry.history.append(items[index].entry)
         }
         return items[0].entry
     }

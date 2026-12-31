@@ -81,7 +81,7 @@ extension CreateVaultTests {
         let url = try await bench.place(model)
         #expect(bench.created.count == 1 && bench.created.first?.password.isEmpty == true && model.failure == nil)
         _ = try await UnlockModel.openFile(url, credentials: .init(password: "", keyFile: keyFile)).get()
-        // The form KeePass and KeePassXC open without a question too: no password at all with a key file (KDBX-NOTES G36).
+        // The form KeePass and KeePassXC open without a question too: no password at all with a key file (KDBX-NOTES G41).
         let data = try Data(contentsOf: url)
         let read = try keyFile.map { try KeyFile(contentsOf: $0) }
         _ = try KDBXDatabase.open(

@@ -39,7 +39,7 @@ extension Database {
 }
 
 extension CompositeKey {
-    /// The key of a new vault, whose master password may be left empty (KDBX-NOTES G36). With a key file, it is then no
+    /// The key of a new vault, whose master password may be left empty (KDBX-NOTES G41). With a key file, it is then no
     /// component at all: the key file alone. Without one, it is an empty password, the only component there is: the key is
     /// never made of nothing.
     public init(forNewVault password: String, keyFile: KeyFile?) throws(CompositeKeyError) {

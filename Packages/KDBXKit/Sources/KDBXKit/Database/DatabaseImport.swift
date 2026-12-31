@@ -24,7 +24,8 @@ public enum ImportDestination: Sendable, Equatable {
 public enum ImportUUIDPolicy: Sendable, Equatable {
     /// The imported entry, and its history items, get a new UUID; the existing entry is untouched. The default.
     case keepBoth
-    /// LOT-016 merge rules (#25): refused with `DatabaseImportError.mergeUnavailable` until that lot lands.
+    /// Merge into the entry of the vault: refused with `DatabaseImportError.mergeUnavailable`. The merge of LOT-016 is of two
+    /// versions of one vault (`Database.mergePlan`), not of two vaults.
     case merge
     /// The caller decides per entry (`ImportOptions.resolutions`); an import with an unresolved conflict is refused
     /// with the conflicts.
@@ -52,7 +53,7 @@ public struct ImportConflict: Sendable, Equatable, Hashable {
 public enum DatabaseImportError: Error, Sendable, Equatable {
     /// The source and the vault are the same file (equal identities in `ImportOptions`).
     case sameFile
-    /// `ImportUUIDPolicy.merge` needs LOT-016 (#25), not available yet.
+    /// `ImportUUIDPolicy.merge` is not available yet.
     case mergeUnavailable
     /// `.dedicatedGroup` with a name that is empty or only white space.
     case emptyGroupName

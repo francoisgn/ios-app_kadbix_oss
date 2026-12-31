@@ -112,6 +112,16 @@ extension EntryValue {
     }
 }
 
+extension Entry {
+    /// The indexes of the fields sorted by key; a malformed file can repeat a key: those keep document order.
+    var fieldsByKey: [Int] {
+        fields.indices.sorted {
+            let lhs = Array(fields[$0].key.utf8), rhs = Array(fields[$1].key.utf8)
+            return lhs == rhs ? $0 < $1 : lhs.lexicographicallyPrecedes(rhs)
+        }
+    }
+}
+
 /// Resolves an entry's references (pool, custom icons) while it digests each family but the history.
 private struct DigestResolver {
     let pool: [InnerBinary]
@@ -132,11 +142,7 @@ private struct DigestResolver {
     }
 
     private func strings(_ entry: Entry) -> [UInt8] {
-        // Sorted by key; a malformed file can repeat a key: those keep document order (stable sort by index).
-        let order = entry.fields.indices.sorted {
-            let lhs = Array(entry.fields[$0].key.utf8), rhs = Array(entry.fields[$1].key.utf8)
-            return lhs == rhs ? $0 < $1 : lhs.lexicographicallyPrecedes(rhs)
-        }
+        let order = entry.fieldsByKey
         var writer = CanonicalWriter()
         writer.int(order.count)
         for index in order {
@@ -191,10 +197,8 @@ private struct DigestResolver {
     }
 
     private func tags(_ entry: Entry) -> [UInt8] {
-        let tags = Set(entry.tagList).map { Array($0.utf8) }.sorted { $0.lexicographicallyPrecedes($1) }
         var writer = CanonicalWriter()
-        writer.int(tags.count)
-        for tag in tags { writer.data(tag) }
+        writer.tags(entry.tagList)
         return writer.finish()
     }
 
@@ -232,14 +236,8 @@ private struct DigestResolver {
     }
 
     private func customData(_ entry: Entry) -> [UInt8] {
-        let items = entry.customData.map { (key: Array($0.key.utf8), value: Array($0.value.utf8)) }
-            .sorted { $0.key == $1.key ? $0.value.lexicographicallyPrecedes($1.value) : $0.key.lexicographicallyPrecedes($1.key) }
         var writer = CanonicalWriter()
-        writer.int(items.count)
-        for item in items {
-            writer.data(item.key)
-            writer.data(item.value)
-        }
+        writer.customData(entry.customData)
         return writer.finish()
     }
 
@@ -288,6 +286,24 @@ struct CanonicalWriter {
 
     mutating func uuid(_ value: UUID) {
         withUnsafeBytes(of: value.uuid) { buffer.append(contentsOf: $0) }
+    }
+
+    /// Tags as a sorted set.
+    mutating func tags(_ list: [String]) {
+        let tags = Set(list).map { Array($0.utf8) }.sorted { $0.lexicographicallyPrecedes($1) }
+        int(tags.count)
+        for tag in tags { data(tag) }
+    }
+
+    /// Custom data items sorted by key, then value.
+    mutating func customData(_ list: [CustomDataItem]) {
+        let items = list.map { (key: Array($0.key.utf8), value: Array($0.value.utf8)) }
+            .sorted { $0.key == $1.key ? $0.value.lexicographicallyPrecedes($1.value) : $0.key.lexicographicallyPrecedes($1.key) }
+        int(items.count)
+        for item in items {
+            data(item.key)
+            data(item.value)
+        }
     }
 
     /// The SHA-256 of what was written; the buffer, which may hold secrets, is wiped.

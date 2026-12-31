@@ -101,7 +101,7 @@ struct NewVaultTests {
     /// The keys a vault with an empty master password could have: which one opens it says which one was written.
     enum EmptyForm: Equatable { case emptyPassword, keyFileAlone, emptyPasswordAndKeyFile }
 
-    @Test("Left empty, the master password is an empty one without a key file, and no password at all with one (G36)",
+    @Test("Left empty, the master password is an empty one without a key file, and no password at all with one (G41)",
           arguments: [false, true])
     func emptyPassword(hasKeyFile: Bool) throws {
         let keyFile = try CompositeKeyTests.keyFile("keepassxc-2.7.6/password-and-keyfile.keyx")

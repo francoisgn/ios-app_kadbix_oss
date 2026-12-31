@@ -54,7 +54,7 @@ struct RoundTripExchangeTests {
         for keyType in [RoundTripCase.KeyType.password, .passwordAndXMLKey] {
             try Self.write(RoundTripCase.created(), as: "n-new-\(keyType.rawValue)", key: keyType.key())
         }
-        // The master password left empty: the name says how the other app must open it (KDBX-NOTES G36).
+        // The master password left empty: the name says how the other app must open it (KDBX-NOTES G41).
         let keyFile = try CompositeKeyTests.keyFile(RoundTripCase.KeyType.xmlKeyFile)
         try Self.write(RoundTripCase.created(), as: "n-new-emptypw", key: CompositeKey(forNewVault: "", keyFile: nil))
         try Self.write(RoundTripCase.created(), as: "n-new-keyx", key: CompositeKey(forNewVault: "", keyFile: keyFile))
