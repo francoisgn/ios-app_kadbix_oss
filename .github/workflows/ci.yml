@@ -58,7 +58,7 @@ jobs:
             echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
           if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
-          # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363).
+          # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363, #403).
           if grep -qE '^Packages/KDBXKit/(Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(Argon2|BLAKE2b|ChaCha20|Keystream))' <<< "$changed"; then
             echo "crypto=true" >> "$GITHUB_OUTPUT"; else echo "crypto=false" >> "$GITHUB_OUTPUT"; fi
 
@@ -125,6 +125,26 @@ jobs:
         run: |
           swift test --package-path Packages/KDBXKit --sanitize=thread --filter 'Argon2|BLAKE2b|ChaCha20|Keystream' 2>&1 | tee tsan.log
           grep -qE 'Test run with [1-9][0-9]* tests' tsan.log
+
+  kdbxkit-release:
+    # The optimised build is the one that ships, and the optimiser may treat unsafe memory and wipes differently (#403).
+    # Only when the crypto code changes (owner, 2026-12-31), under the same condition as Thread Sanitizer. `assert` does
+    # nothing in this build: it adds to the debug run above, it does not replace it. Not a required check (docs/CI.md).
+    name: KDBXKit tests (optimised build, Linux)
+    needs: changes
+    if: ${{ needs.changes.outputs.crypto == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: swift:6.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # `-enable-testing`: the tests use `@testable import`, which an optimised build refuses by default. The last line
+      # checks that tests ran, as above.
+      - shell: bash
+        run: |
+          swift test --package-path Packages/KDBXKit -c release -Xswiftc -enable-testing --parallel 2>&1 | tee release.log
+          grep -qE 'Test run with [1-9][0-9]* tests' release.log
 
   kdbxkit-apple:
     name: KDBXKit tests (macOS) + iOS build
