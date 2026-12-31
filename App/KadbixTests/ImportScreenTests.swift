@@ -61,8 +61,8 @@ struct ImportScreenTests {
         for (name, text) in try DesignSystemTests.sources() where try DesignSystemTests.count(#"\.fileImporter\("#, in: text) > 0 {
             owners.append(URL(filePath: name).lastPathComponent)
         }
-        // The import's sheet and the one of a new vault (LOT-043) have their own, each in a presentation of its own.
-        #expect(owners.sorted() == ["CreateVaultView.swift", "ImportSourceForm.swift", "RootView.swift"])
+        // The sheets of the import, of the merge and of a new vault (LOT-043) have one each, in a presentation of its own.
+        #expect(owners.sorted() == ["CreateVaultView.swift", "ImportSourceForm.swift", "MergeKeyForm.swift", "RootView.swift"])
     }
 
     @Test("The sheet of a new vault: its two file dialogs side by side, neither one below the other (#252, #391)")

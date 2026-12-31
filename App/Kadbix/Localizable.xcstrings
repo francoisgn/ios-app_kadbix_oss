@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : %@"
+          }
+        }
+      }
+    },
     "1 entry": {
       "localizations": {
         "fr": {
@@ -117,6 +127,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un presse-papiers qui oublie"
+          }
+        }
+      }
+    },
+    "A deleted entry goes to the recycle bin when the bin is on. Otherwise it is deleted for good.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une entrée supprimée va dans la corbeille si elle est activée. Sinon, elle est supprimée définitivement."
+          }
+        }
+      }
+    },
+    "A deleted group goes to the recycle bin when the bin is on. It stays as long as something in it is kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un groupe supprimé va dans la corbeille si elle est activée. Il reste tant qu’un élément qu’il contient est gardé."
           }
         }
       }
@@ -221,6 +251,16 @@
         }
       }
     },
+    "Added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajout"
+          }
+        }
+      }
+    },
     "Advanced": {
       "localizations": {
         "fr": {
@@ -241,12 +281,32 @@
         }
       }
     },
+    "Also different, not shown: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diffèrent aussi, sans être affichés : %@"
+          }
+        }
+      }
+    },
     "Also the name of its file.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "C’est aussi le nom de son fichier."
+          }
+        }
+      }
+    },
+    "Always Merge Automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours fusionner automatiquement"
           }
         }
       }
@@ -317,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Au moins un caractère de chaque groupe choisi. Un groupe reste toujours activé."
+          }
+        }
+      }
+    },
+    "Attached files": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers joints"
           }
         }
       }
@@ -431,12 +501,32 @@
         }
       }
     },
+    "Changed in both versions": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifié dans les deux versions"
+          }
+        }
+      }
+    },
     "Changes Not Saved": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Modifications non enregistrées"
+          }
+        }
+      }
+    },
+    "Changes merged and saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifications fusionnées et enregistrées"
           }
         }
       }
@@ -601,6 +691,46 @@
         }
       }
     },
+    "Coming from the File": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venant du fichier"
+          }
+        }
+      }
+    },
+    "Comparing the two versions…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparaison des deux versions…"
+          }
+        }
+      }
+    },
+    "Conflict %@ of %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflit %@ sur %@"
+          }
+        }
+      }
+    },
+    "Conflicts you settled": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflits que vous avez réglés"
+          }
+        }
+      }
+    },
     "Contact": {
       "localizations": {
         "fr": {
@@ -751,12 +881,42 @@
         }
       }
     },
+    "Custom icon": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône personnalisée"
+          }
+        }
+      }
+    },
+    "Data of another app: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données d’une autre app : %@"
+          }
+        }
+      }
+    },
     "Date shown by the source: %@; read: %@": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Date affichée par la source : %@ ; lue : %@"
+          }
+        }
+      }
+    },
+    "Default user name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom d’utilisateur par défaut"
           }
         }
       }
@@ -797,6 +957,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Supprimer définitivement ?"
+          }
+        }
+      }
+    },
+    "Delete it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Deleted": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suppression"
+          }
+        }
+      }
+    },
+    "Deleted in the file, kept on this device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimé dans le fichier, gardé sur cet appareil"
+          }
+        }
+      }
+    },
+    "Deleted on this device, kept in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimé sur cet appareil, gardé dans le fichier"
+          }
+        }
+      }
+    },
+    "Description of the vault": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Description du coffre"
           }
         }
       }
@@ -941,6 +1151,16 @@
         }
       }
     },
+    "Edited": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modification"
+          }
+        }
+      }
+    },
     "Empty": {
       "localizations": {
         "fr": {
@@ -991,6 +1211,16 @@
         }
       }
     },
+    "Encryption settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages de chiffrement"
+          }
+        }
+      }
+    },
     "Enter a name for this field.": {
       "localizations": {
         "fr": {
@@ -1011,12 +1241,32 @@
         }
       }
     },
+    "Entries added from the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées ajoutées depuis le fichier"
+          }
+        }
+      }
+    },
     "Entries already in this vault are not changed: the imported ones are added next to them.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Les entrées déjà dans ce coffre ne sont pas modifiées : celles du fichier sont ajoutées à côté."
+          }
+        }
+      }
+    },
+    "Entries deleted as in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées supprimées comme dans le fichier"
           }
         }
       }
@@ -1031,12 +1281,32 @@
         }
       }
     },
+    "Entries moved as in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées déplacées comme dans le fichier"
+          }
+        }
+      }
+    },
     "Entries to import": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Entrées à importer"
+          }
+        }
+      }
+    },
+    "Entries updated from the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrées mises à jour depuis le fichier"
           }
         }
       }
@@ -1191,12 +1461,32 @@
         }
       }
     },
+    "Group of the templates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupe des modèles"
+          }
+        }
+      }
+    },
     "Groups": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Groupes"
+          }
+        }
+      }
+    },
+    "Groups and settings have no history: the other version is not kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les groupes et les réglages n’ont pas d’historique : l’autre version n’est pas conservée."
           }
         }
       }
@@ -1251,12 +1541,42 @@
         }
       }
     },
+    "Hide This Summary": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer ce résumé"
+          }
+        }
+      }
+    },
+    "History and protection settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages d’historique et de protection"
+          }
+        }
+      }
+    },
     "Hyphen (-)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Tiret (-)"
+          }
+        }
+      }
+    },
+    "Icon": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône"
           }
         }
       }
@@ -1431,6 +1751,16 @@
         }
       }
     },
+    "In the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans le fichier"
+          }
+        }
+      }
+    },
     "In the file’s recycle bin": {
       "localizations": {
         "fr": {
@@ -1447,6 +1777,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans le groupe"
+          }
+        }
+      }
+    },
+    "In the recycle bin in the file, changed on this device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille dans le fichier, modifié sur cet appareil"
+          }
+        }
+      }
+    },
+    "In the recycle bin on this device, changed in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille sur cet appareil, modifié dans le fichier"
           }
         }
       }
@@ -1517,6 +1867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cet élément n’est plus dans le coffre, ou son groupe n’y est plus. Rien n’a été modifié."
+          }
+        }
+      }
+    },
+    "Its changes are kept either way.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses modifications sont conservées dans tous les cas."
           }
         }
       }
@@ -1611,6 +1971,66 @@
         }
       }
     },
+    "Keep it": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder"
+          }
+        }
+      }
+    },
+    "Keep it out of the recycle bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder hors de la corbeille"
+          }
+        }
+      }
+    },
+    "Keep the place in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder l’emplacement du fichier"
+          }
+        }
+      }
+    },
+    "Keep the place on this device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder l’emplacement de cet appareil"
+          }
+        }
+      }
+    },
+    "Keep the version in the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder la version du fichier"
+          }
+        }
+      }
+    },
+    "Keep the version on this device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder la version de cet appareil"
+          }
+        }
+      }
+    },
     "Key File": {
       "localizations": {
         "fr": {
@@ -1667,6 +2087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dernière ouverture"
+          }
+        }
+      }
+    },
+    "Leave it empty if the file has none.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissez vide si le fichier n’en a pas."
           }
         }
       }
@@ -1751,6 +2181,46 @@
         }
       }
     },
+    "Merge Changes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner"
+          }
+        }
+      }
+    },
+    "Merge and Save": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusionner et enregistrer"
+          }
+        }
+      }
+    },
+    "Merged": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusion faite"
+          }
+        }
+      }
+    },
+    "Merged Automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusion automatique faite"
+          }
+        }
+      }
+    },
     "Modified %@": {
       "localizations": {
         "fr": {
@@ -1791,12 +2261,42 @@
         }
       }
     },
+    "Moved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement"
+          }
+        }
+      }
+    },
+    "Moved into each other": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacés l’un dans l’autre"
+          }
+        }
+      }
+    },
     "Moved to the Recycle Bin": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Placé dans la corbeille"
+          }
+        }
+      }
+    },
+    "Moved to two places": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacé à deux endroits"
           }
         }
       }
@@ -1867,6 +2367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nom du nouveau groupe"
+          }
+        }
+      }
+    },
+    "Name of the vault": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du coffre"
           }
         }
       }
@@ -2081,6 +2591,16 @@
         }
       }
     },
+    "Not Merged": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fusion non faite"
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "fr": {
@@ -2141,12 +2661,12 @@
         }
       }
     },
-    "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. Kadbix cannot merge the two versions yet.": {
+    "Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien n’a été écrasé : le fichier n’est plus la version que vous avez ouverte. Une autre app ou un autre appareil l’a peut-être modifié. Kadbix ne sait pas encore fusionner les deux versions."
+            "value": "Rien n’a été écrasé : le fichier n’est plus la version que vous avez ouverte. Une autre app ou un autre appareil l’a peut-être modifié."
           }
         }
       }
@@ -2171,6 +2691,26 @@
         }
       }
     },
+    "Older versions added": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anciennes versions ajoutées"
+          }
+        }
+      }
+    },
+    "On this device": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil"
+          }
+        }
+      }
+    },
     "One-Time Code": {
       "localizations": {
         "fr": {
@@ -2187,6 +2727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Codes à usage unique"
+          }
+        }
+      }
+    },
+    "One-time code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code à usage unique"
           }
         }
       }
@@ -2217,6 +2767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sur cet appareil uniquement. Effacé du presse-papiers dans %@."
+          }
+        }
+      }
+    },
+    "Only the place is in question: what it holds is merged either way.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seul l’emplacement est en question : le contenu est fusionné dans tous les cas."
           }
         }
       }
@@ -2307,6 +2867,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autres coffres"
+          }
+        }
+      }
+    },
+    "Other changes from the file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres changements du fichier"
+          }
+        }
+      }
+    },
+    "Other settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres réglages"
           }
         }
       }
@@ -2417,6 +2997,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Protégé"
+          }
+        }
+      }
+    },
+    "Put it in the recycle bin": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer dans la corbeille"
+          }
+        }
+      }
+    },
+    "Put it in “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placer dans « %@ »"
           }
         }
       }
@@ -2861,6 +3461,16 @@
         }
       }
     },
+    "Suggested": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggéré"
+          }
+        }
+      }
+    },
     "Swipe a field to delete it.": {
       "localizations": {
         "fr": {
@@ -2971,6 +3581,16 @@
         }
       }
     },
+    "The changes of the file and yours are saved together.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les changements du fichier et les vôtres sont enregistrés ensemble."
+          }
+        }
+      }
+    },
     "The developer is not a native speaker of this language.": {
       "localizations": {
         "fr": {
@@ -3031,6 +3651,16 @@
         }
       }
     },
+    "The file changed again before the merge was saved. What you chose is kept; here is what is new. Your changes are lost if the vault locks before you save the merge.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a encore changé avant l’enregistrement de la fusion. Vos choix sont conservés ; voici ce qui est nouveau. Vos modifications sont perdues si le coffre se verrouille avant l’enregistrement de la fusion."
+          }
+        }
+      }
+    },
     "The file could not be put there. No vault was created. Try another place.": {
       "localizations": {
         "fr": {
@@ -3081,6 +3711,26 @@
         }
       }
     },
+    "The file had changed, with nothing that this vault does not have. Your changes are saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier avait changé, sans rien que ce coffre n’ait déjà. Vos modifications sont enregistrées."
+          }
+        }
+      }
+    },
+    "The file holds nothing that this vault does not have. Your changes can be saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier ne contient rien que ce coffre n’ait déjà. Vos modifications peuvent être enregistrées."
+          }
+        }
+      }
+    },
     "The file is in its place, but it did not open with this password. Do not use that file, and try again.": {
       "localizations": {
         "fr": {
@@ -3121,6 +3771,36 @@
         }
       }
     },
+    "The file now has another password or key file: another app or device changed it. Type the one of the file to compare the two versions. The merged vault keeps it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a maintenant un autre mot de passe ou un autre fichier clé : une autre app ou un autre appareil l’a changé. Saisissez celui du fichier pour comparer les deux versions. Le coffre fusionné le garde."
+          }
+        }
+      }
+    },
+    "The file now holds another vault, not another version of this one. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier contient maintenant un autre coffre, et non une autre version de celui-ci. Rien n’a été écrit."
+          }
+        }
+      }
+    },
+    "The file of this vault was changed by another app or device while you were editing it. Here is what differs. Nothing changes until you tap Merge and Save. Your changes are lost if the vault locks before that.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier de ce coffre a été modifié par une autre app ou un autre appareil pendant que vous le modifiiez. Voici ce qui diffère. Rien ne change tant que vous ne touchez pas Fusionner et enregistrer. Vos modifications sont perdues si le coffre se verrouille avant."
+          }
+        }
+      }
+    },
     "The file still has them: keep it. You can import it again, or copy by hand what you need.": {
       "localizations": {
         "fr": {
@@ -3137,6 +3817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier les a toujours : vous pouvez réessayer."
+          }
+        }
+      }
+    },
+    "The file was changed by another app or device. Tap Save to compare the two versions and merge them. Until the merge is saved, your changes stay only until this vault locks.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier a été modifié par une autre app ou un autre appareil. Touchez Enregistrer pour comparer les deux versions et les fusionner. Tant que la fusion n’est pas enregistrée, vos modifications ne restent que jusqu’au verrouillage du coffre."
           }
         }
       }
@@ -3267,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le coffre ouvert a changé, ou n’a pas pu recevoir ces entrées."
+          }
+        }
+      }
+    },
+    "The other version goes to the history of the entry.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’autre version va dans l’historique de l’entrée."
           }
         }
       }
@@ -3427,6 +4127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le groupe principal contient tout le coffre : il ne peut être ni déplacé ni supprimé."
+          }
+        }
+      }
+    },
+    "The two moves would put these groups inside each other, so one of them is undone.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les deux déplacements mettraient ces groupes l’un dans l’autre : l’un des deux est donc annulé."
           }
         }
       }
@@ -3721,12 +4431,32 @@
         }
       }
     },
+    "This vault changed during the merge. Nothing was written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre a changé pendant la fusion. Rien n’a été écrit."
+          }
+        }
+      }
+    },
     "This vault is as it was before the import, and the file you chose was not changed.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Ce coffre est tel qu’il était avant l’import, et le fichier choisi n’a pas été modifié."
+          }
+        }
+      }
+    },
+    "This vault is as it was before the merge, with your changes. Do not count on them being in the file: copy by hand what matters.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce coffre est tel qu’avant la fusion, avec vos modifications. Ne comptez pas les retrouver dans le fichier : copiez à la main ce qui compte."
           }
         }
       }
@@ -3847,6 +4577,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Recommencer"
+          }
+        }
+      }
+    },
+    "Turned off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée"
+          }
+        }
+      }
+    },
+    "Turned off (“%@”)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée (« %@ »)"
+          }
+        }
+      }
+    },
+    "Turned on": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée"
+          }
+        }
+      }
+    },
+    "Turned on, in “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée, dans « %@ »"
           }
         }
       }
@@ -4141,6 +4911,16 @@
         }
       }
     },
+    "When the file has changed, Kadbix merges it on its own and shows a short summary. If there is a conflict, it asks you here. You can change this in My Vaults, in the menu of the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand le fichier a changé, Kadbix le fusionne seul et affiche un court résumé. En cas de conflit, il vous demande ici. Ce réglage se change dans Mes coffres, dans le menu du coffre."
+          }
+        }
+      }
+    },
     "With a key file, the vault opens only with both the password and that exact file. Lose or change the file, and nobody can open the vault.": {
       "localizations": {
         "fr": {
@@ -4231,6 +5011,16 @@
         }
       }
     },
+    "Your Changes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications"
+          }
+        }
+      }
+    },
     "Your KeePass Vaults": {
       "localizations": {
         "fr": {
@@ -4257,6 +5047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vos modifications sont toujours là et vous pouvez enregistrer de nouveau. Kadbix essaie aussi quand vous quittez l’app ou quand le coffre se verrouille de lui-même."
+          }
+        }
+      }
+    },
+    "Your changes are still here. Finish what you are doing, then tap Save: Kadbix compares the two versions and lets you merge them.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos modifications sont toujours là. Terminez ce que vous faites, puis touchez Enregistrer : Kadbix compare les deux versions et vous permet de les fusionner."
           }
         }
       }

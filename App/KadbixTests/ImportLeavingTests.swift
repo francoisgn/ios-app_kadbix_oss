@@ -133,7 +133,7 @@ struct ImportLeavingTests {
         try SaveStateTests.edit(setup.unlock, "Edited")
         let save = Task { await setup.session.save() }
         await setup.held.started()
-        setup.held.end(.failure(.conflict(found: ImportSaveTests.other)))
+        setup.held.end(.failure(.access(.notFound)))
         _ = await save.value
         #expect(setup.imports.unavailable == .cannotSave)
         setup.imports.start()

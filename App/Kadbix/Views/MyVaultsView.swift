@@ -130,6 +130,9 @@ struct MyVaultsView: View {
             hideButton(record)
             Button("Locate…", systemImage: KadbixSymbol.locate.name) { locate(record) }
             biometricsButton(record)
+            // On the merge screen too (#41); with the vault's other settings once it has a page for them (#93).
+            Toggle("Always Merge Automatically", systemImage: KadbixSymbol.merge.name, isOn: Binding(
+                get: { record.mergesAutomatically }, set: { vaults.setMergesAutomatically($0, for: record.id) }))
             Divider()
             Button("Remove from List", systemImage: KadbixSymbol.remove.name, role: .destructive) { remove(record.id) }
         }

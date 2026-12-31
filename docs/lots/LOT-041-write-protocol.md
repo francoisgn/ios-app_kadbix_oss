@@ -225,20 +225,21 @@ The user saves, and always knows how it ended. Files: `App/Kadbix/Model/UnlockMo
 | `.access`, `.currentFileUnreadable`, `.replace` | by cause: not found, no space, read-only or refused, no answer, other (with its code); "Nothing was written" |
 | `.backup`, `.backupNotVerified` | no backup, so no save; no space is told apart |
 | `.serialization` | KDBX 3.1; a cipher or a version that is only read; else "did not pass the check" |
-| `.conflict` | nothing overwritten (said first), not the version you opened, no merge yet |
+| `.conflict` | nothing overwritten (said first), not the version you opened; tap Save to merge (LOT-042) |
 | none: iOS ended the background time | not enough time in the background; "Nothing was written" |
 | `.readBack(.unreadable)` | titled "Not Confirmed": not known whether the changes are in the file; previous version in the backups |
 | `.readBack(.mismatch(previousIntact: true))` | the file holds the previous version |
 | `.readBack(.mismatch(previousIntact: false))` | neither is in the file; previous version in the backups |
 
-  "You can save again" is said only where it can work (`VaultWriteError.canBeRetried`). Not after a conflict, a file not
+  "You can save again" is said only where it can work (`VaultWriteError.canBeRetried`). Not after a file not
   found, a refused serialisation, nor the two read-backs that send to the backups: the file may then hold bytes that are not
   the version opened, so the next save is a conflict (#284). There the advice is to copy by hand, in the alert, in the "Not
   Saved" section and in the question before a lock. The Save button stays: the file may come back.
   The two that send to the backups also say that no screen opens them yet and not to delete the app.
-- **Conflict.** Nothing is overwritten, the edits stay in memory, Save stays. The merge is LOT-042 (#41). Until then a
-  save cannot work again, so the message says to copy by hand what matters before the vault locks. A better way out is
-  the owner's choice (#40).
+- **Conflict.** Nothing is overwritten, the edits stay in memory, Save stays. With
+  "Always Merge Automatically" and nothing to ask, the save merges and goes on. Else the merge screen opens, at once or when
+  the app is back, unless something is being edited, imported or asked: the alert then says to finish and to tap Save
+  ([LOT-042](LOT-042-merge-screen.md), #41).
 - **KDBX 3.1** (`format.kdbx31_save`) and files the engine does not write: the engine refuses before the key derivation
   and before it reads the file. The "Not Saved" section says it as soon as there is an edit (`UnlockModel.canBeSaved`,
   from the engine's own `outputVersion`). The upgrade to a 4.x copy is #107.

@@ -55,6 +55,8 @@ final class UnlockModel {
     /// Another program wrote, moved or deleted the open vault's file (a hint: `VaultPresenter`); for the save
     /// screens and the merge (LOT-041 part 3, LOT-042). A save compares the content whatever this says.
     var fileChangedElsewhere = false
+    /// The merge of the open vault with its file (`UnlockModel+Merge.swift`).
+    let merging = MergeState()
     /// Presents the open vault's file while the app is not in the background; the save hands it to `CoordinatedVaultFile`.
     @ObservationIgnored private(set) var presenter: VaultPresenter?
     @ObservationIgnored private(set) var isInBackground = false
@@ -236,6 +238,7 @@ final class UnlockModel {
                 heldRememberedKeyFile = nil
                 self.database = database
                 saving = opened.saving
+                saving?.base = database
                 uneditableUUIDs = database.uneditableUUIDs
                 hasUnsavedChanges = false
                 lateSave = nil
@@ -274,6 +277,7 @@ final class UnlockModel {
         refusedForSize = false
         fileInDoubt = nil
         heardEndings = []
+        merging.hasConflict = false
         editing = nil
         if let fileURL { editsAreGone(from: fileURL) }
         database = nil
@@ -325,36 +329,7 @@ final class UnlockModel {
         isInBackground = false
         recordReturn()
         presenter?.start()
-    }
-
-    // MARK: Edits (LOT-040 part 2)
-
-    /// Applies an entry draft to the open database (in memory, not saved). Throws as `EntryDraft.apply` does, the
-    /// database then unchanged; a locked vault refuses it as a missing entry or group. Returns whether it wrote: never
-    /// while the vault is being saved (the editors' Done is disabled then).
-    @discardableResult
-    func apply(_ draft: EntryDraft, now: Date = .now) throws(EntryDraftError) -> Bool {
-        guard !isSaving else { return false }
-        guard var copy = database else {
-            switch draft.target {
-            case .existing(let uuid): throw .edit(.unknownEntry(uuid))
-            case .new(let parent, _): throw .edit(.unknownGroup(parent))
-            }
-        }
-        guard try draft.apply(to: &copy, now: KDBXTimestamp(now)) else { return false }
-        commit(copy)
-        return true
-    }
-
-    /// Replaces a group's own fields (name, notes, tags) through LOT-014 `update(_:now:)`, in memory, not saved. As
-    /// `apply`, it writes nothing and returns false while the vault is being saved.
-    @discardableResult
-    func update(_ group: Group, now: Date = .now) throws(DatabaseEditError) -> Bool {
-        guard !isSaving else { return false }
-        guard var copy = database else { throw .unknownGroup(group.uuid) }
-        try copy.update(group, now: KDBXTimestamp(now))
-        commit(copy)
-        return true
+        merging.appReturned()
     }
 
     /// An edit was applied: the outline shows it and the vault is marked as not saved.
