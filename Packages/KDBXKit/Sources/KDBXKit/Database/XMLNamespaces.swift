@@ -7,15 +7,11 @@ import Foundation
 // again where it is no longer in force. The names of the KeePass schema are matched as written, whatever their namespace.
 
 /// A namespace declaration: what `prefix` stands for.
-public struct XMLNamespace: Sendable, Equatable {
+public struct XMLNamespace: Sendable {
     /// The prefix; "" for the default namespace, which applies to element names without a prefix.
     public var prefix: String
-    /// The namespace name, a URI (§2.1), compared byte for byte (§2.3); "" (default namespace only): no namespace.
-    public var address: String
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        ExactText(lhs.prefix) == ExactText(rhs.prefix) && ExactText(lhs.address) == ExactText(rhs.address)
-    }
+    /// The namespace name; "" (default namespace only): no namespace.
+    public var name: XMLNamespaceName
 
     /// The prefix an attribute with this name declares: "" for `xmlns`, `p` for `xmlns:p`, nil for any other attribute (§3).
     static func declaredPrefix(_ attribute: String) -> String? {
@@ -44,6 +40,29 @@ public struct XMLNamespace: Sendable, Equatable {
     }
 }
 
+/// A namespace name, a URI (§2.1), compared byte for byte (§2.3) through a fingerprint made once, where the declaration is read:
+/// all that uses the declaration shares it.
+public struct XMLNamespaceName: Sendable, Hashable {
+    /// The URI as written.
+    public let address: String
+    /// Its SHA-256.
+    let fingerprint: [UInt8]
+
+    init(_ address: String) {
+        self.address = address
+        fingerprint = PlatformCrypto.sha256(Array(address.utf8))
+    }
+
+    /// No namespace (§6.2).
+    static let none = Self("")
+
+    var isEmpty: Bool { address.isEmpty }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool { lhs.fingerprint == rhs.fingerprint }
+
+    public func hash(into hasher: inout Hasher) { hasher.combine(fingerprint) }
+}
+
 /// Text compared by its bytes, as XML does: `String` takes two spellings that Unicode calls equivalent as the same.
 struct ExactText: Hashable {
     let text: String
@@ -61,7 +80,7 @@ struct ExactText: Hashable {
 /// each element would cost the declarations of the file times its elements.
 struct XMLNamespaceScope {
     struct Binding {
-        let address: String
+        let name: XMLNamespaceName
         /// The depth of the element that declares it.
         let depth: Int
     }
@@ -80,13 +99,13 @@ struct XMLNamespaceScope {
 
     /// Whether `namespace` is in force; no namespace is what a name without a prefix has when nothing is declared (§6.2).
     func holds(_ namespace: XMLNamespace) -> Bool {
-        guard let binding = self[namespace.prefix] else { return namespace.prefix.isEmpty && namespace.address.isEmpty }
-        return ExactText(binding.address) == ExactText(namespace.address)
+        guard let binding = self[namespace.prefix] else { return namespace.prefix.isEmpty && namespace.name.isEmpty }
+        return binding.name == namespace.name
     }
 
     mutating func declare(_ namespace: XMLNamespace, depth: Int = 0) -> Change {
         let prefix = ExactText(namespace.prefix)
-        return Change(prefix: prefix, previous: bindings.updateValue(Binding(address: namespace.address, depth: depth), forKey: prefix))
+        return Change(prefix: prefix, previous: bindings.updateValue(Binding(name: namespace.name, depth: depth), forKey: prefix))
     }
 
     mutating func restore(_ changes: [Change]) {
@@ -97,61 +116,75 @@ struct XMLNamespaceScope {
 // MARK: Writing
 
 extension XMLNamespaceScope {
+    /// The start tag of a known element.
+    struct Entered {
+        var attributes: [XMLAttribute] = []
+        /// How many of them, the last ones, are declarations that the element did not have.
+        var added = 0
+        var changes: [Change] = []
+    }
+
     /// Enters a known element: its attributes as they must be written so that each keeps its namespace, with the declarations that
     /// they and its unknown children (`needs`) lack here. `restore(changes)` leaves it.
     mutating func enter(
         _ attributes: [UnknownXMLAttribute], needs: [XMLNamespace]
-    ) -> (attributes: [XMLAttribute], changes: [Change]) {
+    ) -> Entered {
         var written = attributes.map { XMLAttribute(name: $0.name, value: $0.value) }
         guard !needs.isEmpty || attributes.contains(where: { $0.namespace != nil || XMLNamespace.declaredPrefix($0.name) != nil })
-        else { return (written, []) }
+        else { return Entered(attributes: written) }
         var changes: [Change] = []
         /// Prefixes whose meaning is settled on this tag: declared by it, or used by one of its attributes as they are outside.
         var settled = Set<ExactText>()
+        var declared = 0
         for attribute in attributes {
             guard let prefix = XMLNamespace.declaredPrefix(attribute.name) else { continue }
             settled.insert(ExactText(prefix))
-            changes.append(declare(XMLNamespace(prefix: prefix, address: attribute.value)))
+            declared += 1
+            changes.append(declare(XMLNamespace(prefix: prefix, name: XMLNamespaceName(attribute.value))))
         }
         func add(_ namespace: XMLNamespace) {
             settled.insert(ExactText(namespace.prefix))
+            declared += 1
             changes.append(declare(namespace))
-            written.append(XMLAttribute(name: "xmlns:" + namespace.prefix, value: namespace.address))
+            written.append(XMLAttribute(name: "xmlns:" + namespace.prefix, value: namespace.name.address))
         }
+        // The last number given to each prefix: a merge can put many attributes on one tag.
+        var numbers: [ExactText: Int] = [:]
         for (index, attribute) in attributes.enumerated() {
-            guard let address = attribute.namespace else { continue }
+            guard let name = attribute.namespace else { continue }
             let (prefix, local) = XMLNamespace.split(attribute.name)
-            var namespace = XMLNamespace(prefix: prefix, address: address)
+            var namespace = XMLNamespace(prefix: prefix, name: name)
             guard !holds(namespace) else {
                 settled.insert(ExactText(prefix))
                 continue
             }
             // This tag gives the prefix another address: only another prefix can keep the attribute what it is.
-            var number = 0
-            while !holds(namespace), settled.contains(ExactText(namespace.prefix)) || (number > 0 && self[namespace.prefix] != nil) {
+            var number = numbers[ExactText(prefix)] ?? 0
+            while !holds(namespace), settled.contains(ExactText(namespace.prefix)) {
                 number += 1
                 namespace.prefix = prefix + String(number)
             }
+            numbers[ExactText(prefix)] = number
             written[index].name = namespace.prefix + ":" + local
             if holds(namespace) { settled.insert(ExactText(namespace.prefix)) } else { add(namespace) }
         }
         // Once on the element that holds them rather than on each. Not the default namespace: it would take in known elements.
-        for need in needs where !need.prefix.isEmpty && written.count < XMLPreScan.maximumAttributes
+        for need in needs where !need.prefix.isEmpty && declared < XMLPreScan.maximumDeclarations
             && !settled.contains(ExactText(need.prefix)) && !holds(need) {
             add(need)
         }
-        return (written, changes)
+        return Entered(attributes: written, added: written.count - attributes.count, changes: changes)
     }
 
     /// The declarations an unknown element needs on its own tag here.
     func missing(for element: UnknownXMLElement) -> [XMLAttribute] {
         guard !isEmpty || !element.namespaces.isEmpty else { return [] }
         var needs = element.namespaces.filter { !holds($0) }
-        if let binding = self[""], !binding.address.isEmpty, !element.namespaces.contains(where: \.prefix.isEmpty),
+        if let binding = self[""], !binding.name.isEmpty, !element.namespaces.contains(where: \.prefix.isEmpty),
            Self.hasNameWithoutNamespace(element.fragment) {
-            needs.append(XMLNamespace(prefix: "", address: ""))
+            needs.append(XMLNamespace(prefix: "", name: .none))
         }
-        return needs.map { XMLAttribute(name: $0.prefix.isEmpty ? "xmlns" : "xmlns:" + $0.prefix, value: $0.address) }
+        return needs.map { XMLAttribute(name: $0.prefix.isEmpty ? "xmlns" : "xmlns:" + $0.prefix, value: $0.name.address) }
     }
 
     /// Whether an element of `fragment` has neither a prefix nor a default namespace declared inside. Without recursion: a fragment

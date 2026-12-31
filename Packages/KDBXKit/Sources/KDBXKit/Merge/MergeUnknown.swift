@@ -15,7 +15,7 @@ extension UnknownXML {
         guard copies.contains(where: { !$0.isEmpty }) else { return }
         let base = isEmpty ? nil : base
         mergeElements(copies.map(\.elements), base: base?.elements)
-        mergeAttributes(copies.flatMap(\.attributes), base: base?.attributes)
+        mergeAttributes(copies.map(\.attributes), base: base?.attributes)
     }
 
     /// Occurrences count: the same element twice is not the same as once. Of several copies, the one that has it most.
@@ -38,14 +38,28 @@ extension UnknownXML {
     /// such a file cannot be saved. When the two sides give one prefix two addresses, one declaration stays, that of the version
     /// taken unless only the other changed it; names keep their namespace all the same, since they carry it and the writer declares
     /// what is missing (KDBX-NOTES G42). A declaration is never removed: a text may use its prefix, which nothing here can see.
-    private mutating func mergeAttributes(_ other: [UnknownXMLAttribute], base: [UnknownXMLAttribute]?) {
-        func byPlace(_ attributes: [UnknownXMLAttribute]) -> [[UInt8]: UnknownXMLAttribute] {
-            Dictionary(attributes.map { (Self.place($0), $0) }, uniquingKeysWith: { first, _ in first })
+    private mutating func mergeAttributes(_ copies: [[UnknownXMLAttribute]], base: [UnknownXMLAttribute]?) {
+        // The same name twice in one namespace on one tag is forbidden (§6.3) but opens: the prefix then tells them apart.
+        var repeated = Set<[UInt8]>()
+        for side in [attributes, base ?? []] + copies {
+            var places = Set<[UInt8]>()
+            for attribute in side where attribute.namespace != nil {
+                let place = Self.place(attribute)
+                if !places.insert(place).inserted { repeated.insert(place) }
+            }
         }
+        func place(_ attribute: UnknownXMLAttribute) -> [UInt8] {
+            let place = Self.place(attribute)
+            return repeated.contains(place) ? place + Array(attribute.name.utf8) : place
+        }
+        func byPlace(_ attributes: [UnknownXMLAttribute]) -> [[UInt8]: UnknownXMLAttribute] {
+            Dictionary(attributes.map { (place($0), $0) }, uniquingKeysWith: { first, _ in first })
+        }
+        let other = copies.flatMap(\.self)
         let own = byPlace(attributes), new = byPlace(other), before = base.map(byPlace)
         var seen = Set<[UInt8]>()
         attributes = (attributes + other).compactMap { attribute in
-            let place = Self.place(attribute)
+            let place = place(attribute)
             guard seen.insert(place).inserted else { return nil }
             let isDeclaration = XMLNamespace.declaredPrefix(attribute.name) != nil
             return Self.resolved(own[place], new[place], base: before.map { $0[place] }, both: own[place] ?? new[place])
@@ -58,12 +72,12 @@ extension UnknownXML {
         return own == base ? new : new == base ? own : both
     }
 
-    /// Bytes, not `String`: two names that only Unicode takes as the same are two names in XML (no name or address holds a zero).
+    /// Bytes, not `String`: two names that only Unicode takes as the same are two names in XML (no name holds a zero).
     /// With a namespace: that and the local name, whatever the prefix.
     private static func place(_ attribute: UnknownXMLAttribute) -> [UInt8] {
         let element = Array(attribute.element.utf8) + [0]
         guard let namespace = attribute.namespace else { return element + Array(attribute.name.utf8) }
-        return element + Array(XMLNamespace.split(attribute.name).local.utf8) + [0] + Array(namespace.utf8)
+        return element + Array(XMLNamespace.split(attribute.name).local.utf8) + [0] + namespace.fingerprint
     }
 
     /// Without recursion: a fragment is as deep as the file allows. The declarations its content takes from outside count as its
@@ -73,15 +87,15 @@ extension UnknownXML {
         writer.text(element.container)
         var root = element.fragment
         let own = root.attributes.compactMap { attribute in
-            XMLNamespace.declaredPrefix(attribute.name).map { XMLNamespace(prefix: $0, address: attribute.value) }
+            XMLNamespace.declaredPrefix(attribute.name).map { XMLNamespace(prefix: $0, name: XMLNamespaceName(attribute.value)) }
         }
         root.attributes.removeAll { XMLNamespace.declaredPrefix($0.name) != nil }
-        let namespaces = (own + element.namespaces).filter { !$0.address.isEmpty }
+        let namespaces = (own + element.namespaces).filter { !$0.name.isEmpty }
             .sorted { $0.prefix.utf8.lexicographicallyPrecedes($1.prefix.utf8) }
         writer.int(namespaces.count)
         for namespace in namespaces {
             writer.text(namespace.prefix)
-            writer.text(namespace.address)
+            writer.data(namespace.name.fingerprint)
         }
         var pending: [XMLFragmentContent?] = [.element(root)]
         while let next = pending.popLast() {

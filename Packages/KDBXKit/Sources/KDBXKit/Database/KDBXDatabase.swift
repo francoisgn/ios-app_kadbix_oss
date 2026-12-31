@@ -23,7 +23,8 @@ public enum DatabaseXMLError: Error, Equatable, Sendable {
     /// section, an entity reference other than the five predefined ones, a malformed or unterminated tag, comment or
     /// CDATA section.
     case markupNotAllowed(offset: Int)
-    /// A start tag at `offset` has more than 64 attributes (`XMLPreScan.maximumAttributes`).
+    /// A start tag at `offset` has more than 64 attributes (`XMLPreScan.maximumAttributes`), or more than 128
+    /// namespace declarations (`maximumDeclarations`).
     case tooManyAttributes(offset: Int)
     /// The document has a document type declaration: refused before parsing, so that no entity is ever declared or
     /// expanded (billion laughs, external entities). KeePass writes none.

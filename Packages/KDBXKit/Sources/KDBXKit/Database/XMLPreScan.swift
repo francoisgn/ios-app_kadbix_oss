@@ -11,7 +11,8 @@ import Foundation
 ///   UTF-16 and UCS-4 look, which libxml2 would otherwise detect and decode);
 /// - at offset 0 (after the mark) only, an XML declaration `<?xml` + white space + `version`, `encoding` (UTF-8 only)
 ///   and `standalone` pseudo-attributes (XML 1.0 §2.8, §4.3.3) with no `<` or `>` before its `?>`;
-/// - start tags with at most `maximumAttributes` quoted attributes, end tags, text, the five predefined entity
+/// - start tags with at most `maximumAttributes` quoted attributes and `maximumDeclarations` namespace declarations,
+///   end tags, text, the five predefined entity
 ///   references and character references (§4.1, §4.6);
 /// - comments and CDATA sections, tolerated (KeePass writes neither).
 /// Everything else is refused with its offset: any other processing instruction, a document type declaration, any
@@ -31,7 +32,7 @@ enum XMLPreScan {
         case declaration(offset: Int)
         /// Markup outside the allowlist, or unterminated.
         case markup(offset: Int)
-        /// A start tag with more than `maximumAttributes` attributes.
+        /// A start tag with more than `maximumAttributes` attributes, or more than `maximumDeclarations` declarations.
         case tooManyAttributes(offset: Int)
         /// `shouldCancel` returned true.
         case cancelled
@@ -41,6 +42,10 @@ enum XMLPreScan {
     /// `Protected` on a 3.1 pool binary); 64 leaves room for any later version (lesson K9) and keeps libxml2's
     /// per-tag work small (300 000 attributes cost it 49 s before any callback).
     static let maximumAttributes = 64
+
+    /// Namespace declarations accepted on one start tag, beside its attributes: a save can add some to a tag that is already full
+    /// (KDBX-NOTES G42). Twice what a tag could hold when they counted as attributes.
+    static let maximumDeclarations = 128
 
     /// The first problem of the document, or nil. `shouldCancel` is asked at every 8 MiB boundary.
     static func check(_ bytes: UnsafeBufferPointer<UInt8>, shouldCancel: @escaping () -> Bool) -> Problem? {
@@ -239,7 +244,7 @@ enum XMLPreScan {
             let start = index
             index += 1
             guard name() else { return .markup(offset: start) }
-            var attributes = 0
+            var attributes = 0, declarations = 0
             while true {
                 skipWhitespace()
                 if byte(index) == UInt8(ascii: ">") {
@@ -250,9 +255,14 @@ enum XMLPreScan {
                     index += 2
                     break
                 }
-                guard name(), quotedValue(allowingReferences: true) != nil else { return .markup(offset: start) }
-                attributes += 1
-                if attributes > XMLPreScan.maximumAttributes { return .tooManyAttributes(offset: start) }
+                let nameStart = index
+                guard name() else { return .markup(offset: start) }
+                let isDeclaration = at(nameStart, "xmlns") && (index == nameStart + 5 || byte(nameStart + 5) == UInt8(ascii: ":"))
+                guard quotedValue(allowingReferences: true) != nil else { return .markup(offset: start) }
+                if isDeclaration { declarations += 1 } else { attributes += 1 }
+                if attributes > XMLPreScan.maximumAttributes || declarations > XMLPreScan.maximumDeclarations {
+                    return .tooManyAttributes(offset: start)
+                }
             }
             beforeRoot = false
             return nil

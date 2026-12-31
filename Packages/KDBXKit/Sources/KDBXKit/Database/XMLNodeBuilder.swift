@@ -172,7 +172,7 @@ class ModelBuilder<Model: KeepsUnknownXML>: XMLNodeBuilder {
     func keep(attributes: [String: String], of element: String, known: Set<String>, reader: DatabaseXMLReader) {
         for (name, value) in attributes.sorted(by: { $0.key < $1.key }) where !known.contains(name) {
             model.unknown.attributes.append(UnknownXMLAttribute(
-                element: element, name: name, value: value, namespace: reader.namespaces.address(ofAttribute: name)))
+                element: element, name: name, value: value, namespace: reader.namespaces.name(ofAttribute: name)))
         }
     }
 }

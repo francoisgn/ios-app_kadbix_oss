@@ -56,8 +56,8 @@ public struct UnknownXMLAttribute: Sendable, Equatable {
     public var name: String
     /// The attribute value, entities resolved.
     public var value: String
-    /// The address its prefix stands for; nil without a prefix (no namespace: Namespaces in XML 1.0 §6.2), and for a declaration.
-    public var namespace: String?
+    /// What its prefix stands for; nil without a prefix (no namespace: Namespaces in XML 1.0 §6.2), and for a declaration.
+    public var namespace: XMLNamespaceName?
 }
 
 /// A kept XML element: name, attributes (sorted by name), and content in document order.

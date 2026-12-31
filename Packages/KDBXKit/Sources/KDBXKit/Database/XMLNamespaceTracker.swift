@@ -15,14 +15,16 @@ struct XMLNamespaceTracker {
     private(set) var hasUndeclaredPrefix = false
     /// The depth of the outermost open unknown element, and what it uses from outside, by prefix.
     private var depth = 0
-    private var needs: [ExactText: String] = [:]
+    private var needs: [ExactText: XMLNamespaceName] = [:]
+    /// The placeholders given so far, by prefix.
+    private var placeholders: [ExactText: XMLNamespaceName] = [:]
 
     /// Puts the declarations of a start tag in force, `depth` elements being open around it; false when it has none.
     mutating func declare(_ attributes: [String: String], depth: Int) -> Bool {
         let count = replaced.count
         for (name, value) in attributes {
             guard let prefix = XMLNamespace.declaredPrefix(name) else { continue }
-            replaced.append((depth, scope.declare(XMLNamespace(prefix: prefix, address: value), depth: depth)))
+            replaced.append((depth, scope.declare(XMLNamespace(prefix: prefix, name: XMLNamespaceName(value)), depth: depth)))
         }
         return replaced.count > count
     }
@@ -36,10 +38,10 @@ struct XMLNamespaceTracker {
         return !replaced.isEmpty
     }
 
-    /// The address of an attribute's prefix; nil when it has none, or is a declaration.
-    mutating func address(ofAttribute name: String) -> String? {
+    /// The namespace of an attribute's prefix; nil when it has none, or is a declaration.
+    mutating func name(ofAttribute name: String) -> XMLNamespaceName? {
         let prefix = XMLNamespace.split(name).prefix
-        return prefix.isEmpty || XMLNamespace.isReserved(prefix) ? nil : binding(prefix).address
+        return prefix.isEmpty || XMLNamespace.isReserved(prefix) ? nil : binding(prefix).name
     }
 
     /// Unknown content starts at this element, directly under modelled content, with `depth` elements open around it.
@@ -53,8 +55,8 @@ struct XMLNamespaceTracker {
         let prefix = XMLNamespace.split(name).prefix
         if !prefix.isEmpty {
             use(prefix)
-        } else if let binding = scope[""], !binding.address.isEmpty, binding.depth < depth {
-            needs[ExactText("")] = binding.address
+        } else if let binding = scope[""], !binding.name.isEmpty, binding.depth < depth {
+            needs[ExactText("")] = binding.name
         }
         for name in attributes.keys {
             let prefix = XMLNamespace.split(name).prefix
@@ -65,14 +67,14 @@ struct XMLNamespaceTracker {
     private mutating func use(_ prefix: String) {
         guard !XMLNamespace.isReserved(prefix) else { return }
         let binding = binding(prefix)
-        if binding.depth < depth { needs[ExactText(prefix)] = binding.address }
+        if binding.depth < depth { needs[ExactText(prefix)] = binding.name }
     }
 
     /// The outermost unknown element ends: what it uses from outside, sorted by prefix.
     mutating func endUnknown() -> [XMLNamespace] {
         guard !needs.isEmpty else { return [] }
         defer { needs = [:] }
-        return needs.map { XMLNamespace(prefix: $0.key.text, address: $0.value) }
+        return needs.map { XMLNamespace(prefix: $0.key.text, name: $0.value) }
             .sorted { $0.prefix.utf8.lexicographicallyPrecedes($1.prefix.utf8) }
     }
 
@@ -80,12 +82,17 @@ struct XMLNamespaceTracker {
     private mutating func binding(_ prefix: String) -> XMLNamespaceScope.Binding {
         if let binding = scope[prefix] { return binding }
         hasUndeclaredPrefix = true
-        return .init(address: XMLNamespace.placeholder(for: prefix), depth: -1)
+        let key = ExactText(prefix)
+        let name = placeholders[key] ?? XMLNamespaceName(XMLNamespace.placeholder(for: prefix))
+        placeholders[key] = name
+        return .init(name: name, depth: -1)
     }
 
     /// libxml2 reports a name that breaks Namespaces in XML and reads on; Foundation passes that on as an error on Linux and not
-    /// on Apple platforms. The document is well-formed XML and nothing of it is lost, so it opens on both; prefixes are checked
-    /// by the reader (`refusesUndeclaredPrefixes`). Codes: libxml2 `xmlParserErrors`, `XML_WAR_NS_URI` (99),
+    /// on Apple platforms. The document is well-formed XML, so it opens on both, and all its elements, attributes and texts are
+    /// kept. Not so a declaration that the specification forbids (§3, §5: no address for a prefix, or the reserved names of `xml`
+    /// and `xmlns`; code 200): libxml2 leaves it out of what it reports, and its prefix is then one that nothing declares. Prefixes
+    /// are checked by the reader (`refusesUndeclaredPrefixes`). Codes: libxml2 `xmlParserErrors`, `XML_WAR_NS_URI` (99),
     /// `XML_WAR_NS_URI_RELATIVE` (100), `XML_NS_ERR_XML_NAMESPACE` (200) to `XML_NS_ERR_COLON` (205), given unchanged by
     /// `XMLParser`.
     static func isNamespaceError(_ error: any Error) -> Bool {

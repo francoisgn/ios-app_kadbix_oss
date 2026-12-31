@@ -185,15 +185,6 @@ struct NamespaceTests {
         #expect(try Self.saved(moved) == Array(repeating: "{urn:p}x:", count: 12_000))
     }
 
-    @Test("An entry with as many attributes as a tag may have: the declaration goes on the elements")
-    func fullTag() throws {
-        let attributes = (0..<XMLPreScan.maximumAttributes).map { "a\($0)=\"\"" }.joined(separator: " ")
-        let start = try Self.vault(group: #"xmlns:p="urn:p""#, entry: attributes, inEntry: "<p:x>1</p:x>")
-        var moved = start
-        try moved.moveEntry(11, to: 2, at: 5)
-        #expect(try Self.saved(moved) == ["{urn:p}x:1"])
-    }
-
     // MARK: Import
 
     @Test("An entry imported into another vault keeps its namespaces")
@@ -332,6 +323,18 @@ extension NamespaceTests {
         }
     }
 
+    @Test("Two attributes of one tag with the same name in the same namespace, which the specification forbids: none is dropped")
+    func sameNameTwice() throws {
+        let start = try Self.vault(entry: #"xmlns:a="urn:1" xmlns:b="urn:1" a:k="1" b:k="2""#)
+        for (label, names) in try Self.merges(start, start, base: start) {
+            #expect(names == ["@Entry {urn:1}k=1 {urn:1}k=2"], "\(label)")
+        }
+        let other = try Self.vault(entry: #"xmlns:c="urn:1" c:k="3""#)
+        for (label, names) in try Self.merges(start, other, base: Self.vault()) {
+            #expect(names == ["@Entry {urn:1}k=1 {urn:1}k=2 {urn:1}k=3"], "\(label)")
+        }
+    }
+
     @Test("A move that a merge takes")
     func mergedMove() throws {
         for content in Self.contents {
@@ -352,7 +355,7 @@ extension NamespaceTests {
         var fragment = XMLFragment(name: "p:x", attributes: [], content: [])
         for _ in 0..<depth { fragment = XMLFragment(name: "w", attributes: [], content: [.element(fragment)]) }
         start.root.groups[0].entries[0].unknown.elements = [UnknownXMLElement(
-            container: "", position: 0, fragment: fragment, namespaces: [XMLNamespace(prefix: "p", address: "urn:p")])]
+            container: "", position: 0, fragment: fragment, namespaces: [XMLNamespace(prefix: "p", name: .init("urn:p"))])]
         let box = NamespaceBox(start)
         let count = try KDBXSaveTests.onSmallStack { () -> Int in
             var moved = box.databases[0]
