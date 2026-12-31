@@ -32,7 +32,8 @@ struct MergeDigester {
     /// SHA-256 of each pool binary's content.
     let pool: [[UInt8]]
 
-    init(_ database: Database) { pool = database.binaries.map { PlatformCrypto.sha256($0.content) } }
+    init(_ database: Database) { self.init(pool: database.binaries.map { PlatformCrypto.sha256($0.content) }) }
+    init(pool: [[UInt8]]) { self.pool = pool }
 
     /// What the user sees in an entry. Left out: UUID, place, history, creation, access and modification times, usage, the
     /// protection flags, unknown XML.
@@ -48,18 +49,30 @@ struct MergeDigester {
             writer.data(value)
         }
         writer.int(0)
+        attachments(of: entry, into: &writer)
+        icon(entry.iconID, custom: entry.customIconUUID, standard: 0, into: &writer)
+        expiry(entry.times, into: &writer)
+        writer.tags(entry.tagList)
+        unshown(of: entry, into: &writer)
+        return writer.finish()
+    }
+
+    // The parts, one by one: `MergePlan.differences` names them.
+
+    func attachments(of entry: Entry, into writer: inout CanonicalWriter) {
         let attachments = entry.binaries.map { binary in
             Array(binary.key.utf8) + [0] + (pool.indices.contains(binary.ref) ? pool[binary.ref] : [])
         }
         writer.int(attachments.count)
         for attachment in attachments.sorted(by: { $0.lexicographicallyPrecedes($1) }) { writer.data(attachment) }
-        icon(entry.iconID, custom: entry.customIconUUID, standard: 0, into: &writer)
-        expiry(entry.times, into: &writer)
+    }
+
+    /// What Kadbix keeps of an entry and does not show.
+    func unshown(of entry: Entry, into writer: inout CanonicalWriter) {
         writer.text(entry.foregroundColor)
         writer.text(entry.backgroundColor)
         writer.text(entry.overrideURL)
         writer.bool(entry.qualityCheck ?? true)
-        writer.tags(entry.tagList)
         writer.customData(entry.customData)
         let autoType = entry.autoType ?? AutoType()
         writer.bool(autoType.enabled ?? true)
@@ -69,7 +82,15 @@ struct MergeDigester {
             writer.text(association.window)
             writer.text(association.keystrokeSequence)
         }
-        return writer.finish()
+    }
+
+    /// What Kadbix keeps of a group and does not show.
+    func unshown(of group: Group, into writer: inout CanonicalWriter) {
+        writer.text(group.defaultAutoTypeSequence)
+        for setting in [group.enableAutoType ?? .inherit, group.enableSearching ?? .inherit] {
+            writer.int(setting == .inherit ? 0 : setting == .enabled ? 1 : 2)
+        }
+        writer.customData(group.customData)
     }
 
     /// What the user sees in a group, without what it holds. Left out: UUID, place, times but the expiry, usage, what is
@@ -80,12 +101,8 @@ struct MergeDigester {
         writer.data(Self.normalized(.plain(group.notes)))
         icon(group.iconID, custom: group.customIconUUID, standard: 48, into: &writer)
         expiry(group.times, into: &writer)
-        writer.text(group.defaultAutoTypeSequence)
-        for setting in [group.enableAutoType ?? .inherit, group.enableSearching ?? .inherit] {
-            writer.int(setting == .inherit ? 0 : setting == .enabled ? 1 : 2)
-        }
         writer.tags(group.tagList)
-        writer.customData(group.customData)
+        unshown(of: group, into: &writer)
         return writer.finish()
     }
 
@@ -116,7 +133,7 @@ struct MergeDigester {
 
     /// The value's bytes; for a value in clear, line endings as line feeds and nothing when it is only white space, as
     /// other apps save it (KDBX-NOTES G32, G33).
-    private static func normalized(_ value: EntryValue) -> [UInt8] {
+    static func normalized(_ value: EntryValue) -> [UInt8] {
         let bytes = value.bytes
         guard !value.isProtected else { return bytes }
         let feed = UInt8(ascii: "\n"), carriage = UInt8(ascii: "\r")
@@ -133,7 +150,7 @@ struct MergeDigester {
 
     /// The custom icon when there is one (`IconID` then means nothing, XSD), else the standard icon. Not the image: another
     /// image under the same UUID is a change of the icon (`MergeSetting.icon`), not of what shows it.
-    private func icon(_ id: Int32?, custom: UUID?, standard: Int32, into writer: inout CanonicalWriter) {
+    func icon(_ id: Int32?, custom: UUID?, standard: Int32, into writer: inout CanonicalWriter) {
         if let custom, custom != zeroUUID {
             writer.int(1)
             writer.uuid(custom)
@@ -144,7 +161,7 @@ struct MergeDigester {
     }
 
     /// The expiry time means something only when the object expires.
-    private func expiry(_ times: Times?, into writer: inout CanonicalWriter) {
+    func expiry(_ times: Times?, into writer: inout CanonicalWriter) {
         writer.optional(times?.expires == true ? times?.expiry?.secondsSinceYearOne ?? 0 : nil)
     }
 }
