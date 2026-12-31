@@ -97,9 +97,10 @@ struct SaveFlowEdgeTests {
         let original = try Data(contentsOf: flow.url)
         try Data("other".utf8).write(to: flow.url, options: .atomic)
         flow.session.startSave()
-        for _ in 0..<1_500 where flow.unlock.saveFailure == nil { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(flow.unlock.saveFailure != nil)
+        // Not saved: the merge screen says so (#41).
+        await StorageTests.until("the merge screen") { flow.session.merges.flow != nil }
         #expect(log.events.isEmpty)
+        flow.session.merges.close()
         try original.write(to: flow.url, options: .atomic)
         flow.session.startSave()
         #expect(await log.wait(for: String(localized: "Changes saved")))

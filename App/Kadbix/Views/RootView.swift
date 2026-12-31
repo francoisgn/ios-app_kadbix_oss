@@ -84,6 +84,7 @@ struct VaultStack: View {
         // stack shows it again.
         .modifier(PlacesPresentation(places: session.places))
         .modifier(ImportPresentation(imports: session.imports))
+        .modifier(MergePresentation(session: session))
         .id(session.stackID)
         .modifier(SaveFailureAlert(model: session.unlock))
         // On the stack, so that it shows whatever route was refused (docs/DECISIONS.md ui.vault_back).
@@ -252,7 +253,7 @@ struct VaultScreen: View {
             UnlockView(model: model, chooseKeyFile: session.chooseKeyFile, unlockWithBiometrics: { session.unlockWithBiometrics() })
         case .opened(let outline):
             DatabaseOutlineView(
-                outline: outline, search: session.search, unsaved: unsaved, places: session.places,
+                outline: outline, search: session.search, unsaved: unsaved, model: model, places: session.places,
                 newEntry: { session.newEntry(in: $0) }, editGroup: { session.editGroup($0) },
                 editTopGroup: session.editTopGroup,
                 isEditable: { model.hasOwnIdentifier($0) })
@@ -263,7 +264,8 @@ struct VaultScreen: View {
         guard model.hasUnsavedChanges else { return nil }
         return UnsavedChanges(
             isSaving: model.isSaving, canStop: model.canStopSaving, canBeSaved: model.canBeSaved,
-            nextSaveWouldFail: model.nextSaveWouldFail, refusedForSize: model.refusedForSize, stop: model.stopSaving)
+            nextSaveWouldFail: model.nextSaveWouldFail, hasConflict: model.merging.hasConflict,
+            refusedForSize: model.refusedForSize, stop: model.stopSaving)
     }
 }
 

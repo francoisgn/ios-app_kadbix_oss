@@ -162,6 +162,7 @@ final class VaultsModel {
         change { $0.movePinned(from: source, to: destination, keeping: unlocked) }
     }
     func setHidden(_ hidden: Bool, _ id: VaultRecord.ID) { change { $0.setHidden(hidden, id) } }
+    func setMergesAutomatically(_ merges: Bool, for id: VaultRecord.ID) { change { $0.setMergesAutomatically(merges, for: id) } }
     /// Stores the vault's password behind biometrics and records the choice; a failed save records nothing.
     func enableBiometrics(_ password: String, for id: VaultRecord.ID) -> Bool {
         guard (try? biometricStore.save(password, for: id)) != nil else { return false }
@@ -235,6 +236,8 @@ final class VaultsModel {
                 updated.isHidden = merged.records[index].isHidden
                 // The Keychain item is keyed by the row's id: the saved row's choice goes with its id.
                 updated.biometrics = merged.records[index].biometrics
+                // Turned on while the saved list could not be read: that is a choice too.
+                updated.mergesAutomatically = record.mergesAutomatically || merged.records[index].mergesAutomatically
                 merged.records[index] = updated
             } else {
                 merged.records.append(record)

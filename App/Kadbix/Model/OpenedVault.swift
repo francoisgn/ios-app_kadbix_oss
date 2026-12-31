@@ -19,6 +19,8 @@ struct VaultSaveContext: Sendable {
     /// The file as it was read, then as each save left it: a save over any other content is a conflict (docs/DECISIONS.md
     /// `storage.conflict_rule`).
     var fingerprint: VaultFingerprint
+    /// The vault that file holds, or that the last merge found in it: it tells the next merge which side changed what (#41).
+    var base: Database?
 
     /// The options of the save, from those of the open. KDBX 3.1 stays refused (docs/DECISIONS.md `format.kdbx31_save`).
     var saveOptions: KDBXSaveOptions {

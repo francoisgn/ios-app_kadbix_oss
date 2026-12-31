@@ -10,6 +10,8 @@ struct DatabaseOutlineView: View {
     let search: SearchModel
     /// The edits not in the file yet, if any.
     var unsaved: UnsavedChanges?
+    /// Has the report of the last merge, if any (#41).
+    var model: UnlockModel?
     /// Restore, Move and Delete; nil: none of them.
     var places: PlacesModel?
     /// "New Entry" in a group (by its UUID).
@@ -42,6 +44,9 @@ struct DatabaseOutlineView: View {
     private func listing(_ actions: GroupActions) -> some View {
         List {
             if let unsaved { UnsavedChangesSection(changes: unsaved) }
+            if let model, let report = model.shownMergeReport {
+                MergeReportSection(report: report, read: model.merging.reportRead)
+            }
             // The vault's own recycle bin gets a section of its own: a small gap sets it apart from the list (owner
             // feedback F7, #129). A bin inside a sub-group stays inline.
             Section {

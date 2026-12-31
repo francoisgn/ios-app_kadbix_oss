@@ -8,6 +8,7 @@ extension VaultSession {
         imports.save = { [weak self] in await self?.save() ?? .nothingToSave }
         imports.isOpenVault = { [weak self] in self?.isOpenVault($0) == true }
         imports.announce = { [weak self] in self?.announce($0) }
+        connectMerges()
     }
 
     /// The app's file picker is up, for a vault, a key file or an import.

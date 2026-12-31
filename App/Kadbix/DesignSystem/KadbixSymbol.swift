@@ -70,6 +70,10 @@ enum KadbixSymbol: CaseIterable, Sendable {
     case add
     /// Bring the entries of another file into the open vault (#252).
     case importEntries
+    /// The open vault and its file were merged (#41).
+    case merge
+    /// A setting of the vault, in a merge (#41).
+    case vaultSetting
     /// The chosen one of a few choices (#252).
     case chosen
     /// Edit a group (LOT-040).
@@ -109,6 +113,15 @@ enum KadbixSymbol: CaseIterable, Sendable {
     /// How an import ended: every entry in the vault and checked, or something to read.
     static func importEnding(isComplete: Bool) -> KadbixSymbol {
         isComplete ? .available : .warning
+    }
+
+    /// What a merge is about.
+    static func merged(_ kind: MergeListing.ItemKind) -> KadbixSymbol {
+        switch kind {
+        case .entry: .entry
+        case .group: .group
+        case .setting: .vaultSetting
+        }
     }
 
     /// The symbol of a biometry.
@@ -161,6 +174,8 @@ enum KadbixSymbol: CaseIterable, Sendable {
         case .recycleBin: "xmark.bin"
         case .add: "plus"
         case .importEntries: "square.and.arrow.down"
+        case .merge: "arrow.triangle.merge"
+        case .vaultSetting: "slider.horizontal.3"
         case .chosen: "checkmark"
         case .edit: "pencil"
         case .restore: "arrow.uturn.backward"

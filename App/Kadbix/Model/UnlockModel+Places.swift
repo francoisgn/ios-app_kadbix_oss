@@ -158,7 +158,7 @@ extension UnlockModel {
     }
 
     /// A title or a group's name on screen: never blank.
-    static func shownName(_ stored: String?) -> String {
+    nonisolated static func shownName(_ stored: String?) -> String {
         guard let stored, !stored.isEmpty else { return String(localized: "Untitled") }
         return stored
     }
