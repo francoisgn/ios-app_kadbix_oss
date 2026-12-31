@@ -87,9 +87,36 @@ struct MergeGuardTests {
         flow.merge()
         await setup.held.started(2)
         setup.session.deviceLocked()
+        setup.unlock.biometryKind = .faceID
         setup.held.end(.success(SaveStateTests.landed))
         await StorageTests.until("the old password is forgotten") { setup.session.openRow?.biometrics == nil }
         #expect(setup.unlock.keyFileURL == nil && setup.session.openRow?.keyFileBookmark == nil && setup.unlock.biometryKind == nil)
+    }
+
+    @Test("Another vault is on screen when that save lands: its key file stays, and only the saved vault's is forgotten")
+    func newKeyOfAnotherVault() async throws {
+        let setup = try await Setup()
+        let row = try #require(setup.row)
+        setup.session.vaults.rememberKeyFile(try setup.sandbox.file("old.key"), for: row)
+        _ = setup.session.vaults.enableBiometrics("old", for: row)
+        let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
+        setup.file.holds(.failure(.wrongPassword))
+        setup.session.merges.openFile = { _, _ in .success(theirs) }
+        let flow = try await setup.meetConflict()
+        flow.unlockFile()
+        await flow.task?.value
+        flow.merge()
+        await setup.held.started(2)
+        setup.session.deviceLocked()
+        let own = try setup.sandbox.file("other.key")
+        setup.session.path = []
+        setup.session.picked(try setup.sandbox.file("Other.kdbx"))
+        setup.unlock.setKeyFile(own)
+        setup.held.end(.success(SaveStateTests.landed))
+        let saved = { setup.session.vaults.library.records.first { $0.id == row } }
+        await StorageTests.until("the old password is forgotten") { saved()?.biometrics == nil }
+        #expect(saved() != nil && saved()?.keyFileBookmark == nil)
+        #expect(setup.unlock.keyFileURL == own)
     }
 
     @Test("What is typed goes when the app leaves, and with the merge; a swipe does not take it")

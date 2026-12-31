@@ -143,6 +143,15 @@ struct MergeFileTests {
         #expect(accent.mine.values.map(\.text) == ["\u{E9}"] && accent.theirs.values.map(\.text) == ["\u{E9}"])
     }
 
+    @Test("Two spellings of one accent in a field's name are two fields: each side shows its own")
+    func accentedKeys() throws {
+        let listing = try Self.listing(
+            mine: { $0.fields.append(EntryField(key: "\u{E9}", value: .plain("mine"))) },
+            theirs: { $0.fields.append(EntryField(key: "e\u{301}", value: .plain("theirs"))) })
+        let question = try #require(listing.questions.first)
+        #expect(question.mine.values.map(\.text) == ["mine", ""] && question.theirs.values.map(\.text) == ["", "theirs"])
+    }
+
     @Test("A setting in conflict: each side with its date and what it is, the recycle bin in words")
     func settings() throws {
         let base = try UnlockModelTests.database()
