@@ -13,7 +13,7 @@ answers that are not standing rules.
 
 | Date | Scope key | Decision | Source | Status |
 |---|---|---|---|---|
-| 2026-12-31 | ci.engine_release_build | The engine tests also run on the optimised build, only when the crypto code changes; not a required check ([CI.md](CI.md)) | owner, Mac session chat 2026-12-31, recorded on [#403](https://github.com/francoisgn/ios-app_kadbix_oss/issues/403) | in force |
+| 2026-12-31 | ci.engine_release_build | The engine tests also run on the optimised build, only when the crypto code changes ([CI.md](CI.md)) | owner, Mac session chat 2026-12-31, quoted on [#403](https://github.com/francoisgn/ios-app_kadbix_oss/issues/403#issuecomment-8266786620) | in force |
 | 2026-12-29 | vault.new_entry_point | "New Vault…" is the last row of the My Vaults list, and a button in its empty state | owner, decision sheet 2026-12-29, recorded on [#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42#issuecomment-8187712578) (choice 1 of [#376](https://github.com/francoisgn/ios-app_kadbix_oss/pull/376)) | in force |
 | 2026-12-29 | vault.weak_password | A weak master password is allowed for a new vault, with a warning | owner, decision sheet 2026-12-29, recorded on [#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42#issuecomment-8187712578) | in force |
 | 2026-12-29 | vault.new_content | A new vault is empty: no sample groups | owner, decision sheet 2026-12-29, recorded on [#42](https://github.com/francoisgn/ios-app_kadbix_oss/issues/42#issuecomment-8187712578) | in force |

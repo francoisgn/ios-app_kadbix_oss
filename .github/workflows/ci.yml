@@ -41,6 +41,7 @@ jobs:
       kit: ${{ steps.diff.outputs.kit || 'true' }}
       app: ${{ steps.diff.outputs.app || 'true' }}
       crypto: ${{ steps.diff.outputs.crypto || 'true' }}
+      release: ${{ steps.diff.outputs.release || 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -58,9 +59,12 @@ jobs:
             echo "kit=true" >> "$GITHUB_OUTPUT"; else echo "kit=false" >> "$GITHUB_OUTPUT"; fi
           if grep -qE '^(App/|Packages/|\.github/workflows/ci\.yml$)' <<< "$changed"; then
             echo "app=true" >> "$GITHUB_OUTPUT"; else echo "app=false" >> "$GITHUB_OUTPUT"; fi
-          # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363, #403).
+          # The crypto code and the tests the Thread Sanitizer job filters on, nothing else (#363).
           if grep -qE '^Packages/KDBXKit/(Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(Argon2|BLAKE2b|ChaCha20|Keystream))' <<< "$changed"; then
             echo "crypto=true" >> "$GITHUB_OUTPUT"; else echo "crypto=false" >> "$GITHUB_OUTPUT"; fi
+          # The crypto code, all its tests and the package's settings (#403; scripts/tests/test_ci_release_filter.py).
+          if grep -qE '^Packages/KDBXKit/(Package\.swift$|Sources/KDBXKit/Crypto/|Tests/KDBXKitTests/(AESKDF|Argon2|BLAKE2b|ChaCha20|CryptoBackend|InnerStream|KDBX4Keys|Keystream|Salsa20|Secret|Twofish))' <<< "$changed"; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; else echo "release=false" >> "$GITHUB_OUTPUT"; fi
 
   lint:
     name: SwiftLint
@@ -126,26 +130,6 @@ jobs:
           swift test --package-path Packages/KDBXKit --sanitize=thread --filter 'Argon2|BLAKE2b|ChaCha20|Keystream' 2>&1 | tee tsan.log
           grep -qE 'Test run with [1-9][0-9]* tests' tsan.log
 
-  kdbxkit-release:
-    # The optimised build is the one that ships, and the optimiser may treat unsafe memory and wipes differently (#403).
-    # Only when the crypto code changes (owner, 2026-12-31), under the same condition as Thread Sanitizer. `assert` does
-    # nothing in this build: it adds to the debug run above, it does not replace it. Not a required check (docs/CI.md).
-    name: KDBXKit tests (optimised build, Linux)
-    needs: changes
-    if: ${{ needs.changes.outputs.crypto == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container: swift:6.2
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      # `-enable-testing`: the tests use `@testable import`, which an optimised build refuses by default. The last line
-      # checks that tests ran, as above.
-      - shell: bash
-        run: |
-          swift test --package-path Packages/KDBXKit -c release -Xswiftc -enable-testing --parallel 2>&1 | tee release.log
-          grep -qE 'Test run with [1-9][0-9]* tests' release.log
-
   kdbxkit-apple:
     name: KDBXKit tests (macOS) + iOS build
     needs: changes
@@ -159,6 +143,16 @@ jobs:
       - run: xcodebuild -version && swift --version
       - name: Test on macOS
         run: swift test --package-path Packages/KDBXKit --parallel
+      # The optimised build, with the Apple crypto backend on arm64, as on an iPhone: the optimiser may treat unsafe memory
+      # and wipes differently. Only when the crypto code changes (owner, 2026-12-31, #403). `assert` does nothing here: it
+      # adds to the debug run above, it does not replace it. `-enable-testing`: the tests use `@testable import`. The last
+      # line checks that tests ran.
+      - name: Test the optimised build on macOS
+        if: ${{ needs.changes.outputs.release == 'true' }}
+        shell: bash
+        run: |
+          swift test --package-path Packages/KDBXKit -c release -Xswiftc -enable-testing --parallel 2>&1 | tee "$RUNNER_TEMP/release.log"
+          grep -qE 'Test run with [1-9][0-9]* tests' "$RUNNER_TEMP/release.log"
       - name: Build for the iOS simulator SDK
         working-directory: Packages/KDBXKit
         run: >-
