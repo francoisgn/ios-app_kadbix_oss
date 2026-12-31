@@ -23,8 +23,13 @@ struct LockSaveEdgeTests {
         setup.unlock.saveFailureShown()
         setup.held.end(.failure(error))
         await setup.session.save()
-        #expect(setup.unlock.saveFailure?.problem == .write(error), "the user hears how this try ended")
-        setup.unlock.saveFailureShown()
+        if error == Self.conflict {
+            #expect(setup.unlock.saveFailure == nil && setup.session.merges.flow != nil, "the merge screen says it (#41)")
+            setup.session.merges.close()
+        } else {
+            #expect(setup.unlock.saveFailure?.problem == .write(error), "the user hears how this try ended")
+            setup.unlock.saveFailureShown()
+        }
         setup.session.scenePhaseChanged(.background)
         #expect(setup.recorded == .notConfirmed)
         setup.held.end(.failure(error))

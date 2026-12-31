@@ -123,7 +123,7 @@ struct LeavingSaveTests {
     }
 
     @Test("It fails: said once when the user is back, with the changes still here; the same failure is not said at each return",
-          arguments: [VaultWriteError.conflict(found: SaveMessageTests.fingerprint), .access(.unavailable)])
+          arguments: [VaultWriteError.access(.notFound), .access(.unavailable)])
     func saidOnce(error: VaultWriteError) async throws {
         let setup = try await Setup()
         for turn in 1...3 {
@@ -207,7 +207,7 @@ struct LeavingSaveTests {
         #expect(setup.recorded == .notConfirmed)
         Self.comeBack(setup)
         #expect(setup.unlock.unreadFailures.isEmpty)
-        #expect(setup.unlock.nextSaveWouldFail, "Not Saved says to copy by hand")
+        #expect(setup.session.merges.flow != nil && setup.unlock.saveCanWork, "a merge settles both (#41)")
     }
 
     @Test("iOS ends the background time before the replace: nothing written, the changes still here, and it is said")

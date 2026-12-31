@@ -45,8 +45,7 @@ enum SaveMessage {
         case .access(let error), .currentFileUnreadable(let error), .replace(let error): reason(error)
         case .conflict:
             """
-            Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it. \
-            Kadbix cannot merge the two versions yet.
+            Nothing was overwritten: the file is not the version you opened. Another app or device may have changed it.
             """
         case .backup(.noSpace):
             "There is no space left on this device to keep a backup of the previous version. Nothing was written."
@@ -100,6 +99,7 @@ enum SaveMessage {
         }
         if lockedMeanwhile { return "The vault has locked since: the changes are no longer in memory." }
         if problem == .write(.replace(.tooLarge)) { return makeSmaller }
+        if case .write(.conflict) = problem { return mergeOnSave }
         if case .write(let error) = problem, !error.canBeRetried { return copyByHand }
         return """
         Your changes are still here and you can save again. Kadbix also tries when you leave the app or \
@@ -122,7 +122,19 @@ enum SaveMessage {
         return consequence(failure.problem, lockedMeanwhile: failure.lockedMeanwhile)
     }
 
-    /// Saving again would fail again: what can be done instead (LOT-042 for the merge, #107 for KDBX 3.1).
+    /// The next save finds the same conflict and opens the merge screen (#41): said when it could not open at once.
+    static let mergeOnSave: LocalizedStringResource = """
+        Your changes are still here. Finish what you are doing, then tap Save: Kadbix compares the two versions and lets you merge \
+        them.
+        """
+
+    /// "Not Saved", once a save has met the conflict.
+    static let mergeBeforeLock: LocalizedStringResource = """
+        The file was changed by another app or device. Tap Save to compare the two versions and merge them. Until the merge is \
+        saved, your changes stay only until this vault locks.
+        """
+
+    /// Saving again would fail again: what can be done instead (#107 for KDBX 3.1).
     static let copyByHand: LocalizedStringResource =
         "Your changes stay here until this vault locks. Before that, copy by hand what you want to keep."
 
@@ -164,11 +176,12 @@ enum SaveMessage {
 }
 
 extension VaultWriteError {
-    /// Whether the same save may work later. False: the next one is known to fail too, so nobody is told to save again.
+    /// Whether Save can still help. False: the next one is known to fail too, so nobody is told to save again. A conflict can be
+    /// merged (#41).
     var canBeRetried: Bool {
         switch self {
         // The last line: the file may hold bytes that are not the version opened, so the next save is a conflict (#284).
-        case .conflict, .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
+        case .serialization, .access(.notFound), .currentFileUnreadable(.notFound), .replace(.notFound),
              .access(.tooLarge), .currentFileUnreadable(.tooLarge), .replace(.tooLarge),
              .readBack(.unreadable), .readBack(.mismatch(previousIntact: false)):
             false

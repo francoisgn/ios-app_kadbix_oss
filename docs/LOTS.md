@@ -62,7 +62,7 @@ session ≈ 0.5 day), excluding the owner's review time.
 |---|---|---|---|---|---|---|---|
 | LOT-040 | Edit screens: entry, group, generator (passwords, passphrases) | app | medium | M2, M3 | ✓ | | 2.5 |
 | LOT-041 | Write protocol (ADR 0004): verify, backup, coordinated replace, read back | storage | hard | 040 | ✓ | | 2 |
-| LOT-042 | Conflict detection + merge UI, offline last-known-good copy | storage | hard | 041, 016 | ✓ | | 2 |
+| LOT-042 | Conflict detection + merge UI ([spec](lots/LOT-042-merge-screen.md)), offline last-known-good copy | storage | hard | 041, 016 | ✓ | | 2 |
 | LOT-043 | New database wizard (Argon2id, sane parameters for mobile and AutoFill) | app | easy | 041 | ✓ | ✓ | 1 |
 
 ## M6 — 1.0 on the App Store

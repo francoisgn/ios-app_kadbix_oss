@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: MPL-2.0
+import Foundation
+import KDBXKit
+import Observation
+
+/// One merge (LOT-042, #41): read the file, compare, let the user choose, save the result. The engine decides everything
+/// (`Database.mergePlan`, `MergePlan.merged`). The open vault stays as it is until the save has landed.
+@MainActor
+@Observable
+final class MergeFlow: Identifiable {
+    enum Step: Equatable {
+        /// The app is not on screen yet.
+        case waiting
+        case reading
+        /// The vault's key does not open the file any more: its own is asked for. With why the last one did not work.
+        case locked(DatabaseOpenError?)
+        case choosing(MergeListing)
+        case saving
+        case failed(Failure)
+    }
+
+    /// Why nothing was merged. The open vault still has its edits.
+    enum Failure: Equatable, Sendable {
+        case open(DatabaseOpenError)
+        /// The file is another vault, not another version of this one.
+        case otherVault
+        case save(UnlockModel.SaveProblem)
+        /// The open vault changed meanwhile.
+        case vaultChanged
+    }
+
+    private(set) var step = Step.waiting
+    /// The file changed once more, before the merge was saved: what was chosen until then is kept, and the rest is shown.
+    private(set) var hasChangedAgain = false
+    /// What the user chose; the others take the suggested side.
+    private(set) var choices: [MergeConflictID: MergeSide] = [:]
+    /// The key of the file, when it is not the vault's. The password leaves the field as soon as it is used; never stored.
+    var password = ""
+    private(set) var keyFile: URL?
+
+    /// The version to merge into: the open vault, or what was merged already when the file changed again.
+    @ObservationIgnored private var mine: Database?
+    /// What `mine` is saved with, and the last version it has in common with the file.
+    @ObservationIgnored private var context: VaultSaveContext?
+    @ObservationIgnored private var report: MergeReport?
+    /// The key typed here last, by its key file.
+    @ObservationIgnored private var typedKey: MergedVault.NewKey?
+    /// The one that `mine` has, from a merge that was to be merged again.
+    @ObservationIgnored private var takenKey: MergedVault.NewKey?
+    @ObservationIgnored private var theirs: OpenedVault?
+    @ObservationIgnored private var plan: MergePlan?
+    @ObservationIgnored private let state: UnlockModel.EditState
+    @ObservationIgnored private(set) var isClosed = false
+    /// The work under way (tests await it).
+    @ObservationIgnored private(set) var task: Task<Void, Never>?
+
+    private let unlock: UnlockModel
+    @ObservationIgnored private weak var parent: MergeModel?
+
+    /// Nil: no vault is open.
+    init?(parent: MergeModel) {
+        let unlock = parent.unlock
+        guard let database = unlock.database, let saving = unlock.saving else { return nil }
+        self.parent = parent
+        self.unlock = unlock
+        mine = database
+        context = saving
+        state = unlock.editState
+    }
+
+    /// Takes this merge off the screen; another one that is there since is not touched. The open vault keeps its edits.
+    func dismiss() {
+        if parent?.flow === self { parent?.flow = nil }
+    }
+
+    /// The app is on screen.
+    func start() {
+        if step == .waiting, !isClosed { read() }
+    }
+
+    // MARK: The file
+
+    private func read() {
+        guard let url = unlock.fileURL, let context else { return }
+        // This reading is with the vault's key: one that was typed and did not open the file says nothing of it.
+        typedKey = nil
+        step = .reading
+        let reread = unlock.merging.reread
+        open { await reread(url, context) }
+    }
+
+    /// Chooses or removes the key file.
+    func setKeyFile(_ url: URL?) {
+        guard case .locked = step else { return }
+        keyFile = url
+        step = .locked(nil)
+    }
+
+    /// "Unlock": the file, with the key typed here.
+    func unlockFile() {
+        guard case .locked = step, let url = unlock.fileURL, let openFile = parent?.openFile else { return }
+        let credentials = UnlockModel.Credentials(password: password, keyFile: keyFile)
+        password = ""
+        typedKey = MergedVault.NewKey(keyFile: keyFile)
+        step = .reading
+        open { await openFile(url, credentials) }
+    }
+
+    /// Opens the file off the main actor, then compares.
+    private func open(_ work: @escaping @Sendable () async -> Result<OpenedVault, DatabaseOpenError>) {
+        begin { [weak self] in
+            let running = Task.detached(priority: .userInitiated) { await work() }
+            let opened = await withTaskCancellationHandler { await running.value } onCancel: { running.cancel() }
+            guard !Task.isCancelled else { return }
+            await self?.opened(opened)
+        }
+    }
+
+    private func opened(_ result: Result<OpenedVault, DatabaseOpenError>) async {
+        switch result {
+        case .success(let opened): await compare(with: opened)
+        case .failure(.wrongPassword): step = .locked(typedKey == nil ? nil : .wrongPassword)
+        case .failure(let error) where typedKey != nil && (error == .keyFileInvalid || error == .keyFileUnreadable):
+            step = .locked(error)
+        case .failure(let error): step = .failed(.open(error))
+        }
+    }
+
+    private func compare(with theirs: OpenedVault) async {
+        guard let mine, let context else { return }
+        let base = context.base
+        let compared = await Task.detached(priority: .userInitiated) { () -> (plan: MergePlan, listing: MergeListing)? in
+            guard let plan = try? mine.mergePlan(with: theirs.database, base: base) else { return nil }
+            return (plan, MergeListing(plan))
+        }.value
+        guard !Task.isCancelled else { return }
+        // The only refusal possible here: the root groups differ.
+        guard let compared else { return step = .failed(.otherVault) }
+        self.theirs = theirs
+        plan = compared.plan
+        choices = [:]
+        step = .choosing(compared.listing)
+    }
+
+    // MARK: The choice
+
+    /// The side a conflict is settled for.
+    func side(of question: MergeListing.Question) -> MergeSide { choices[question.id] ?? question.suggested }
+
+    func choose(_ side: MergeSide, for question: MergeListing.Question) {
+        guard case .choosing = step else { return }
+        choices[question.id] = side
+    }
+
+    /// "Merge and Save".
+    func merge() {
+        guard case .choosing(let listing) = step, let plan, let theirs else { return }
+        step = .saving
+        let (choices, report, (context, newKey)) = (choices, report, contextToSave(theirs))
+        begin { [weak self] in
+            let merged = await Task.detached(priority: .userInitiated) {
+                try? MergedVault(plan, choices: choices, context: context, newKey: newKey, earlier: report)
+            }.value
+            guard !Task.isCancelled, let self else { return }
+            guard let merged, unlock.editState == state, !unlock.isSaving, let save = parent?.save else {
+                return step = .failed(.vaultChanged)
+            }
+            ended(await save(merged), of: merged, listing)
+        }
+    }
+
+    /// Always the key that opens the file now: a password changed elsewhere must not come back in silence. The dates of the versions
+    /// are not asked: clocks disagree, and a merge keeps the later date with either key. Kadbix cannot change a key itself; once it
+    /// can, a key changed in the open vault is to be told by that change, never by a date.
+    private func contextToSave(_ theirs: OpenedVault) -> (VaultSaveContext, MergedVault.NewKey?) {
+        (theirs.saving, typedKey ?? takenKey)
+    }
+
+    private func ended(_ outcome: UnlockModel.SaveOutcome, of merged: MergedVault, _ listing: MergeListing) {
+        // Locked meanwhile: the unlock screen says how that save ended.
+        guard !isClosed else { return }
+        switch outcome {
+        case .saved:
+            parent?.announce(String(localized: "Changes merged and saved"))
+            dismiss()
+        case .failed(.conflict):
+            // Step 4 of LOT-016: what was decided is not asked again.
+            (mine, context, report) = (merged.database, merged.context, merged.report)
+            (takenKey, typedKey, hasChangedAgain) = (merged.newKey, nil, true)
+            read()
+        case .failed(let error): step = .failed(.save(.write(error)))
+        case .timeUp: step = .failed(.save(.timeUp))
+        case .stopped: step = .choosing(listing)
+        case .alreadySaving, .nothingToSave: step = .failed(.vaultChanged)
+        }
+    }
+
+    /// "Try Again".
+    func tryAgain() {
+        guard case .failed(let failure) = step else { return }
+        switch failure {
+        case .save:
+            // The same comparison, with what was chosen: a file that changed since is a conflict again.
+            guard let plan else { return }
+            step = .choosing(MergeListing(plan))
+        case .open, .otherVault: read()
+        case .vaultChanged: _ = parent?.open()
+        }
+    }
+
+    // MARK: Waiting and leaving
+
+    /// "Stop", while it is saved: ends the wait for a storage service, before the file is replaced.
+    func stop() {
+        if step == .saving, !isClosed { unlock.stopSaving() }
+    }
+
+    var canStop: Bool { step == .saving && unlock.canStopSaving }
+    /// It can go away by Cancel; while it is saved it cannot.
+    var canClose: Bool { step != .saving }
+    /// Nothing the user chose or typed would go with a swipe.
+    var canSwipeAway: Bool {
+        canClose && choices.isEmpty && !hasChangedAgain && password.isEmpty && keyFile == nil && typedKey == nil
+    }
+
+    /// Off the screen, or the vault locked. A save under way goes on: it holds the whole merge.
+    func close() {
+        guard !isClosed else { return }
+        isClosed = true
+        task?.cancel()
+        password = ""
+        keyFile = nil
+        (typedKey, takenKey) = (nil, nil)
+        (mine, context, theirs, plan) = (nil, nil, nil, nil)
+        choices = [:]
+        // What was listed too: the sheet can be on screen for a moment more.
+        step = .waiting
+    }
+
+    private func begin(_ work: @escaping @MainActor () async -> Void) {
+        task = Task { if !Task.isCancelled { await work() } }
+    }
+}

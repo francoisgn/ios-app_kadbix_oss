@@ -4,8 +4,9 @@ import KDBXKit
 
 /// Everything a save needs, taken from the model when it starts: a lock or another vault changes nothing to it.
 struct VaultSaveRequest: Sendable {
-    let database: Database
-    let context: VaultSaveContext
+    /// Another one, with its context, when a merge follows a conflict (`AutomaticMerge`).
+    var database: Database
+    var context: VaultSaveContext
     let url: URL
     let presenter: VaultPresenter?
     /// The row of My Vaults, which names the folder of its backups.

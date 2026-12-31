@@ -107,7 +107,7 @@ struct SaveFlowTests {
         #expect(!Self.exists(flow.backups))
     }
 
-    @Test("The file changed elsewhere: a conflict is said, nothing is overwritten, the edit and Save stay")
+    @Test("The file changed elsewhere, to something else than a vault: nothing is overwritten, the merge says it, the edit and Save stay")
     func conflict() async throws {
         let flow = try await Flow()
         try flow.edit("Mine")
@@ -118,10 +118,10 @@ struct SaveFlowTests {
             Issue.record("no conflict: \(outcome)")
             return
         }
-        guard case .write(.conflict)? = flow.unlock.saveFailure?.problem else {
-            Issue.record("the conflict is not said")
-            return
-        }
+        let merge = try #require(flow.session.merges.flow)
+        await merge.task?.value
+        #expect(merge.step == .failed(.open(.notADatabase)) && flow.unlock.saveFailure == nil)
+        merge.dismiss()
         #expect(try Data(contentsOf: flow.url) == theirs)
         #expect(flow.unlock.database?.root.name == "Mine")
         #expect(flow.unlock.hasUnsavedChanges)
