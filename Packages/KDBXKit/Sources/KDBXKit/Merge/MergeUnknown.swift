@@ -62,8 +62,14 @@ extension UnknownXML {
             let place = place(attribute)
             guard seen.insert(place).inserted else { return nil }
             let isDeclaration = XMLNamespace.declaredPrefix(attribute.name) != nil
-            return Self.resolved(own[place], new[place], base: before.map { $0[place] }, both: own[place] ?? new[place])
-                ?? (isDeclaration ? attribute : nil)
+            // Presence and value say which side changed it, not the spelling of its prefix, which a save may change (G42).
+            func value(_ side: [[UInt8]: UnknownXMLAttribute]) -> ExactText? { side[place].map { ExactText($0.value) } }
+            var taken = own[place] ?? new[place]
+            if let before {
+                let (mine, theirs, old) = (value(own), value(new), value(before))
+                if mine == theirs || theirs == old { taken = own[place] } else if mine == old { taken = new[place] }
+            }
+            return taken ?? (isDeclaration ? attribute : nil)
         }
     }
 

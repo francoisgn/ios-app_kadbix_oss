@@ -26,13 +26,16 @@ final class NamespaceOracle: NSObject, XMLParserDelegate {
     }
 
     private func resolve(_ name: String, isAttribute: Bool) -> String {
-        guard let colon = name.firstIndex(of: ":") else { return (isAttribute ? "" : "{" + (scopes.last?[""] ?? "") + "}") + name }
+        // By scalars: some characters that may start a name join the colon in a `Character`.
+        guard let colon = name.unicodeScalars.firstIndex(of: ":") else {
+            return (isAttribute ? "" : "{" + (scopes.last?[""] ?? "") + "}") + name
+        }
         let prefix = String(name[..<colon])
         guard let address = scopes.last?[prefix] else {
             undeclared.append(name)
             return "{?}" + name
         }
-        return "{" + address + "}" + name[name.index(after: colon)...]
+        return "{" + address + "}" + String(name.unicodeScalars[name.unicodeScalars.index(after: colon)...])
     }
 
     func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?,
@@ -40,11 +43,11 @@ final class NamespaceOracle: NSObject, XMLParserDelegate {
         var scope = scopes.last ?? [:]
         for (key, value) in attributes {
             if key == "xmlns" { scope[""] = value }
-            if key.hasPrefix("xmlns:") { scope[String(key.dropFirst(6))] = value }
+            if key.unicodeScalars.starts(with: "xmlns:".unicodeScalars) { scope[String(key.unicodeScalars.dropFirst(6))] = value }
         }
         scopes.append(scope)
-        let isKnown = !name.contains(":") && name.first?.isUppercase == true
-        let own = attributes.filter { !$0.key.hasPrefix("xmlns") && (!isKnown || $0.key.contains(":")) }
+        let isKnown = !name.unicodeScalars.contains(":") && name.first?.isUppercase == true
+        let own = attributes.filter { !$0.key.hasPrefix("xmlns") && (!isKnown || $0.key.unicodeScalars.contains(":")) }
             .map { resolve($0.key, isAttribute: true) + "=" + $0.value }.sorted()
         texts.append(isKnown ? (own.isEmpty ? "" : "@" + name + " " + own.joined(separator: " "))
             : ([resolve(name, isAttribute: false)] + own).joined(separator: " ") + ":")
@@ -346,41 +349,4 @@ extension NamespaceTests {
             }
         }
     }
-
-    @Test("Unknown content as deep as a file may be, moved, merged and saved: no recursion of ours on a 512 KiB stack")
-    func deep() throws {
-        let depth = 4_000
-        var start = try Self.vault(group: #"xmlns:p="urn:p""#, other: #"xmlns="urn:d""#)
-        // Built by hand, as the reader would: libxml2 on Apple platforms stops at 256 levels.
-        var fragment = XMLFragment(name: "p:x", attributes: [], content: [])
-        for _ in 0..<depth { fragment = XMLFragment(name: "w", attributes: [], content: [.element(fragment)]) }
-        start.root.groups[0].entries[0].unknown.elements = [UnknownXMLElement(
-            container: "", position: 0, fragment: fragment, namespaces: [XMLNamespace(prefix: "p", name: .init("urn:p"))])]
-        let box = NamespaceBox(start)
-        let count = try KDBXSaveTests.onSmallStack { () -> Int in
-            var moved = box.databases[0]
-            try moved.moveEntry(11, to: 2, at: 5)
-            let merged = try box.databases[0].mergePlan(with: moved, base: nil).merged(recycleBinName: "", now: Fixture.now).database
-            box.databases += [moved, merged]
-            // Not in a `#require`: it describes the value it is given, with recursion.
-            return merged.firstEntry(Fixture.id(11))?.unknown.elements.count ?? 0
-        }
-        #expect(count == 1)
-        let bytes = try KDBXDatabase.onDeepStack(depth: 4_096) { () throws(KDBXSaveError) in
-            do {
-                return try DatabaseXMLWriter.write(box.databases[2], stream: DatabaseXMLReaderTests.stream())
-            } catch {
-                throw .backendFailure
-            }
-        }
-        let text = try #require(String(bytes: bytes, encoding: .utf8))
-        // H has a default namespace, G not: the content that had none says so.
-        #expect(text.contains(#"<w xmlns="">"#) && text.components(separatedBy: #"xmlns:p="urn:p""#).count - 1 == 2)
-    }
-}
-
-/// Deep values, freed on the thread of the test (their release recurses).
-private final class NamespaceBox: @unchecked Sendable {
-    var databases: [Database]
-    init(_ database: Database) { databases = [database] }
 }

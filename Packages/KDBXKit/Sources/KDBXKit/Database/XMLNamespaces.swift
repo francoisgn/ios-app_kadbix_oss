@@ -26,7 +26,8 @@ public struct XMLNamespace: Sendable {
     /// `name` cut at its first colon (§4); "" as the prefix when it has none.
     static func split(_ name: String) -> (prefix: String, local: String) {
         guard let colon = name.utf8.firstIndex(of: UInt8(ascii: ":")) else { return ("", name) }
-        return (String(name[..<colon]), String(name[name.index(after: colon)...]))
+        // One byte past the colon, not one `Character`: U+200C and U+200D may start a name (XML 1.0 §2.3) and join the colon there.
+        return (String(name[..<colon]), String(name[name.utf8.index(after: colon)...]))
     }
 
     /// `xml` needs no declaration, and `xmlns` cannot have one (§3).
@@ -58,8 +59,10 @@ public struct XMLNamespaceName: Sendable, Hashable {
 
     var isEmpty: Bool { address.isEmpty }
 
+    /// Whether the two URIs have the same bytes.
     public static func == (lhs: Self, rhs: Self) -> Bool { lhs.fingerprint == rhs.fingerprint }
 
+    /// Hashes what `==` compares.
     public func hash(into hasher: inout Hasher) { hasher.combine(fingerprint) }
 }
 
@@ -148,6 +151,8 @@ extension XMLNamespaceScope {
             changes.append(declare(namespace))
             written.append(XMLAttribute(name: "xmlns:" + namespace.prefix, value: namespace.name.address))
         }
+        // No attribute takes the name of another of this tag, as it was or as it has become.
+        var names = Set(attributes.map { ExactText($0.name) })
         // The last number given to each prefix: a merge can put many attributes on one tag.
         var numbers: [ExactText: Int] = [:]
         for (index, attribute) in attributes.enumerated() {
@@ -160,12 +165,15 @@ extension XMLNamespaceScope {
             }
             // This tag gives the prefix another address: only another prefix can keep the attribute what it is.
             var number = numbers[ExactText(prefix)] ?? 0
-            while !holds(namespace), settled.contains(ExactText(namespace.prefix)) {
+            if number > 0 { namespace.prefix = prefix + String(number) }
+            while (!holds(namespace) && settled.contains(ExactText(namespace.prefix)))
+                || (number > 0 && names.contains(ExactText(namespace.prefix + ":" + local))) {
                 number += 1
                 namespace.prefix = prefix + String(number)
             }
             numbers[ExactText(prefix)] = number
             written[index].name = namespace.prefix + ":" + local
+            names.insert(ExactText(written[index].name))
             if holds(namespace) { settled.insert(ExactText(namespace.prefix)) } else { add(namespace) }
         }
         // Once on the element that holds them rather than on each. Not the default namespace: it would take in known elements.
