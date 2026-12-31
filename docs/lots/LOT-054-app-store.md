@@ -34,7 +34,7 @@ Apple's pages, read on 2026-12-14.
 |---|---|---|---|
 | iPhone screenshots (Dynamic Island, large display) | 1320 × 2868 | none | required |
 | iPad 13" screenshots | 2064 × 2752 | none | required (the app runs on iPad) |
-| iPhone Duo screenshots, outer / inner display | 1398 × 2034 / 2007 × 2853 | none | "made for iPhone Duo" badge; required from April 2027 with the iOS 27.1 SDK or later |
+| iPhone Duo screenshots, outer / inner display | 1398 × 2034 / 2853 × 2007 (landscape; Apple also takes 2007 × 2853) | none | "made for iPhone Duo" badge; required from April 2027 with the iOS 27.1 SDK or later |
 | Product page header, 21:9 | 3840 × 1646, `.png` | 1646 × 661 at (1097, 493) | optional |
 | Search results asset, 3:2 | 1920 × 1280 to 3840 × 2560 | at most 2168 × 1030 at (836, 765) | optional |
 
@@ -70,7 +70,7 @@ Eight images, the same on iPhone, iPad 13" and iPhone Duo (open, landscape). Six
 | 7 | Feature | Or a phrase to remember | Ou une phrase à retenir | Generator, passphrase |
 | 8 | Statement | Nothing to hide: open source, no account, no tracking, checked saves | Rien à cacher : code ouvert, aucun compte, aucun pistage, vérifié et sauvegardé | none |
 
-Changed from the mock-up: no third party's name nor website address on screen, and no wording close to a price ("Libre",
+Changed from the mock-up: no storage service's name nor website address on screen (screen 6 names the bodies whose texts the presets follow: ANSSI, NIST, CCCS, and LAPS, WPA2), and no wording close to a price ("Libre",
 "Tout est inclus").
 
 Previews: one visit of 15 to 30 s, filmed in real time on the simulator, per language, for iPhone and iPad: open a vault,
@@ -101,7 +101,8 @@ None.
 
 ## Tests
 `scripts/tests/test_appstore_layout.py`: a close-up shows the list cell that holds its element, over the place it comes
-from; both languages have the same texts. The renderer stops on a size that is not Apple's, on text outside a safe area,
+from; both languages fill the same captions; every set is built; the listing texts
+fill the same fields in both languages, within Apple's limits. That the two languages say the same thing is read by a person. The renderer stops on a size that is not Apple's, on text outside a safe area,
 and when half or fewer of the screenshots show the app. The texts pass the owner's `fiche-check`. By hand: every final
 image opened at full size.
 
@@ -110,6 +111,7 @@ image opened at full size.
 | What | Why |
 |---|---|
 | New captures from the submitted build | The screens may change until then |
+| Listing texts read again against the submitted build | They say what `develop` does on 2026-12-31. The line "does not create a vault" goes when #376 is merged |
 | Support and privacy pages online | Apple requires both addresses; `fiche.<locale>.json` leaves them empty until they answer |
 | A capture mode in the app, or the capture driver in this repository | The captures are driven from outside the app by a UI test project kept in the agent's work folder |
 | Other languages | After #315 |
