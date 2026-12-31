@@ -4281,6 +4281,36 @@
         }
       }
     },
+    "Turned off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée"
+          }
+        }
+      }
+    },
+    "Turned on": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée"
+          }
+        }
+      }
+    },
+    "Turned on, in “%@”": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activée, dans « %@ »"
+          }
+        }
+      }
+    },
     "Type": {
       "localizations": {
         "fr": {

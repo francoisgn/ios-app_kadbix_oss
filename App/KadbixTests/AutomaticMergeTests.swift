@@ -129,4 +129,17 @@ struct AutomaticMergeTests {
         #expect(!older.contains(#""mergesAutomatically":true"#))
         #expect(try VaultLibraryStore.decode(Data(older.utf8)).records.map(\.mergesAutomatically) == [false, false])
     }
+
+    @Test("Turned on while the saved list cannot be read: kept once it reads again")
+    func turnedOnWhileUnreadable() throws {
+        let sandbox = try VaultsModelTests.Sandbox()
+        let url = try sandbox.file("A.kdbx"), path = sandbox.store.file.path(percentEncoded: false)
+        try VaultsModelTests.patient(sandbox.store).recordOpened(url)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: path)
+        let blocked = VaultsModelTests.patient(sandbox.store)
+        let row = try blocked.recordOpened(url)
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: path)
+        blocked.setMergesAutomatically(true, for: row)
+        #expect(sandbox.store.saved?.records.map(\.mergesAutomatically) == [true])
+    }
 }

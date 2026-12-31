@@ -104,18 +104,23 @@ struct MergeListing: Equatable, Sendable {
             MergeSide.allCases.contains { isHidden(difference, of: plan.entry(conflict.subject, on: $0)) }
         })
         let shown = differences.filter { !hidden.contains($0) && $0.isText }
-        func full(_ difference: MergeDifference, _ side: MergeSide) -> String {
-            text(difference, entry: plan.entry(conflict.subject, on: side), group: plan.group(conflict.subject, on: side))
-        }
         func version(_ side: MergeSide) -> Version {
-            let entry = plan.entry(conflict.subject, on: side), group = plan.group(conflict.subject, on: side)
-            var values = shown.map { Value(difference: $0, text: excerpt(of: full($0, side), against: full($0, side.other))) }
-            if case .setting(let setting) = conflict.subject, let text = text(setting, in: plan.database(side).meta) {
-                let other = Self.text(setting, in: plan.database(side.other).meta) ?? ""
+            var values = shown.flatMap { difference in
+                let all = texts(difference, of: conflict.subject, on: side, in: plan)
+                let others = texts(difference, of: conflict.subject, on: side.other, in: plan)
+                // Several only when a file repeats a key: those that differ. One side can have fewer.
+                let differing = all.indices.filter { !others.indices.contains($0) || others[$0] != all[$0] }.map { index in
+                    let other = others.indices.contains(index) ? others[index] : ""
+                    return Value(difference: difference, text: excerpt(of: all[index], against: other))
+                }
+                return differing.isEmpty ? [Value(difference: difference, text: "")] : differing
+            }
+            if case .setting(let setting) = conflict.subject, let text = text(setting, in: plan.database(side)) {
+                let other = Self.text(setting, in: plan.database(side.other)) ?? ""
                 values = [Value(difference: .other, text: excerpt(of: text, against: other))]
             }
             return Version(
-                modified: (entry?.times ?? group?.times)?.lastModification?.date,
+                modified: plan.lastChange(of: conflict.subject, on: side)?.date,
                 place: plan.parent(of: conflict.subject, on: side).map { UnlockModel.shownName($0.name) }, values: values)
         }
         return Question(
@@ -141,22 +146,30 @@ struct MergeListing: Equatable, Sendable {
         return entry?.fields.contains { $0.key == key && ($0.value.isProtected || $0.value.text == nil) } == true
     }
 
-    private static func text(_ difference: MergeDifference, entry: Entry?, group: Group?) -> String {
-        switch difference {
-        case .name: group?.name ?? ""
-        case .notes: group?.notes ?? ""
-        case .field(let key): entry?.field(key)?.value.text ?? ""
-        case .attachments, .icon, .expiry, .tags, .other: ""
+    /// Compared by its bytes, as the engine does.
+    private static func texts(_ difference: MergeDifference, of subject: MergeSubject, on side: MergeSide, in plan: MergePlan) -> [String] {
+        let entry = plan.entry(subject, on: side), group = plan.group(subject, on: side)
+        return switch difference {
+        case .name: [group?.name ?? ""]
+        case .notes: [group?.notes ?? ""]
+        case .field(let key): (entry?.fields ?? []).filter { $0.key.utf8.elementsEqual(key.utf8) }.map { $0.value.text ?? "" }
+        case .attachments, .icon, .expiry, .tags, .other: []
         }
     }
 
-    /// The settings that are a text of their own.
-    private static func text(_ setting: MergeSetting, in meta: Meta) -> String? {
+    /// The settings that can be told in a few words.
+    private static func text(_ setting: MergeSetting, in database: Database) -> String? {
+        let meta = database.meta
+        func name(_ group: UUID?) -> String? { group.flatMap(database.group).map { UnlockModel.shownName($0.name) } }
         switch setting {
-        case .name: meta.databaseName
-        case .description: meta.databaseDescription
-        case .defaultUserName: meta.defaultUserName
-        case .recycleBin, .entryTemplates, .general, .encryption, .customData, .icon: nil
+        case .name: return meta.databaseName
+        case .description: return meta.databaseDescription
+        case .defaultUserName: return meta.defaultUserName
+        case .recycleBin:
+            guard meta.recycleBinEnabled ?? true else { return String(localized: "Turned off") }
+            return name(meta.recycleBinUUID).map { String(localized: "Turned on, in “\($0)”") } ?? String(localized: "Turned on")
+        case .entryTemplates: return name(meta.entryTemplatesGroup) ?? String(localized: "None")
+        case .general, .encryption, .customData, .icon: return nil
         }
     }
 }

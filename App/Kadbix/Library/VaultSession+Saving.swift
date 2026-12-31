@@ -86,6 +86,7 @@ extension VaultSession {
             addRow: { await vaults.add(url) }) else { return nil }
         return Task {
             let outcome = await save.value
+            if case .saved = outcome, let key = merged?.newKey, let row { keyChanged(key, of: row) }
             // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
             // would not be followed. Not an open: the row keeps the date of the last one.
             if case .saved(let url) = outcome, let row = row ?? vaults.record(of: url)?.id { await vaults.recordSaved(url, row: row) }

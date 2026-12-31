@@ -10,11 +10,17 @@ struct MergedVault: Sendable {
     /// (docs/lots/LOT-016-merge-engine.md, step 4).
     let context: VaultSaveContext
     let report: MergeReport
+    /// Set when `context` has a key typed on the merge screen: what this device remembers of the old one goes once it is saved.
+    let newKey: NewKey?
+
+    struct NewKey: Sendable {
+        let keyFile: URL?
+    }
 
     /// Applies `plan`. `earlier`: what a merge of the same edits brought already, when the file changed again before its save.
     init(
-        _ plan: MergePlan, choices: [MergeConflictID: MergeSide] = [:], context: VaultSaveContext, earlier: MergeReport? = nil,
-        isAutomatic: Bool = false, now: Date = .now
+        _ plan: MergePlan, choices: [MergeConflictID: MergeSide] = [:], context: VaultSaveContext, newKey: NewKey? = nil,
+        earlier: MergeReport? = nil, isAutomatic: Bool = false, now: Date = .now
     ) throws(DatabaseMergeError) {
         let result = try plan.merged(
             choices: choices, recycleBinName: String(localized: "Recycle Bin"), now: KDBXTimestamp(now))
@@ -22,12 +28,15 @@ struct MergedVault: Sendable {
         var context = context
         context.base = plan.database(.theirs)
         self.context = context
+        self.newKey = newKey
         report = MergeReport(result.summary, earlier: earlier, isAutomatic: isAutomatic)
     }
 }
 
 /// What a merge brought into the open vault, in numbers: no name, so that it can outlive a lock.
 struct MergeReport: Equatable, Sendable {
+    /// Tells it from another merge with the same numbers.
+    let id = UUID()
     var added = 0, updated = 0, moved = 0, deleted = 0
     /// Groups, settings, and entries whose history alone grew.
     var others = 0

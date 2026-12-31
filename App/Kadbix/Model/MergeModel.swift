@@ -19,8 +19,6 @@ final class MergeModel {
     @ObservationIgnored var save: Save = { _ in .nothingToSave }
     /// What VoiceOver is told, from the session.
     @ObservationIgnored var announce: @MainActor (String) -> Void = { _ in }
-    /// The vault was saved with the key typed here; its key file, if any.
-    @ObservationIgnored var keyChanged: @MainActor (URL?) -> Void = { _ in }
     /// Opens the file with a typed key. Tests play it.
     @ObservationIgnored var openFile: UnlockModel.Opener = UnlockModel.openFile
 

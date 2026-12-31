@@ -8,7 +8,6 @@ extension VaultSession {
         unlock.merging.appReturned = { [weak self] in self?.merges.flow?.start() }
         merges.save = { [weak self] merged in await self?.saveTask(merged: merged)?.value ?? .nothingToSave }
         merges.announce = { [weak self] in self?.announce($0) }
-        merges.keyChanged = { [weak self] in self?.keyChanged(keyFile: $0) }
     }
 
     /// Opens the merge screen for a save that met another version of the file. Not over something the user is doing: the alert of the
@@ -21,11 +20,15 @@ extension VaultSession {
         return true
     }
 
-    /// The file has another key since the merge that was just saved: what this device remembers of the old one opens it no more. The
-    /// password is asked for once, then Face ID or Touch ID is offered again.
-    private func keyChanged(keyFile: URL?) {
-        unlock.setKeyFile(keyFile)
-        guard let record = openRow else { return }
+    /// The file of this row has another key since a merge was saved: what this device remembers of the old one opens it no more. The
+    /// password is asked for once, then Face ID or Touch ID is offered again. From the save, not the screen, which a lock closes.
+    func keyChanged(_ key: MergedVault.NewKey, of row: VaultRecord.ID) {
+        let keyFile = key.keyFile
+        if unlock.isSameRow(openRow?.id, row) {
+            unlock.setKeyFile(keyFile)
+            unlock.biometryKind = nil
+        }
+        guard let record = vaults.library.records.first(where: { unlock.isSameRow($0.id, row) }) else { return }
         // Forgotten first: one that cannot be remembered must not leave the old one there.
         vaults.rememberKeyFile(nil, for: record.id)
         if let keyFile { vaults.rememberKeyFile(keyFile, for: record.id) }

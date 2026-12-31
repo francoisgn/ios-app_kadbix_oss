@@ -68,6 +68,30 @@ struct MergeGuardTests {
         #expect(await setup.session.vaults.keyFile(for: record) == .found(new))
     }
 
+    @Test("Locked while the merge is saved with the new key: the device forgets the old one all the same")
+    func newKeyAfterALock() async throws {
+        let setup = try await Setup()
+        let row = try #require(setup.row)
+        let old = try setup.sandbox.file("old.key")
+        setup.session.vaults.rememberKeyFile(old, for: row)
+        setup.unlock.setKeyFile(old)
+        _ = setup.session.vaults.enableBiometrics("old", for: row)
+        let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
+        setup.file.holds(.failure(.wrongPassword))
+        setup.session.merges.openFile = { _, _ in .success(theirs) }
+        let flow = try await setup.meetConflict()
+        flow.password = "new"
+        flow.unlockFile()
+        await flow.task?.value
+        #expect(!flow.canSwipeAway, "the key would have to be typed again")
+        flow.merge()
+        await setup.held.started(2)
+        setup.session.deviceLocked()
+        setup.held.end(.success(SaveStateTests.landed))
+        await StorageTests.until("the old password is forgotten") { setup.session.openRow?.biometrics == nil }
+        #expect(setup.unlock.keyFileURL == nil && setup.session.openRow?.keyFileBookmark == nil && setup.unlock.biometryKind == nil)
+    }
+
     @Test("What is typed goes when the app leaves, and with the merge; a swipe does not take it")
     func typedKey() async throws {
         let setup = try await Setup()
@@ -176,6 +200,27 @@ struct MergeGuardTests {
         setup.held.end(.success(SaveStateTests.landed))
         await flow.task?.value
         #expect(!setup.unlock.merging.hasConflict)
+    }
+
+    @Test("Two automatic merges with the same numbers: VoiceOver hears each of them")
+    func announcedTwice() async throws {
+        let setup = try await Setup()
+        setup.session.mergesAutomatically = true
+        let log = EventLog()
+        setup.session.announce = { log.add($0) }
+        var there = setup.opened
+        for (turn, names) in [("Two", "First"), ("First", "Second")].enumerated() {
+            if turn > 0 { try setup.rename("Mine", "Mine again") }
+            try MergeSetup.rename(names.0, names.1, in: &there, after: Double(turn + 1) * 5)
+            setup.file.holds(.success(try MergeSetup.version(there, names.1)))
+            AutomaticMergeTests.conflictThenLands(setup)
+            setup.session.startSave()
+            await StorageTests.until("save \(turn)") { !setup.unlock.hasUnsavedChanges }
+            #expect(setup.unlock.shownMergeReport?.updated == 1)
+        }
+        let merged = String(localized: "Changes merged and saved")
+        for _ in 0..<500 where log.events.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(log.events == [merged, merged])
     }
 
     @Test("Two long values that start alike are shown from their first difference")

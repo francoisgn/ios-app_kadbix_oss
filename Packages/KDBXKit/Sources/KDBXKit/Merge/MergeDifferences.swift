@@ -26,15 +26,25 @@ extension MergePlan {
         guard let first = mine.group, let second = theirs.group else { return [] }
         return MergeDigester.differences(first, second)
     }
+
+    /// When one version of an object or a setting was last changed, as that version says; nil when it does not have it, or no date.
+    public func lastChange(of subject: MergeSubject, on side: MergeSide) -> KDBXTimestamp? {
+        if case .setting(let setting) = subject {
+            let times = engine.settings.first { $0.setting == setting }?.times
+            return side == .mine ? times?.mine : times?.theirs
+        }
+        return engine.key(subject).flatMap { engine.tree(side).nodes[$0]?.times?.lastModification }
+    }
 }
 
 extension MergeDigester {
     /// Part by part, with what `content(of:)` compares as a whole. `MergeDifferenceTests` holds the two together.
     static func differences(_ mine: Entry, _ one: Self, _ theirs: Entry, _ two: Self) -> [MergeDifference] {
         let values = (mine: seenValues(mine), theirs: seenValues(theirs))
-        var seen = Set<String>()
-        let keys = (standardOrder + (mine.fields + theirs.fields).map(\.key)).filter { seen.insert($0).inserted }
-        var found = keys.filter { values.mine[$0] != values.theirs[$0] }.map(MergeDifference.field)
+        // By their bytes, as the digest: two spellings of one accent are equal strings, and two keys.
+        var seen = Set<[UInt8]>()
+        let keys = (standardOrder + (mine.fields + theirs.fields).map(\.key)).filter { seen.insert(Array($0.utf8)).inserted }
+        var found = keys.filter { values.mine[Array($0.utf8)] != values.theirs[Array($0.utf8)] }.map(MergeDifference.field)
         func compare(_ difference: MergeDifference, _ write: (Self, Entry, inout CanonicalWriter) -> Void) {
             if digest({ write(one, mine, &$0) }) != digest({ write(two, theirs, &$0) }) { found.append(difference) }
         }
@@ -62,12 +72,12 @@ extension MergeDigester {
     }
 
     /// The digests of the values under each key: a malformed file can repeat one.
-    private static func seenValues(_ entry: Entry) -> [String: [[UInt8]]] {
+    private static func seenValues(_ entry: Entry) -> [[UInt8]: [[UInt8]]] {
         entry.fields.reduce(into: [:]) { values, field in
             guard !isUnseen(field) else { return }
             var value = normalized(field.value)
             defer { PlatformCrypto.zeroize(&value) }
-            values[field.key, default: []].append(digest { $0.data(value) })
+            values[Array(field.key.utf8), default: []].append(digest { $0.data(value) })
         }
     }
 

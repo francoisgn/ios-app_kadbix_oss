@@ -131,6 +131,32 @@ struct MergeFileTests {
         #expect(question.mine.values.map(\.text) == ["…mine"] && question.theirs.values.map(\.text) == ["…theirs"])
     }
 
+    @Test("A key that a file repeats: the value that differs is shown, not the first one")
+    func repeatedKey() throws {
+        func sites(_ second: String) -> [EntryField] { ["same", second].map { EntryField(key: "Site", value: .plain($0)) } }
+        let listing = try Self.listing(mine: { $0.fields += sites("mine") }, theirs: { $0.fields += sites("theirs") })
+        let question = try #require(listing.questions.first)
+        #expect(question.mine.values.map(\.text) == ["mine"] && question.theirs.values.map(\.text) == ["theirs"])
+    }
+
+    @Test("A setting in conflict: each side with its date and what it is, the recycle bin in words")
+    func settings() throws {
+        let base = try UnlockModelTests.database()
+        var mine = base, theirs = base
+        let (early, late) = (KDBXTimestamp(Date.now.addingTimeInterval(10)), KDBXTimestamp(Date.now.addingTimeInterval(20)))
+        (mine.meta.databaseName, mine.meta.databaseNameChanged) = ("Mine", early)
+        (theirs.meta.databaseName, theirs.meta.databaseNameChanged) = ("Theirs", late)
+        (mine.meta.recycleBinEnabled, mine.meta.recycleBinUUID, mine.meta.recycleBinChanged) = (true, base.root.uuid, late)
+        (theirs.meta.recycleBinEnabled, theirs.meta.recycleBinUUID, theirs.meta.recycleBinChanged) = (false, nil, early)
+        let questions = MergeListing(try mine.mergePlan(with: theirs, base: nil)).questions
+        let name = try #require(questions.first { $0.item.kind == .setting(.name) })
+        #expect(name.mine.modified == early.date && name.theirs.modified == late.date)
+        #expect(name.mine.values.map(\.text) == ["Mine"] && name.theirs.values.map(\.text) == ["Theirs"])
+        let bin = try #require(questions.first { $0.item.kind == .setting(.recycleBin) })
+        #expect(bin.mine.values.first?.text.contains(UnlockModel.shownName(base.root.name)) == true)
+        #expect(bin.theirs.values.map(\.text) == [String(localized: "Turned off")])
+    }
+
     @Test("Protected on one side only: hidden on both")
     func protectedOnOneSide() throws {
         let listing = try Self.listing(

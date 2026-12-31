@@ -78,6 +78,35 @@ struct MergeDifferenceTests {
         #expect(run.plan.differences(.setting(.name)).isEmpty)
     }
 
+    @Test("A field name spelt with another form of its accent is another field, as for the merge")
+    func fieldNamesByTheirBytes() throws {
+        func named(_ key: String) -> (inout Database) throws -> Void {
+            { database in
+                var entry = try #require(database.firstEntry(Fixture.id(11)))
+                entry.fields.append(EntryField(key: key, value: .plain("v")))
+                try database.update(entry, now: Fixture.at(5))
+            }
+        }
+        let differences = try MergeRun(mine: named("\u{E9}"), theirs: named("e\u{301}")).plan.differences(.entry(Fixture.id(11)))
+        #expect(differences.count == 2)
+    }
+
+    @Test("The date of each version: an object's, a setting's own, none when it has none")
+    func lastChange() throws {
+        let run = try MergeRun(mine: { database in
+            try database.retitle(11, "Mine", at: 5)
+            (database.meta.databaseName, database.meta.databaseNameChanged) = ("mine", Fixture.at(6))
+        }, theirs: { database in
+            try database.erase(entry: 12, at: 7)
+            (database.meta.databaseName, database.meta.databaseNameChanged) = ("theirs", Fixture.at(8))
+        })
+        #expect(run.plan.lastChange(of: .entry(Fixture.id(11)), on: .mine) == Fixture.at(5))
+        #expect(run.plan.lastChange(of: .entry(Fixture.id(12)), on: .theirs) == nil)
+        #expect(run.plan.lastChange(of: .setting(.name), on: .mine) == Fixture.at(6))
+        #expect(run.plan.lastChange(of: .setting(.name), on: .theirs) == Fixture.at(8))
+        #expect(run.plan.lastChange(of: .setting(.encryption), on: .mine) == nil)
+    }
+
     @Test("On random vaults: every edit or conflict of content has a name")
     func everyEditHasAName() throws {
         for seed in MergePropertyTests.seeds {

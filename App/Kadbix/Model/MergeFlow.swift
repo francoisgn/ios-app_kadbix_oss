@@ -46,14 +46,10 @@ final class MergeFlow: Identifiable {
     /// there when the vault was opened says nothing.
     @ObservationIgnored private let hasOwnNewKey: Bool
     @ObservationIgnored private var report: MergeReport?
-    /// The key typed here last, by its key file, and whether the merge is saved with it.
-    @ObservationIgnored private var newKey: TypedKey?
-    /// The same, of a merge that was to be merged again: `mine` has that key.
-    @ObservationIgnored private var takenKey: TypedKey?
-    private struct TypedKey {
-        let keyFile: URL?
-        var isUsed = false
-    }
+    /// The key typed here last, by its key file.
+    @ObservationIgnored private var typedKey: MergedVault.NewKey?
+    /// The one that `mine` has, from a merge that was to be merged again.
+    @ObservationIgnored private var takenKey: MergedVault.NewKey?
     @ObservationIgnored private var theirs: OpenedVault?
     @ObservationIgnored private var plan: MergePlan?
     @ObservationIgnored private let state: UnlockModel.EditState
@@ -107,7 +103,7 @@ final class MergeFlow: Identifiable {
         guard case .locked = step, let url = unlock.fileURL, let openFile = parent?.openFile else { return }
         let credentials = UnlockModel.Credentials(password: password, keyFile: keyFile)
         password = ""
-        newKey = TypedKey(keyFile: keyFile)
+        typedKey = MergedVault.NewKey(keyFile: keyFile)
         step = .reading
         open { await openFile(url, credentials) }
     }
@@ -125,8 +121,8 @@ final class MergeFlow: Identifiable {
     private func opened(_ result: Result<OpenedVault, DatabaseOpenError>) async {
         switch result {
         case .success(let opened): await compare(with: opened)
-        case .failure(.wrongPassword): step = .locked(newKey == nil ? nil : .wrongPassword)
-        case .failure(let error) where newKey != nil && (error == .keyFileInvalid || error == .keyFileUnreadable):
+        case .failure(.wrongPassword): step = .locked(typedKey == nil ? nil : .wrongPassword)
+        case .failure(let error) where typedKey != nil && (error == .keyFileInvalid || error == .keyFileUnreadable):
             step = .locked(error)
         case .failure(let error): step = .failed(.open(error))
         }
@@ -162,10 +158,10 @@ final class MergeFlow: Identifiable {
     func merge() {
         guard case .choosing(let listing) = step, let plan, let theirs else { return }
         step = .saving
-        let (choices, report, context) = (choices, report, contextToSave(plan, theirs))
+        let (choices, report, (context, newKey)) = (choices, report, contextToSave(plan, theirs))
         begin { [weak self] in
             let merged = await Task.detached(priority: .userInitiated) {
-                try? MergedVault(plan, choices: choices, context: context, earlier: report)
+                try? MergedVault(plan, choices: choices, context: context, newKey: newKey, earlier: report)
             }.value
             guard !Task.isCancelled, let self else { return }
             guard let merged, unlock.editState == state, !unlock.isSaving, let save = parent?.save else {
@@ -177,30 +173,26 @@ final class MergeFlow: Identifiable {
 
     /// The file's key, which was just typed: a password changed elsewhere must not come back in silence, whatever the clocks say.
     /// The open vault's only when it was changed here since, and later.
-    private func contextToSave(_ plan: MergePlan, _ theirs: OpenedVault) -> VaultSaveContext {
-        guard newKey != nil else { return theirs.saving }
+    private func contextToSave(_ plan: MergePlan, _ theirs: OpenedVault) -> (VaultSaveContext, MergedVault.NewKey?) {
+        guard let typedKey else { return (theirs.saving, takenKey) }
         guard hasOwnNewKey, plan.keyChange == .mine, var kept = context else {
-            newKey?.isUsed = true
-            return theirs.saving
+            return (theirs.saving, typedKey)
         }
         kept.fingerprint = theirs.saving.fingerprint
-        return kept
+        return (kept, takenKey)
     }
-
-    private var usedKey: TypedKey? { newKey?.isUsed == true ? newKey : takenKey }
 
     private func ended(_ outcome: UnlockModel.SaveOutcome, of merged: MergedVault, _ listing: MergeListing) {
         // Locked meanwhile: the unlock screen says how that save ended.
         guard !isClosed else { return }
         switch outcome {
         case .saved:
-            if let key = usedKey { parent?.keyChanged(key.keyFile) }
             parent?.announce(String(localized: "Changes merged and saved"))
             dismiss()
         case .failed(.conflict):
             // Step 4 of LOT-016: what was decided is not asked again.
             (mine, context, report) = (merged.database, merged.context, merged.report)
-            (takenKey, newKey, hasChangedAgain) = (usedKey, nil, true)
+            (takenKey, typedKey, hasChangedAgain) = (merged.newKey, nil, true)
             read()
         case .failed(let error): step = .failed(.save(.write(error)))
         case .timeUp: step = .failed(.save(.timeUp))
@@ -233,7 +225,9 @@ final class MergeFlow: Identifiable {
     /// It can go away by Cancel; while it is saved it cannot.
     var canClose: Bool { step != .saving }
     /// Nothing the user chose or typed would go with a swipe.
-    var canSwipeAway: Bool { canClose && choices.isEmpty && !hasChangedAgain && password.isEmpty && keyFile == nil }
+    var canSwipeAway: Bool {
+        canClose && choices.isEmpty && !hasChangedAgain && password.isEmpty && keyFile == nil && typedKey == nil
+    }
 
     /// Off the screen, or the vault locked. A save under way goes on: it holds the whole merge.
     func close() {
@@ -242,7 +236,7 @@ final class MergeFlow: Identifiable {
         task?.cancel()
         password = ""
         keyFile = nil
-        (newKey, takenKey) = (nil, nil)
+        (typedKey, takenKey) = (nil, nil)
         (mine, context, theirs, plan) = (nil, nil, nil, nil)
         choices = [:]
         // What was listed too: the sheet can be on screen for a moment more.
