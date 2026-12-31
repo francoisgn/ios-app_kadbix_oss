@@ -137,6 +137,10 @@ struct MergeFileTests {
         let listing = try Self.listing(mine: { $0.fields += sites("mine") }, theirs: { $0.fields += sites("theirs") })
         let question = try #require(listing.questions.first)
         #expect(question.mine.values.map(\.text) == ["mine"] && question.theirs.values.map(\.text) == ["theirs"])
+        // Two spellings of one accent: the engine tells them apart, and neither is said to be empty.
+        let accents = try Self.listing(mine: { $0.fields += sites("\u{E9}") }, theirs: { $0.fields += sites("e\u{301}") })
+        let accent = try #require(accents.questions.first)
+        #expect(accent.mine.values.map(\.text) == ["\u{E9}"] && accent.theirs.values.map(\.text) == ["\u{E9}"])
     }
 
     @Test("A setting in conflict: each side with its date and what it is, the recycle bin in words")
@@ -155,6 +159,12 @@ struct MergeFileTests {
         let bin = try #require(questions.first { $0.item.kind == .setting(.recycleBin) })
         #expect(bin.mine.values.first?.text.contains(UnlockModel.shownName(base.root.name)) == true)
         #expect(bin.theirs.values.map(\.text) == [String(localized: "Turned off")])
+        theirs.meta.recycleBinUUID = base.root.uuid
+        let named = try #require(MergeListing(try mine.mergePlan(with: theirs, base: nil)).questions.first {
+            $0.item.kind == .setting(.recycleBin)
+        })
+        let text = try #require(named.theirs.values.first?.text)
+        #expect(text.contains(UnlockModel.shownName(base.root.name)) && text != named.mine.values.first?.text)
     }
 
     @Test("Protected on one side only: hidden on both")

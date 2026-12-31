@@ -4291,6 +4291,16 @@
         }
       }
     },
+    "Turned off (“%@”)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée (« %@ »)"
+          }
+        }
+      }
+    },
     "Turned on": {
       "localizations": {
         "fr": {

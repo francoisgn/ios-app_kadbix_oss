@@ -109,7 +109,10 @@ struct MergeListing: Equatable, Sendable {
                 let all = texts(difference, of: conflict.subject, on: side, in: plan)
                 let others = texts(difference, of: conflict.subject, on: side.other, in: plan)
                 // Several only when a file repeats a key: those that differ. One side can have fewer.
-                let differing = all.indices.filter { !others.indices.contains($0) || others[$0] != all[$0] }.map { index in
+                let differing = all.indices.filter { index in
+                    // By their bytes, as the engine: two spellings of one accent are equal strings.
+                    !others.indices.contains(index) || !others[index].utf8.elementsEqual(all[index].utf8)
+                }.map { index in
                     let other = others.indices.contains(index) ? others[index] : ""
                     return Value(difference: difference, text: excerpt(of: all[index], against: other))
                 }
@@ -166,7 +169,9 @@ struct MergeListing: Equatable, Sendable {
         case .description: return meta.databaseDescription
         case .defaultUserName: return meta.defaultUserName
         case .recycleBin:
-            guard meta.recycleBinEnabled ?? true else { return String(localized: "Turned off") }
+            guard meta.recycleBinEnabled ?? true else {
+                return name(meta.recycleBinUUID).map { String(localized: "Turned off (“\($0)”)") } ?? String(localized: "Turned off")
+            }
             return name(meta.recycleBinUUID).map { String(localized: "Turned on, in “\($0)”") } ?? String(localized: "Turned on")
         case .entryTemplates: return name(meta.entryTemplatesGroup) ?? String(localized: "None")
         case .general, .encryption, .customData, .icon: return nil
