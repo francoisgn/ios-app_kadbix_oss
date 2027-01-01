@@ -42,7 +42,10 @@ extension CreateVaultModel {
         do throws(VaultCreateError) {
             let saving = KDBXSaveOptions(
                 argon2MemoryCeilingBytes: options.argon2MemoryCeilingBytes, readBack: options, shouldCancel: options.shouldCancel)
-            return .success(Prepared(file: try VaultCreator.prepare(database, key: key, options: saving), key: key))
+            let file = try VaultCreator.prepare(database, key: key, options: saving)
+            // Erased: stopped or locked meanwhile.
+            guard request.key.hold(key) else { return .failure(.unchecked) }
+            return .success(Prepared(file: file, key: request.key))
         } catch {
             return .failure(.engine(error))
         }
@@ -52,14 +55,23 @@ extension CreateVaultModel {
     nonisolated static func checkFile(
         _ url: URL, _ prepared: Prepared, _ control: SaveControl
     ) async -> Result<OpenedVault, Failure> {
+        await checkFile(url, prepared, control, exclusion: .shared)
+    }
+
+    /// The same after the saves of another exclusion than the app's (tests: one that does not end).
+    nonisolated static func checkFile(
+        _ url: URL, _ prepared: Prepared, _ control: SaveControl, exclusion: SaveExclusion
+    ) async -> Result<OpenedVault, Failure> {
         await onQueue {
-            let file = CoordinatedVaultFile(url: url, presenter: nil, control: control)
+            let file = CoordinatedVaultFile(url: url, presenter: nil, exclusion: exclusion, control: control)
             do throws(VaultCreateError) {
-                let created = try VaultCreator.check(
-                    prepared.file, in: file, key: prepared.key, options: DatabaseOpener.options(shouldCancel: { control.isStopped }))
+                let landed = try VaultCreator.check(prepared.file, in: file)
+                // Only now: nothing waits for a storage service any more. Erased: stopped or locked meanwhile.
+                guard let key = prepared.key.take() else { return .failure(.unchecked) }
+                let created = try landed.open(key: key, options: DatabaseOpener.options(shouldCancel: { control.isStopped }))
                 return .success(OpenedVault(
                     database: created.database,
-                    saving: VaultSaveContext(key: prepared.key, openOptions: DatabaseOpener.options(), fingerprint: created.fingerprint)))
+                    saving: VaultSaveContext(key: key, openOptions: DatabaseOpener.options(), fingerprint: created.fingerprint)))
             } catch {
                 return .failure(.engine(error))
             }

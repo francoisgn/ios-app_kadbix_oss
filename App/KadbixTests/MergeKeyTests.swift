@@ -11,34 +11,49 @@ import Testing
 struct MergeKeyTests {
     typealias Setup = MergeSetup
 
-    @Test("Saved with a new key file, also when the file changed again in between: it is remembered, the old one is not",
-          arguments: [false, true])
-    func newKeyFile(changesAgain: Bool) async throws {
+    /// What another device does to the file while the merge is saved: nothing, a change, or a change and another key.
+    enum Again: CaseIterable, Sendable { case never, sameKey, anotherKey }
+
+    @Test("Saved with a new key file, also when the file changed again in between: the last one is remembered, no older one",
+          arguments: Again.allCases)
+    func newKeyFile(changesAgain: Again) async throws {
         let setup = try await Setup()
         _ = try #require(setup.row)
         let (old, new) = (try setup.sandbox.file("old.key"), try setup.sandbox.file("new.key"))
         await setup.session.vaults.rememberKeyFile(old, of: setup.url)
         let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
-        setup.file.holds(.failure(.wrongPassword), .success(theirs))
-        setup.session.merges.openFile = { _, typed in typed.keyFile == new ? .success(theirs) : .failure(.wrongPassword) }
+        let newer = try setup.sandbox.file("newer.key")
+        let rekeyed = try MergeSetup.version(theirs.database, "rekeyed", password: "newer")
+        setup.file.holds(.failure(.wrongPassword), changesAgain == .anotherKey ? .failure(.wrongPassword) : .success(theirs))
+        setup.session.merges.openFile = { _, typed in
+            if typed.keyFile == new { return .success(theirs) }
+            return typed.keyFile == newer ? .success(rekeyed) : .failure(.wrongPassword)
+        }
         let flow = try await setup.meetConflict()
         flow.setKeyFile(new)
         flow.unlockFile()
         await flow.task?.value
         flow.merge()
         await setup.held.started(2)
-        if changesAgain {
+        if changesAgain != .never {
             setup.held.end(.failure(MergeSetup.conflict))
             await StorageTests.until("the second comparison") { flow.hasChangedAgain && flow.step != .reading }
             #expect(!flow.canSwipeAway, "what was decided would go")
+            if changesAgain == .anotherKey {
+                #expect(flow.step == .locked(nil), "its key is asked for again")
+                flow.setKeyFile(newer)
+                flow.unlockFile()
+                await flow.task?.value
+            }
             flow.merge()
             await setup.held.started(3)
         }
         setup.held.end(.success(SaveStateTests.landed))
         await flow.task?.value
-        #expect(setup.unlock.keyFileURL == new)
+        let last = changesAgain == .anotherKey ? newer : new
+        #expect(setup.unlock.keyFileURL == last)
         let record = try #require(setup.session.openRow)
-        #expect(await setup.session.vaults.keyFile(for: record) == .found(new))
+        #expect(await setup.session.vaults.keyFile(for: record) == .found(last))
     }
 
     @Test("Locked while the merge is saved with the new key: the device forgets the old one all the same")

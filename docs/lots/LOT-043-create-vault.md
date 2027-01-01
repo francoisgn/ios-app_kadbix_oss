@@ -57,7 +57,8 @@ left empty, after a warning; a key file is optional), and it is open at once. Ke
    own in the temporary folder, with the vault's name, and the system's dialog moves it. Kadbix writes nothing in the
    user's folders itself, so only the system can replace a file. Its question before it does
    is to be checked by hand (Tests). A file replaced that way has no backup: Kadbix never had it.
-5. **`VaultCreator.check`**, inside one coordinated access: read, compare byte for byte; then decrypt with the typed credentials.
+5. **`VaultCreator.check`**, inside one coordinated access: read, compare byte for byte. Then, after that
+   access, `LandedVaultFile.open`: decrypt with the typed credentials.
    Two key derivations in all.
 6. **The key of a vault without a master password** (`CompositeKey(forNewVault:keyFile:)`, KDBX-NOTES G41): an empty password
    without a key file, the key file alone with one. The unlock screen opens both on an empty field: its button was never off
@@ -91,7 +92,17 @@ app keeps its short background task, as for an open vault, so that it hears the 
 **Secrets.** The typed passwords are erased when the app goes to the background, when it locks, when the sheet closes and once
 the vault is created. This is stricter than the unlock screen, which keeps them until the auto-lock. A lock also drops the key and
 stops what runs. A key file that its storage service does not give holds the encryption, not the password: Cancel, a
-lock or leaving the app erases it at once, and no vault is made if the answer comes later. The temporary file is encrypted. Nothing is logged; `Request` shows no password when printed. The pasteboard is
+lock or leaving the app erases it at once, and no vault is made if the answer comes later.
+
+**The key** made from them is in one holder (`ErasableSecret`) from the end of the encryption until the file is read back from its
+place. What waits, for the dialog or for a storage service, has the holder, not the key. A lock or Cancel empties it at once (#408),
+also while a save that does not end keeps the read-back waiting: nothing opens when the service answers, and the file stays where
+it is. One exception: Cancel does nothing while the system's dialog is asked for or up (#412); the key then goes with the end of the
+dialog, or with a lock. `VaultCreator.check` takes no key. The two key derivations do use the key itself, in memory, with no storage service to wait
+for: a lock or Cancel ends them at their next step. Leaving the app does not erase the key: the creation goes on, and the lock that
+follows erases it. The save of an open vault that is under way at a lock keeps its own key (`security.autolock_unsaved`).
+
+The temporary file is encrypted. Nothing is logged; `Request` shows no password when printed. The pasteboard is
 only used by the generator's own Copy, under its rules.
 
 ## Intended differences
@@ -107,7 +118,8 @@ None persisted. A vault that opens without a password forgets the one stored beh
   `VaultCreatorTests` (each way to land), `PasswordEstimateTests`.
 - Other apps: `gate.py` (LOT-015) now also has both apps read two empty vaults as Kadbix creates them, and runs its six steps
   on one with an entry. Run on 2026-12-26 with KeePassXC 2.7.6 and with KeePass 2.62 on Mono: 0 differences.
-- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultEmptyPasswordTests.swift` (warning, question,
+- App: `CreateVaultTests` (fields, whole way on real files, failures, lock), `CreateVaultKeyTests` (what a lock or Cancel does to the key),
+  `CreateVaultEmptyPasswordTests.swift` (warning, question,
   both vaults opened again), `CreateVaultSessionTests` (list, key file, the vault open before, biometrics, locks at each step),
   `VaultRecordingTests` (a storage service that is slow, silent or refuses, for every vault that opens, #399).
 - By hand, on an iOS 26.5 simulator, not done yet: the save dialog and the key file picker show. They are on two views side by side, as a

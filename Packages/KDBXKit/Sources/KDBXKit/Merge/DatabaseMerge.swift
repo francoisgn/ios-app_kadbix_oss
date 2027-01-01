@@ -108,21 +108,14 @@ public enum DatabaseMergeError: Error, Equatable, Sendable {
 }
 
 /// What a merge does, worked out before anything changes: the differences and the conflicts, for a screen to show, and
-/// the merged vault, once the user has chosen. A value: it holds the versions it compared.
+/// the merged vault, once the user has chosen. A value: it holds the versions it compared. It never sees a key: the result is
+/// saved with the one that opens the file now, never one chosen by dates (docs/lots/LOT-042-merge-screen.md).
 public struct MergePlan: Sendable {
     let engine: MergeEngine
     /// What the merge changes when each conflict takes its suggested side, in document order.
     public let changes: [MergeChange]
     /// What the user can decide, in document order.
     public let conflicts: [MergeConflict]
-
-    /// The side that changed the master key last, when the two versions do not have the same date: the merged vault is to
-    /// be saved with that side's key. The engine never sees keys.
-    public var keyChange: MergeSide? {
-        let mine = MergeTime(engine.mine.database.meta.masterKeyChanged)
-        let theirs = MergeTime(engine.theirs.database.meta.masterKeyChanged)
-        return mine == theirs ? nil : mine > theirs ? .mine : .theirs
-    }
 
     /// The entry of one version, for a screen to show; nil when that version does not have it.
     public func entry(_ subject: MergeSubject, on side: MergeSide) -> Entry? {

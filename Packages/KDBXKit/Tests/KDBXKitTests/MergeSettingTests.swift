@@ -54,14 +54,12 @@ struct MergeSettingTests {
         #expect(merged.historyMaxItems == 3 && merged.color == "#FF0000" && merged.settingsChanged == Fixture.at(3))
     }
 
-    @Test("The plan says which side changed the master key last, and its reminder follows")
-    func keyChange() throws {
-        #expect(try MergeRun().plan.keyChange == nil)
+    @Test("The later date of a master key change is kept, and its reminder follows")
+    func keyChangeDate() throws {
         let run = try MergeRun(mine: { $0.meta.masterKeyChanged = Fixture.at(3) }, theirs: { database in
             database.meta.masterKeyChanged = Fixture.at(5)
             database.meta.masterKeyChangeForceOnce = true
         })
-        #expect(run.plan.keyChange == .theirs)
         let merged = try run.database().meta
         #expect(merged.masterKeyChanged == Fixture.at(5) && merged.masterKeyChangeForceOnce == true)
     }
