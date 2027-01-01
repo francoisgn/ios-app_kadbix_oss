@@ -29,17 +29,33 @@ public struct VaultWriter {
     /// Writes `database` with `key` over the vault file, which must still be the version `expected` describes (the
     /// fingerprint recorded at open, or the one the previous save returned). `options.readBack` must be the options the
     /// vault was opened with (#40, LOT-013 note), so that what opened also saves.
+    /// The new bytes are this call's own: they are gone when it returns, a conflict included. A caller that wants them after a
+    /// conflict calls `prepare`, then `write`.
     public func save(
         _ database: Database, key: CompositeKey, options: KDBXSaveOptions, expected: VaultFingerprint
     ) throws(VaultWriteError) -> VaultWriteResult {
-        // (a) serialise and (b) verify in memory: `KDBXDatabase.save` reads its bytes back (header, HMAC, exact
-        // payload, parse, census) before it returns them. The KDF runs here, before the file is locked.
-        let contents: Data
+        try write(try Self.prepare(database, key: key, options: options), expected: expected)
+    }
+
+    /// Steps (a) and (b): serialises and verifies in memory. `KDBXDatabase.save` reads its bytes back (header, HMAC, exact
+    /// payload, parse, census) before it returns them. The KDF runs here, before the file is locked, and only here.
+    /// The caller owns the bytes, as long as it holds the value returned: nothing else keeps them.
+    public static func prepare(
+        _ database: Database, key: CompositeKey, options: KDBXSaveOptions
+    ) throws(VaultWriteError) -> NewVaultFile {
         do {
-            contents = try KDBXDatabase.save(database, key: key, options: options)
+            return NewVaultFile(contents: try KDBXDatabase.save(database, key: key, options: options))
         } catch {
             throw .serialization(error)
         }
+    }
+
+    /// Steps (c) to (f): puts `prepared` in place of the version `expected` describes, as `save` does. It derives no key and
+    /// keeps no reference to the bytes: after a conflict they are still the caller's, to keep (`KeptChangesStore`) or to drop.
+    public func write(
+        _ prepared: NewVaultFile, expected: VaultFingerprint
+    ) throws(VaultWriteError) -> VaultWriteResult {
+        let contents = prepared.contents
         if let maximumFileBytes, contents.count > maximumFileBytes { throw .replace(.tooLarge) }
         // The retention runs inside the same access: two saves of one vault never interleave, so one save's retention
         // cannot remove the backup another save is about to return (CodeRabbit on #208).
