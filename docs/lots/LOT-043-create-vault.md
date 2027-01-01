@@ -97,7 +97,8 @@ lock or leaving the app erases it at once, and no vault is made if the answer co
 **The key** made from them is in one holder (`ErasableSecret`) from the end of the encryption until the file is read back from its
 place. What waits, for the dialog or for a storage service, has the holder, not the key. A lock or Cancel empties it at once (#408),
 also while a save that does not end keeps the read-back waiting: nothing opens when the service answers, and the file stays where
-it is. `VaultCreator.check` takes no key. The two key derivations do use the key itself, in memory, with no storage service to wait
+it is. One exception: Cancel does nothing while the system's dialog is asked for or up (#412); the key then goes with the end of the
+dialog, or with a lock. `VaultCreator.check` takes no key. The two key derivations do use the key itself, in memory, with no storage service to wait
 for: a lock or Cancel ends them at their next step. Leaving the app does not erase the key: the creation goes on, and the lock that
 follows erases it. The save of an open vault that is under way at a lock keeps its own key (`security.autolock_unsaved`).
 
