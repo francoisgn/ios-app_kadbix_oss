@@ -5,9 +5,10 @@
 - **Difficulty:** medium
 - **Issue:** #47  ·  **Depends on:** M5 (#8) for the submission itself
 
-> **State, 2026-12-30: listing prepared, nothing sent.** The owner asked for it on 2026-12-30 (`docs/DECISIONS.md`,
-> `appstore.visuals_timing`). Ready in English and French: texts, screenshots, header, search results asset, previews.
-> The captures show `develop` 9d1206e: take them again from the build that is submitted. The icon in Icon Composer, the
+> **State, 2027-01-01: listing sent to App Store Connect, version 1.0, not submitted.** The owner read it and agreed to
+> the sending on 2027-01-01. Online in English and French: texts (read back), 48 screenshots (compared with the local
+> files), header, search results asset. Not sent: the previews, placed by hand; the support and privacy addresses, whose
+> pages answer 404. The captures show `develop` 9d1206e: take them again from the build that is submitted. The icon in Icon Composer, the
 > privacy label and the review notes are not started.
 
 ## Summary
@@ -111,7 +112,7 @@ image opened at full size.
 | What | Why |
 |---|---|
 | New captures from the submitted build | The screens may change until then |
-| Listing texts read again against the submitted build | They say what `develop` does on 2026-12-31. The line "does not create a vault" goes when #376 is merged |
+| Listing texts read again against the submitted build | The texts sent say what `develop` did on 2026-12-31. #376 was merged on 2027-01-01: the line "does not create a vault" goes, here and in App Store Connect, with the next sending |
 | Support and privacy pages online | Apple requires both addresses; `fiche.<locale>.json` leaves them empty until they answer |
 | A capture mode in the app, or the capture driver in this repository | The captures are driven from outside the app by a UI test project kept in the agent's work folder |
 | Other languages | After #315 |
