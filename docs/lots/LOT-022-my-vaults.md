@@ -30,7 +30,9 @@ one tap without going through Files.
   runs on Dispatch, off the cooperative pool, the timer on its own serial queue, and a bookmark already blocked is not
   probed again); opening resolves bookmarks within the same bound; never downloads the file.
 - `VaultsModel`: saves on every change (never over a saved list it could not read: it reads it again first and merges);
-  records a vault once it opens, on the row the open started from; checks one or all (four at a time; pull to refresh;
+  records a vault once it opens, on the row the open started from, and then its key file: both bookmarks are asked for off the
+  main actor, within 10 s each, and again when the app comes back if there was no answer; the vault can be used and locked
+  meanwhile, and an answer about a vault that was locked, removed or replaced is dropped (#399); checks one or all (four at a time; pull to refresh;
   all on launch); a check that ends after a removal records nothing.
 - `VaultSession`: navigation rules (which row an open updates, "Locate…" re-points a row, a cancelled picker is inert,
   leaving a vault keeps it unlocked on its row since #253, `ui.vault_back`: LOT-023 §Leaving a vault).

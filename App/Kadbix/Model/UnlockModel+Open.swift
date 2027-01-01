@@ -2,7 +2,7 @@
 import Foundation
 import KDBXKit
 
-/// Reading and opening the chosen file.
+/// Reading and opening the chosen file, and what the unlock screen shows of it.
 extension UnlockModel {
     /// Why biometric unlock did not happen, said on the screen (#32: "explain why").
     enum BiometricNotice: Equatable, Sendable {
@@ -17,11 +17,9 @@ extension UnlockModel {
     nonisolated static func openFile(_ url: URL, credentials: Credentials) async -> Result<OpenedVault, DatabaseOpenError> {
         var keyFile: KeyFile?
         if let keyURL = credentials.keyFile {
-            switch await read(keyURL, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
-            case .success(.success(let read)): keyFile = read
-            case .success(.failure(let error)): return .failure(DatabaseOpenError(keyFile: error))
-            case .failure(.cancelled): return .failure(.cancelled)
-            case .failure(.access): return .failure(.keyFileUnreadable)
+            switch await readKeyFile(keyURL) {
+            case .success(let read): keyFile = read
+            case .failure(let error): return .failure(error)
             }
         }
         let snapshot: VaultFileSnapshot
@@ -39,6 +37,16 @@ extension UnlockModel {
         }
     }
 
+    /// Reads a key file under file coordination.
+    nonisolated static func readKeyFile(_ url: URL) async -> Result<KeyFile, DatabaseOpenError> {
+        switch await read(url, { url in Result { () throws(KeyFileError) in try KeyFile(contentsOf: url) } }) {
+        case .success(.success(let read)): .success(read)
+        case .success(.failure(let error)): .failure(DatabaseOpenError(keyFile: error))
+        case .failure(.cancelled): .failure(.cancelled)
+        case .failure(.access): .failure(.keyFileUnreadable)
+        }
+    }
+
     /// `CoordinatedRead.run` as a result.
     nonisolated private static func read<Value: Sendable>(
         _ url: URL, _ body: @escaping @Sendable (URL) -> Value
@@ -48,6 +56,12 @@ extension UnlockModel {
         } catch {
             return .failure(error)
         }
+    }
+
+    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
+    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
+    func toggleReveal(at now: ContinuousClock.Instant = .now) {
+        reveal.toggle(.password, mode: .temporary, at: now)
     }
 
     /// The vault screen's title (#114): the open database's title, else the chosen file's name.

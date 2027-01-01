@@ -20,7 +20,7 @@ KeePassXC's place:
 
 | Step | Who | Check |
 |---|---|---|
-| 1 | Kadbix writes 68 vaults | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 7 special ones; 1 probe. Each is read back by Kadbix with the records of the model it saved |
+| 1 | Kadbix writes 74 vaults (68 before LOT-043) | 60: KDBX 4.0 and 4.1 × Argon2d, Argon2id, AES-KDF × AES-256, ChaCha20 × 5 ways to unlock; 9 special ones; 1 probe; and 4 empty vaults as Kadbix creates them (LOT-043: password, password + key file, and the password left empty without and with a key file), which the other app only reads, in step 2. Each is read back by Kadbix with the records of the model it saved |
 | 2 | KeePassXC opens and exports them | every record equal to Kadbix's model; every current attachment byte for byte |
 | 3 | KeePassXC edits and saves a copy | its edits are there; what it did not edit is unchanged: place in the tree, history and its attachments, deleted objects, recycle bin settings, last access times. The first new history item is the entry as it was; a later one has attachments of the entry only |
 | 4 | Kadbix opens the copy | same records as KeePassXC's own export |
@@ -37,12 +37,13 @@ KeePassXC's place:
   protected fields, one-time codes in three conventions, tags, expiry, auto-type, colours, custom data, moves, delete,
   restore, delete for good, emptied bin; non-ASCII text, white space, empty values.
 - Ways to unlock: password; password + XML key file; XML key file alone; password + raw key file; empty password + XML key
-  file; on one special vault, a non-ASCII password.
+  file; on one special vault each, a non-ASCII password and an empty one alone.
 - Special vaults: `minimal` (every optional element absent), `unknown` (elements and header fields no schema knows),
   `edge` (control characters, composed and decomposed letters in keys and values, 11 000-character value), `large`
   (1.2 MB attachment, two HMAC blocks), `upgrade31` (a KeePassXC 2.7.6 KDBX 3.1 file saved as 4.x), `settings` (every
   setting of the vault and of a group away from its default, another Argon2 cost, no compression, field references),
-  `keepass` (values of white space only, `PreviousParentGroup` as the only 4.1 content).
+  `keepass` (values of white space only, `PreviousParentGroup` as the only 4.1 content), `created` (a new vault as Kadbix
+  makes it, with one entry, LOT-043).
 - KeePassXC's edits, on every vault: group and entry added, entry edited and moved, attachment added, an entry and a group
   deleted to the bin then for good; where the scenario ran, also an attachment removed and an entry deleted for good from
   Kadbix's bin.

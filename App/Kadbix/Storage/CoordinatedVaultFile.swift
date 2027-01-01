@@ -7,7 +7,7 @@ import KDBXKit
 /// around the comparison, the backup, the replace and the read-back. It blocks its thread while it waits for the file:
 /// build it and use it on a Dispatch queue, as `CoordinatedRead` does, never on the main actor nor in a plain task (a
 /// thread of Swift's cooperative pool must not block). Not to be confused with the app's `VaultFile`, a row's description.
-final class CoordinatedVaultFile: KDBXKit.VaultFile {
+final class CoordinatedVaultFile: KDBXKit.RemovableVaultFile {
     /// Another program with the file open is asked to save its changes first, so that the comparison sees them as a
     /// conflict. Not `.forReplacing`, which tells it that the file is being deleted, and which NSFileCoordinator.h rules
     /// out "when simply updating the contents of a file", an atomic write included (docs/research/PLATFORM.md §4).
@@ -76,6 +76,17 @@ final class CoordinatedVaultFile: KDBXKit.VaultFile {
         guard control?.beginReplace() ?? true else { throw Self.stopped }
         do {
             try contents.write(to: url, options: .atomic)
+        } catch {
+            throw VaultStorageError(error)
+        }
+    }
+
+    /// Deletes a new vault's file that did not land whole (LOT-043).
+    func remove() throws(VaultStorageError) {
+        let url = try grantedURL()
+        guard control?.beginReplace() ?? true else { throw Self.stopped }
+        do {
+            try FileManager.default.removeItem(at: url)
         } catch {
             throw VaultStorageError(error)
         }

@@ -61,8 +61,18 @@ struct ImportScreenTests {
         for (name, text) in try DesignSystemTests.sources() where try DesignSystemTests.count(#"\.fileImporter\("#, in: text) > 0 {
             owners.append(URL(filePath: name).lastPathComponent)
         }
-        // The sheets of the import and of the merge have one each, in a presentation of its own.
-        #expect(owners.sorted() == ["ImportSourceForm.swift", "MergeKeyForm.swift", "RootView.swift"])
+        // The sheets of the import, of the merge and of a new vault (LOT-043) have one each, in a presentation of its own.
+        #expect(owners.sorted() == ["CreateVaultView.swift", "ImportSourceForm.swift", "MergeKeyForm.swift", "RootView.swift"])
+    }
+
+    @Test("The sheet of a new vault: its two file dialogs side by side, neither one below the other (#252, #391)")
+    func creationDialogs() throws {
+        let text = try String(contentsOf: DesignSystemTests.app.appending(path: "Kadbix/Views/CreateVaultView.swift"), encoding: .utf8)
+        for dialog in ["fileImporter", "fileMover"] {
+            #expect(try DesignSystemTests.count(#"\.\#(dialog)\("#, in: text) == 1, "\(dialog)")
+            #expect(try DesignSystemTests.count(#"Color\.clear\s*\.\#(dialog)\("#, in: text) == 1, "\(dialog)")
+        }
+        #expect(try DesignSystemTests.count(#"\.background \{ fileDialogs \}"#, in: text) == 1)
     }
 
     @Test("The end has its own Done in the form: on the iPhone Duo the sheet's bar is gone there")
