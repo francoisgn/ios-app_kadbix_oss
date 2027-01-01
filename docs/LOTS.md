@@ -64,6 +64,7 @@ session ≈ 0.5 day), excluding the owner's review time.
 | LOT-041 | Write protocol (ADR 0004): verify, backup, coordinated replace, read back | storage | hard | 040 | ✓ | | 2 |
 | LOT-042 | Conflict detection + merge UI ([spec](lots/LOT-042-merge-screen.md)), offline last-known-good copy | storage | hard | 041, 016 | ✓ | | 2 |
 | LOT-043 | New database wizard (Argon2id, sane parameters for mobile and AutoFill) | app | easy | 041 | ✓ | ✓ | 1 |
+| LOT-044 | Unsaved changes kept, encrypted, when a vault locks during a conflict ([spec](lots/LOT-044-keep-unsaved.md), #398); its store of copies then serves #397 | storage | hard | 042 | ✓ | | 1.5 |
 
 ## M6 — 1.0 on the App Store
 
@@ -96,9 +97,9 @@ widgets/Control Center · Apple Watch codes · field references `{REF:}`.
 | M2 engine writes + merge | ≈ 13 | 3–4 weeks (overlaps M3) | 🟠 byte-preserving writer |
 | M3 app reads → TestFlight alpha | ≈ 13 | 3–4 weeks | 🟢 |
 | M4 AutoFill | ≈ 6 | 2 weeks | 🟠 device memory limits |
-| M5 edit + save → TestFlight beta | ≈ 7.5 | 2–3 weeks | 🟠 provider write-back quality |
+| M5 edit + save → TestFlight beta | ≈ 9 | 2–3 weeks | 🟠 provider write-back quality |
 | M6 1.0 App Store | ≈ 9.5 + external review | 3–5 weeks + review lead time | 🟠 external audit timing and funding |
-| **Total to iOS 1.0** | **≈ 66 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
+| **Total to iOS 1.0** | **≈ 67.5 agent days** | **≈ 4–6 months to 1.0**, alpha in ≈ 2 months | |
 | M7 macOS app | ≈ 9 | 3 weeks after 1.0 | 🟢 shared engine and views |
 
 Assumptions: Mac sessions available for every `Host ✓` lot; no lot runs more than 3 review rounds; the forum
