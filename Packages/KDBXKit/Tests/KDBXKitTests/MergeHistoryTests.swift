@@ -36,13 +36,14 @@ struct MergeHistoryTests {
         #expect(Fixture.history(try run.database(), 11) == expected)
     }
 
-    @Test("Versions known to one side only are added when the entry itself is the same")
-    func historyOnly() throws {
+    @Test("Versions known to one side only are added when the entry itself is the same", arguments: MergeSide.allCases)
+    func historyOnly(removedBy side: MergeSide) throws {
         var start = Fixture.base()
         try start.retitle(11, "E2", at: 1)
-        let run = try MergeRun(from: start, mine: { try $0.removeHistory(of: Fixture.id(11), at: [0]) })
+        let remove: MergeRun.Edit = { try $0.removeHistory(of: Fixture.id(11), at: [0]) }
+        let run = try side == .mine ? MergeRun(from: start, mine: remove) : MergeRun(from: start, theirs: remove)
         #expect(run.plan.conflicts.isEmpty)
-        #expect(run.plan.changes == [MergeChange(subject: .entry(Fixture.id(11)), kind: .history, from: .theirs)])
+        #expect(run.plan.changes == [MergeChange(subject: .entry(Fixture.id(11)), kind: .history, from: side.other)])
         #expect(Fixture.history(try run.database(), 11) == ["E"])
     }
 
@@ -55,6 +56,17 @@ struct MergeHistoryTests {
         })
         #expect(Fixture.history(try run.database(), 11) == ["A"])
         #expect(run.plan.changes == [MergeChange(subject: .entry(Fixture.id(11)), kind: .history, from: .mine)])
+    }
+
+    @Test("The version that lost a conflict goes with the next edit of the entry when the limits have no room (G37)")
+    func loserGoesWithTheNextEdit() throws {
+        var start = Fixture.base()
+        start.meta.historyMaxItems = 1
+        let run = try MergeRun(from: start, mine: { try $0.retitle(11, "a", at: 1) }, theirs: { try $0.retitle(11, "b", at: 2) })
+        var merged = try run.database()
+        #expect(Fixture.title(merged, 11) == "b" && Fixture.history(merged, 11).contains("a"))
+        try merged.retitle(11, "c", at: 300)
+        #expect(Fixture.history(merged, 11) == ["b"])
     }
 
     @Test("The version that lost a conflict goes with the other device's next merge when the limits have no room (G37)")

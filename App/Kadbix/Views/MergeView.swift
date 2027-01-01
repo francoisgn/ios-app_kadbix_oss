@@ -122,6 +122,11 @@ private struct MergeChoiceList: View {
             Section {
                 Text(flow.hasChangedAgain ? MergeMessage.changedAgain : MergeMessage.intro)
                 if listing.questions.isEmpty && listing.fromFile.isEmpty { Text(MergeMessage.nothingNew) }
+                NavigationLink("Merge Rules") {
+                    MergeRulesView()
+                        // Here too: a swipe would lose what was chosen.
+                        .interactiveDismissDisabled(!flow.canSwipeAway)
+                }
             }
             ForEach(Array(listing.questions.enumerated()), id: \.element.id) { index, question in
                 MergeQuestionSection(
