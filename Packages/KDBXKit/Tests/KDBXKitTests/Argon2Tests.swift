@@ -243,18 +243,18 @@ struct Argon2Tests {
     // MARK: - Benchmark (docs/PERFORMANCE.md, LOT-005); run in release with KADBIX_BENCHMARK=1
 
     @Test(
-        "Benchmark: Argon2id 64 MiB, 2 iterations, parallelism 2",
-        .enabled(if: ProcessInfo.processInfo.environment["KADBIX_BENCHMARK"] == "1"))
-    func benchmarkArgon2id() throws {
+        "Benchmark: Argon2id 64 MiB, the budget's cost (2 iterations, 2 lanes) and a new vault's (3 and 4, LOT-043)",
+        .enabled(if: ProcessInfo.processInfo.environment["KADBIX_BENCHMARK"] == "1"), .serialized, arguments: [(2, 2), (3, 4)])
+    func benchmarkArgon2id(iterations: UInt64, lanes: UInt32) throws {
         let parameters = try Argon2Parameters(
-            variant: .argon2id, version: 0x13, salt: [UInt8](repeating: 0x5A, count: 32), iterations: 2,
-            memoryBytes: 64 << 20, parallelism: 2, memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
+            variant: .argon2id, version: 0x13, salt: [UInt8](repeating: 0x5A, count: 32), iterations: iterations,
+            memoryBytes: 64 << 20, parallelism: lanes, memoryCeilingBytes: Argon2Parameters.maximumMemoryBytes)
         let key = [UInt8](repeating: 0xA5, count: 32)
         var best = Duration.seconds(3600)
         for _ in 0..<5 {
             let elapsed = try ContinuousClock().measure { _ = try parameters.deriveKey(from: key, shouldCancel: { false }) }
             best = min(best, elapsed)
         }
-        print("Argon2id 64 MiB t=2 p=2: best of 5 = \(best)")
+        print("Argon2id 64 MiB t=\(iterations) p=\(lanes): best of 5 = \(best)")
     }
 }

@@ -63,7 +63,7 @@ struct VaultRowColourTests {
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
         window.overrideUserInterfaceStyle = dark ? .dark : .light
         window.rootViewController = UIHostingController(rootView: MyVaultsView(
-            vaults: vaults, unlocked: unlocked, open: { _ in }, openNew: {}, locate: { _ in }, lock: {}, remove: { _ in }))
+            vaults: vaults, unlocked: unlocked, open: { _ in }, openNew: {}, createNew: {}, locate: { _ in }, lock: {}, remove: { _ in }))
         window.isHidden = false
         defer { window.isHidden = true }
         var counts = Counts()

@@ -63,7 +63,9 @@ struct RoundTripFixtureTests {
         let matrix = Self.names.filter { $0.hasPrefix("kdbx4") }.map { $0.split(separator: "-") }
         #expect(Set(matrix.map { $0[1] + "-" + $0[2] }).count == 6)
         #expect(Set(matrix.map { $0[0] }).count == 2)
-        #expect(Set(try Self.names.map { try RoundTripCase.KeyType.of($0) }).count == RoundTripCase.KeyType.allCases.count)
+        // An empty password alone is in the live gate only.
+        let live: Set<RoundTripCase.KeyType> = [.emptyPassword]
+        #expect(Set(try Self.names.map { try RoundTripCase.KeyType.of($0) }) == Set(RoundTripCase.KeyType.allCases).subtracting(live))
     }
 
     @Test("A file Kadbix wrote and KeePassXC read opens to the same records", arguments: names)

@@ -45,7 +45,7 @@ XML_KEY = HERE.parent / "keepass-2.62/kdbx40-argon2d-aes-keyfile.keyx"
 RAW_KEY = HERE.parent / "pykeepass/kdbx40-argon2d-chacha20-keyfile.key"
 # Key type -> password (None: no password), key file. As `RoundTripCase.KeyType`.
 KEYS = {"pw": (PASSWORD, None), "pwkeyx": (PASSWORD, XML_KEY), "keyx": (None, XML_KEY), "pwraw": (PASSWORD, RAW_KEY),
-        "emptykeyx": ("", XML_KEY), "unipw": ("é 日本 " + PASSWORD, None)}
+        "emptykeyx": ("", XML_KEY), "unipw": ("é 日本 " + PASSWORD, None), "emptypw": ("", None)}
 ZERO = "0" * 32
 STANDARD = ("Title", "UserName", "Password", "URL", "Notes")
 
@@ -605,6 +605,11 @@ def gate(app, folder):
         app.touch(database("y", name), key)
 
     total = step(2, f"{app.name} reads what Kadbix wrote", exported(2, "k"))
+    created = [(file.stem[1:], file.stem.rsplit("-", 1)[1]) for file in sorted(folder.glob("n-*.kdbx"))]
+    failures = sum(comparison.compare("n" + name, 2, records("n", name), app.export(database("n", name), key),
+                                      ignore=lambda path: path.startswith("file/")) for name, key in created)
+    total += failures + problems("new vaults", [(len(created) == 4, f"{len(created)} files, not 4")])
+    print(f"{'KO' if failures else 'ok'} step 2, {app.name} reads a vault Kadbix just created: {len(created)} files, {failures} differences")
     said = probed()
     each(edit)
     swift("reread", folder)

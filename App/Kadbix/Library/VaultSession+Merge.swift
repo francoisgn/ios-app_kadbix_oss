@@ -22,17 +22,19 @@ extension VaultSession {
 
     /// The file of this row has another key since a merge was saved: what this device remembers of the old one opens it no more. The
     /// password is asked for once, then Face ID or Touch ID is offered again. From the save, not the screen, which a lock closes.
-    func keyChanged(_ key: MergedVault.NewKey, of row: VaultRecord.ID) {
+    func keyChanged(_ key: MergedVault.NewKey, of row: VaultRecord.ID) async {
         let keyFile = key.keyFile
         if unlock.isSameRow(openRow?.id, row) {
             unlock.setKeyFile(keyFile)
             unlock.biometryKind = nil
+            // The password that opened it, if its row is still waited for (`VaultSession+Recording.swift`), is the old one.
+            _ = unlock.takeBiometricCandidate()
         }
         guard let record = vaults.library.records.first(where: { unlock.isSameRow($0.id, row) }) else { return }
         // Forgotten first: one that cannot be remembered must not leave the old one there.
-        vaults.rememberKeyFile(nil, for: record.id)
-        if let keyFile { vaults.rememberKeyFile(keyFile, for: record.id) }
+        vaults.forgetKeyFile(for: record.id)
         if record.biometrics == .enabled { vaults.resetBiometrics(for: record.id) }
+        if let keyFile { await vaults.rememberKeyFile(keyFile, of: URL(filePath: record.key)) }
     }
 
     /// "Always Merge Automatically" of the open vault.
