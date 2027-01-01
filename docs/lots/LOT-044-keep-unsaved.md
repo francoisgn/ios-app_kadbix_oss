@@ -35,7 +35,7 @@ Paths are under `App/Kadbix/` or `Packages/KDBXKit/Sources/KDBXKit/`.
 | What | two KDBX files: **the vault with its changes** (the bytes the save had ready) and **its base** (the file's bytes as last read or saved) |
 | Where | `Application Support/Kadbix/Copies/<row>/<open>/<copy>/changes/` and `…/base/`. All three are UUIDs, `<open>` drawn at each unlock: no path says the vault's name or its file. The pair has a folder of its own, so that changes never lie beside another base: in a merge, a wrong base passes for deletions |
 | Writer | an engine type, `KeptChangesStore`, over `DirectoryBackupStore` (unique names, atomic, tested on Linux). One instance for the app: its calls wait for each other. Called on the save's own queue, before the conflict is reported |
-| Key | the vault's own, as it was open. No new key, nothing in the Keychain. Never in the clear: the store takes the changes as `NewVaultFile`, which only an encryption makes; the base is the file's own bytes, as the caller gives them |
+| Key | the vault's own, as it was open. No new key, nothing in the Keychain. Never in the clear: the store takes the changes as `NewVaultFile`, which only an encryption makes; the base is the file's own bytes, and is not written if its outer header does not parse. The store has no default protection: the app must name it |
 | File protection | `completeUnlessOpen`: a lock by the device can still write it |
 | iCloud or computer backup | excluded, as the vault's backups are. A lost or replaced device loses them |
 | Cost | disk: twice the file (293 KB each for 5 000 entries), up to four times while one is replaced. Memory: the file's bytes stay while the vault is open, until #397 has them on disk |
@@ -48,6 +48,9 @@ conflict; if it was known before the lock, the copy is already there, even if iO
   both stay, and the newest that opens is used.
 - "Always Merge Automatically": the copy is written first, then the merge is tried. It is of the open vault, never of a merge: choices made on
   the merge screen are asked again.
+- **Prepared bytes are never written after a further edit.** They are a local value of one run of `VaultSaveQueue.write` (prepare, write, keep):
+  never returned, never in the model. A retry, `AutomaticMerge` included, is a new request with its own `prepare`. The vault cannot be edited
+  while that run lasts (`isSaving`). A kept copy is only ever opened as a vault, never written over the file as it is.
 
 ### At the next unlock
 1. The unlock waits for a save still running, as today (`Model/UnlockModel+Save.swift:298`).
@@ -63,13 +66,24 @@ conflict; if it was known before the lock, the copy is already there, even if iO
 |---|---|
 | A save or a merge of these changes lands, read back | deleted at once, on the same queue |
 | "Discard Changes and Lock", or "Discard Changes" in the new section | deleted |
-| Vault removed from the list | deleted, after a question. Today "Remove" asks nothing (`Views/MyVaultsView.swift:123`) |
+| Vault removed from the list | deleted, after a question: this is the user's word. The store first renames the folder, in one step, before the row leaves the list: cut short after that, the next launch finishes it. If the rename fails, the row stays and it is said. A save that ends after the removal removes what it kept. Today "Remove" asks nothing (`Views/MyVaultsView.swift:123`) |
 | A new vault replaces the file (#376) | deleted with what `fileReplaced` already drops (`Library/VaultsModel.swift:199`) |
 | Key changed elsewhere | kept until merged or discarded (choice 1) |
-| Row merged into another | follows it, as the record of a save does (`Storage/SaveJournal.swift:89`) |
-| Row gone, or a folder with no changes in it | swept at launch, only once the list could be read |
+| Row merged into another | moved with it, never deleted (below) |
+| A base alone, or a removal cut short | swept at launch. The sweep never removes changes, whatever the list says |
+| Changes of a row that is not in the list, and was not moved | kept, and offered in My Vaults until the user chooses its file or discards them |
 | App deleted | goes with the app's container |
 | Cancel on the merge screen, time passing | **kept**: unsaved changes never expire |
+
+### A row that becomes another one
+Today the record of a save follows in memory and on disk, before the list is saved (`Library/VaultsModel.swift:96-104`, `Storage/SaveJournal.swift:89`).
+A copy needs more: a move cut short would leave changes under a row that no longer exists. So:
+1. The row that stays notes the identifier of the one that goes, in `vaults.json`: one write holds both, so neither is known without the other.
+2. Then the store moves the copies, off the main actor. A save that ends later under the old identifier moves its copy again.
+3. At launch, once the list could be read: every noted move is made again (`move` can be repeated), then the noted identifiers whose move worked are
+   forgotten, then the sweep runs. If the list could not be written, the old row is still in it and nothing is lost.
+4. What `rows()` still gives and the list does not know is an orphan: the list was damaged, or the app was closed between a removal and the end of a
+   save. It is offered, never deleted alone. So a copy of a removed vault goes with the removal, and an orphan goes when the user says so.
 
 ### What the user reads
 | Where | English | French |
@@ -85,16 +99,19 @@ conflict; if it was known before the lock, the copy is already there, even if iO
 | its text | Changes of %@ are kept on this device, under the password or key file this vault had then. | Des modifications du %@ sont gardées sur cet appareil, avec le mot de passe ou le fichier clé que ce coffre avait alors. |
 | its buttons | Merge… / Discard Changes | Fusionner… / Abandonner les modifications |
 | Section, damaged copy | Changes of %@ were kept on this device, but the copy is damaged and cannot be opened. | Des modifications du %@ ont été gardées sur cet appareil, mais la copie est endommagée et ne s’ouvre pas. |
+| My Vaults, changes of a vault that is not in the list | Changes of %@ belong to a vault that is no longer in the list. Buttons: Choose Its File… / Discard Changes | Des modifications du %@ appartiennent à un coffre qui n’est plus dans la liste. Boutons : Choisir son fichier… / Abandonner les modifications |
 | "Stop Saving" when locked, a copy is there | If you stop, your changes stay on this device until the next unlock. | Si vous arrêtez, vos modifications restent sur cet appareil jusqu’au prochain déverrouillage. |
 | Removing the vault | Remove “%@” and its changes to merge? The changes kept on this device are deleted. The file is not touched. | Retirer « %@ » et ses modifications à fusionner ? Les modifications gardées sur cet appareil sont supprimées. Le fichier n’est pas touché. |
 
-A lock whose changes were kept shows no failure alert: the line on the unlock screen says it. "Discard Changes" asks first.
+"Discard Changes" asks first. Whether a lock whose changes were kept also shows an alert is choice 5.
 
 ### When something fails
 | Case | What happens |
 |---|---|
 | No space for the changes | not kept; the alert after the lock says the loss, as today. An older copy of the same changes stays |
-| No space for the base only | the changes are kept; the merge asks more questions |
+| No space for the base only, or a base that reads back wrong | the changes are kept without it; the merge asks more questions |
+| A link in the place of one of the store's folders | refused, not followed. It takes write access to the app's container |
+| Power lost just after a replacement | not known: whether the new copy is on the disk before the older one goes depends on iOS |
 | App killed while writing | each file is whole or absent; the older copy is still there. Without changes, the folder is swept |
 | App killed between the save and the deletion | the copy comes back once: the merge can ask again what was settled, nothing is lost |
 | App killed, or no time left, with edits made after the last copy | the copy comes back, and the record of LOT-041 says that the last changes were not saved |
@@ -113,18 +130,20 @@ The folder `Copies/<row>/`, its protection, exclusion, sweep and the paths above
 here: once it is written at each open and save, the bytes held in memory go. Not built here: that writing, opening without the file, any setting of #95.
 
 ## Data and compatibility
-New files only, each a plain KDBX 4 file. An older version of the app ignores them. `vaults.json` and the save records do not change.
+New files, each a plain KDBX 4 file, which an older version of the app ignores. `vaults.json` (PR 2): `formerIDs` on a row, optional, empty when absent; an older
+version drops it, and the changes of an unfinished move are then offered as an orphan's. The save records do not change.
 
 ## Tests
 Engine, on Linux, each seen red with a deliberate break of the code. `KeptChangesStoreTests`: `keepsBoth`, `replacesAfterReadingBack`, `otherBase`,
-`olderStaysWhenWriteFails`, `unreadableNowKeepsBoth`, `clockSetBack`, `withoutBase`, `unreadableBase`, `twoOpens`, `halfWrittenIsSwept`,
-`followsItsRow`, `removedWithItsRow`, `noClearText` (known secrets searched in every file, and every path). `VaultWriterTests`:
+`olderStaysWhenWriteFails`, `unreadableNowKeepsBoth`, `clockSetBack`, `withoutBase`, `unlistableOlder`, `unreadableBase`, `twoOpens`,
+`halfWrittenIsSwept`, `orphanStays`, `unlistableIsNotSwept`, `linksRefused`, `followsItsRow`, `removedWithItsRow`, `noClearText` (known secrets
+searched in every file, and every path). `KeptChangesConcurrencyTests.whileKeeping`: each call against a running `keep`. `VaultWriterTests`:
 `conflictGivesTheVerifiedBytes`, `conflictBytesDropped`, `oneDerivationPerSave`, `prepareRefuses`.
 
 App, on the macOS CI, written first:
-- `KeptChangesLockTests`: `keptAtALock` (delay, device, idle), `keptBeforeALock`, `noSpaceIsSaid`, `mergeKeepsTheOpenVault`, `protectionAndExclusion`, `nothingKeptWithoutAConflict`.
+- `KeptChangesLockTests`: `keptAtALock` (delay, device, idle), `keptBeforeALock`, `noSpaceIsSaid`, `mergeKeepsTheOpenVault`, `editAfterAConflict` (what is kept or saved next has the last edit), `protectionAndExclusion`, `nothingKeptWithoutAConflict`.
 - `KeptChangesUnlockTests`: `mergeScreenHasTheEdits`, `afterARelaunch` (new session, real files), `oldPassword`, `newPassword`, `biometricsUntouched`, `automaticMerge`, `damagedCopy`, `fileOutOfReach`, `twoWindows`.
-- `KeptChangesEndTests`: one per row of "When it is deleted", and `cancelKeepsIt`.
+- `KeptChangesEndTests`: one per row of "When it is deleted", `cancelKeepsIt`, `moveCutShort` at each step, `damagedListLosesNothing`, `removalDuringASave`.
 - Tests that prove today's loss and change: `AutoLockSaveTests.realConflict`, `MergeShowingTests.locks`, `AutomaticMergeTests.onLock`,
   `MergeGuardTests.warnsBeforeALock`; the `intro` row of LOT-016, "Rules told to the user", names two of them.
 
@@ -137,11 +156,11 @@ Two PRs: the first changes nothing for the user and is reviewed for what reaches
 | PR | Step | Size (code + tests, lines) |
 |---|---|---|
 | 1 (`Refs #398`) | `VaultWriter`: prepare, then write; the bytes are available after a conflict | S, 25 + 105 |
-| 1 | `KeptChangesStore` | M, 265 + 300 |
+| 1 | `KeptChangesStore` | M, 295 + 485 |
 | 2 (`Closes #398`) | The base's bytes beside `base`; keep at a conflict, delete once landed | M, 150 + 200 |
 | 2 | Unlock from the copy, then the merge; Face ID and key file left alone | M, 150 + 250 |
 | 2 | The section for another key, and its way into `MergeFlow` | M, 150 + 150 |
-| 2 | Removal, replacement, row moves, sweep, windows | S, 80 + 150 |
+| 2 | Removal, replacement, row moves and their replay, orphans, sweep, windows | M, 150 + 250 |
 | 2 | Texts (EN, FR), `MergeRule`, LOT-016, LOT-041, LOT-042, ARCHITECTURE, README, the note on `security.autolock_unsaved` in DECISIONS | S, 80 + 60 |
 | after | Mac and device checks (`needs: host`) | S |
 
@@ -154,6 +173,7 @@ Choices of the owner, `status: needs-decision`. PR 1 waits for none of them.
 | 2 | Say in My Vaults that changes wait | yes, one line on the row: "Changes to Merge" / « Modifications à fusionner » | on the unlock screen only |
 | 3 | The lock's save fails for another reason (service that does not answer, no time) | keep them too, with #397, which opens a vault without its file | in this lot, or never |
 | 4 | "Lock" tapped by the user during a conflict | as today: "Discard Changes and Lock" or keep editing | a third button, "Keep Changes and Lock" |
+| 5 | The vault locked by itself and its changes were kept: still an alert? `security.autolock_unsaved` asks that the next unlock says that the changes could not be saved, and why | no alert: nothing is lost, and the unlock screen says it | the alert stays, with other words: the file was not written, the changes are kept |
 
 ## Lessons
 None yet.

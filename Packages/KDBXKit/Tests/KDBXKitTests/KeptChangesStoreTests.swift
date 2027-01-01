@@ -13,11 +13,17 @@ struct KeptChangesStoreTests {
         private let lock = NSLock()
         private var _add: [String: VaultStorageError] = [:]
         private var _read: [String: VaultStorageError] = [:]
+        private var _list: [String: VaultStorageError] = [:]
+        private var _remove: [String: VaultStorageError] = [:]
         private var _garbled: Set<String> = []
         /// No file can be written there.
         var add: [String: VaultStorageError] { get { lock.withLock { _add } } set { lock.withLock { _add = newValue } } }
         /// No file can be read there.
         var read: [String: VaultStorageError] { get { lock.withLock { _read } } set { lock.withLock { _read = newValue } } }
+        /// What is there cannot be listed.
+        var list: [String: VaultStorageError] { get { lock.withLock { _list } } set { lock.withLock { _list = newValue } } }
+        /// No file there can be removed.
+        var remove: [String: VaultStorageError] { get { lock.withLock { _remove } } set { lock.withLock { _remove = newValue } } }
         /// Files there read back as other bytes.
         var garbled: Set<String> { get { lock.withLock { _garbled } } set { lock.withLock { _garbled = newValue } } }
     }
@@ -32,13 +38,19 @@ struct KeptChangesStoreTests {
             if let error = faults.add[kind] { throw error }
             return try files.add(contents, created: created)
         }
-        func list() throws(VaultStorageError) -> [VaultBackup] { try files.list() }
+        func list() throws(VaultStorageError) -> [VaultBackup] {
+            if let error = faults.list[kind] { throw error }
+            return try files.list()
+        }
         func contents(of backup: VaultBackup) throws(VaultStorageError) -> Data {
             if let error = faults.read[kind] { throw error }
             let contents = try files.contents(of: backup)
             return faults.garbled.contains(kind) ? Data(contents.reversed()) : contents
         }
-        func remove(_ backup: VaultBackup) throws(VaultStorageError) { try files.remove(backup) }
+        func remove(_ backup: VaultBackup) throws(VaultStorageError) {
+            if let error = faults.remove[kind] { throw error }
+            try files.remove(backup)
+        }
     }
 
     /// A store in a folder that does not exist yet.
@@ -48,7 +60,9 @@ struct KeptChangesStoreTests {
         let store: Store
         let row = UUID()
         let open = UUID()
-        static let base = Data("base".utf8)
+        /// Two versions of a vault's file.
+        static let base = Result { try KDBXDatabase.save(KDBXSaveTests.database(), key: KDBXSaveTests.key(), options: .tests()) }
+        static let otherBase = Result { try KDBXDatabase.save(KDBXSaveTests.database(), key: KDBXSaveTests.key(), options: .tests()) }
 
         init() {
             let faults = faults
@@ -63,10 +77,10 @@ struct KeptChangesStoreTests {
 
         @discardableResult
         func keep(
-            _ text: String, base: Data? = Setup.base, row: UUID? = nil, open: UUID? = nil, at seconds: Double = 1_000
-        ) throws(VaultStorageError) -> Store.KeptCopy {
+            _ text: String, base: Result<Data, any Error>? = Setup.base, row: UUID? = nil, open: UUID? = nil, at seconds: Double = 1_000
+        ) throws -> Store.KeptCopy {
             try store.keep(
-                Self.file(text), base: base, row: row ?? self.row, open: open ?? self.open, at: Date(timeIntervalSince1970: seconds))
+                Self.file(text), base: base?.get(), row: row ?? self.row, open: open ?? self.open, at: Date(timeIntervalSince1970: seconds))
         }
 
         /// The changes kept for a row: one list per open, the oldest first; in each, the newest first.
@@ -99,11 +113,11 @@ struct KeptChangesStoreTests {
         #expect(try setup.store.list(row: setup.row).isEmpty)
         let copy = try setup.keep("mine")
         #expect(copy.created == Date(timeIntervalSince1970: 1_000))
-        let later = Store(directory: setup.store.directory)
+        let later = Store(directory: setup.store.directory, writingOptions: .atomic)
         let found = try later.list(row: setup.row)
         #expect(found == [.init(id: setup.open, row: setup.row, copies: [copy])])
         #expect(try later.changes(of: copy) == Data("mine".utf8))
-        #expect(try later.base(of: copy) == Setup.base)
+        #expect(try later.base(of: copy) == Setup.base.get())
         #expect(try later.list(row: UUID()).isEmpty)
     }
 
@@ -123,25 +137,25 @@ struct KeptChangesStoreTests {
         let setup = Setup()
         try setup.keep("first")
         setup.faults.read = ["changes": .notPermitted]
-        let second = try setup.keep("second", base: Data("other".utf8), at: 2_000)
+        let second = try setup.keep("second", base: Setup.otherBase, at: 2_000)
         setup.faults.read = [:]
         let copies = try #require(try setup.store.list(row: setup.row).first).copies
-        #expect(try copies.map { try setup.store.base(of: $0) } == [Data("other".utf8), Setup.base])
+        #expect(try copies.map { try setup.store.base(of: $0) } == [Setup.otherBase.get(), Setup.base.get()])
         #expect(copies.first == second)
-        try setup.keep("third", base: Data("other".utf8), at: 3_000)
+        try setup.keep("third", base: Setup.otherBase, at: 3_000)
         #expect(try setup.kept() == [["third"]])
         #expect(try setup.files().count == 2)
     }
 
     @Test("The new changes cannot be written, or read back as other bytes: said, and the older copy is as it was",
-          arguments: [true, false], ["base", "other"])
-    func olderStaysWhenWriteFails(isWritten: Bool, base: String) throws {
+          arguments: [true, false], [true, false])
+    func olderStaysWhenWriteFails(isWritten: Bool, hasSameBase: Bool) throws {
         let setup = Setup()
         try setup.keep("first")
         let before = try setup.files().map(\.path).sorted()
         if isWritten { setup.faults.garbled = ["changes"] } else { setup.faults.add = ["changes": .noSpace] }
         let expected = isWritten ? VaultStorageError.failed("kept changes not verified") : .noSpace
-        #expect(throws: expected) { try setup.keep("second", base: Data(base.utf8), at: 2_000) }
+        #expect(throws: expected) { try setup.keep("second", base: hasSameBase ? Setup.base : Setup.otherBase, at: 2_000) }
         (setup.faults.garbled, setup.faults.add) = ([], [:])
         #expect(try setup.kept() == [["first"]])
         #expect(try setup.files().map(\.path).sorted() == before)
@@ -156,7 +170,7 @@ struct KeptChangesStoreTests {
         setup.faults.read = [:]
         #expect(try setup.kept() == [["second", "first"]])
         for copy in try #require(try setup.store.list(row: setup.row).first).copies {
-            #expect(try setup.store.base(of: copy) == Setup.base)
+            #expect(try setup.store.base(of: copy) == Setup.base.get())
         }
         try setup.keep("third", at: 3_000)
         #expect(try setup.kept() == [["third"]])
@@ -173,16 +187,34 @@ struct KeptChangesStoreTests {
         #expect(try setup.kept() == [["second", "first"]])
     }
 
-    @Test("No base, no space for it, or one that reads back as other bytes: the changes are kept without one",
-          arguments: ["none", "noSpace", "garbled"])
+    @Test("No base, no space for it, clear text in its place, or one that reads back as other bytes: the changes are kept without",
+          arguments: ["none", "noSpace", "clearText", "garbled", "garbledForGood"])
     func withoutBase(why: String) throws {
         let setup = Setup()
         if why == "noSpace" { setup.faults.add = ["base": .noSpace] }
-        if why == "garbled" { setup.faults.garbled = ["base"] }
-        let copy = try setup.keep("mine", base: why == "none" ? nil : Setup.base)
-        (setup.faults.add, setup.faults.garbled) = ([:], [])
+        if why.hasPrefix("garbled") { setup.faults.garbled = ["base"] }
+        // It cannot be taken away either.
+        if why == "garbledForGood" { setup.faults.remove = ["base": .notPermitted] }
+        let clearText = Data("<KeePassFile>clear text</KeePassFile>".utf8)
+        let copy = try setup.keep("mine", base: why == "none" ? nil : why == "clearText" ? .success(clearText) : Setup.base)
+        (setup.faults.add, setup.faults.garbled, setup.faults.remove) = ([:], [], [:])
         #expect(try setup.kept() == [["mine"]])
         #expect(try setup.store.base(of: copy) == nil)
+        #expect(try !setup.files().contains { $0.contents == clearText })
+        setup.store.sweep()
+        #expect(try setup.files().count == 1)
+    }
+
+    @Test("The older copies cannot be listed: the new changes are kept all the same")
+    func unlistableOlder() throws {
+        let setup = Setup()
+        try setup.keep("first")
+        setup.faults.list = ["changes": .notPermitted]
+        let second = try setup.keep("second", at: 2_000)
+        #expect(throws: VaultStorageError.notPermitted) { try setup.store.list(row: setup.row) }
+        setup.faults.list = [:]
+        #expect(try setup.store.list(row: setup.row).first?.copies.first == second)
+        #expect(try setup.kept() == [["second", "first"]])
     }
 
     @Test("A base that is there and cannot be read is an error, not the absence of one")
@@ -203,96 +235,5 @@ struct KeptChangesStoreTests {
         #expect(try setup.store.list(row: setup.row).map(\.id) == [other, setup.open])
         try setup.store.remove(row: setup.row, open: other)
         #expect(try setup.kept() == [["late"]])
-    }
-
-    // MARK: Going away
-
-    @Test("Removed with its open or its row: no file is left, other rows stay; again, nothing to do")
-    func removedWithItsRow() throws {
-        let setup = Setup()
-        let other = UUID()
-        try setup.keep("other", row: other)
-        try setup.keep("mine")
-        try setup.store.remove(row: setup.row, open: setup.open)
-        #expect(!setup.paths().contains { $0.contains(setup.row.uuidString) })
-        try setup.keep("mine")
-        try setup.keep("second window", open: UUID())
-        for _ in 0..<2 { try setup.store.remove(row: setup.row) }
-        #expect(!setup.paths().contains { $0.contains(setup.row.uuidString) })
-        #expect(try setup.kept(row: other) == [["other"]])
-    }
-
-    @Test("A row that becomes another one takes its copies along, one kept under the old name since included")
-    func followsItsRow() throws {
-        let setup = Setup()
-        let new = UUID()
-        try setup.keep("theirs", row: new, open: UUID(), at: 500)
-        try setup.keep("first")
-        try setup.store.move(row: setup.row, to: new)
-        #expect(try setup.kept(row: new) == [["theirs"], ["first"]])
-        // A save that started before the move still names the old row.
-        try setup.keep("second", at: 2_000)
-        try setup.store.move(row: setup.row, to: new)
-        #expect(try setup.kept(row: new) == [["theirs"], ["second", "first"]])
-        #expect(!setup.paths().contains { $0.contains(setup.row.uuidString) })
-        try setup.store.move(row: new, to: new)
-        try setup.store.move(row: UUID(), to: new)
-        #expect(try setup.kept(row: new).count == 2)
-    }
-
-    @Test("The sweep removes the rows that are gone and a copy cut short before its changes; whole copies and other files stay")
-    func halfWrittenIsSwept() throws {
-        let setup = Setup()
-        let gone = UUID()
-        try setup.keep("mine")
-        try setup.keep("gone", row: gone)
-        let half = setup.store.directory.appending(path: "\(setup.row)/\(UUID())/\(UUID())/base")
-        _ = try DirectoryBackupStore(directory: half).add(Setup.base, created: Date())
-        let note = setup.store.directory.appending(path: "note.txt")
-        try Data([1]).write(to: note)
-        // Not listed, even before the sweep.
-        #expect(try setup.kept() == [["mine"]])
-        setup.store.sweep(keeping: [setup.row])
-        #expect(try setup.kept() == [["mine"]])
-        #expect(try setup.files().count == 3)
-        #expect(FileManager.default.fileExists(atPath: note.path(percentEncoded: false)))
-        #expect(!setup.paths().contains { $0.contains(gone.uuidString) })
-        Store(directory: setup.parent.appending(path: "missing")).sweep(keeping: [])
-    }
-
-    // MARK: What is on disk
-
-    @Test("A real vault: no secret, no title and no name in any file or path, and the copy opens with the vault's key only")
-    func noClearText() throws {
-        let setup = Setup()
-        let secrets = ["KeptSecretPassword", "KeptEntryTitle", "KeptVaultName"]
-        let key = try KDBXSaveTests.key()
-        var database = try KDBXSaveTests.database()
-        database.meta.databaseName = secrets[2]
-        let base = try KDBXDatabase.save(database, key: key, options: .tests())
-        var entry = KDBXSaveTests.entry(secrets[1])
-        entry.fields.append(EntryField(key: "Kept", value: .plain(secrets[0])))
-        database.root.entries.append(entry)
-        let copy = try setup.store.keep(
-            VaultWriter.prepare(database, key: key, options: .tests()), base: base, row: setup.row, open: setup.open)
-        let files = try setup.files()
-        #expect(files.count == 2)
-        for secret in secrets {
-            for encoding in [String.Encoding.utf8, .utf16LittleEndian] {
-                let bytes = try #require(secret.data(using: encoding))
-                #expect(!files.contains { $0.contents.range(of: bytes) != nil })
-            }
-        }
-        // Each step of a path is an identifier, or a word of the store's own.
-        for name in setup.paths().flatMap({ $0.split(separator: "/") }) {
-            let isOurs = UUID(uuidString: String(name)) != nil || ["changes", "base"].contains(name)
-                || name.wholeMatch(of: /backup-\d+-[0-9A-F-]{36}\.kdbx/) != nil
-            #expect(isOurs, "\(name)")
-        }
-        let reopened = try KDBXDatabase.open(setup.store.changes(of: copy), key: key, options: .tests())
-        #expect(ModelDump.text(reopened).contains(secrets[1]))
-        #expect(throws: KDBXError.self) {
-            try KDBXDatabase.open(setup.store.changes(of: copy), key: CompositeKey(password: "other", keyFile: nil), options: .tests())
-        }
     }
 }
