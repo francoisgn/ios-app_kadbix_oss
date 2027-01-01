@@ -2,10 +2,9 @@
 import KDBXKit
 import SwiftUI
 
-/// Settings, opened from My Vaults (#198): how hidden values are revealed (#167), What's New (#302), the language (#303),
-/// how to write to the developer (#304), then About, the version and build of the running app, so a tester can tell
-/// which build they report on. Shared view (ADR 0008): no iOS-only API
-/// outside `#if os(iOS)`.
+/// Settings, opened from My Vaults (#198): how hidden values are revealed (#167), the merge rules (#387), What's New (#302),
+/// the language (#303), how to write to the developer (#304), then About, the version and build of the running app, so a tester
+/// can tell which build they report on. Shared view (ADR 0008): no iOS-only API outside `#if os(iOS)`.
 struct SettingsView: View {
     let version: AppVersionInfo
     /// Where the choices are stored (`.standard` in the app).
@@ -46,6 +45,7 @@ struct SettingsView: View {
                     Text("A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.")
                 }
                 Section {
+                    NavigationLink("Merge Rules") { MergeRulesView() }
                     NavigationLink("What’s New") { WhatsNewView(version: version) }
                     NavigationLink { LanguagesView(version: version) } label: {
                         LabeledContent("Language", value: AppLanguage.all().first(where: \.isCurrent)?.name ?? "")

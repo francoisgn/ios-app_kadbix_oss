@@ -59,8 +59,8 @@ continues from that version (LOT-016, step 4). After an ordinary save it is what
   engine takes the two versions for the same, but also for a setting and for an object that one version does not have: not an equality
   test. `MergePlan.lastChange(of:on:)`: the date of each version.
 - App: `VaultSaveContext.base`; `MergedVault` (what to save, with what, and its report); `UnlockModel.startSave(merged:merges:)`;
-  `AutomaticMerge`; `MergeModel` and `MergeFlow` (the screen's state), `MergeListing` (its lists), `MergeMessage` (its words; `rule`
-  is meant for #387 too).
+  `AutomaticMerge`; `MergeModel` and `MergeFlow` (the screen's state), `MergeListing` (its lists), `MergeMessage` (its words).
+  The page "Merge Rules", linked from the screen and from Settings, is `MergeRule` and `MergeRulesView` (#387).
 
 ## Data and compatibility
 `vaults.json`: `mergesAutomatically` on a row, optional, off when absent. An older version ignores it.

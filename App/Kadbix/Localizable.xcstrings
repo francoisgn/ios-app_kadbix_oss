@@ -181,6 +181,16 @@
         }
       }
     },
+    "A recycle bin made in each version": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une corbeille créée dans chaque version"
+          }
+        }
+      }
+    },
     "A shown value is hidden again when the entry closes, the vault locks or Kadbix goes to the background.": {
       "localizations": {
         "fr": {
@@ -361,6 +371,16 @@
         }
       }
     },
+    "Another password or key file": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre mot de passe ou fichier clé"
+          }
+        }
+      }
+    },
     "At least 15 characters when it is the only factor. NIST asks for no mix: the four groups are Kadbix’s choice.": {
       "localizations": {
         "fr": {
@@ -507,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifié dans les deux versions"
+          }
+        }
+      }
+    },
+    "Changed in one version only": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifié dans une seule version"
           }
         }
       }
@@ -977,6 +1007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Suppression"
+          }
+        }
+      }
+    },
+    "Deleted in one version, changed in the other": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimé dans une version, modifié dans l’autre"
           }
         }
       }
@@ -1481,6 +1521,16 @@
         }
       }
     },
+    "Groups and settings": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Groupes et réglages"
+          }
+        }
+      }
+    },
     "Groups and settings have no history: the other version is not kept.": {
       "localizations": {
         "fr": {
@@ -1561,6 +1611,16 @@
         }
       }
     },
+    "History full or turned off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique plein ou désactivé"
+          }
+        }
+      }
+    },
     "Hyphen (-)": {
       "localizations": {
         "fr": {
@@ -1577,6 +1637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Icône"
+          }
+        }
+      }
+    },
+    "If only one device removed it, the merge brings it back, within the history limits of the vault.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si un seul appareil l’a retirée, la fusion la fait revenir, dans les limites d’historique du coffre."
           }
         }
       }
@@ -1781,6 +1851,16 @@
         }
       }
     },
+    "In the recycle bin in one version, edited in the other": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la corbeille dans une version, modifié dans l’autre"
+          }
+        }
+      }
+    },
     "In the recycle bin in the file, changed on this device": {
       "localizations": {
         "fr": {
@@ -1881,6 +1961,16 @@
         }
       }
     },
+    "Kadbix asks you for the one the file has now, and the merged vault keeps it, whatever the dates.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix vous demande celui que le fichier a maintenant, et le coffre fusionné le garde, quelles que soient les dates."
+          }
+        }
+      }
+    },
     "Kadbix closed this file when you left the app. Unlock it again to go on.": {
       "localizations": {
         "fr": {
@@ -1917,6 +2007,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kadbix lit le format de ce coffre mais ne l’écrit pas : vos modifications ne restent que jusqu’à son verrouillage."
+          }
+        }
+      }
+    },
+    "Kadbix suggests keeping it, whatever the dates. If you delete it, it goes to the recycle bin, or is gone for good if the bin is off; a group stays as long as something in it is kept.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix suggère de garder l’élément, quelles que soient les dates. Si vous le supprimez, il va dans la corbeille, ou disparaît définitivement si elle est désactivée ; un groupe reste tant qu’un élément qu’il contient est gardé."
+          }
+        }
+      }
+    },
+    "Kadbix suggests taking it out of the recycle bin. Its changes are kept either way.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix suggère de sortir l’élément de la corbeille. Ses modifications sont gardées dans tous les cas."
+          }
+        }
+      }
+    },
+    "Kadbix takes the change, even a deletion. It asks you only if it cannot tell which version is newer, for example when a storage service brought back an older copy.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix reprend la modification, même une suppression. Il ne vous interroge que s’il ne peut pas savoir quelle version est la plus récente, par exemple quand un service de stockage a remis une ancienne copie."
           }
         }
       }
@@ -2187,6 +2307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fusionner"
+          }
+        }
+      }
+    },
+    "Merge Rules": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles de fusion"
           }
         }
       }
@@ -2681,12 +2811,32 @@
         }
       }
     },
+    "Off until you turn it on for a vault. Kadbix then merges and saves on its own, with a short summary, unless there is a conflict: then it saves nothing until you answer.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé tant que vous ne l’activez pas pour un coffre. Kadbix fusionne et enregistre alors seul, avec un court résumé, sauf en cas de conflit : il attend votre réponse sans rien enregistrer."
+          }
+        }
+      }
+    },
     "Offer %@ Next Time": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
             "value": "Proposer %@ la prochaine fois"
+          }
+        }
+      }
+    },
+    "Older version removed from a history": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancienne version retirée d’un historique"
           }
         }
       }
@@ -3951,6 +4101,16 @@
         }
       }
     },
+    "The older bin goes inside the newer one, with what it holds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La plus ancienne va dans la plus récente, avec son contenu."
+          }
+        }
+      }
+    },
     "The open vault changed, or could not take these entries.": {
       "localizations": {
         "fr": {
@@ -4191,6 +4351,16 @@
         }
       }
     },
+    "The version of an entry that you did not keep goes there all the same, but the next change to that entry, or a merge on another device, can remove it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La version d’une entrée que vous n’avez pas gardée y va quand même, mais la prochaine modification de cette entrée, ou une fusion sur un autre appareil, peut l’en retirer."
+          }
+        }
+      }
+    },
     "There is no entry to import in this file.": {
       "localizations": {
         "fr": {
@@ -4247,6 +4417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elles ne sont pas dans le fichier. Pour les garder, choisissez Continuer la modification, puis Enregistrer. Ce que Kadbix a déjà enregistré, y compris quand vous avez quitté l’app, reste dans le fichier."
+          }
+        }
+      }
+    },
+    "They have no history: the version you do not keep is lost or, if it was the one in the file, stays for a time in a backup that Kadbix has no screen to open yet. For some parts, such as icons or encryption settings, the merge screen only says that they differ.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ils n’ont pas d’historique : la version que vous ne gardez pas est perdue ou, si c’était celle du fichier, reste un certain temps dans une sauvegarde qu’aucun écran de Kadbix n’ouvre encore. Pour certains éléments, comme les icônes ou les réglages de chiffrement, l’écran de fusion indique seulement qu’ils diffèrent."
           }
         }
       }
@@ -4911,6 +5091,16 @@
         }
       }
     },
+    "When another app or device changed the file of a vault while you were editing it, Kadbix merges the two versions. If the vault locks while the merge waits for you, your unsaved changes are lost.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand une autre app ou un autre appareil a modifié le fichier d’un coffre pendant que vous modifiiez ce coffre, Kadbix fusionne les deux versions. Si le coffre se verrouille pendant que la fusion vous attend, vos modifications non enregistrées sont perdues."
+          }
+        }
+      }
+    },
     "When the file has changed, Kadbix merges it on its own and shows a short summary. If there is a conflict, it asks you here. You can change this in My Vaults, in the menu of the vault.": {
       "localizations": {
         "fr": {
@@ -4997,6 +5187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vous pourrez quitter ce coffre une fois ses modifications enregistrées dans le fichier. Pour les enregistrer, touchez Enregistrer. Pour les abandonner, touchez Verrouiller : une confirmation vous sera demandée."
+          }
+        }
+      }
+    },
+    "You choose the version to keep, as a whole; Kadbix suggests the latest, or the one on this device if both changed in the same second. The other version of an entry goes to its history, which Kadbix has no screen to open yet.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous choisissez la version à garder, en entier ; Kadbix suggère la plus récente, ou celle de cet appareil si les deux ont changé à la même seconde. L’autre version d’une entrée va dans son historique, qu’aucun écran de Kadbix n’ouvre encore."
           }
         }
       }

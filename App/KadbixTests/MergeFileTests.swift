@@ -176,6 +176,18 @@ struct MergeFileTests {
         #expect(text.contains(UnlockModel.shownName(base.root.name)) && text != named.mine.values.first?.text)
     }
 
+    @Test("An icon in conflict is only named: the screen shows neither image (the page Merge Rules says so)")
+    func iconNamedOnly() throws {
+        let base = try UnlockModelTests.database(), id = UUID()
+        var mine = base, theirs = base
+        mine.meta.customIcons = [CustomIcon(uuid: id, data: [1])]
+        theirs.meta.customIcons = [CustomIcon(uuid: id, data: [2])]
+        let question = try #require(MergeListing(try mine.mergePlan(with: theirs, base: nil)).questions.first {
+            $0.item.kind == .setting(.icon(id))
+        })
+        #expect(question.mine.values.isEmpty && question.theirs.values.isEmpty)
+    }
+
     @Test("Protected on one side only: hidden on both")
     func protectedOnOneSide() throws {
         let listing = try Self.listing(

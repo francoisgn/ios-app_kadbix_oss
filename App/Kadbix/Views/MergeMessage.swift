@@ -2,7 +2,8 @@
 import Foundation
 import KDBXKit
 
-/// What the user is told of a merge (LOT-042, #41). The rules are texts of their own (`rule`), for a page that explains them (#387).
+/// What the user is told of a merge (LOT-042, #41). The page that explains the rules has its own texts
+/// (`MergeRule`, #387).
 enum MergeMessage {
     static let title: LocalizedStringResource = "Merge Changes"
     static let intro: LocalizedStringResource = """
