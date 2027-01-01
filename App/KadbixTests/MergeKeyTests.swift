@@ -15,9 +15,9 @@ struct MergeKeyTests {
           arguments: [false, true])
     func newKeyFile(changesAgain: Bool) async throws {
         let setup = try await Setup()
-        let row = try #require(setup.row)
+        _ = try #require(setup.row)
         let (old, new) = (try setup.sandbox.file("old.key"), try setup.sandbox.file("new.key"))
-        setup.session.vaults.rememberKeyFile(old, for: row)
+        await setup.session.vaults.rememberKeyFile(old, of: setup.url)
         let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
         setup.file.holds(.failure(.wrongPassword), .success(theirs))
         setup.session.merges.openFile = { _, typed in typed.keyFile == new ? .success(theirs) : .failure(.wrongPassword) }
@@ -46,7 +46,7 @@ struct MergeKeyTests {
         let setup = try await Setup()
         let row = try #require(setup.row)
         let old = try setup.sandbox.file("old.key")
-        setup.session.vaults.rememberKeyFile(old, for: row)
+        await setup.session.vaults.rememberKeyFile(old, of: setup.url)
         setup.unlock.setKeyFile(old)
         _ = setup.session.vaults.enableBiometrics("old", for: row)
         let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
@@ -70,7 +70,7 @@ struct MergeKeyTests {
     func newKeyOfAnotherVault() async throws {
         let setup = try await Setup()
         let row = try #require(setup.row)
-        setup.session.vaults.rememberKeyFile(try setup.sandbox.file("old.key"), for: row)
+        await setup.session.vaults.rememberKeyFile(try setup.sandbox.file("old.key"), of: setup.url)
         _ = setup.session.vaults.enableBiometrics("old", for: row)
         let theirs = try setup.theirs(password: "new") { try MergeSetup.rename("Two", "Theirs", in: &$0) }
         setup.file.holds(.failure(.wrongPassword))

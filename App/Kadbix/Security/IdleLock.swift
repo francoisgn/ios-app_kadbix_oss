@@ -52,9 +52,10 @@ final class IdleLock {
 
 extension VaultSession {
     /// Nobody used the window for 5 minutes: an open vault locks as when it locks by itself, a save under way or a question on
-    /// screen included; a password typed and left there is cleared. An opening under way is not stopped: it shows nothing.
+    /// screen included; a password typed and left there is cleared, in the sheet of a new vault too, with its key (LOT-043).
+    /// An opening under way is not stopped: it shows nothing.
     func lockWhenIdle() {
-        guard isOpened || !unlock.password.isEmpty else { return }
+        guard isOpened || !unlock.password.isEmpty || creation?.holdsSecret == true || created != nil else { return }
         lockByItself()
     }
 }

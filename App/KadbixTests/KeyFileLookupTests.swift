@@ -52,7 +52,7 @@ struct KeyFileLookupTests {
             await gate.wait()
             if let answer { return answer }
             return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
-        })
+        }, service: VaultsModelTests.patientService)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             if credentials.keyFile == nil { await openGate?.wait() }
             return opens || credentials.keyFile != nil ? .success(.inMemory(database)) : .failure(.wrongPassword)
@@ -171,15 +171,17 @@ struct KeyFileLookupTests {
         // The key file's bookmark answers "not found" at once: no real resolution, whose time a loaded CI runner can
         // push past VaultProbe.timeout (#122).
         let database = try UnlockModelTests.database()
-        let vaults = VaultsModel(store: sandbox.store, resolver: { _ in .notFound })
+        let vaults = VaultsModel(store: sandbox.store, resolver: { _ in .notFound }, service: VaultsModelTests.patientService)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
-        session.picked(try sandbox.file("A.kdbx"))
+        let vault = try sandbox.file("A.kdbx")
+        session.picked(vault)
         session.chooseKeyFile()
         let key = try sandbox.file("a.key", bytes: 32)
         session.picked(key)
         await VaultSessionTests.unlockAndWait(session)
-        let id = try #require(session.vaults.library.records.first?.id)
-        session.vaults.rememberKeyFile(URL(filePath: "/nonexistent-\(UUID().uuidString)/x.key"), for: id)
+        let missing = URL(filePath: "/nonexistent-\(UUID().uuidString)/x.key")
+        let isRemembered = await session.vaults.rememberKeyFile(missing, of: vault)
+        #expect(!isRemembered)
         #expect(session.vaults.library.records.first?.keyFileBookmark != nil)
 
         VaultSessionTests.lockAndLeave(session)

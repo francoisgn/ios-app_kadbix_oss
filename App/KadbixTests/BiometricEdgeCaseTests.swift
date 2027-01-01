@@ -142,7 +142,7 @@ struct BiometricEdgeCaseTests {
         let vaults = VaultsModel(store: sandbox.store, resolver: { bookmark in
             if bookmark == gatedBookmark.value { await gate.wait() }
             return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
-        }, biometricStore: store)
+        }, biometricStore: store, service: VaultsModelTests.patientService)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, credentials in
             keys.record(credentials.keyFile)
             return credentials.password == "right" && credentials.keyFile != nil ? .success(.inMemory(database)) : .failure(.wrongPassword)

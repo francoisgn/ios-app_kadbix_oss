@@ -50,6 +50,7 @@ extension VaultSession {
     func lockByItself() {
         let hadDraft = unlock.hasDraft
         lockSave = saveTask(automatic: true)
+        lockCreation()
         lockOpenVault()
         if hadDraft { unlock.draftLost = true }
         // Its own save, or the one that leaving the app started and that still runs.
@@ -87,7 +88,7 @@ extension VaultSession {
         return Task {
             let outcome = await save.value
             if case .saved(let url) = outcome, let key = merged?.newKey, let row = row ?? vaults.record(of: url)?.id {
-                keyChanged(key, of: row)
+                await keyChanged(key, of: row)
             }
             // The save put a new file in place of the old one: the row takes its bookmark, date and size, or the next move
             // would not be followed. Not an open: the row keeps the date of the last one.

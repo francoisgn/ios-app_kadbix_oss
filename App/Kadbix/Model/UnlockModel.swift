@@ -119,12 +119,6 @@ final class UnlockModel {
     /// The one hidden value of that screen.
     enum Reveal: Hashable, Sendable { case password }
 
-    /// The eye button. The master password always hides after 30 s, also when Settings shows an entry's hidden values
-    /// until tapped again (docs/DECISIONS.md unlock.reveal_limit).
-    func toggleReveal(at now: ContinuousClock.Instant = .now) {
-        reveal.toggle(.password, mode: .temporary, at: now)
-    }
-
     /// The open in progress, if any (tests await it).
     private(set) var openTask: Task<Void, Never>?
     private let open: Opener
@@ -217,8 +211,9 @@ final class UnlockModel {
         if case .failed = phase { phase = .locked }
     }
 
-    /// Opens the chosen file off the main actor; the password leaves the field as soon as it is used.
-    func unlock() {
+    /// Opens the chosen file off the main actor; the password leaves the field as soon as it is used. `created`: a vault
+    /// that was just created there, already read back and decrypted (LOT-043): its key is not derived again.
+    func unlock(with created: OpenedVault? = nil) {
         // Not while open either: reopening would drop the edits in memory (review of #211).
         guard let url = fileURL, phase != .opening, database == nil else { return }
         let chosen = url
@@ -226,7 +221,7 @@ final class UnlockModel {
         self.password = ""
         reveal.hideAll()
         phase = .opening
-        let open = open
+        let open = opener(for: created)
         openTask = Task {
             guard let url = await readyToOpen(chosen) else { return }
             // The engine polls `Task.isCancelled` of the task it runs on: cancelling this one cancels that one.
@@ -261,6 +256,11 @@ final class UnlockModel {
                 }
             }
         }
+    }
+
+    private func opener(for created: OpenedVault?) -> Opener {
+        guard let created else { return open }
+        return { _, _ in .success(created) }
     }
 
     /// Forgets the opened database and stops an open in progress.

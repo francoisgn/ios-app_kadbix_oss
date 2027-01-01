@@ -18,6 +18,7 @@ struct VaultSessionTests {
         session.unlock.unlock()
         await session.unlock.openTask?.value
         session.unlockChanged()
+        await session.recording?.value
     }
 
     /// Lock, then back: leaving alone keeps an open vault unlocked (docs/DECISIONS.md ui.vault_back).
@@ -89,7 +90,7 @@ struct VaultSessionTests {
                 return .url(slowFile)
             }
             return await VaultProbe.resolve(bookmark, limit: VaultProbeTests.patience)
-        })
+        }, service: VaultsModelTests.patientService)
         let session = VaultSession(vaults: vaults, unlock: UnlockModel { _, _ in .success(.inMemory(database)) })
         try vaults.recordOpened(slowFile)
         try vaults.recordOpened(fastFile)

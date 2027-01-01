@@ -15,17 +15,22 @@ extension VaultSession {
         return false
     }
 
-    /// Whether a vault is open or opening (the app keeps a short background task then, to hear the device lock).
+    /// Whether a vault is open, opening or being created: a key is in memory (the app keeps a short
+    /// background task then, to hear the device lock).
     var hasOpenVault: Bool {
+        if creation?.isBusy == true || created != nil { return true }
         switch unlock.phase {
-        case .opened, .opening: true
-        case .noFile, .locked, .failed: false
+        case .opened, .opening: return true
+        case .noFile, .locked, .failed: return false
         }
     }
 
-    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening a vault or
-    /// has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in reach.
-    var holdsLaunchWindows: Bool { unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened }
+    /// What's New and Languages wait (`LaunchWindows`): something is to be said of a save, or the user is opening or creating
+    /// a vault, or has one open. Left unlocked behind My Vaults too (docs/DECISIONS.md ui.vault_back): its row's Lock stays in
+    /// reach.
+    var holdsLaunchWindows: Bool {
+        unlock.unread != nil || isImporting || opening > 0 || !path.isEmpty || isOpened || creation != nil || created != nil
+    }
 
     /// The device locked (protected data about to become unavailable): the vault locks at once.
     func deviceLocked() {
@@ -110,6 +115,8 @@ extension VaultSession {
             if refusedForUnsavedChanges() { return }
             lockOpenVault()
         }
+        // A created vault still waiting for its row can have one since, from a save: it must not come back.
+        unlisted.removeAll { vaults.record(of: $0.url)?.id == id }
         vaults.remove(id)
     }
 }

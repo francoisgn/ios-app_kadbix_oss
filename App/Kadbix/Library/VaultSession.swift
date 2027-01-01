@@ -39,11 +39,11 @@ final class VaultSession {
     /// The remembered key file being resolved for the vault on screen (tests await it).
     private(set) var keyFileLookup: Task<Void, Never>?
     /// The row the vault being opened belongs to (nil: a new file); set when the open starts, used when it succeeds.
-    private(set) var row: VaultRecord.ID?
+    var row: VaultRecord.ID?
     /// The row "Locate…" is for, while the picker is up; every other action clears it, so a cancelled picker is inert.
-    private var locating: VaultRecord.ID?
+    var locating: VaultRecord.ID?
     /// Bumped by every user action: an open still resolving its bookmark when a newer action came is dropped.
-    private var generation = 0
+    var generation = 0
     /// When the open vault locks by itself (LOT-023).
     private let autoLock = AutoLock()
     /// The last open of `unlock` handled by `unlockChanged`: an edit changes the phase too, and is not a new open.
@@ -59,6 +59,21 @@ final class VaultSession {
     /// one is still in the pop, where UIKit drops the update that would push the vault again (iOS 26.5: "the navigation
     /// stack will not be updated") and the screen would stay on My Vaults for good (review of #275).
     private(set) var stackID = 0
+
+    /// The sheet that creates a vault, while it is up (LOT-043).
+    var creation: CreateVaultModel?
+    /// The vault it created, opened once the sheet is gone: a vault that opens can show an alert, which SwiftUI would drop
+    /// under a sheet.
+    @ObservationIgnored var created: CreateVaultModel.Created?
+    /// Makes the file of a new vault (tests: with a light key derivation).
+    @ObservationIgnored var prepareNewVault: CreateVaultModel.Preparer = CreateVaultModel.prepareFile
+    @ObservationIgnored var unlisted: [Unlisted] = []
+    /// Listing them (tests await it).
+    @ObservationIgnored var listing: Task<Void, Never>?
+    /// The open vault's row or key file that its service has not given (`VaultSession+Recording.swift`).
+    @ObservationIgnored var unrecorded: Unrecorded?
+    /// Asking for them (tests await it).
+    @ObservationIgnored var recording: Task<Void, Never>?
 
     /// The sheet's editor; dropped when the vault locks, so no editor outlives it.
     var editor: Editor?
@@ -100,11 +115,14 @@ final class VaultSession {
         // The open vault's file is presented only outside the background (LOT-041 part 2).
         switch phase {
         case .background:
+            leaveCreation()
             unlock.enteredBackground()
             imports.appLeft()
             if isLeaving { saveOnLeaving() }
         case .active:
             unlock.becameActive()
+            listCreated()
+            recordAgain()
             tellSaveCutShort()
         default: break
         }
@@ -143,22 +161,6 @@ final class VaultSession {
         // The vault stays unlocked behind My Vaults: nothing of it is asked, said or searched there (#299, #300).
         dropWhatIsOnScreen()
         if unlockedRow == nil { lockOpenVault() }
-    }
-
-    /// "Open Vault": pick a new file.
-    func openNew() {
-        generation += 1
-        locating = nil
-        importTarget = .vault
-        isImporting = true
-    }
-
-    /// "Locate…": pick the file a row should now point to.
-    func locate(_ record: VaultRecord) {
-        generation += 1
-        locating = record.id
-        importTarget = .vault
-        isImporting = true
     }
 
     /// "Choose Key File…" on the unlock screen: pick the key file for the vault being unlocked.
@@ -200,7 +202,7 @@ final class VaultSession {
     }
 
     /// Another vault, or the same file again: the unlocked one locks first, in the way every lock does.
-    private func choose(_ url: URL, row chosen: VaultRecord.ID?) {
+    func choose(_ url: URL, row chosen: VaultRecord.ID?) {
         if isOpened { lockOpenVault() }
         row = chosen
         unlock.choose(url)
@@ -269,13 +271,7 @@ final class VaultSession {
         if case .failed = unlock.phase { unlockedWithBiometrics = false }
         guard case .opened = unlock.phase, let url = unlock.fileURL, unlock.opens != handledOpens else { return }
         handledOpens = unlock.opens
-        row = try? vaults.recordOpened(url, row: row)
-        // Recording saves the list, which can give the row an older id (`openRow`).
-        if row != nil { row = openRow?.id }
-        tellSaveCutShort()
-        // The key file it opened with is remembered for next time; opened without one, any old one is forgotten.
-        if let row { vaults.rememberKeyFile(unlock.keyFileURL, for: row) }
-        biometricsAfterUnlock()
+        recordOpen(url)
     }
 
     // MARK: Biometric unlock (LOT-023 part 3, docs/DECISIONS.md security.biometrics)
@@ -329,10 +325,15 @@ final class VaultSession {
     }
 
     /// After an unlock: offer biometric unlock the first time, keep a stored password in step with a typed one.
-    private func biometricsAfterUnlock() {
+    func biometricsAfterUnlock() {
         let candidate = unlock.takeBiometricCandidate()
         defer { unlockedWithBiometrics = false }
-        guard let row, let candidate, let record = vaults.library.records.first(where: { $0.id == row }) else { return }
+        guard let row, let record = vaults.library.records.first(where: { $0.id == row }) else { return }
+        guard let candidate else {
+            // Opened without a password: a stored one, from before it was taken away, no longer opens this vault.
+            if record.biometrics == .enabled { vaults.resetBiometrics(for: row) }
+            return
+        }
         switch record.biometrics {
         case .enabled:
             // A typed password that opened it replaces the stored one (changed on another device).
@@ -360,5 +361,23 @@ final class VaultSession {
         vaults.declineBiometrics(for: openRow?.id ?? offer.row)
         biometricOffer = nil
         offeredPassword = nil
+    }
+}
+
+extension VaultSession {
+    /// "Open Vault": pick a new file.
+    func openNew() {
+        generation += 1
+        locating = nil
+        importTarget = .vault
+        isImporting = true
+    }
+
+    /// "Locate…": pick the file a row should now point to.
+    func locate(_ record: VaultRecord) {
+        generation += 1
+        locating = record.id
+        importTarget = .vault
+        isImporting = true
     }
 }

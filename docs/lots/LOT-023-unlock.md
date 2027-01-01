@@ -147,7 +147,9 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 - Lockout or biometry turned off: the screen says biometric unlock is not available and to use the password; "Stop
   Using Face ID" stays in the row menu even then. A cancelled prompt says nothing (the user's choice).
 - The password is a Swift `String`: its copies cannot be wiped (AGENTS.md §3.8, "when the type allows"); it is held
-  only between the unlock and the answer to the offer.
+  only between the unlock and the answer to the offer. The offer waits for the vault's row, which its storage service has 10 s to
+  give (#399): without an answer, or if the user went on in the vault meanwhile, the password is dropped and the offer comes after
+  the next unlock. A password already stored is replaced by the one just typed at once.
 
 ### Showing the typed password (#318)
 - The eye button is the one of the other hidden values. Hidden by default, 30 s after the tap, as soon as the app is not
@@ -171,6 +173,7 @@ Touch ID once the user opts in (`docs/DECISIONS.md` security.biometrics).
 ## Intended differences
 - `security.biometrics` says "password and/or key file". A vault opened with a key file and no password has nothing
   to put behind biometrics (its key file is already remembered by location), so it is not offered biometric unlock.
+  A password stored earlier is forgotten once the vault opens without one (#42): it would only fail.
   Gating the remembered key file behind Face ID would add a step without convenience: to confirm with the owner (#32).
 
 ## Data and compatibility
