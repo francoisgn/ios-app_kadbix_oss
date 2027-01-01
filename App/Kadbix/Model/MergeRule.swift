@@ -9,10 +9,10 @@ enum MergeRule: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
-    /// Above the rules.
+    /// Above the rules. Its second sentence holds for every merge that waits, and goes with #398.
     static let intro: LocalizedStringResource = """
-        When another app or device changed the file of a vault while you were editing it, Kadbix merges the two versions. Here is \
-        what it does when they disagree.
+        When another app or device changed the file of a vault while you were editing it, Kadbix merges the two versions. If the vault \
+        locks while the merge waits for you, your unsaved changes are lost.
         """
 
     var title: LocalizedStringResource {
@@ -33,40 +33,35 @@ enum MergeRule: String, CaseIterable, Identifiable, Sendable {
     var text: LocalizedStringResource {
         switch self {
         case .oneVersion: """
-            Kadbix takes the change, even when it is a deletion. It asks you only if it cannot tell which version is newer, for \
-            example when a storage service brought back an older copy of the file.
+            Kadbix takes the change, even a deletion. It asks you only if it cannot tell which version is newer, for example when a \
+            storage service brought back an older copy.
             """
+        // No screen opens a history yet (#205): this is the one place that says so.
         case .bothVersions: """
-            You choose the version to keep, as a whole. Kadbix suggests the latest one, or the one on this device if both were changed \
-            in the same second. The other version of an entry goes to its history.
+            You choose the version to keep, as a whole; Kadbix suggests the latest, or the one on this device if both changed in the \
+            same second. The other version of an entry goes to its history, which Kadbix has no screen to open yet.
             """
         case .fullHistory: """
-            The version of an entry that you did not keep goes to its history all the same. It can then be removed by the next change \
-            to that entry, or by a merge on another device.
+            The version of an entry that you did not keep goes there all the same, but the next change to that entry, or a merge on \
+            another device, can remove it.
             """
         // No screen opens a backup yet (#40): this text changes with it.
         case .noHistory: """
-            They have no history. The merge screen says what differs before you choose. If you keep the version on this device, the \
-            other one stays for a time in the backup of the file, which Kadbix has no screen to open yet. If you keep the version in \
-            the file, the one on this device is lost.
+            They have no history: the version you do not keep is lost or, if it was the one in the file, stays for a time in a backup \
+            that Kadbix has no screen to open yet. For some parts, such as icons or encryption settings, the merge screen only says \
+            that they differ.
             """
         case .deleted: """
-            Kadbix suggests keeping it, whatever the dates. If you choose to delete it, it goes to the recycle bin, or is deleted for \
-            good when the bin is off. A group stays as long as something in it is kept.
+            Kadbix suggests keeping it, whatever the dates. If you delete it, it goes to the recycle bin, or is gone for good if the \
+            bin is off; a group stays as long as something in it is kept.
             """
         case .recycled: "Kadbix suggests taking it out of the recycle bin. Its changes are kept either way."
-        case .twoBins: "The merged vault has one recycle bin: the older bin goes inside the newer one, with what it holds."
-        case .removedHistory: """
-            If it was removed on one device only, the merge brings it back, as long as the history limits of the vault leave room for it.
-            """
-        case .newKey: """
-            If the file now has another password or key file, Kadbix asks you for it. The merged vault keeps the one of the file, \
-            whatever the dates: the old one does not come back.
-            """
-        // The loss at a lock goes with #398, and the end of this text too.
+        case .twoBins: "The older bin goes inside the newer one, with what it holds."
+        case .removedHistory: "If only one device removed it, the merge brings it back, within the history limits of the vault."
+        case .newKey: "Kadbix asks you for the one the file has now, and the merged vault keeps it, whatever the dates."
         case .automatic: """
-            Off until you turn it on for a vault. If there is no conflict, Kadbix then merges and saves on its own, and shows a short \
-            summary. If there is one, it saves nothing and asks you; your changes are lost if the vault locks before you answer.
+            Off until you turn it on for a vault. Kadbix then merges and saves on its own, with a short summary, unless there is a \
+            conflict: then it saves nothing until you answer.
             """
         }
     }

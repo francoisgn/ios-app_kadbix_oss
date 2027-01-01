@@ -105,16 +105,17 @@ that every rule is here and that its tests exist.
 
 | Rule | Proved by |
 |---|---|
+| `intro` | the app, the loss at a lock: `MergeShowingTests.locks`, `AutomaticMergeTests.onLock` |
 | `oneVersion` | `MergeEntryTests.editedOnOneSide`, `MergeGroupTests.groupRenamed`, `MergeDeletionTests.deletedUntouched`; asked: `MergeGroupTests.olderCopy`, `MergeDeletionTests.deletedBeforeBase` |
 | `bothVersions` | `MergeEntryTests.editedOnBoth`, `MergeGroupTests.groupRenamedOnBoth` |
 | `fullHistory` | `MergeHistoryTests.historyLimits`, `MergeHistoryTests.loserGoesWithTheNextEdit`, `MergeHistoryTests.loserGoesOnTheOtherDevice` |
-| `noHistory` | `MergeGroupTests.groupRenamedOnBoth`, `MergeSettingTests.ownTimes`; the backup is the file as it was, without the open vault's version: `MergeFileTests.endToEnd` |
+| `noHistory` | `MergeGroupTests.groupRenamedOnBoth`, `MergeSettingTests.ownTimes`; the backup is the file as it was, without the open vault's version: `MergeFileTests.endToEnd`; what the merge screen shows: `MergeFileTests.settings`, `MergeFileTests.iconNamedOnly` |
 | `deleted` | `MergeDeletionTests.editedAndDeleted`, `MergeDeletionTests.movedAndDeleted`, `MergeDeletionTests.chosenDeletionWithoutBin`, `MergeGroupTests.chosenGroupDeletionHeldBack` |
 | `recycled` | `MergePlaceTests.editedAndRecycled`, `MergePlaceTests.groupRecycledWithEdits` |
 | `twoBins` | `MergePlaceTests.twoBins` |
 | `removedHistory` | `MergeHistoryTests.historyOnly`, `MergeHistoryTests.historyLimits` |
 | `newKey` | the app: `MergeFlowTests.newKey`, `MergeKeyTests.newKeyWhateverTheDates`, `MergeFileTests.newPassword` |
-| `automatic` | the app: `AutomaticMergeTests.offByDefault`, `AutomaticMergeTests.alone`, `AutomaticMergeTests.asks`, `AutomaticMergeTests.onLock` |
+| `automatic` | the app: `AutomaticMergeTests.offByDefault`, `AutomaticMergeTests.alone`, `AutomaticMergeTests.asks` |
 
 ## Data and compatibility
 None: no new field. The result is an ordinary KDBX vault, of the higher of the two versions.

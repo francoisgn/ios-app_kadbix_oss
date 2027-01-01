@@ -1641,12 +1641,12 @@
         }
       }
     },
-    "If it was removed on one device only, the merge brings it back, as long as the history limits of the vault leave room for it.": {
+    "If only one device removed it, the merge brings it back, within the history limits of the vault.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si elle a été retirée sur un seul appareil, la fusion la fait revenir, tant que les limites d’historique du coffre le permettent."
+            "value": "Si un seul appareil l’a retirée, la fusion la fait revenir, dans les limites d’historique du coffre."
           }
         }
       }
@@ -1657,16 +1657,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Si une phrase sonne faux, ou si vous voulez ajouter une langue, votre aide est la bienvenue, sur GitHub ou par e‑mail."
-          }
-        }
-      }
-    },
-    "If the file now has another password or key file, Kadbix asks you for it. The merged vault keeps the one of the file, whatever the dates: the old one does not come back.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si le fichier a maintenant un autre mot de passe ou un autre fichier clé, Kadbix vous le demande. Le coffre fusionné garde celui du fichier, quelles que soient les dates : l’ancien ne revient pas."
           }
         }
       }
@@ -1971,6 +1961,16 @@
         }
       }
     },
+    "Kadbix asks you for the one the file has now, and the merged vault keeps it, whatever the dates.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kadbix vous demande celui que le fichier a maintenant, et le coffre fusionné le garde, quelles que soient les dates."
+          }
+        }
+      }
+    },
     "Kadbix closed this file when you left the app. Unlock it again to go on.": {
       "localizations": {
         "fr": {
@@ -2011,12 +2011,12 @@
         }
       }
     },
-    "Kadbix suggests keeping it, whatever the dates. If you choose to delete it, it goes to the recycle bin, or is deleted for good when the bin is off. A group stays as long as something in it is kept.": {
+    "Kadbix suggests keeping it, whatever the dates. If you delete it, it goes to the recycle bin, or is gone for good if the bin is off; a group stays as long as something in it is kept.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kadbix suggère de garder l’élément, quelles que soient les dates. Si vous choisissez de le supprimer, il va dans la corbeille, ou est supprimé définitivement si elle est désactivée. Un groupe reste tant qu’un élément qu’il contient est gardé."
+            "value": "Kadbix suggère de garder l’élément, quelles que soient les dates. Si vous le supprimez, il va dans la corbeille, ou disparaît définitivement si elle est désactivée ; un groupe reste tant qu’un élément qu’il contient est gardé."
           }
         }
       }
@@ -2031,12 +2031,12 @@
         }
       }
     },
-    "Kadbix takes the change, even when it is a deletion. It asks you only if it cannot tell which version is newer, for example when a storage service brought back an older copy of the file.": {
+    "Kadbix takes the change, even a deletion. It asks you only if it cannot tell which version is newer, for example when a storage service brought back an older copy.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kadbix reprend la modification, même si c’est une suppression. Il ne vous pose la question que s’il ne peut pas savoir quelle version est la plus récente, par exemple quand un service de stockage a remis une ancienne copie du fichier."
+            "value": "Kadbix reprend la modification, même une suppression. Il ne vous interroge que s’il ne peut pas savoir quelle version est la plus récente, par exemple quand un service de stockage a remis une ancienne copie."
           }
         }
       }
@@ -2811,12 +2811,12 @@
         }
       }
     },
-    "Off until you turn it on for a vault. If there is no conflict, Kadbix then merges and saves on its own, and shows a short summary. If there is one, it saves nothing and asks you; your changes are lost if the vault locks before you answer.": {
+    "Off until you turn it on for a vault. Kadbix then merges and saves on its own, with a short summary, unless there is a conflict: then it saves nothing until you answer.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactivé tant que vous ne l’activez pas pour un coffre. S’il n’y a pas de conflit, Kadbix fusionne et enregistre alors seul, et affiche un court résumé. S’il y en a un, il n’enregistre rien et vous demande ; vos modifications sont perdues si le coffre se verrouille avant votre réponse."
+            "value": "Désactivé tant que vous ne l’activez pas pour un coffre. Kadbix fusionne et enregistre alors seul, avec un court résumé, sauf en cas de conflit : il attend votre réponse sans rien enregistrer."
           }
         }
       }
@@ -4081,16 +4081,6 @@
         }
       }
     },
-    "The merged vault has one recycle bin: the older bin goes inside the newer one, with what it holds.": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le coffre fusionné a une seule corbeille : la plus ancienne va dans la plus récente, avec son contenu."
-          }
-        }
-      }
-    },
     "The new file did not pass the check that Kadbix makes before it writes. Nothing was written.": {
       "localizations": {
         "fr": {
@@ -4107,6 +4097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le nouveau coffre n’a pas passé la vérification que Kadbix fait avant d’écrire. Aucun fichier n’a été créé."
+          }
+        }
+      }
+    },
+    "The older bin goes inside the newer one, with what it holds.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La plus ancienne va dans la plus récente, avec son contenu."
           }
         }
       }
@@ -4351,12 +4351,12 @@
         }
       }
     },
-    "The version of an entry that you did not keep goes to its history all the same. It can then be removed by the next change to that entry, or by a merge on another device.": {
+    "The version of an entry that you did not keep goes there all the same, but the next change to that entry, or a merge on another device, can remove it.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La version d’une entrée que vous n’avez pas gardée va quand même dans son historique. Elle peut ensuite en être retirée par la prochaine modification de cette entrée, ou par une fusion sur un autre appareil."
+            "value": "La version d’une entrée que vous n’avez pas gardée y va quand même, mais la prochaine modification de cette entrée, ou une fusion sur un autre appareil, peut l’en retirer."
           }
         }
       }
@@ -4421,12 +4421,12 @@
         }
       }
     },
-    "They have no history. The merge screen says what differs before you choose. If you keep the version on this device, the other one stays for a time in the backup of the file, which Kadbix has no screen to open yet. If you keep the version in the file, the one on this device is lost.": {
+    "They have no history: the version you do not keep is lost or, if it was the one in the file, stays for a time in a backup that Kadbix has no screen to open yet. For some parts, such as icons or encryption settings, the merge screen only says that they differ.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ils n’ont pas d’historique. L’écran de fusion indique ce qui diffère avant votre choix. Si vous gardez la version de cet appareil, l’autre reste un certain temps dans la sauvegarde du fichier, qu’aucun écran de Kadbix n’ouvre encore. Si vous gardez la version du fichier, celle de cet appareil est perdue."
+            "value": "Ils n’ont pas d’historique : la version que vous ne gardez pas est perdue ou, si c’était celle du fichier, reste un certain temps dans une sauvegarde qu’aucun écran de Kadbix n’ouvre encore. Pour certains éléments, comme les icônes ou les réglages de chiffrement, l’écran de fusion indique seulement qu’ils diffèrent."
           }
         }
       }
@@ -5091,12 +5091,12 @@
         }
       }
     },
-    "When another app or device changed the file of a vault while you were editing it, Kadbix merges the two versions. Here is what it does when they disagree.": {
+    "When another app or device changed the file of a vault while you were editing it, Kadbix merges the two versions. If the vault locks while the merge waits for you, your unsaved changes are lost.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quand une autre app ou un autre appareil a modifié le fichier d’un coffre pendant que vous modifiiez ce coffre, Kadbix fusionne les deux versions. Voici ce qu’il fait quand elles se contredisent."
+            "value": "Quand une autre app ou un autre appareil a modifié le fichier d’un coffre pendant que vous modifiiez ce coffre, Kadbix fusionne les deux versions. Si le coffre se verrouille pendant que la fusion vous attend, vos modifications non enregistrées sont perdues."
           }
         }
       }
@@ -5191,12 +5191,12 @@
         }
       }
     },
-    "You choose the version to keep, as a whole. Kadbix suggests the latest one, or the one on this device if both were changed in the same second. The other version of an entry goes to its history.": {
+    "You choose the version to keep, as a whole; Kadbix suggests the latest, or the one on this device if both changed in the same second. The other version of an entry goes to its history, which Kadbix has no screen to open yet.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous choisissez la version à garder, en entier. Kadbix suggère la plus récente, ou celle de cet appareil si les deux ont été modifiées à la même seconde. L’autre version d’une entrée va dans son historique."
+            "value": "Vous choisissez la version à garder, en entier ; Kadbix suggère la plus récente, ou celle de cet appareil si les deux ont changé à la même seconde. L’autre version d’une entrée va dans son historique, qu’aucun écran de Kadbix n’ouvre encore."
           }
         }
       }

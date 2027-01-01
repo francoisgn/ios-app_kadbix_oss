@@ -45,7 +45,7 @@ struct MergeRuleTests {
     @Test("Every rule, and nothing else, is in the table of the engine's spec, with tests that exist")
     func proven() throws {
         let proofs = try Self.proofs()
-        #expect(Set(proofs.keys) == Set(MergeRule.allCases.map(\.rawValue)))
+        #expect(Set(proofs.keys) == Set(MergeRule.allCases.map(\.rawValue) + ["intro"]))
         for (rule, tests) in proofs {
             var isInEngine = false
             for test in tests {
@@ -59,8 +59,8 @@ struct MergeRuleTests {
                 let pattern = #"@Test\([^\n]*\n(?:[^\n]*\n){0,3}? *func "# + names[1] + #"\("#
                 #expect(try DesignSystemTests.count(pattern, in: text) == 1, "\(rule): \(test)")
             }
-            // What the app decides beside the engine: which key the merge is saved with, and when it asks.
-            #expect(isInEngine || (rule == "newKey" || rule == "automatic") && !tests.isEmpty, "\(rule)")
+            // What the app decides beside the engine: what a lock does, which key the merge is saved with, and when it asks.
+            #expect(isInEngine || ["intro", "newKey", "automatic"].contains(rule) && !tests.isEmpty, "\(rule)")
         }
     }
 
@@ -73,6 +73,9 @@ struct MergeRuleTests {
             let link = #"NavigationLink\("Merge Rules"\) \{\s*MergeRulesView\(\)"#
             #expect(try DesignSystemTests.count(link, in: source(screen)) == 1, "\(screen)")
         }
+        // On the merge's sheet, a swipe under the page would lose what was chosen: the page has the guard too.
+        let guarded = #"MergeRulesView\(\)\s*(?://[^\n]*\s*)*\.interactiveDismissDisabled\(!flow\.canSwipeAway\)"#
+        #expect(try DesignSystemTests.count(guarded, in: source("MergeView")) == 1)
         #expect(try DesignSystemTests.count(#"ForEach\(MergeRule\.allCases\)"#, in: source("MergeRulesView")) == 1)
         #expect(try LocalizationTests.load().strings["Merge Rules"] != nil)
     }
