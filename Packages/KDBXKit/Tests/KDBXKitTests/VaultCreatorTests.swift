@@ -21,7 +21,7 @@ struct VaultCreatorTests {
         }
 
         func check(key other: CompositeKey? = nil) throws(VaultCreateError) -> CreatedVault {
-            try VaultCreator.check(new, in: file, key: other ?? key, options: .tests())
+            try VaultCreator.check(new, in: file).open(key: other ?? key, options: .tests())
         }
 
         /// The error of a check that must fail.

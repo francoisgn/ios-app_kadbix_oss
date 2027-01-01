@@ -4,7 +4,8 @@ import Foundation
 /// Creates a vault file (LOT-043, docs/lots/LOT-043-create-vault.md). `VaultWriter` cannot: it compares with a previous
 /// file and backs it up, and a new vault has none. Here the file is serialised and verified in memory (`prepare`), put in
 /// place by the caller (the app: the system's own dialog, the only one to ask before it replaces a file), then read back,
-/// compared and decrypted (`check`). Only then is it created (ADR 0004 "read back and verify → only then report success").
+/// compared (`check`) and decrypted (`LandedVaultFile.open`). Only then is it created (ADR 0004 "read back and verify → only
+/// then report success").
 public enum VaultCreator {
     /// The file of a new vault, encrypted with `key`, read back in memory before it is returned (`KDBXDatabase.save`).
     /// Runs the key derivation.
@@ -18,13 +19,13 @@ public enum VaultCreator {
         }
     }
 
-    /// Reads the file that landed, inside the exclusive access, and gives its database once the bytes are those of `new`
-    /// and `key` opens them. Runs the key derivation again, after the access. A file that starts as ours, random seed
-    /// included, and does not go on as ours (cut short, garbled) is removed: it would pass for a vault. Any other content is
-    /// somebody else's: not touched.
+    /// Reads the file that landed, inside the exclusive access, and gives it once its bytes are those of `new`. It takes no
+    /// key: the storage can hold this for as long as it likes, and the caller must not keep the key meanwhile. A file that
+    /// starts as ours, random seed included, and does not go on as ours (cut short, garbled) is removed: it would pass for a
+    /// vault. Any other content is somebody else's: not touched.
     public static func check(
-        _ new: NewVaultFile, in file: any RemovableVaultFile, key: CompositeKey, options: KDBXOpenOptions
-    ) throws(VaultCreateError) -> CreatedVault {
+        _ new: NewVaultFile, in file: any RemovableVaultFile
+    ) throws(VaultCreateError) -> LandedVaultFile {
         let landing: Landing
         do {
             landing = try file.withExclusiveAccess { () throws(VaultWriteError) in Self.landing(of: new, in: file) }
@@ -34,18 +35,11 @@ public enum VaultCreator {
             // Unreachable: the body throws nothing, and the access only `.access`.
             throw .notConfirmed(.failed("access"))
         }
-        let snapshot: VaultFileSnapshot
         switch landing {
-        case .whole(let read): snapshot = read
+        case .whole(let read): return LandedVaultFile(snapshot: read)
         case .incomplete(let removed): throw .incomplete(removed: removed)
         case .other: throw .otherContents
         case .unreadable(let error): throw .notConfirmed(error)
-        }
-        do {
-            let database = try KDBXDatabase.open(snapshot.contents, key: key, options: options)
-            return CreatedVault(database: database, fingerprint: VaultFingerprint(snapshot))
-        } catch {
-            throw .doesNotOpen(error)
         }
     }
 
@@ -102,6 +96,21 @@ public struct NewVaultFile: Sendable, CustomStringConvertible, CustomDebugString
     public var description: String { "NewVaultFile(\(contents.count) bytes)" }
     public var debugDescription: String { description }
     public var customMirror: Mirror { Mirror(self, children: ["bytes": contents.count], displayStyle: .struct) }
+}
+
+/// A new vault's file, read back whole from its place: only `VaultCreator.check` makes one.
+public struct LandedVaultFile: Sendable {
+    fileprivate let snapshot: VaultFileSnapshot
+
+    /// The database, once `key` opens the bytes. Runs the key derivation again, and waits for no storage.
+    public func open(key: CompositeKey, options: KDBXOpenOptions) throws(VaultCreateError) -> CreatedVault {
+        do {
+            let database = try KDBXDatabase.open(snapshot.contents, key: key, options: options)
+            return CreatedVault(database: database, fingerprint: VaultFingerprint(snapshot))
+        } catch {
+            throw .doesNotOpen(error)
+        }
+    }
 }
 
 /// A vault that was created: what its file holds, decrypted, and the file as the first save must find it.

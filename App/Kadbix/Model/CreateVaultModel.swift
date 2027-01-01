@@ -41,10 +41,12 @@ final class CreateVaultModel: Identifiable {
         case unchecked
     }
 
-    /// What the sheet asks for. It holds the password, and shows nothing of it.
+    /// What the sheet asks for. It holds the password, then the key made from it, and shows nothing of them.
     struct Request: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
         let name: String
         let password: TypedPassword
+        /// Empty until the key is made.
+        let key = NewVaultKey()
         let keyFile: URL?
 
         init(name: String, password: String, keyFile: URL?) {
@@ -58,10 +60,10 @@ final class CreateVaultModel: Identifiable {
         var customMirror: Mirror { Mirror(self, children: ["hasKeyFile": keyFile != nil], displayStyle: .struct) }
     }
 
-    /// The verified file and the key that opens it (`CompositeKey` shows nothing of itself).
+    /// The verified file and the key that opens it, in the holder of its request: a lock erases it whoever keeps this value.
     struct Prepared: Sendable {
         let file: NewVaultFile
-        let key: CompositeKey
+        let key: NewVaultKey
     }
 
     /// A vault that was read back and decrypted, for the session to open. It holds the password, and shows nothing of it.
@@ -105,6 +107,9 @@ final class CreateVaultModel: Identifiable {
     private var control: SaveControl?
     /// The password handed to the encryption under way, until the key is made.
     private var passwordInMaking: TypedPassword?
+    /// The key of the vault being created, from the start of the encryption to the end of the check. What runs only has this
+    /// holder, and takes the key once the file is read back.
+    private var keyInMaking: NewVaultKey?
     /// The work under way (tests await it).
     private(set) var task: Task<Void, Never>?
 
@@ -210,6 +215,7 @@ final class CreateVaultModel: Identifiable {
         step = .encrypting
         let request = Request(name: trimmedName, password: password, keyFile: keyFileURL)
         passwordInMaking = request.password
+        keyInMaking = request.key
         let control = SaveControl()
         self.control = control
         let prepare = prepare
@@ -283,10 +289,16 @@ final class CreateVaultModel: Identifiable {
     private func end(_ failure: Failure?) {
         discardTemporaryFile()
         prepared = nil
+        eraseKey()
         control = nil
         passwordInMaking = nil
         step = .editing
         self.failure = failure
+    }
+
+    private func eraseKey() {
+        keyInMaking?.erase()
+        keyInMaking = nil
     }
 
     private func discardTemporaryFile() {
@@ -300,12 +312,14 @@ final class CreateVaultModel: Identifiable {
         if step == .choosingPlace, !isChoosingPlace { return placeCancelled() }
         control?.stop()
         passwordInMaking?.erase()
+        // Not while the dialog is up: nothing runs then, and the file that lands is still to be checked.
+        if step != .choosingPlace { eraseKey() }
     }
 
     // MARK: Leaving
 
-    /// A typed password, or the key: what a lock must drop.
-    var holdsSecret: Bool { !password.isEmpty || !confirmation.isEmpty || prepared != nil }
+    /// A typed password, or a vault being created, with its key: what a lock must drop.
+    var holdsSecret: Bool { !password.isEmpty || !confirmation.isEmpty || keyInMaking != nil }
 
     /// The app left the screen, or the sheet closed: nothing typed stays.
     func clearFields() {
@@ -323,11 +337,12 @@ final class CreateVaultModel: Identifiable {
         if passwordInMaking?.isErased == false { stop() }
     }
 
-    /// The app locks: the key goes with the typed passwords, and what runs is stopped. A file already in its place stays
+    /// The app locks: the key goes with the typed passwords, at once, and what runs is stopped. A file already in its place stays
     /// there; the sheet says that it was not checked.
     func lock() {
         clearFields()
         prepared = nil
+        eraseKey()
         stop()
     }
 }
