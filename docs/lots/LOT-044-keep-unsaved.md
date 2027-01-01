@@ -110,7 +110,7 @@ A copy needs more: a move cut short would leave changes under a row that no long
 |---|---|
 | No space for the changes | not kept; the alert after the lock says the loss, as today. An older copy of the same changes stays |
 | No space for the base only, or a base that reads back wrong | the changes are kept without it; the merge asks more questions |
-| A link in the place of one of the store's folders | refused, not followed. It takes write access to the app's container |
+| A link in the place of one of the store's folders, its own included | refused at each level, not followed. It takes write access to the app's container |
 | Power lost just after a replacement | not known: whether the new copy is on the disk before the older one goes depends on iOS |
 | App killed while writing | each file is whole or absent; the older copy is still there. Without changes, the folder is swept |
 | App killed between the save and the deletion | the copy comes back once: the merge can ask again what was settled, nothing is lost |

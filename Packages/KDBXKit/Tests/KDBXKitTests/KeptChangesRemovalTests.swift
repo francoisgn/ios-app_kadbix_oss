@@ -94,25 +94,39 @@ extension KeptChangesStoreTests {
     }
 
     @Test("A link in the place of a folder is not followed: nothing is read, written or removed where it leads",
-          arguments: ["row", "open", "copy", "changes", "base"])
+          arguments: ["store", "row", "open", "copy", "changes", "base"])
     func linksRefused(level: String) throws {
         let (setup, outside) = (Setup(), Setup())
         let copy = try outside.keep("theirs", row: setup.row, open: setup.open)
         let before = try outside.files().map(\.path).sorted()
         // The same path in both stores, down to the level of the link.
         let parts = [setup.row.uuidString, setup.open.uuidString, copy.folder.lastPathComponent, level]
-        let depth = ["row": 1, "open": 2, "copy": 3][level] ?? 4
-        let path = parts.prefix(depth).joined(separator: "/")
-        let link = setup.store.directory.appending(path: path)
+        let depth = ["store": 0, "row": 1, "open": 2, "copy": 3][level] ?? 4
+        func place(in setup: Setup) -> URL { parts.prefix(depth).reduce(setup.parent.appending(path: "Copies")) { $0.appending(path: $1) } }
+        let link = place(in: setup)
         try FileManager.default.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: outside.store.directory.appending(path: path))
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: place(in: outside))
         #expect((try? setup.store.rows())?.isEmpty != false)
         #expect((try? setup.store.list(row: setup.row))?.isEmpty != false)
+        let linked = Store.KeptCopy(folder: parts.prefix(3).reduce(setup.store.directory) { $0.appending(path: $1) }, changes: copy.changes)
+        #expect((try? setup.store.changes(of: linked)) == nil)
+        #expect((try? setup.store.base(of: linked)) == nil)
+        // A removal cut short, where the link of the store leads.
+        let removed = outside.store.directory.appending(path: "removed-\(UUID())")
+        try FileManager.default.createDirectory(at: removed, withIntermediateDirectories: true)
         // Refused, or written beside the link.
         _ = try? setup.keep("mine", at: 2_000)
         setup.store.sweep()
         try? setup.store.move(row: setup.row, to: UUID())
-        try setup.store.remove(row: setup.row)
+        try? setup.store.remove(row: setup.row, open: setup.open)
+        #expect(try outside.files().map(\.path).sorted() == before)
+        // The link of a row goes, not what it leads to.
+        if level == "store" {
+            #expect(throws: VaultStorageError.self) { try setup.store.remove(row: setup.row) }
+        } else {
+            try setup.store.remove(row: setup.row)
+        }
+        #expect(FileManager.default.fileExists(atPath: removed.path(percentEncoded: false)))
         #expect(try outside.files().map(\.path).sorted() == before)
         #expect(try outside.kept(row: setup.row) == [["theirs"]])
     }

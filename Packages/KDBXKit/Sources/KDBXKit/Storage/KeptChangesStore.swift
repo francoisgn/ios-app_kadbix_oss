@@ -61,7 +61,7 @@ public final class KeptChangesStore: Sendable {
     ) throws(VaultStorageError) -> KeptCopy {
         lock.lock()
         defer { lock.unlock() }
-        try refuseLinks(row: row, open: open)
+        try refuseLinks(downTo: openFolder(row: row, open: open))
         // Older copies that cannot be listed do not stop a new one.
         let older = (try? copies(row: row, open: open)) ?? []
         let folder = folderForCopy(with: base, among: older, in: openFolder(row: row, open: open))
@@ -108,7 +108,7 @@ public final class KeptChangesStore: Sendable {
         lock.lock()
         defer { lock.unlock() }
         var found: [KeptChanges] = []
-        for open in try Self.folders(in: rowFolder(row)) {
+        for open in try folders(in: rowFolder(row)) {
             let copies = try copies(row: row, open: open.id)
             if !copies.isEmpty { found.append(KeptChanges(id: open.id, row: row, copies: copies)) }
         }
@@ -121,8 +121,8 @@ public final class KeptChangesStore: Sendable {
         lock.lock()
         defer { lock.unlock() }
         var found: Set<UUID> = []
-        for row in try Self.folders(in: directory) {
-            for open in try Self.folders(in: row.url) where try !copies(row: row.id, open: open.id).isEmpty { found.insert(row.id) }
+        for row in try folders(in: directory) {
+            for open in try folders(in: row.url) where try !copies(row: row.id, open: open.id).isEmpty { found.insert(row.id) }
         }
         return found
     }
@@ -162,10 +162,10 @@ public final class KeptChangesStore: Sendable {
         guard old != new else { return }
         lock.lock()
         defer { lock.unlock() }
-        for open in try Self.folders(in: rowFolder(old)) {
+        for open in try folders(in: rowFolder(old)) {
             let target = openFolder(row: new, open: open.id)
-            try refuseLinks(row: new, open: open.id)
-            for copy in try Self.folders(in: open.url) {
+            try refuseLinks(downTo: target)
+            for copy in try folders(in: open.url) {
                 do {
                     try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
                     try FileManager.default.moveItem(at: copy.url, to: target.appending(path: copy.id.uuidString))
@@ -184,13 +184,14 @@ public final class KeptChangesStore: Sendable {
     public func sweep() {
         lock.lock()
         defer { lock.unlock() }
+        guard (try? refuseLinks(downTo: directory)) != nil else { return }
         for name in (try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? []
         where name.hasPrefix(Self.removedPrefix) && UUID(uuidString: String(name.dropFirst(Self.removedPrefix.count))) != nil {
             try? FileManager.default.removeItem(at: directory.appending(path: name))
         }
-        for row in (try? Self.folders(in: directory)) ?? [] {
-            for open in (try? Self.folders(in: row.url)) ?? [] {
-                for copy in (try? Self.folders(in: open.url)) ?? [] {
+        for row in (try? folders(in: directory)) ?? [] {
+            for open in (try? folders(in: row.url)) ?? [] {
+                for copy in (try? folders(in: open.url)) ?? [] {
                     let changes = try? files(Self.changesName, in: copy.url).list()
                     if changes?.isEmpty == true { try? discard(copy.url) }
                 }
@@ -202,6 +203,8 @@ public final class KeptChangesStore: Sendable {
 
     /// Renames the folder, which removes it in one step, then deletes its files; those that stay go with the next sweep.
     private func discard(_ folder: URL) throws(VaultStorageError) {
+        // A link in the place of the folder itself goes, not what it leads to.
+        try refuseLinks(downTo: folder.deletingLastPathComponent())
         guard Self.kind(of: folder) != nil else { return }
         let removed = directory.appending(path: Self.removedPrefix + UUID().uuidString)
         do {
@@ -231,7 +234,7 @@ public final class KeptChangesStore: Sendable {
     /// The copies of one open that have changes, the newest first.
     private func copies(row: UUID, open: UUID) throws(VaultStorageError) -> [KeptCopy] {
         var found: [KeptCopy] = []
-        for folder in try Self.folders(in: openFolder(row: row, open: open)) {
+        for folder in try folders(in: openFolder(row: row, open: open)) {
             for changes in try files(Self.changesName, in: folder.url).list() {
                 found.append(KeptCopy(folder: folder.url, changes: changes))
             }
@@ -246,13 +249,16 @@ public final class KeptChangesStore: Sendable {
     /// The files of one kind in the folder of a copy.
     private func files(_ name: String, in folder: URL) throws(VaultStorageError) -> any VaultBackupStore {
         let folder = folder.appending(path: name)
-        try Self.refuseLink(folder)
+        try refuseLinks(downTo: folder)
         return makeFiles(folder)
     }
 
     /// What is at `url` itself, a link not followed; nil: nothing.
     private static func kind(of url: URL) -> FileAttributeType? {
-        (try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false)))?[.type] as? FileAttributeType
+        // With a slash at its end, the path of a link means what it leads to.
+        var path = url.path(percentEncoded: false)
+        while path.count > 1, path.hasSuffix("/") { path.removeLast() }
+        return (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
     }
 
     /// The store makes folders, never links: one in their place would lead it to read or write elsewhere.
@@ -260,21 +266,26 @@ public final class KeptChangesStore: Sendable {
         if let kind = kind(of: url), kind != .typeDirectory { throw .failed("not a folder") }
     }
 
-    private func refuseLinks(row: UUID, open: UUID) throws(VaultStorageError) {
-        try Self.refuseLink(rowFolder(row))
-        try Self.refuseLink(openFolder(row: row, open: open))
+    /// The same for each folder from the store's own, included, to `folder`.
+    private func refuseLinks(downTo folder: URL) throws(VaultStorageError) {
+        var url = folder
+        while url.pathComponents.count > directory.pathComponents.count {
+            try Self.refuseLink(url)
+            url = url.deletingLastPathComponent()
+        }
+        try Self.refuseLink(directory)
     }
 
     /// The folders named by a UUID in `folder`, in no order; none when it does not exist. Anything else there is not ours, a link
     /// included.
-    private static func folders(in folder: URL) throws(VaultStorageError) -> [(id: UUID, url: URL)] {
-        try refuseLink(folder)
+    private func folders(in folder: URL) throws(VaultStorageError) -> [(id: UUID, url: URL)] {
+        try refuseLinks(downTo: folder)
         let path = folder.path(percentEncoded: false)
         guard FileManager.default.fileExists(atPath: path) else { return [] }
         do {
             return try FileManager.default.contentsOfDirectory(atPath: path).compactMap { name in
                 let url = folder.appending(path: name)
-                guard let id = UUID(uuidString: name), kind(of: url) == .typeDirectory else { return nil }
+                guard let id = UUID(uuidString: name), Self.kind(of: url) == .typeDirectory else { return nil }
                 return (id, url)
             }
         } catch {

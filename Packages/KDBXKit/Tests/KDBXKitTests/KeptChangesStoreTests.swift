@@ -66,7 +66,8 @@ struct KeptChangesStoreTests {
 
         init() {
             let faults = faults
-            store = Store(directory: parent.appending(path: "Copies"), makeFiles: {
+            // A slash at the end, as `URL.applicationSupportDirectory` and others give: the worst case for a link in its place.
+            store = Store(directory: parent.appending(path: "Copies/"), makeFiles: {
                 FaultyFiles(files: DirectoryBackupStore(directory: $0), faults: faults)
             })
         }
