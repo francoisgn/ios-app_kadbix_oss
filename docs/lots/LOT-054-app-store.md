@@ -1,15 +1,15 @@
 # LOT-054: App Store (icon, screenshots, privacy label, review notes)
 
 - **Module / layer:** app, docs
-- **Model:** not assigned (the lot has not started)
+- **Model:** Claude Opus 5.6 → a different model (reviewer named on the PR)
 - **Difficulty:** medium
-- **Issue:** #47  ·  **Depends on:** M5 (#8)
+- **Issue:** #47  ·  **Depends on:** M5 (#8) for the submission itself
 
-> **State, 2026-12-16: not started, blocked.** The owner decided on 2026-12-15 that the App Store visuals are
-> produced when the app is close to being submitted, not while it is a draft (`docs/DECISIONS.md`,
-> `appstore.visuals_timing`). This file only records the input
-> gathered early: the art direction the owner chose from mock-ups, the sizes Apple asks for, and what the lot
-> will need. The other parts of the lot (icon in Icon Composer, privacy label, review notes) are untouched.
+> **State, 2027-01-01: listing sent to App Store Connect, version 1.0, not submitted.** The owner read it and agreed to
+> the sending on 2027-01-01. Online in English and French: texts (read back), 48 screenshots (compared with the local
+> files), header, search results asset. Not sent: the previews, placed by hand; the support and privacy addresses, whose
+> pages answer 404. The captures show `develop` 9d1206e: take them again from the build that is submitted. The icon in Icon Composer, the
+> privacy label and the review notes are not started.
 
 ## Summary
 As someone browsing the App Store, I want Kadbix's product page to show at a glance what the app does and that it
@@ -35,7 +35,7 @@ Apple's pages, read on 2026-12-14.
 |---|---|---|---|
 | iPhone screenshots (Dynamic Island, large display) | 1320 × 2868 | none | required |
 | iPad 13" screenshots | 2064 × 2752 | none | required (the app runs on iPad) |
-| iPhone Duo screenshots, outer / inner display | 1398 × 2034 / 2007 × 2853 | none | "made for iPhone Duo" badge; required from April 2027 with the iOS 27.1 SDK or later |
+| iPhone Duo screenshots, outer / inner display | 1398 × 2034 / 2853 × 2007 (landscape; Apple also takes 2007 × 2853) | none | "made for iPhone Duo" badge; required from April 2027 with the iOS 27.1 SDK or later |
 | Product page header, 21:9 | 3840 × 1646, `.png` | 1646 × 661 at (1097, 493) | optional |
 | Search results asset, 3:2 | 1920 × 1280 to 3840 × 2560 | at most 2168 × 1030 at (836, 765) | optional |
 
@@ -46,7 +46,7 @@ inside the safe area is sure to be seen.
 
 Three directions were mocked up; the owner kept the "night" series, and the yellow variant for both the header
 and the search results asset (`docs/DECISIONS.md`, `appstore.visuals_direction`; recorded first in a
-[comment on #47](https://github.com/francoisgn/ios-app_kadbix_oss/issues/47#issuecomment-7739265869)). Layout as data: [`design/appstore/kadbix-nuit.json`](../../design/appstore/kadbix-nuit.json).
+[comment on #47](https://github.com/francoisgn/ios-app_kadbix_oss/issues/47#issuecomment-7739265869)). Captions and layout: [`design/appstore/layout.py`](../../design/appstore/layout.py).
 
 | Asset | Direction | Mock-up |
 |---|---|---|
@@ -56,24 +56,29 @@ and the search results asset (`docs/DECISIONS.md`, `appstore.visuals_direction`;
 
 ![The eight "night" screenshots of the mock-up, side by side](../assets/screenshots/lot-054/mockup-series-fr.jpg)
 
-### Storyboard (French set)
+### Storyboard
 
-Six of the eight images show the app in use. The table gives each image's caption; the JSON holds all the
-copy, including the lines under it.
+Eight images, the same on iPhone, iPad 13" and iPhone Duo (open, landscape). Six show the app in use.
 
-| # | Role | Caption | Screen |
-|---|---|---|---|
-| 1 | Brand | Kadbix · Vos clés. Vos fichiers. · « Vos coffres .kdbx sur iPhone et iPad. Libre, ouvert, sans compte. » | none (icon, name, tagline) |
-| 2 | Feature | Tous vos coffres · « Épinglés en tête, triés à votre façon. » | My Vaults, dark |
-| 3 | Feature | Vos fichiers restent chez vous | My Vaults with the storage place, close-up on the row |
-| 4 | Feature | Mot de passe + fichier clé · « Kadbix retient l’emplacement du fichier clé, jamais son contenu. » | Unlock: two close-ups (password field, key file) |
-| 5 | Feature | Copié, effacé en 1 minute | Entry detail, close-up on the copy notice |
-| 6 | Feature | 137 bits. Très fort. | Generator, close-up on the value and its strength |
-| 7 | Feature | Ou une phrase à retenir | Generator, passphrase |
-| 8 | Statement | Rien à cacher · Code ouvert · Aucun compte · Aucun pistage · Tout est inclus | none (four claims, each with one line; icon and name) |
+| # | Role | English | French | Screen |
+|---|---|---|---|---|
+| 1 | Brand | Kadbix · Your keys. Your files. | Kadbix · Vos clés. Vos fichiers. | none |
+| 2 | Feature | All your vaults | Tous vos coffres | My Vaults |
+| 3 | Feature | Your files stay where they are | Vos fichiers restent chez vous | My Vaults, close-up on a row |
+| 4 | Feature | Password + key file | Mot de passe + fichier clé | Unlock, two close-ups; the keyboard fades out |
+| 5 | Feature | Copied, cleared in 1 minute | Copié, effacé en 1 minute | Entry, close-up on the password and its one-time code |
+| 6 | Feature | 137 bits. Very strong. | 137 bits. Très fort. | Generator, close-up on the strength |
+| 7 | Feature | Or a phrase to remember | Ou une phrase à retenir | Generator, passphrase |
+| 8 | Statement | Nothing to hide: open source, no account, no tracking, checked saves | Rien à cacher : code ouvert, aucun compte, aucun pistage, vérifié et sauvegardé | none |
 
-Header and search asset: tagline "Vos clés. Vos fichiers."; the search asset adds "Gestionnaire de mots de
-passe .kdbx". Phones shown: My Vaults (header); generator with its close-up, and My Vaults beside it (search).
+Changed from the mock-up: no storage service's name nor website address on screen (screen 6 names the bodies whose texts the presets follow: ANSSI, NIST, CCCS, and LAPS, WPA2), and no wording close to a price ("Libre",
+"Tout est inclus").
+
+Previews: one visit of 15 to 30 s, filmed in real time on the simulator, per language, for iPhone and iPad: open a vault,
+copy a password next to its one-time code, make a password and a passphrase.
+
+Header and search asset: tagline "Vos clés. Vos fichiers."; the search asset adds "KDBX password manager" / « Gestionnaire de mots
+de passe KDBX ». Phones shown: My Vaults (header); generator with its close-up, and My Vaults beside it (search).
 
 "Effacé en 1 minute" states the default: a copied secret leaves the clipboard after 60 seconds unless the user
 changes the duration (`docs/DECISIONS.md`, `security.clipboard_lifetime`).
@@ -85,7 +90,7 @@ changes the duration (`docs/DECISIONS.md`, `security.clipboard_lifetime`).
 - Captions at the top, two to seven words, legible at the size of a search thumbnail, translated in every
   language of the page and proofread image by image.
 - Same messages in the same order on every device; iPad and iPhone Duo sets are retaken, never stretched.
-- The mock-ups are not publishable: their captures are the 414 px wide ones of `docs/assets/screenshots/`,
+- The mock-ups above are not publishable: their captures are the 414 px wide ones of `docs/assets/screenshots/`,
   blurry at full size, with sample data (`Personal.kdbx`, `Family.kdbx`, `Work.kdbx`, `Archive 2019.kdbx`,
   `Sample Bank`, `sample.user`).
 
@@ -96,25 +101,23 @@ None.
 None.
 
 ## Tests
-To write when the lot starts. Expected: a check of every final image (exact size, no alpha), a check that the
-blocks meant to be seen stay inside the safe area, and the count of in-use screenshots per device and language.
-By hand, on the Mac: the captures themselves and the upload.
+`scripts/tests/test_appstore_layout.py`: a close-up shows the list cell that holds its element, over the place it comes
+from; both languages fill the same captions; every set is built; the listing texts
+fill the same fields in both languages, within Apple's limits. That the two languages say the same thing is read by a person. The renderer stops on a size that is not Apple's, on text outside a safe area,
+and when half or fewer of the screenshots show the app. The texts pass the owner's `fiche-check`. By hand: every final
+image opened at full size.
 
 ## Pending
 
-All of it is part of this lot and tracked by #47; it is split into issues when the lot starts (the capture
-mode is app work of its own).
-
 | What | Why |
 |---|---|
-| A credible demo vault | Groups, entries and names that read as a real vault; no folder or entry named after a third party (the mock-up's frame 3 shows "iCloud Drive › KeePass") |
-| A capture mode in the app, Debug only | Screen, appearance and scroll position chosen by a launch argument, demo data in memory |
-| Native captures at 1320 × 2868, then iPad 13" and iPhone Duo | The mock-ups reuse low-resolution captures |
-| Unlock at the default text size, passphrase generator in dark | The only unlock capture is at the largest accessibility size |
-| Rendering in this repository | The mock-ups were rendered with the owner's private tooling from the JSON above; the lot decides what the repository keeps |
-| AutoFill and Face ID in the storyboard | Not shipped yet |
-| English set | Only French captions are written |
-| Wording to check before submission | The mock-up still shows a third party's name ("KeePass", frame 3: guideline 5.2.1) and a URL ("eff.org" in the passphrase generator's footer, frame 7: Apple's asset best practices rule out website URLs). Copy close to a price is discouraged by Apple: "Libre" (frame 1), "Tout est inclus · Toutes les fonctions, pour tout le monde" (frame 8) |
+| New captures from the submitted build | The screens may change until then |
+| Listing texts read again against the submitted build | The texts sent say what `develop` did on 2026-12-31. #376 was merged on 2027-01-01: the line "does not create a vault" goes, here and in App Store Connect, with the next sending |
+| Support and privacy pages online | Apple requires both addresses; `fiche.<locale>.json` leaves them empty until they answer |
+| A capture mode in the app, or the capture driver in this repository | The captures are driven from outside the app by a UI test project kept in the agent's work folder |
+| Other languages | After #315 |
+| AutoFill and Face ID in the storyboard | AutoFill is not shipped; Face ID needs an enrolled simulator |
+| Icon in Icon Composer, privacy label, review notes | Other parts of this lot |
 
 ## Lessons
 None yet.

@@ -50,7 +50,8 @@ feature behind a paywall. The engine, `KDBXKit`, is a UI-free Swift package that
 | `docs/ARCHITECTURE.md`, `docs/diagrams/` | Architecture and functional diagrams (Excalidraw) |
 | `docs/adr/` | Decisions and their rejected options |
 | `docs/DESIGN.md` | Design system: rules (Liquid Glass, primary action, symbols), app icon, decision row per screen |
-| `design/appstore/` | App Store visuals as data: layout of the screenshots, header and search results asset (LOT-054, `docs/lots/LOT-054-app-store.md`); no image, no renderer |
+| `design/appstore/` | App Store visuals: `layout.py` holds the captions and writes the layout of the screenshots, header and search results asset (LOT-054, `docs/lots/LOT-054-app-store.md`); no image, no renderer |
+| `docs/app-store/` | App Store listing texts, one `fiche.<locale>.json` per language |
 | `docs/DECISIONS.md` | Owner decisions in force |
 | `docs/agents/` | Third-party agent brief, project lessons |
 
