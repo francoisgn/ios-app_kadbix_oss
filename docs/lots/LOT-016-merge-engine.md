@@ -11,7 +11,7 @@ differs and what the user has to decide, before anything changes, then builds on
 a question.
 
 ## Interface
-`Database.mergePlan(with:base:)` → `MergePlan` (`changes`, `conflicts`, `keyChange`, both versions of each object) →
+`Database.mergePlan(with:base:)` → `MergePlan` (`changes`, `conflicts`, both versions of each object) →
 `MergePlan.merged(choices:recycleBinName:now:)` → `MergeResult` (`database`, `summary`). For the app (#41):
 
 1. Open the file that changed (`VaultWriteError.conflict`), with the key of the open vault. If that key does not work, the key was
@@ -19,9 +19,9 @@ a question.
 2. `mine.mergePlan(with: theirs, base: opened)`: `opened` is the vault as it was opened, or as last saved. Keep that value in
    memory: a copy costs nothing until one of the two changes.
 3. Show `changes` and `conflicts`, or merge at once when the vault is set to "always merge automatically".
-4. Save `result.database` with `VaultWriter`, `expected` being the fingerprint of step 1, with the key of the side
-   `keyChange` names (nil: same key). If the file changed again, start over with `mine` = the merged vault and
-   **`base` = the `theirs` just merged**: what the user has decided is then not asked again.
+4. Save `result.database` with `VaultWriter`, `expected` being the fingerprint of step 1, always with the key
+   that opens the file now, never one chosen by the dates of the versions ([LOT-042](LOT-042-merge-screen.md)).
+   If the file changed again, start over with `mine` = the merged vault and **`base` = the `theirs` just merged**: what the user has decided is then not asked again.
 
 The open vault is unchanged until the app takes the result.
 
@@ -75,8 +75,9 @@ groups inside each other, the earlier is undone. `summary.resolved` then names t
 
 **Errors.** `differentDatabase` (other root UUID), `unrelatedBase`, `unknownConflict`. Nothing else fails.
 
-**Key and KDF.** The engine gets two decrypted vaults and never sees a key. `keyChange` says which side changed the key last; the KDF
-and the cipher are the `encryption` setting. A cipher Kadbix cannot write never replaces one it can. The higher format version is
+**Key and KDF.** The engine gets two decrypted vaults and never sees a key, nor says which one to save with: always the
+file's (step 4). The result has the later `MasterKeyChanged`, which is a date and chooses nothing. The KDF and the cipher are
+the `encryption` setting. A cipher Kadbix cannot write never replaces one it can. The higher format version is
 kept.
 
 ## Intended differences: KeePass 2.62
