@@ -109,6 +109,52 @@ struct CreateVaultKeyTests {
         #expect(bench.leftovers().isEmpty && bench.created.isEmpty)
     }
 
+    /// A creation that ends with nobody having used the key. The last two: what the storage service made of the file.
+    enum Unused: CaseIterable, Sendable { case dialogCancelled, notPlaced, otherContents, cutShort }
+
+    @Test("The dialog cancelled or refused, or a file that is not the vault's: the key goes with the creation", arguments: Unused.allCases)
+    func endedUnused(_ unused: Unused) async throws {
+        let bench = try CreateVaultTests.Bench()
+        let key = WatchedKey()
+        let model = bench.model(prepare: { await key.prepare($0, $1) })
+        CreateVaultTests.fill(model)
+        await CreateVaultTests.encrypted(model)
+        #expect(model.step == .choosingPlace && key.isInMemory)
+        let expected: CreateVaultModel.Failure?
+        switch unused {
+        case .dialogCancelled:
+            expected = nil
+            model.isChoosingPlace = false
+            model.placeCancelled()
+        case .notPlaced:
+            expected = .notPlaced(.noSpace)
+            model.isChoosingPlace = false
+            model.placed(.failure(CocoaError(.fileWriteOutOfSpace)))
+        case .otherContents:
+            expected = .engine(.otherContents)
+            _ = try await bench.place(model) { _ in Data("a text".utf8) }
+        case .cutShort:
+            expected = .engine(.incomplete(removed: true))
+            _ = try await bench.place(model) { $0.prefix(200) }
+        }
+        #expect(!key.isInMemory)
+        #expect(model.failure == expected && model.step == .editing && bench.created.isEmpty)
+    }
+
+    @Test("A lock while the dialog is up: the key goes at once, and the file that lands is not opened")
+    func lockWhileChoosing() async throws {
+        let bench = try CreateVaultTests.Bench()
+        let key = WatchedKey()
+        let model = bench.model(prepare: { await key.prepare($0, $1) })
+        CreateVaultTests.fill(model)
+        await CreateVaultTests.encrypted(model)
+        #expect(model.isChoosingPlace && key.isInMemory)
+        model.lock()
+        #expect(!key.isInMemory && model.step == .choosingPlace, "the dialog is still up")
+        _ = try await bench.place(model)
+        #expect(model.failure == .unchecked && bench.created.isEmpty)
+    }
+
     @Test("Erased before the key is made, or before it is used: no vault, and nothing is kept")
     func erasedFirst() async throws {
         let bench = try CreateVaultTests.Bench()
