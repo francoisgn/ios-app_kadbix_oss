@@ -27,8 +27,11 @@ extension DatabaseXMLReader {
             elements = options.maximumXMLElements ?? xmlLength / 6 + 4_096
             textBytes = options.maximumXMLTextBytes ?? xmlLength
             unknownItems = options.maximumUnknownXMLItems ?? 10_000 + xmlLength / 32
-            unknownBytes = options.maximumUnknownXMLBytes ?? (1 << 20) + xmlLength / 2
+            unknownBytes = options.maximumUnknownXMLBytes ?? Self.unknownBytes(xmlLength: xmlLength)
         }
+
+        /// The default of `KDBXOpenOptions.maximumUnknownXMLBytes`.
+        static func unknownBytes(xmlLength: Int) -> Int { (1 << 20) + xmlLength / 2 }
     }
 
     /// Attributes the model reads; every other one is kept as unknown content and charged.
@@ -73,6 +76,9 @@ extension DatabaseXMLReader {
         var expectedHeaderHash: [UInt8]?
         /// True for KDBX 3.1 and plain XML: `Meta/Binaries` is the binary pool (in KDBX 4 it is unknown content).
         var readsBinaryPool = false
+        /// True for the read-back of a save: a prefix that nothing declares is `malformed`, whatever the platform's parser says of
+        /// it. When a file is opened, it gets an address (`XMLNamespace.placeholder`), and the next save declares it.
+        var refusesUndeclaredPrefixes = false
         var options: KDBXOpenOptions
     }
 

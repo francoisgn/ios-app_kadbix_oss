@@ -137,6 +137,19 @@ struct XMLAllowlistTests {
         #expect(Self.error(broken) == .xml(.tooManyAttributes(offset: offset)))
     }
 
+    @Test("Namespace declarations count apart from the attributes: 128 beside 64 pass, one more is refused")
+    func declarations() {
+        func error(_ attributes: Int, _ declarations: Int) -> KDBXError? {
+            let names = (0..<attributes).map { " xmlnsa\($0)=\"1\"" } + (0..<declarations).map { " xmlns:a\($0)=\"urn:1\"" }
+            return Self.error(Self.minimal.replacingOccurrences(of: "<Meta>", with: "<Meta><X" + names.joined() + "/>"))
+        }
+        #expect(error(64, 128) == nil)
+        for (attributes, declarations) in [(64, 129), (65, 0)] {
+            if case .xml(.tooManyAttributes) = error(attributes, declarations) { continue }
+            Issue.record("\(attributes) attributes, \(declarations) declarations")
+        }
+    }
+
     // MARK: - The rest of the allowlist
 
     @Test("Outside the allowlist: undeclared entity, `<!` after the root, CDATA before the root, broken tags",

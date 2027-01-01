@@ -312,6 +312,8 @@ extension MergePropertyTests {
             database.root.groups[0].entries[1] = nested
             return DeepMergeBox(database)
         }()
+        // The small thread may let go of the box last, after its answer: emptied here, it has nothing deep left to free.
+        defer { (box.database, box.others, box.plan) = (Fixture.base(), [], nil) }
         // Unknown content of both sides at the bottom of that history, and a pool that moves the reference there.
         var tagged = [box.database, box.database]
         for (index, tag) in ["m", "t"].enumerated() {

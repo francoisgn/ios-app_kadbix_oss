@@ -55,7 +55,7 @@ protocol XMLNodeBuilder: AnyObject {
     /// Keeps an unknown child element.
     func keep(_ element: UnknownXMLElement)
     /// Keeps the unknown attributes of this element ("") or of a known child (its name).
-    func keep(attributes: [String: String], of element: String, known: Set<String>)
+    func keep(attributes: [String: String], of element: String, known: Set<String>, reader: DatabaseXMLReader)
 }
 
 /// How a leaf sets a field of `Model` from its text.
@@ -153,7 +153,7 @@ class ModelBuilder<Model: KeepsUnknownXML>: XMLNodeBuilder {
         } catch {
             throw .xml(.invalidValue(path: reader.path(leaf.name)))
         }
-        keep(attributes: leaf.attributes, of: leaf.name, known: [])
+        keep(attributes: leaf.attributes, of: leaf.name, known: [], reader: reader)
         return true
     }
 
@@ -169,9 +169,10 @@ class ModelBuilder<Model: KeepsUnknownXML>: XMLNodeBuilder {
         model.unknown.elements.append(element)
     }
 
-    func keep(attributes: [String: String], of element: String, known: Set<String>) {
+    func keep(attributes: [String: String], of element: String, known: Set<String>, reader: DatabaseXMLReader) {
         for (name, value) in attributes.sorted(by: { $0.key < $1.key }) where !known.contains(name) {
-            model.unknown.attributes.append(UnknownXMLAttribute(element: element, name: name, value: value))
+            model.unknown.attributes.append(UnknownXMLAttribute(
+                element: element, name: name, value: value, namespace: reader.namespaces.name(ofAttribute: name)))
         }
     }
 }

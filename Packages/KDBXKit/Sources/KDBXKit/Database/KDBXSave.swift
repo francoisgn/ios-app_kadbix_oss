@@ -225,7 +225,8 @@ extension KDBXDatabase {
     /// Reads the file back with the same keys (no second KDF): the header must hold what the keys were derived from
     /// (version, cipher, compression, seed, IV, KDF parameters, public custom data), its hash and HMAC must match,
     /// block stream, cipher and compression must give back the exact payload, the payload must parse as a database
-    /// within `options`' limits, and that database must have the expected census (the saved model's).
+    /// within `options`' limits and with every prefix declared (KDBX-NOTES G42), and that database must have the expected
+    /// census (the saved model's).
     static func verify(
         _ file: [UInt8], layout: FileLayout, keys: KDBX4Keys, expected: ReadBackExpectation, options: KDBXOpenOptions
     ) throws(KDBXSaveError) {
@@ -254,7 +255,8 @@ extension KDBXDatabase {
             var decrypted = try KDBXFile.decryptPayload(from: Data(file), header: header, keys: keys, options: options)
             defer { PlatformCrypto.zeroize(&decrypted) }
             guard PlatformCrypto.constantTimeEqual(decrypted, plaintext) else { throw .payloadCorrupted }
-            reread = try Database(payload: DecryptedPayload(header: header, headerHash: headerHash, bytes: decrypted), options: options)
+            reread = try Database(payload: DecryptedPayload(header: header, headerHash: headerHash, bytes: decrypted), options: options,
+                                  refusesUndeclaredPrefixes: true)
         } catch {
             throw .verification(error)
         }

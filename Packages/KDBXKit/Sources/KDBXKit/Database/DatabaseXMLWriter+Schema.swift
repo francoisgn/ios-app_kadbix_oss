@@ -153,7 +153,7 @@ extension DatabaseXMLWriter {
             case .plain(let text):
                 try element("Value", attributes: attributes, content: .text(text), in: &children)
             case .protected(let secret):
-                attributes.insert(XMLAttribute(name: "Protected", value: "True"), at: 0)
+                attributes.insert(UnknownXMLAttribute(element: "Value", name: "Protected", value: "True"), at: 0)
                 try element("Value", attributes: attributes, content: .protected(secret.bytes), in: &children)
             }
         }
@@ -163,7 +163,8 @@ extension DatabaseXMLWriter {
         let unknown = binary.unknown
         try node("Binary", unknown: unknown, in: &parent) { (children: inout Children) throws(WriteError) in
             try leaf("Key", binary.key, unknown, &children)
-            let attributes = [XMLAttribute(name: "Ref", value: String(binary.ref))] + Self.attributes(unknown, of: "Value")
+            let attributes = [UnknownXMLAttribute(element: "Value", name: "Ref", value: String(binary.ref))]
+                + Self.attributes(unknown, of: "Value")
             try element("Value", attributes: attributes, content: .text(""), in: &children)
         }
     }
