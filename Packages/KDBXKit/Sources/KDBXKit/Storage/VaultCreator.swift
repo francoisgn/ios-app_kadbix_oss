@@ -82,7 +82,8 @@ public protocol RemovableVaultFile: VaultFile {
     func remove() throws(VaultStorageError)
 }
 
-/// The encrypted, verified bytes of a vault that is not in place yet.
+/// The encrypted, verified bytes of a vault that is not in place yet: a new one, or the next version of one (`VaultWriter.prepare`).
+/// Only `prepare` makes one, so it never holds clear text.
 public struct NewVaultFile: Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
     public let contents: Data
 

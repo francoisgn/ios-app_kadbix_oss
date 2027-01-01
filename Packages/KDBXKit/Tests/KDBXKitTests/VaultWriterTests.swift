@@ -209,3 +209,109 @@ struct VaultWriterTests {
         #expect(vault.backups.items.map(\.contents) == [vault.original])
     }
 }
+
+/// Preparing the bytes, then writing them (#398).
+extension VaultWriterTests {
+    @Test("After a conflict the caller still has the bytes: verified, they open to the edit, and land once the file is known")
+    func conflictGivesTheVerifiedBytes() throws {
+        let vault = try Opened()
+        let prepared = try VaultWriter.prepare(vault.edited, key: vault.key, options: .tests())
+        let theirs = Data("saved by another device".utf8)
+        vault.file.contents = theirs
+        #expect(throws: VaultWriteError.conflict(found: vault.file.fingerprint)) {
+            try vault.writer().write(prepared, expected: vault.expected)
+        }
+        #expect(vault.file.contents == theirs && vault.backups.items.isEmpty)
+        let reopened = try KDBXDatabase.open(prepared.contents, key: vault.key, options: .tests())
+        #expect(ModelDump.text(reopened) == ModelDump.text(vault.edited))
+        // The same bytes, not encrypted anew.
+        _ = try vault.writer().write(prepared, expected: vault.file.fingerprint)
+        #expect(vault.file.contents == prepared.contents)
+        #expect(vault.backups.items.map(\.contents) == [theirs])
+    }
+
+    @Test("A database that cannot be serialised is refused by prepare, which touches no file")
+    func prepareRefuses() throws {
+        var database = try Opened().edited
+        database.saveSettings = nil
+        #expect(throws: VaultWriteError.serialization(.noSettings)) {
+            try VaultWriter.prepare(database, key: KDBXSaveTests.key(), options: .tests())
+        }
+    }
+
+    /// Counts how often the engine asks whether to stop: the same number for the same derivation.
+    private final class Polls: @unchecked Sendable {
+        private let lock = NSLock()
+        private var count = 0
+        func poll() -> Bool {
+            lock.withLock { count += 1 }
+            return false
+        }
+        func take() -> Int {
+            lock.withLock {
+                defer { count = 0 }
+                return count
+            }
+        }
+    }
+
+    @Test("A save derives the key as often as its encryption alone; with the bytes at hand, a write derives none")
+    func oneDerivationPerSave() throws {
+        let vault = try Opened()
+        let polls = Polls()
+        var options = KDBXSaveOptions.tests()
+        options.shouldCancel = { polls.poll() }
+        _ = try KDBXDatabase.save(vault.edited, key: vault.key, options: options)
+        let once = polls.take()
+        #expect(once > 0)
+        let prepared = try VaultWriter.prepare(vault.edited, key: vault.key, options: options)
+        #expect(polls.take() == once)
+        let landed = try vault.writer().write(prepared, expected: vault.expected)
+        #expect(polls.take() == 0)
+        _ = try vault.writer().save(vault.edited, key: vault.key, options: options, expected: landed.fingerprint)
+        #expect(polls.take() == once)
+    }
+
+    /// Whether bytes were freed.
+    private final class Freed: @unchecked Sendable {
+        private let lock = NSLock()
+        private var isFreed = false
+        var value: Bool {
+            get { lock.withLock { isFreed } }
+            set { lock.withLock { isFreed = newValue } }
+        }
+    }
+
+    @Test("The bytes of a conflict go with the caller's value: neither the writer nor the error keeps them")
+    func conflictBytesDropped() throws {
+        let vault = try Opened()
+        let writer = vault.writer()
+        let freed = Freed()
+        vault.file.contents = Data("saved by another device".utf8)
+        var prepared: NewVaultFile? = try Self.watched(VaultWriter.prepare(vault.edited, key: vault.key, options: .tests()), freed)
+        var error: VaultWriteError?
+        if let prepared {
+            do {
+                _ = try writer.write(prepared, expected: vault.expected)
+            } catch let conflict {
+                error = conflict
+            }
+        }
+        #expect(error == .conflict(found: vault.file.fingerprint))
+        #expect(!freed.value && prepared != nil)
+        prepared = nil
+        #expect(freed.value)
+        withExtendedLifetime((writer, error)) {}
+    }
+
+    /// The same bytes, in memory that says when it is freed.
+    private static func watched(_ file: NewVaultFile, _ freed: Freed) throws -> NewVaultFile {
+        let count = file.contents.count
+        let memory = UnsafeMutableRawPointer.allocate(byteCount: count, alignment: 1)
+        file.contents.withUnsafeBytes { memory.copyMemory(from: $0.baseAddress ?? UnsafeRawPointer(memory), byteCount: count) }
+        return NewVaultFile(contents: Data(bytesNoCopy: memory, count: count, deallocator: .custom { memory, _ in
+            memory.deallocate()
+            freed.value = true
+        }))
+    }
+}

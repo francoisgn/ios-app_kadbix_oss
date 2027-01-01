@@ -4,7 +4,7 @@
 - **Model:** Claude Opus 5.6 (kadbix.cloud.lot.398) → reviewer: another model, strongest tier
 - **Difficulty:** hard (data loss and a secret on disk)
 - **Issue:** #398  ·  **Depends on:** LOT-041 (#40), LOT-042 (#41), both merged
-- **State:** plan. Nothing below is built; "today" is `develop` at 5b31dc5
+- **State:** the engine part is built (PR 1) and nothing uses it yet; the rest is a plan. "Today" is `develop` at 5b31dc5
 
 ## Summary
 My vault has unsaved changes, its file was changed elsewhere, and the vault locks. Today the changes are lost. Kadbix will keep them,
@@ -33,18 +33,18 @@ Paths are under `App/Kadbix/` or `Packages/KDBXKit/Sources/KDBXKit/`.
 | | |
 |---|---|
 | What | two KDBX files: **the vault with its changes** (the bytes the save had ready) and **its base** (the file's bytes as last read or saved) |
-| Where | `Application Support/Kadbix/Copies/<row>/<open>/changes/` and `…/base/`. `<open>` is a UUID drawn at each unlock |
-| Writer | a new engine type, `KeptChangesStore`, over two `DirectoryBackupStore` (unique names, atomic, tested on Linux). Called on the save's own queue, before the conflict is reported |
-| Key | the vault's own, as it was open. No new key, nothing in the Keychain. Never in the clear: only bytes of `KDBXDatabase.save` or of the user's file reach the store |
+| Where | `Application Support/Kadbix/Copies/<row>/<open>/<copy>/changes/` and `…/base/`. All three are UUIDs, `<open>` drawn at each unlock: no path says the vault's name or its file. The pair has a folder of its own, so that changes never lie beside another base: in a merge, a wrong base passes for deletions |
+| Writer | an engine type, `KeptChangesStore`, over `DirectoryBackupStore` (unique names, atomic, tested on Linux). One instance for the app: its calls wait for each other. Called on the save's own queue, before the conflict is reported |
+| Key | the vault's own, as it was open. No new key, nothing in the Keychain. Never in the clear: the store takes the changes as `NewVaultFile`, which only an encryption makes; the base is the file's own bytes, as the caller gives them |
 | File protection | `completeUnlessOpen`: a lock by the device can still write it |
 | iCloud or computer backup | excluded, as the vault's backups are. A lost or replaced device loses them |
-| Cost | disk: twice the file (293 KB each for 5 000 entries). Memory: the file's bytes stay while the vault is open, until #397 has them on disk |
+| Cost | disk: twice the file (293 KB each for 5 000 entries), up to four times while one is replaced. Memory: the file's bytes stay while the vault is open, until #397 has them on disk |
 
 ### When it is written
 **At every conflict that a save meets**, not only at a lock: the bytes are ready, and this is the only way to survive iOS closing the app behind
 the merge screen. The lock's own save then replaces the copy if it meets the conflict again. No key derivation is added. The file must still be read to find a
 conflict; if it was known before the lock, the copy is already there, even if iOS gives no time.
-- Base first, then the changes. A replacement is written and read back before the older one goes. If the device is locked it cannot be read back:
+- Base first, then the changes. The same base is not written twice. A replacement is written and read back before the older one goes. If the device is locked it cannot be read back:
   both stay, and the newest that opens is used.
 - "Always Merge Automatically": the copy is written first, then the merge is tried. It is of the open vault, never of a merge: choices made on
   the merge screen are asked again.
@@ -102,7 +102,7 @@ A lock whose changes were kept shows no failure alert: the line on the unlock sc
 | The copy is older than the file | the normal case: three versions are compared, no date decides which file wins |
 | The file went back to the version opened | nothing to ask: "Merge and Save" writes the changes |
 | The file is out of reach, damaged or another vault | once unlocked, the vault shows its changes and the merge screen says why it cannot go on. A row already known as out of reach still asks to locate the file first (#397) |
-| Two conflicts in a row (the file changes again, or a second lock) | same `<open>` folder: one copy, replaced. Its base does not change until a save lands |
+| Two conflicts in a row (the file changes again, or a second lock) | same `<open>` folder: one copy, replaced. If the base is another one (a save landed between the two), the new pair is written whole before the older one goes |
 | Two windows on iPad | one folder per open, so neither overwrites the other. A copy whose vault is still open, or still being saved, in a window is not offered to the other one. Two that wait: the oldest first, the other at the next unlock |
 | Password changed elsewhere, **old** one typed | the copy opens; the merge screen asks for the file's key, as today |
 | Password changed elsewhere, **new** one typed | the file opens; the section's "Merge…" asks for the earlier key, then the merge starts with the file already open and keeps its key. Off while the vault has other unsaved changes |
@@ -116,11 +116,12 @@ here: once it is written at each open and save, the bytes held in memory go. Not
 New files only, each a plain KDBX 4 file. An older version of the app ignores them. `vaults.json` and the save records do not change.
 
 ## Tests
-Written first, each seen red. Engine, on Linux, `KeptChangesStoreTests`: `keepsBoth`, `replacesAfterReadingBack`, `olderStaysWhenWriteFails`,
-`unreadableNowKeepsBoth`, `withoutBase`, `halfWrittenIsSwept`, `followsItsRow`, `removedWithItsRow`, `noClearText` (known secrets searched in
-every file). `VaultWriterTests`: `conflictGivesTheVerifiedBytes`, `oneDerivationPerSave`.
+Engine, on Linux, each seen red with a deliberate break of the code. `KeptChangesStoreTests`: `keepsBoth`, `replacesAfterReadingBack`, `otherBase`,
+`olderStaysWhenWriteFails`, `unreadableNowKeepsBoth`, `clockSetBack`, `withoutBase`, `unreadableBase`, `twoOpens`, `halfWrittenIsSwept`,
+`followsItsRow`, `removedWithItsRow`, `noClearText` (known secrets searched in every file, and every path). `VaultWriterTests`:
+`conflictGivesTheVerifiedBytes`, `conflictBytesDropped`, `oneDerivationPerSave`, `prepareRefuses`.
 
-App, on the macOS CI:
+App, on the macOS CI, written first:
 - `KeptChangesLockTests`: `keptAtALock` (delay, device, idle), `keptBeforeALock`, `noSpaceIsSaid`, `mergeKeepsTheOpenVault`, `protectionAndExclusion`, `nothingKeptWithoutAConflict`.
 - `KeptChangesUnlockTests`: `mergeScreenHasTheEdits`, `afterARelaunch` (new session, real files), `oldPassword`, `newPassword`, `biometricsUntouched`, `automaticMerge`, `damagedCopy`, `fileOutOfReach`, `twoWindows`.
 - `KeptChangesEndTests`: one per row of "When it is deleted", and `cancelKeepsIt`.
@@ -135,8 +136,8 @@ Two PRs: the first changes nothing for the user and is reviewed for what reaches
 
 | PR | Step | Size (code + tests, lines) |
 |---|---|---|
-| 1 (`Refs #398`) | `VaultWriter`: prepare, then write; the bytes are available after a conflict | S, 40 + 60 |
-| 1 | `KeptChangesStore` | M, 150 + 250 |
+| 1 (`Refs #398`) | `VaultWriter`: prepare, then write; the bytes are available after a conflict | S, 25 + 105 |
+| 1 | `KeptChangesStore` | M, 265 + 300 |
 | 2 (`Closes #398`) | The base's bytes beside `base`; keep at a conflict, delete once landed | M, 150 + 200 |
 | 2 | Unlock from the copy, then the merge; Face ID and key file left alone | M, 150 + 250 |
 | 2 | The section for another key, and its way into `MergeFlow` | M, 150 + 150 |

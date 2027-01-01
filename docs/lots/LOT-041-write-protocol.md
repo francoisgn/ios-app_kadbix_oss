@@ -82,6 +82,9 @@ quota full), `.notPermitted` (read-only, permission, access lost: a provider ref
 domain), the codes listed under "Sources"; an underlying error is looked at when the outer one maps to nothing.
 `NSFileReadUnknownError` stays `.failed`: it says nothing about the cause.
 
+**In two calls** (LOT-044). `save` is `VaultWriter.prepare`, steps (a) and (b), then `write`, steps (c) to (f). A caller that makes the two calls
+still has the verified bytes after a conflict, with no second key derivation; `save` drops them.
+
 **Memory.** Peak of a save = the peak of `KDBXDatabase.save` (LOT-013, measured) plus about three copies of the file
 (new bytes, previous bytes kept for the backup and a restore, and one transient read: the backup read back in (d),
 released before the replace, or the file read back in (f)): 293 KB each for the 5 000-entry benchmark file. The
