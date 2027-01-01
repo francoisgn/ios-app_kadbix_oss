@@ -25,6 +25,8 @@ struct NamespaceDepthTests {
         start.root.groups[0].entries[0].unknown.elements = [UnknownXMLElement(
             container: "", position: 0, fragment: fragment, namespaces: [XMLNamespace(prefix: "p", name: .init("urn:p"))])]
         let box = NamespaceBox(start)
+        // The small thread may let go of the box last, after its answer: emptied here, it has nothing deep left to free.
+        defer { box.databases = [] }
         let count = try KDBXSaveTests.onSmallStack { () -> Int in
             var moved = box.databases[0]
             try moved.moveEntry(11, to: 2, at: 5)
